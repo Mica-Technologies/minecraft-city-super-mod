@@ -56,8 +56,35 @@ each half keeps its own log's radius; the two rings meet vertex for vertex at th
 (`TreeLogGeometryTest` checks it for every width and corner).
 
 A wider log under a narrower one tapers into it. Where the arms bend, a slightly wider **knuckle**
-reads as a joint. Those two, the bridges and the flare are all the "angle supports" there are, and
-nothing more is added.
+reads as a joint.
+
+**Bridge caps.** Each bridge half (edge or corner) is capped where it meets the other half. Where
+the two logs match, the caps meet face to face inside one tube and are never seen. Where they
+differ (a thick trunk stepping onto a medium limb), the joint used to be an open ring between two
+radii you could see into, and is now closed.
+
+**Full-width steps (2026-12).** A full-width log is a cube, and two cubes stepping diagonally (the
+lower trunk of an English oak, camphor, sequoia or white pine, leaning) touch only along an edge.
+That left a wedge of air on both sides of every step, the "gaps in the trunk" players reported.
+Now each of the two fills the wedge beside it: a triangular prism from the shared edge to its own
+cube's corner and the other cube's corner, three quads (the slope and two end triangles). A
+full-width log does not taper, so its face-width bits are free. For one, `TreeLogConnections`
+uses bits 32-43 to say which edge diagonals are full width too (`links(widths, own)`), and only
+those get wedges.
+
+**Thinning on a straight joint.** A limbed trunk thins at half height (full to thick). If a lean
+step fell at that height, a full cube and a thick tube met across a diagonal. The generator now
+keeps the lower width up through any diagonal step (`thinOnStraightJoints`), so the thinning lands
+on the next straight joint, where the taper draws it. The trunk's path and the random sequence are
+untouched, so a seed grows the same tree.
+
+Measured (`TreeRenderBudgetTest`, one of every preset): the caps and wedges add 1.3% quads
+(137,809 to 139,630), 1.4-1.6% on the big oaks. In game, a 94-tree grove measured old, new, new
+from the same spot showed no slower frames: 918 and 896 fps new against 828 and 820 old, within
+the 5-7% that runs differ by from one restart to the next.
+
+The knuckles, the tapers, the bridges and their caps, the wedges and the flare are all the "angle
+supports" there are, and nothing more is added.
 
 26 booleans would be 67 million block states per log, all built eagerly (the MAST_ARM_CURVE_SYSTEM
 trap). Instead, `TreeLogConnections.compute` packs the connection mask into a long:
@@ -425,9 +452,9 @@ from the server, many trees to a call, with the clearances as rules (issue #278)
 
 ```
 /csmtree plant <preset> <x,y,z[,heading][,seed]>;... [clear=pattern:height,...]
-               [skip=pattern,...] [seed=n] [heading=h] [best=n] [dry] [cells]
-/csmtree plantjson {"preset":..,"clear":[..],"skip":[..],"seed":..,"best":..,"trees":[{"x","y","z",
-                    "preset","heading","seed"}, ..]}
+               [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h] [dry] [cells]
+/csmtree plantjson {"preset":..,"clear":[..],"skip":[..],"seed":..,"best":..,"trunkclear":..,
+                    "trees":[{"x","y","z","preset","heading","seed","trunkclear"}, ..]}
 /csmtree presets
 ```
 
@@ -461,6 +488,20 @@ from the server, many trees to a call, with the clearances as rules (issue #278)
   from it (`TreeBatch.trySeed`), so a `best` run repeats with the same `seed=`. The pick's `spot`
   replays it without `best`. A spot with a seed of its own is planted as given. Each try is a
   whole tree grown, so the call costs up to n times as much.
+- **`trunkclear=h`** (0 to 24; #386) grows a limbed preset as a street tree, with a clean stem
+  under a full crown:
+  - The trunk stands straight, with no lean step, from its base to h above it.
+  - No limb starts below that, and no leaves or hanging strands grow below it in any column.
+  - Extra stems from the foot are off.
+  - The trunk is lengthened to at least h + 3 if the preset's is shorter.
+  - Above h the preset's own crown grows, lean and fan included, so the heading still steers it
+    over the road.
+
+  It is the way to keep headroom over a walk beside a 1-cell curb pit. A `clear=` mask over the
+  walk cannot do this: its cells are `BLOCKED`, a limb needs its four sides free, and a pit
+  ringed by walk then kills every low limb, so the tree comes out a stubby lollipop. Other
+  shapes ignore it. In JSON it can be set for the call or for each tree, and the report carries
+  `trunkclear` for a tree that had one.
 - **Chunks**: a chunk a tree reaches into is loaded for the call and queued to unload after it.
   One never generated is not generated; it counts as in the way, and a spot in one is reported.
 - **Output**: a human line, then `CSMTREE {json}`: `planted`, `trimmed` (`[x,y,z,cells]`),

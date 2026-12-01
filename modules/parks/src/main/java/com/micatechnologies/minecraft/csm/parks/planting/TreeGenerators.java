@@ -93,7 +93,21 @@ public final class TreeGenerators {
    * @return the plan, relative to the base of the trunk
    */
   public static TreePlan grow(TreePreset preset, double heading, Random rng, TreeSpace space) {
-    Grower g = new Grower(preset, rng, space.cached());
+    return grow(preset, heading, rng, space, 0);
+  }
+
+  /**
+   * {@link #grow(TreePreset, double, Random, TreeSpace)} as a street tree with a clear trunk: for
+   * a limbed preset, the trunk stands straight (no lean) from its base to {@code trunkClear}
+   * above it, no limb starts below that, and no leaves or hanging strands grow below it, so the
+   * full crown spreads over a walk or a street with that much headroom under it (#386). Other
+   * shapes grow as they would; 0 changes nothing.
+   *
+   * @param trunkClear blocks of clear trunk above the base, 0 for the preset's own form
+   */
+  public static TreePlan grow(TreePreset preset, double heading, Random rng, TreeSpace space,
+      int trunkClear) {
+    Grower g = new Grower(preset, rng, space.cached(), trunkClear);
     switch (preset.shape) {
       case PROFILE:
         g.profile();
@@ -216,11 +230,17 @@ public final class TreeGenerators {
     private final Random rng;
     private final TreeSpace space;
     final TreePlan plan = new TreePlan();
+    /** Blocks of straight, bare trunk asked for (#386), 0 for none. */
+    private final int trunkClear;
+    /** The lowest leaves: the preset's clearance, raised to the clear trunk's top. */
+    private final int clearance;
 
-    Grower(TreePreset p, Random rng, TreeSpace space) {
+    Grower(TreePreset p, Random rng, TreeSpace space, int trunkClear) {
       this.p = p;
       this.rng = rng;
       this.space = space;
+      this.trunkClear = Math.max(0, trunkClear);
+      this.clearance = Math.max(p.clearance, this.trunkClear);
     }
 
     private int range(int min, int max) {
@@ -395,6 +415,31 @@ public final class TreeGenerators {
       return cells;
     }
 
+    /**
+     * Moves a trunk's thinning off a diagonal step. Where the trunk steps sideways at the very
+     * height it thins, the two logs would meet through a bridge of two radii; the upper log keeps
+     * the lower one's width instead, and so on up, until the next straight joint, where the
+     * thinner log tapers into the wider one as it should. The trunk's path is not touched, only
+     * its widths, so a seed grows the same tree.
+     *
+     * @param trunk the trunk's cells, bottom up
+     */
+    void thinOnStraightJoints(List<BlockPos> trunk) {
+      for (int i = 1; i < trunk.size(); i++) {
+        BlockPos below = trunk.get(i - 1);
+        BlockPos at = trunk.get(i);
+        if (below.getX() == at.getX() && below.getZ() == at.getZ()) {
+          continue;
+        }
+        TreePlan.Part lower = plan.get(below);
+        TreePlan.Part upper = plan.get(at);
+        if (lower != null && upper != null && lower.kind == TreePlan.Kind.LOG
+            && upper.kind == TreePlan.Kind.LOG && !lower.block.equals(upper.block)) {
+          plan.parts().put(at, lower);
+        }
+      }
+    }
+
     /** The width of a trunk at a height. */
     private interface Width {
 
@@ -561,7 +606,7 @@ public final class TreeGenerators {
           continue;
         }
         if (part(at) != Part.LOG) {
-          if (at.getY() < p.clearance || at.getY() < 0) {
+          if (at.getY() < clearance || at.getY() < 0) {
             continue;
           }
           if (!roomForLeaves(at)) {
@@ -584,10 +629,13 @@ public final class TreeGenerators {
     // --- shapes ---
 
     void limb(double heading) {
-      int trunkHeight = range(p.trunkMin, p.trunkMax);
+      // A clear trunk (#386) is lengthened so its top, where the limbs start, is above the clear
+      // height with a block to spare: a limb may spring from a block or two under the top.
+      int drawn = range(p.trunkMin, p.trunkMax);
+      int trunkHeight = trunkClear > 0 ? Math.max(drawn, trunkClear + 3) : drawn;
       int lookOut = p.reachMax + (int) Math.ceil(p.clusterRx);
       int[] heights = {Math.max(1, trunkHeight / 2), trunkHeight,
-          trunkHeight + p.riseMin, Math.max(p.clearance, trunkHeight) + p.riseMax};
+          trunkHeight + p.riseMin, Math.max(clearance, trunkHeight) + p.riseMax};
       double[] away = awayFromWalls(heights, Math.min(12, lookOut));
       double[] settled = settle(heading, away, 0.35);
       double h = settled[0];
@@ -596,10 +644,14 @@ public final class TreeGenerators {
           + (int) Math.round(Math.min(1, settled[1]) * 1.5));
       double stepChance = 0.5 + rng.nextDouble() * 0.4;
       int trunkHalf = (trunkHeight + 1) / 2;
+      // A clear trunk takes no lean step below its clear height. The random draw comes first, so
+      // a seed's sequence is the same with or without one.
       List<BlockPos> trunk = trunk(trunkHeight, h, lean,
-          y -> y >= 1 && y < trunkHeight - 1 && rng.nextDouble() < stepChance,
+          y -> y >= 1 && y < trunkHeight - 1 && rng.nextDouble() < stepChance && y >= trunkClear,
           y -> y < trunkHalf ? p.trunkWidth : thinner(p.trunkWidth));
-      if (trunk.size() < Math.min(p.trunkMin, Math.max(2, p.clearance - 1))) {
+      thinOnStraightJoints(trunk);
+      if (trunk.size() < Math.min(p.trunkMin, Math.max(2, p.clearance - 1))
+          || trunkClear > 0 && trunk.size() <= trunkClear) {
         plan.noRoom();
         return;
       }
@@ -609,6 +661,9 @@ public final class TreeGenerators {
       List<BlockPos> leaders = new ArrayList<>();
       List<Double> leaderHeadings = new ArrayList<>();
       int stems = range(p.stemsMin, p.stemsMax);
+      if (trunkClear > 0) {
+        stems = 1; // a street tree's single straight stem: no second trunk from the foot
+      }
       if (stems > 1 && p.footStems) {
         // Stems from the foot, round the first, a vase: each from the cell beside the foot,
         // stepping straight out a block before it rises, and once more halfway up. Rising from
@@ -679,7 +734,10 @@ public final class TreeGenerators {
         BlockPos origin = leaders.get(leader);
         // Now and then a limb springs from a little lower on the trunk.
         if (leaders.size() == 1 && trunk.size() > 3 && rng.nextDouble() < 0.35) {
-          origin = trunk.get(trunk.size() - 2 - rng.nextInt(Math.min(2, trunk.size() - 3)));
+          BlockPos lower = trunk.get(trunk.size() - 2 - rng.nextInt(Math.min(2, trunk.size() - 3)));
+          if (lower.getY() >= trunkClear) {
+            origin = lower;
+          }
         }
         // Spread the limbs evenly across the fan, jittered, facing the lean.
         double a = limbs == 1 ? 0 : -p.spread + 2 * p.spread * i / (limbs - 1);
@@ -692,7 +750,7 @@ public final class TreeGenerators {
             * (0.85 + rng.nextDouble() * 0.3);
         int rise = range(p.riseMin, p.riseMax);
         // Up far enough that the cluster clears the street.
-        double need = p.clearance + Math.ceil(p.clusterRy) - origin.getY();
+        double need = clearance + Math.ceil(p.clusterRy) - origin.getY();
         limbWithCluster(origin, a, reach, Math.max(rise, need), p.limbWidth, 1.0, taken, true);
       }
       // A smaller cluster over each leader closes the crown.
@@ -746,7 +804,7 @@ public final class TreeGenerators {
         int length = 1 + rng.nextInt(p.hangMax);
         for (int k = 1; k <= length; k++) {
           BlockPos at = leaf.down(k);
-          if (at.getY() < 2 || !plan.isEmpty(at) || !space.free(at)) {
+          if (at.getY() < Math.max(2, trunkClear) || !plan.isEmpty(at) || !space.free(at)) {
             break;
           }
           plan.hanging(at, p.extra);

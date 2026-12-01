@@ -60,7 +60,7 @@ public class CommandTree extends CommandBase {
   @Override
   public String getUsage(ICommandSender sender) {
     return "/csmtree <plant <preset> <x,y,z[,heading][,seed]>;... [clear=pattern:height,...]"
-        + " [skip=pattern,...] [seed=n] [heading=h] [best=n] [dry] [cells]"
+        + " [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h] [dry] [cells]"
         + "|plantjson {...}|presets>";
   }
 
@@ -222,6 +222,9 @@ public class CommandTree extends CommandBase {
         t.addProperty("seed", grown.seed);
         t.addProperty("yaw", TreeBatch.yawOf(grown.heading));
         t.addProperty("spot", TreeBatch.replaySpot(spot.pos, grown));
+        if (grown.trunkClear > 0) {
+          t.addProperty("trunkclear", grown.trunkClear);
+        }
         if (!grown.fits()) {
           t.addProperty("result", "noroom");
           noRoom.add(xyz(base));

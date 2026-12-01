@@ -23,7 +23,10 @@ import net.minecraft.world.IBlockAccess;
  *   18-23  leaves on that face the log reaches into: always above (the leader into the crown),
  *          otherwise only straight on from a log opposite (a limb into the cluster at its end)
  *   24     solid ground below, and no log: the trunk flares onto it
- *   32-49  each face neighbour's width index, 3 bits a face ({@link TreeLogWidth#getMaskIndex})
+ *   32-49  each face neighbour's width index, 3 bits a face ({@link TreeLogWidth#getMaskIndex}).
+ *          A full-width log never tapers, so it has no use for these; for one, bits 32-43 say
+ *          instead that the log on that edge diagonal ({@link #DIAGONALS} order) is full width
+ *          too, and the step between them gets its wedges filled ({@link #fullDiagonal})
  *   50-51  the placed axis (X, Y, Z), for a log with no connections at all
  *   52-59  a log on that corner diagonal ({@link #CORNERS} order), counted only when none of the
  *          six cells between them (three face cells, three edge cells) is a log: a player who
@@ -91,7 +94,7 @@ public final class TreeLogConnections {
         seen[k] = logWidthIndex(world.getBlockState(pos.add(dx, dy, dz)));
       }
       return seen[k];
-    });
+    }, logWidthIndex(world.getBlockState(pos)));
     boolean[] faceLog = new boolean[6];
     for (EnumFacing f : EnumFacing.values()) {
       faceLog[f.getIndex()] = faceLog(mask, f.getIndex());
@@ -150,6 +153,35 @@ public final class TreeLogConnections {
    * @return the face, width, diagonal and corner bits
    */
   public static long links(Widths widths) {
+    return links(widths, 0);
+  }
+
+  /**
+   * {@link #links(Widths)} for a log of a known width. A full-width log's face widths are dropped
+   * (a cube does not taper) and replaced by which of its edge diagonals is full width too: two
+   * full cubes stepping diagonally touch only along an edge, and the geometry fills the two
+   * wedges beside it.
+   *
+   * @param widths the logs around, by offset
+   * @param own    the masked log's own width index, or 0 if not known
+   *
+   * @return the face, width (or full-diagonal), diagonal and corner bits
+   */
+  public static long links(Widths widths, int own) {
+    long mask = linksOf(widths);
+    if (own == TreeLogWidth.FULL.getMaskIndex()) {
+      mask &= ~(((1L << 18) - 1) << WIDTH_SHIFT);
+      for (int i = 0; i < DIAGONALS.length; i++) {
+        int[] d = DIAGONALS[i];
+        if (diagonal(mask, i) && widths.at(d[0], d[1], d[2]) == own) {
+          mask |= 1L << (WIDTH_SHIFT + i);
+        }
+      }
+    }
+    return mask;
+  }
+
+  private static long linksOf(Widths widths) {
     long mask = 0L;
     for (EnumFacing f : EnumFacing.values()) {
       int width = widths.at(f.getXOffset(), f.getYOffset(), f.getZOffset());
@@ -242,6 +274,14 @@ public final class TreeLogConnections {
 
   public static boolean ground(long mask) {
     return (mask >> GROUND_BIT & 1L) != 0;
+  }
+
+  /**
+   * Whether a full-width log's edge diagonal {@code i} is a full-width log too (see the bit
+   * layout). Meaningless for any other width.
+   */
+  public static boolean fullDiagonal(long mask, int i) {
+    return (mask >> (WIDTH_SHIFT + i) & 1L) != 0;
   }
 
   public static int faceWidthIndex(long mask, int face) {

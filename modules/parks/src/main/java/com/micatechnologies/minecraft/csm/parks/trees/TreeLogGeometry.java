@@ -26,7 +26,13 @@ import net.minecraft.util.math.AxisAlignedBB;
  *       opposite block edge, so a limb or a trunk ends at the block edge rather than mid-block.</li>
  * </ul>
  * <p>Where arms meet at an angle a knuckle, a slightly wider short prism, covers the joint. A
- * full-width log is a plain cube, as a vanilla log is: full blocks already meet at their edges.</p>
+ * bridge half ends in a cap at the shared edge or corner, so where the two logs differ in width
+ * (a trunk stepping onto a thinner limb) the joint is closed rather than an open ring to see
+ * into; where they match, the two caps meet face to face inside one tube and are never seen.</p>
+ * <p>A full-width log is a cube, as a vanilla log is. Two full cubes stepping diagonally (a
+ * leaning full-width trunk) touch only along an edge, which leaves a wedge of air on either side
+ * of the step; each of the two fills the wedge beside it, so the step reads as one sloped trunk
+ * ({@link TreeLogConnections#fullDiagonal}).</p>
  *
  * @since 2026.9
  */
@@ -82,13 +88,20 @@ public final class TreeLogGeometry {
     final double r0;
     final double r1;
     final boolean capEnd;
+    /** A diagonal bridge: capped at the shared edge or corner (see the class comment). */
+    final boolean bridge;
 
     Arm(double[] from, double[] to, double r0, double r1, boolean capEnd) {
+      this(from, to, r0, r1, capEnd, false);
+    }
+
+    Arm(double[] from, double[] to, double r0, double r1, boolean capEnd, boolean bridge) {
       this.from = from;
       this.to = to;
       this.r0 = r0;
       this.r1 = r1;
       this.capEnd = capEnd;
+      this.bridge = bridge;
     }
 
     double[] dir() {
@@ -130,7 +143,7 @@ public final class TreeLogGeometry {
       if (TreeLogConnections.diagonal(mask, i)) {
         int[] g = TreeLogConnections.DIAGONALS[i];
         double[] d = {g[0], g[1], g[2]};
-        arms.add(new Arm(CENTRE, edge(d), r, r, false));
+        arms.add(new Arm(CENTRE, edge(d), r, r, false, true));
         connections++;
         onlyDir = d;
       }
@@ -142,7 +155,7 @@ public final class TreeLogGeometry {
         // log's radius.
         int[] g = TreeLogConnections.CORNERS[i];
         double[] d = {g[0], g[1], g[2]};
-        arms.add(new Arm(CENTRE, edge(d), r, r, false));
+        arms.add(new Arm(CENTRE, edge(d), r, r, false, true));
         connections++;
         onlyDir = d;
       }
@@ -189,6 +202,11 @@ public final class TreeLogGeometry {
     List<Quad> quads = new ArrayList<>();
     if (width == TreeLogWidth.FULL) {
       cube(quads);
+      for (int i = 0; i < TreeLogConnections.DIAGONALS.length; i++) {
+        if (TreeLogConnections.diagonal(mask, i) && TreeLogConnections.fullDiagonal(mask, i)) {
+          wedge(quads, TreeLogConnections.DIAGONALS[i]);
+        }
+      }
       return quads;
     }
     int n = sides(width);
@@ -198,6 +216,10 @@ public final class TreeLogGeometry {
       // Two arms in one straight line with one radius: one tube through the cell, half the
       // quads of two, and nothing to see at the join.
       tube(quads, straight, n);
+      if (straight.bridge) {
+        // A diagonal run straight through: both ends are shared edges or corners.
+        capStart(quads, straight, n);
+      }
       return quads;
     }
     for (Arm arm : arms) {
@@ -232,7 +254,10 @@ public final class TreeLogGeometry {
     if (Math.abs(a.r1 - r) > 1e-6 || Math.abs(b.r0 - r) > 1e-6 || Math.abs(b.r1 - r) > 1e-6) {
       return null;
     }
-    return new Arm(b.to, a.to, r, r, false);
+    // Both bridges (a log in the middle of a diagonal run): the merged tube is capped at both
+    // ends, each a shared edge or corner, as its two halves would have been.
+    boolean bridge = a.bridge && b.bridge;
+    return new Arm(b.to, a.to, r, r, bridge, bridge);
   }
 
   /**
@@ -323,7 +348,7 @@ public final class TreeLogGeometry {
       orientOutward(q, arm.from, axis);
       quads.add(q);
     }
-    if (arm.capEnd) {
+    if (arm.capEnd || arm.bridge) {
       cap(quads, arm.to, axis, basis, arm.r1, false, sides);
     }
   }
@@ -356,6 +381,84 @@ public final class TreeLogGeometry {
       }
       quads.add(q);
     }
+  }
+
+  /**
+   * The wedge a full cube fills beside a diagonal step to another full cube: in the face cell
+   * that keeps the step's first axis ({@link TreeLogConnections#betweenCells}), the triangle
+   * from the shared edge to this cube's corner and the other cube's corner, run the length of the
+   * edge. The other cube fills the wedge in the other face cell, so each is drawn once. Three
+   * quads: the sloped face and the two triangular ends (a quad with a repeated corner); its other
+   * two sides lie on the two cubes' faces and are never seen.
+   *
+   * @param quads where to add them
+   * @param d     the step, an entry of {@link TreeLogConnections#DIAGONALS}
+   */
+  static void wedge(List<Quad> quads, int[] d) {
+    int i = -1;
+    int j = -1;
+    int k = -1;
+    for (int a = 0; a < 3; a++) {
+      if (d[a] == 0) {
+        k = a;
+      } else if (i < 0) {
+        i = a;
+      } else {
+        j = a;
+      }
+    }
+    int si = d[i];
+    int sj = d[j];
+    double[] e = new double[3];
+    double[] p = new double[3];
+    double[] q = new double[3];
+    e[i] = 8 + 8 * si;
+    e[j] = 8 + 8 * sj;
+    p[i] = 8 + 8 * si;
+    p[j] = 8 - 8 * sj;
+    q[i] = 8 + 24 * si;
+    q[j] = 8 + 8 * sj;
+    double[] e0 = e.clone();
+    double[] e1 = e.clone();
+    double[] p0 = p.clone();
+    double[] p1 = p.clone();
+    double[] q0 = q.clone();
+    double[] q1 = q.clone();
+    e0[k] = p0[k] = q0[k] = 0;
+    e1[k] = p1[k] = q1[k] = 16;
+    double[] mid = scale(add(p, q), 0.5);
+    double[] out = normalize(sub(mid, e));
+    out[k] = 0;
+    double[] side = new double[3];
+    side[k] = 1;
+    addFlat(quads, new double[][]{p0, q0, q1, p1}, out, i, j, k, true);
+    addFlat(quads, new double[][]{e1, p1, q1, q1}, side, i, j, k, false);
+    addFlat(quads, new double[][]{e0, p0, q0, q0}, neg(side), i, j, k, false);
+  }
+
+  /** One flat quad with the bark on it, wound to face {@code outward}. */
+  private static void addFlat(List<Quad> quads, double[][] corners, double[] outward, int i,
+      int j, int k, boolean slope) {
+    Quad q = new Quad();
+    for (int c = 0; c < 4; c++) {
+      double[] pos = corners[c];
+      q.pos[c] = pos;
+      // The slope runs along the edge (k) one way and up the slope the other; an end lies in
+      // the (i, j) plane. Either way within one sprite.
+      q.uv[c] = slope
+          ? new double[]{clamp16(pos[k]), clamp16(Math.abs(pos[j] - corners[0][j]))}
+          : new double[]{clamp16(Math.abs(pos[i] - corners[0][i])),
+              clamp16(Math.abs(pos[j] - corners[0][j]))};
+      q.normal[c] = outward;
+    }
+    if (dot(q.faceNormal(), outward) < 0) {
+      reverse(q);
+    }
+    quads.add(q);
+  }
+
+  private static double clamp16(double v) {
+    return Math.max(0, Math.min(16, v));
   }
 
   private static void cube(List<Quad> quads) {
