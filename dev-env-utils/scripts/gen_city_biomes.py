@@ -127,9 +127,16 @@ LOCATIONS = [
          climates={'winter', 'northern'}),
 ]
 
-# Grey the city fades plants toward, and the haze it adds (DS fog, density per unit urban).
+# Grey the city fades plants toward, and the haze it adds. DS 3.6.3's `fogDensity` is not a
+# density but a visibility factor: BiomeFogRangeCalculator averages it over the 41 x 41 columns
+# round the player (1 where a biome has no fog) and puts the fog's far end at that average x
+# max(240, far plane - 16) blocks. So 1 is clear and 0 a white wall (DS's swamps use 0.4, ~96
+# blocks); a "light" 0.06 is a wall 14 blocks away. Haze takes visibility off per unit urban,
+# plus extra for the Northern climate's grey, in steps of 0.05 (fewer distinct entries).
 URBAN_GREY = 0x8C9080
-URBAN_FOG_DENSITY = 0.06
+URBAN_FOG_LOSS = 0.4
+NORTHERN_FOG_LOSS = 0.15
+FOG_STEP = 0.05
 
 # ---------------------------------------------------------------------------------------------
 # Soundscapes, on the CC0 city recordings (csm:city_*, fetched by fetch_city_sounds.py; see
@@ -422,13 +429,14 @@ def render_ds(rows):
                 '_comment': 'CSM city climate %s' % cl['id'],
                 'sounds': [ds_sound(*layer) for layer in layers],
             })
-    # 3. Haze: one entry per distinct (colour, density).
+    # 3. Haze: one entry per distinct (colour, visibility); see URBAN_FOG_LOSS.
     fogs = {}
     for b in rows:
         cl, loc = b['climate'], b['location']
-        density = round(URBAN_FOG_DENSITY * loc['urban'] + (0.04 if cl['id'] == 'northern' else 0),
-                        3)
-        if density > 0:
+        loss = URBAN_FOG_LOSS * loc['urban'] + (NORTHERN_FOG_LOSS if cl['id'] == 'northern' else 0)
+        density = round(1.0 - round(loss / FOG_STEP) * FOG_STEP, 2)
+        assert 0.3 <= density <= 1.0, (b['path'], density)
+        if density < 1.0:
             colour = '%d,%d,%d' % rgb(blend(pack(*cl['fog']), URBAN_GREY, 0.3 * loc['urban']))
             fogs.setdefault((colour, density), []).append(b['name'])
     for (colour, density), names in fogs.items():

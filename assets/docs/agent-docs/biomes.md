@@ -43,6 +43,12 @@ Traps:
   so the file holds one entry per location and one per climate, each matching its biomes by an OR
   of `biome.name ==` (DS 3.6.3 has only the conditions matcher, no name pattern), plus one per
   distinct haze: ~79 KB. The generator asserts the limit.
+- **DS's `fogDensity` is a visibility factor, not a density.** DS averages it over the 41 x 41
+  columns round the player, with 1 for a biome that has no fog. The fog's far end is that average
+  x 240 blocks: 1 is clear, 0 is a white wall, and DS's own swamps use 0.4. The first haze values
+  (0.006-0.1, meant as "light") whited out every city district. The generator now takes
+  visibility off per unit urban (`URBAN_FOG_LOSS`) and asserts it stays at or above 0.3.
+  DS caches the fog range by position, so a teleport can briefly show the old range.
 - **A district painted while you stand in it keeps its old sounds until its chunks reload**
   (Dynamic Surroundings caches client chunks). Colours update at once; sounds after a rejoin.
   When checking sounds with a muted client, DS re-requests each muted sound instance every tick
