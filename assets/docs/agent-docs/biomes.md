@@ -50,6 +50,37 @@ Traps:
 - Every soundscape layer names a `csm:city_*` event from `fetch_city_sounds.py`; the generator
   run is checked against nothing else, so add the event there (and to `BiomesSounds`) first.
 
+## `build_biomes_demo.py`
+
+Builds the "Biomes Demo" flat world over the MCMCP orchestrator (by instance id; it refuses any
+other world). It has two parts:
+
+- **The sound board:** at spawn (24, 4, -17), one button per city sound event, each playing that
+  recording on its own at the player. Beds are on the north wall and spot sounds on the south
+  wall, with stop, day, night, rain and clear buttons.
+- **The grid:** one 48 x 48 plot per climate x location (climates as rows, locations as columns,
+  in the generator's order). Each plot holds a pond, an oak, tall grass and a name sign, so the
+  colours read.
+
+To hear the soundscapes, put Dynamic Surroundings and OreLib in `run/mods`.
+
+```
+py -3 dev-env-utils/scripts/build_biomes_demo.py --instance run-f2eb58 --create
+py -3 dev-env-utils/scripts/build_biomes_demo.py --instance run-f2eb58 --only verify
+```
+
+Traps:
+
+- **Plots are 48 wide on purpose.** Dynamic Surroundings mixes every biome within about 20 blocks,
+  so the centre of a smaller plot plays its neighbours too.
+- **The board is painted Mushroom Island.** Dynamic Surroundings gives Mushroom Island no
+  background sound. Plains plays its wind and crickets, and The Void plays the End ambience, so
+  neither would let a sound be heard on its own.
+- **Leave and reload the world after painting, before listening.** Dynamic Surroundings caches
+  client chunks.
+- **On a muted client, MCMCP's `client_sounds` lists Dynamic Surroundings' sounds as
+  "requested", not "playing".** Read both fields, or the districts look silent.
+
 ## `fetch_city_sounds.py`
 
 Fetches the city soundscape recordings: **CC0 only**, from Freesound. `CATALOG` lists the 48
