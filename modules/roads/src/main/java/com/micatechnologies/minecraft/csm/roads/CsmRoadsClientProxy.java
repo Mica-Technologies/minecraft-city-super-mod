@@ -72,6 +72,9 @@ public class CsmRoadsClientProxy extends CsmRoadsCommonProxy {
         com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.TileEntitySignalClusterHanger.class,
         new com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.TileEntitySignalClusterHangerRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(
+        com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalClusterPedestal.class,
+        new com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalClusterPedestalRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(
         com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.TileEntitySpanWireDisconnectBox.class,
         new com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.TileEntitySpanWireHangerRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(

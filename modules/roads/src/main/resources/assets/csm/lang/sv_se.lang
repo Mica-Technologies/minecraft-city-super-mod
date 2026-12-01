@@ -816,6 +816,7 @@ tile.signyleft.name=Vänster Y-Korsning-Vägmärke
 tile.signyright.name=Höger Y-Korsning-Vägmärke
 tile.spanwireclustermount.name=Trådfäste (Signalgrupp)
 tile.signal_cluster_hanger.name=Signalgruppsupphängning
+tile.signal_cluster_pedestal.name=Signalgruppsfäste för stolptopp
 tile.spanwireanchor.name=Spänntrådsankare
 tile.spanwiredisconnectbox.name=Spänntrådsfrånskiljningslåda
 tile.spanwireguyanchor.name=Spänntrådsstagfäste

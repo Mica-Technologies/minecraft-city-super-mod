@@ -1,0 +1,22 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:trafficaccessories/shared_models/span_wire_hidden",
+    "textures": {
+      "particle": "csm:blocks/trafficaccessories/shared_textures/signalbody"
+    }
+  },
+  "variants": {
+    "normal": [
+      {}
+    ],
+    "inventory": [
+      {
+        "model": "csm:trafficaccessories/shared_models/signal_cluster_pedestal_icon",
+        "textures": {
+          "all": "csm:blocks/trafficaccessories/shared_textures/signalbody"
+        }
+      }
+    ]
+  }
+}
