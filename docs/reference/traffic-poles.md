@@ -2,7 +2,7 @@
 
 Traffic poles and every pole part: painted, concrete, pedestal, impact and decorative street light poles, their bases, connectors, mounts and finials, and the mast arm curves, truss and NYC signal arms and luminaire arms.
 
-!!! info "428 blocks in this tab"
+!!! info "446 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -359,6 +359,15 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Truss Signal Mast Arm, Level Top, 12 Blocks (Black) | `csm:trusssignalarmlevel12black` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Level Top, 12 Blocks (Galvanized) | `csm:trusssignalarmlevel12galvanized` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Level Top, 12 Blocks (Silver) | `csm:trusssignalarmlevel12silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 16 Blocks (Black) | `csm:trusssignalarmlevel16black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 16 Blocks (Galvanized) | `csm:trusssignalarmlevel16galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 16 Blocks (Silver) | `csm:trusssignalarmlevel16silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 20 Blocks (Black) | `csm:trusssignalarmlevel20black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 20 Blocks (Galvanized) | `csm:trusssignalarmlevel20galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 20 Blocks (Silver) | `csm:trusssignalarmlevel20silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 24 Blocks (Black) | `csm:trusssignalarmlevel24black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 24 Blocks (Galvanized) | `csm:trusssignalarmlevel24galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Level Top, 24 Blocks (Silver) | `csm:trusssignalarmlevel24silver` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Level Top, 6 Blocks (Black) | `csm:trusssignalarmlevel6black` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Level Top, 6 Blocks (Galvanized) | `csm:trusssignalarmlevel6galvanized` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Level Top, 6 Blocks (Silver) | `csm:trusssignalarmlevel6silver` | 2 | 10 | pickaxe | 1 |
@@ -368,6 +377,15 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Truss Signal Mast Arm, Sloped, 12 Blocks (Black) | `csm:trusssignalarmsloped12black` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 12 Blocks (Galvanized) | `csm:trusssignalarmsloped12galvanized` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 12 Blocks (Silver) | `csm:trusssignalarmsloped12silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 16 Blocks (Black) | `csm:trusssignalarmsloped16black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 16 Blocks (Galvanized) | `csm:trusssignalarmsloped16galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 16 Blocks (Silver) | `csm:trusssignalarmsloped16silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 20 Blocks (Black) | `csm:trusssignalarmsloped20black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 20 Blocks (Galvanized) | `csm:trusssignalarmsloped20galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 20 Blocks (Silver) | `csm:trusssignalarmsloped20silver` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 24 Blocks (Black) | `csm:trusssignalarmsloped24black` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 24 Blocks (Galvanized) | `csm:trusssignalarmsloped24galvanized` | 2 | 10 | pickaxe | 1 |
+| Truss Signal Mast Arm, Sloped, 24 Blocks (Silver) | `csm:trusssignalarmsloped24silver` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Black) | `csm:trusssignalarmsloped8black` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Galvanized) | `csm:trusssignalarmsloped8galvanized` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Silver) | `csm:trusssignalarmsloped8silver` | 2 | 10 | pickaxe | 1 |

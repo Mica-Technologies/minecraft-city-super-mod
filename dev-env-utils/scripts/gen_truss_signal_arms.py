@@ -155,9 +155,26 @@ CATALOGUE = [
     ("sloped12", "sloped", 12, "Truss Signal Mast Arm, Sloped, 12 Blocks"),
     ("diagonal5", "diagonal", 5, "Truss Signal Mast Arm, Diagonal, 5 Blocks"),
     ("diagonal8", "diagonal", 8, "Truss Signal Mast Arm, Diagonal, 8 Blocks"),
+    # The long arms (#382) come last so the shared stub meshes the earlier arms number keep their
+    # numbers; the creative tab orders them by length all the same.
+    ("level16", "level", 16, "Truss Signal Mast Arm, Level Top, 16 Blocks"),
+    ("level20", "level", 20, "Truss Signal Mast Arm, Level Top, 20 Blocks"),
+    ("level24", "level", 24, "Truss Signal Mast Arm, Level Top, 24 Blocks"),
+    ("sloped16", "sloped", 16, "Truss Signal Mast Arm, Sloped, 16 Blocks"),
+    ("sloped20", "sloped", 20, "Truss Signal Mast Arm, Sloped, 20 Blocks"),
+    ("sloped24", "sloped", 24, "Truss Signal Mast Arm, Sloped, 24 Blocks"),
 ]
 # A sloped arm's rise over its run, in blocks: about 7 to 9 degrees, as the New Jersey arms climb.
-SLOPED_RISE = {8: 1.0, 12: 2.0}
+SLOPED_RISE = {8: 1.0, 12: 2.0, 16: 2.5, 20: 3.0, 24: 3.5}
+# The truss's depth at the pole, top chord to bottom, in px. Up to 12 blocks every arm keeps the
+# depth it always had; the long arms (#382: 40-75 ft arterial arms) are deeper at the pole, as the
+# real ones are, and still converge to the tip.
+LONG_DEPTH = {16: 4.0, 20: 8.0, 24: 12.0}
+
+
+def depth_of(kind, size):
+    base = DEPTH_SLOPED if kind == "sloped" else DEPTH_LEVEL
+    return base + LONG_DEPTH.get(size, 0.0)
 
 # ---- the New York City guyed arm
 BROWN = "metal_brown"
@@ -595,9 +612,9 @@ def members_of(kind, size):
     if kind in GUYED_KINDS:
         return guyed_members(kind, size)
     if kind == "level":
-        return straight_members(size, Y_LEVEL, 0.0, DEPTH_LEVEL)
+        return straight_members(size, Y_LEVEL, 0.0, depth_of(kind, size))
     if kind == "sloped":
-        return straight_members(size, Y_SLOPED, 16.0 * SLOPED_RISE[size], DEPTH_SLOPED)
+        return straight_members(size, Y_SLOPED, 16.0 * SLOPED_RISE[size], depth_of(kind, size))
     return diagonal_members(size, DEPTH_LEVEL)
 
 

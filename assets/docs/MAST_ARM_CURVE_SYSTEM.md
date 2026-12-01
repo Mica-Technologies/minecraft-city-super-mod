@@ -378,14 +378,16 @@ the Van Nuys Special (galvanized and silver, black too on the LA arms; green on 
 ## Truss signal mast arms
 
 The two-chord signal arms of Massachusetts, New Hampshire and New Jersey (GitHub #99), where a
-monotube arm would be used elsewhere: `gen_truss_signal_arms.py`, 24 blocks,
+monotube arm would be used elsewhere: `gen_truss_signal_arms.py`, 42 blocks,
 `trusssignalarm<id><finish>` in galvanized, silver and black. One block places the whole arm,
 pole to tip; there is no upsweep handing off to `trafficpolehorizontal`.
 
 | Id | Shape | Cells |
 |---|---|---|
 | `level6`, `level8`, `level10`, `level12` | top chord straight and level, bottom chord climbing from 20 px lower on the pole to meet it at the tip (Boston, MassDOT) | 10, 13, 16, 19 |
+| `level16`, `level20`, `level24` | the same, for wide arterials (#382), and deeper at the pole: 24, 28 and 32 px | 27, 35, 44 |
 | `sloped8`, `sloped12` | both chords climbing 1 and 2 blocks over the run and converging at the tip (New Jersey) | 14, 21 |
+| `sloped16`, `sloped20`, `sloped24` | the same, climbing 2.5, 3 and 3.5 blocks (about 8 degrees), 26, 30 and 34 px deep at the pole against the shorter arms' 22 (#382) | 32, 40, 49 |
 | `diagonal5`, `diagonal8` | a level-top arm at 45 degrees in plan, 5 and 8 diagonal steps (7.1 and 11.3 blocks) | 8, 13 |
 
 They are `BlockTrafficPoleMastArmCurve`s built from the generated `TrussSignalArmProfile`.
@@ -446,6 +448,14 @@ carries them generated; a mast arm curve's are two chords of its parabola a bloc
 the block from the run and rise (the generator's `centre` and `radius`, restated there: change
 one, change the other). Luminaire arms return none. The one user is the dynamic street name
 sign, whose hangers stop at the pipe over them: DYNAMIC_STREET_SIGN_SYSTEM.md, "Hangers".
+
+**The long arms (#382)** are a catalogue entry each, with the depth at the pole in `LONG_DEPTH`
+and the sloped rise in `SLOPED_RISE`. They come last in `CATALOGUE`, after the diagonals, because
+the shared stub meshes (`trusssignalarm_stub_<n>.obj`) are numbered in catalogue order: added in
+the middle, they renumbered over a hundred existing stubs and the blockstates naming them. The
+creative tab still orders them by length. The longest is 49 cells and 348 shape values, fewer than
+the diagonal 8's 430. A 32 px deep arm's bottom chord meets the pole two rows below the top chord,
+so the pole has to reach that far down under the arm.
 
 **Not done:** the curved-top truss (Boston City Hall; New Hampshire's signal arms); a mirrored
 diagonal (the arm always turns to the right of the face it was placed on, so the other diagonal is
