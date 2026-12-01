@@ -60,7 +60,8 @@ public class CommandTree extends CommandBase {
   @Override
   public String getUsage(ICommandSender sender) {
     return "/csmtree <plant <preset> <x,y,z[,heading][,seed]>;... [clear=pattern:height,...]"
-        + " [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h] [dry] [cells]"
+        + " [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h]"
+        + " [avoid=pattern:length[:both],...|sightlines] [dry] [cells]"
         + "|plantjson {...}|presets>";
   }
 
@@ -172,6 +173,12 @@ public class CommandTree extends CommandBase {
       }
     };
 
+    // Sightlines (avoid=): each chunk round the trees is scanned once for signals, signs and
+    // lamps, and the cells in front of them are kept clear for every tree in the call.
+    Set<BlockPos> sightCells = new HashSet<>();
+    Set<Long> sightScanned = new HashSet<>();
+    int[] sightBlocks = {0};
+
     JsonArray trees = new JsonArray();
     JsonArray trimmedList = new JsonArray();
     JsonArray noRoom = new JsonArray();
@@ -202,9 +209,25 @@ public class CommandTree extends CommandBase {
         }
         long seed = spot.seed != null ? spot.seed
             : batch.seed != null ? TreeBatch.seedAt(batch.seed, base) : world.rand.nextLong();
+        if (!batch.sightlines.isEmpty()) {
+          // A tree reaches some 16 blocks from its base; a sign that far again can aim into it.
+          int r = 16 + batch.sightlines.reach();
+          for (int cx = (base.getX() - r) >> 4; cx <= (base.getX() + r) >> 4; cx++) {
+            for (int cz = (base.getZ() - r) >> 4; cz <= (base.getZ() + r) >> 4; cz++) {
+              if (sightScanned.add(ChunkPos.asLong(cx, cz))
+                  && chunks.ensure(new BlockPos(cx << 4, 0, cz << 4))) {
+                sightBlocks[0] += batch.sightlines.scan(world.getChunk(cx, cz), sightCells);
+              }
+            }
+          }
+        }
         TreeSpace world0 = TreePlanter.space(world, base, chunks::ensure,
             at -> world.getWorldBorder().contains(at)
-                && !batch.clearance.keepsClear(at, base, ground));
+                && !batch.clearance.keepsClear(at, base, ground)
+                && !(sightCells.contains(at)
+                    // Like a clearance, never the tree's own trunk column: a sightline aimed at
+                    // the trunk shapes the crown round it rather than refusing the tree.
+                    && (at.getX() != base.getX() || at.getZ() != base.getZ())));
         TreeSpace space = rel -> {
           TreePlan.Kind k = planned.get(base.add(rel));
           if (k == TreePlan.Kind.LOG) {
@@ -258,6 +281,9 @@ public class CommandTree extends CommandBase {
     out.add("noground", noGround);
     out.add("skippedUnloaded", unloaded);
     out.addProperty("chunksLoaded", chunks.loaded.size());
+    if (!batch.sightlines.isEmpty()) {
+      out.addProperty("sightlineBlocks", sightBlocks[0]);
+    }
     out.add("trees", trees);
     say(sender, String.format("%s %d of %d trees: %d trimmed to fit, %d no room, %d no ground,"
             + " %d in chunks never generated", batch.dry ? "Planned" : "Planted", planted,

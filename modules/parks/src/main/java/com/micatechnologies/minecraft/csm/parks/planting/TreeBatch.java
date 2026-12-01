@@ -22,6 +22,10 @@ import net.minecraft.util.math.BlockPos;
  * {@code plantjson}: the same options as keys ({@code clear} and {@code skip} as a string or an array), with
  * {@code trees} an array of {@code {"x","y","z"[,"preset"][,"heading"][,"seed"][,"trunkclear"]}}.</p>
  *
+ * <p>{@code avoid=pattern:length[:both],...} keeps the sightlines of matching blocks clear
+ * (signals, signs, lamps; {@code avoid=sightlines} for CSM's signals and signs), see
+ * {@link TreeSightlines}. In JSON, {@code "avoid"} as a string or an array.</p>
+ *
  * <p>{@code trunkclear=h} (a street tree's form, #386): the trunk stands straight, with no lean,
  * no limb and no leaves, from its base to {@code h} above it, and the preset's crown grows above
  * that. Limbed presets only; 0 (the default) leaves the preset as it is. In JSON it may be given
@@ -76,6 +80,8 @@ public final class TreeBatch {
 
   public final List<Spot> spots = new ArrayList<>();
   public TreeClearance clearance = TreeClearance.NONE;
+  /** Signals, signs and lamps whose sightlines the crowns keep clear ({@code avoid=}). */
+  public TreeSightlines sightlines = TreeSightlines.NONE;
   @Nullable
   public Long seed;
   @Nullable
@@ -112,7 +118,7 @@ public final class TreeBatch {
     if (args.length < 2) {
       throw new IllegalArgumentException("Usage: plant <preset> <x,y,z[,heading][,seed]>;... "
           + "[clear=pattern:height,...] [skip=pattern,...] [seed=n] [heading=h] [best=n]"
-          + " [trunkclear=h] [dry]"
+          + " [trunkclear=h] [avoid=pattern:length[:both],...|sightlines] [dry]"
           + " [cells]");
     }
     TreeBatch batch = new TreeBatch();
@@ -135,6 +141,8 @@ public final class TreeBatch {
         batch.best = parseBest(a.substring(5));
       } else if (lower.startsWith("trunkclear=")) {
         batch.trunkClear = parseTrunkClear(a.substring(11));
+      } else if (lower.startsWith("avoid=")) {
+        batch.sightlines = TreeSightlines.parse(a.substring(6));
       } else if (lower.equals("dry")) {
         batch.dry = true;
       } else if (lower.equals("cells")) {
@@ -194,6 +202,7 @@ public final class TreeBatch {
     batch.dry = o.has("dry") && o.get("dry").getAsBoolean();
     batch.cells = o.has("cells") && o.get("cells").getAsBoolean();
     batch.clearance = TreeClearance.parse(list(o.get("clear")), list(o.get("skip")));
+    batch.sightlines = TreeSightlines.parse(list(o.get("avoid")));
     if (!o.has("trees") || !o.get("trees").isJsonArray()) {
       throw new IllegalArgumentException("JSON needs a \"trees\" array");
     }

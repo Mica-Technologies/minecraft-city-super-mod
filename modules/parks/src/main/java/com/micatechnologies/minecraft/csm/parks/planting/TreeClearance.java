@@ -123,7 +123,7 @@ public final class TreeClearance {
   }
 
   /** A registry-name pattern: {@code *} is any run, a name without a namespace is minecraft's. */
-  private static Pattern glob(String pattern) {
+  static Pattern glob(String pattern) {
     String p = pattern.trim().toLowerCase(Locale.ROOT);
     if (p.indexOf(':') < 0 && !p.startsWith("*")) {
       p = "minecraft:" + p;
