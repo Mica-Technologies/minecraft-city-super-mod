@@ -60,6 +60,13 @@ How each system works, and how to build with it.
     Lightbars, sirens and a city fleet for Immersive Vehicles, and emergency vehicles that turn
     the signals green ahead of them.
 
+-   :material-city-variant:{ .lg .middle } **[City Biomes](biomes.md)**
+
+    ---
+
+    Six climates by thirty-five city locations, painted onto your districts: colours, rain or
+    snow, no hostile mobs, and with Dynamic Surroundings a soundscape for each.
+
 </div>
 
 ## Signs

@@ -7,6 +7,7 @@ to be an op. `/csmclient` runs in your own game and anyone can use it.
 | Command | Module | For |
 |---|---|---|
 | [`/csm`](#csm) (alias `/citysupermod`) | Core | The config file, traffic pole connections, and diagnostics |
+| [`/csm biome`](#csm-biome) | Biomes | Painting city biomes onto a district |
 | [`/csmfirealarm`](#csmfirealarm) | Life Safety | Wiring a whole building to a fire alarm panel at once, checking a panel, and testing it without touching it |
 | [`/csmhvac`](#csmhvac) | HVAC | Inspecting and testing the room temperature simulation |
 | [`/csmlighting`](#csmlighting) | Lighting | Repairing the light a lamp throws |
@@ -41,6 +42,27 @@ replace the block next to it.
 
 As the configuration page explains, on a dedicated server this edits the **server's** list, while
 each player's game draws arms from its own list.
+
+### `/csm biome`
+
+```
+/csm biome set <biome> here | radius <blocks> | <x1> <z1> <x2> <z2> [replace <biome|#type>] [clearsnow]
+/csm biome undo
+/csm biome info
+/csm biome list [climate]
+```
+
+Added by **CSM: Biomes**. Paints a city biome (or any biome, such as `minecraft:plains`) onto an
+area:
+
+- **`here`** paints the chunk you are standing in.
+- **`radius`** paints a square around you.
+- **Two corners** paint the box between them.
+- **`replace`** paints only over one biome or a dictionary type (`#CSMCITY`, `#SNOWY`, ...).
+- **`clearsnow`** also removes the snow lying on top.
+
+`undo` puts back your last paint. `info` names the biome where you stand. `list` lists the city
+biome ids. See [City Biomes](../guides/biomes.md).
 
 ### Diagnostics
 

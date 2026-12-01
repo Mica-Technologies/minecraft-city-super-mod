@@ -291,7 +291,7 @@ its subsystem. What each one covers, a paragraph per doc:
 - **One doc each:** `LIGHTING_SYSTEM.md`, `HVAC_SYSTEM.md`, `UTILITIES_SYSTEM.md`,
   `ADVERTISING_SYSTEM.md` (Signage), `PARKS_GREENERY_SYSTEM.md`, `TECHNOLOGY_SYSTEM.md` and
   `SCHOOL_TIME_AND_PA.md` (Technology), `TRANSIT_SYSTEM.md`, `HEALTHCARE_SYSTEM.md`,
-  `VENUES_SYSTEM.md`, `VEHICLES_SYSTEM.md`
+  `VENUES_SYSTEM.md`, `VEHICLES_SYSTEM.md`, `BIOMES_SYSTEM.md`
 
 Agent progress/tracking docs are in `assets/docs/agent_progress/`.
 
