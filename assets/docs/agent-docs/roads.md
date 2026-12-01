@@ -117,8 +117,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   The blockstates are multipart (`forge_multipart.convert_obj`), and a double arm draws its single
   arm's cell files (the second arm at `y` + 180), so it writes none of its own
 - `gen_truss_signal_arms.py` -- the truss signal mast arms (GitHub #99): two-chord signal arms,
-  level top 6/8/10/12 blocks, sloped 8/12, and diagonal across a corner 5/8 steps, in galvanized,
-  silver and black (`trusssignalarm<id><finish>`, 24 blocks). Straight pipes cut at cell
+  level top 6/8/10/12/16/20/24 blocks, sloped 8/12/16/20/24, and diagonal across a corner 5/8 steps,
+  in galvanized, silver and black (`trusssignalarm<id><finish>`, 42 blocks; the long arms of #382
+  are deeper at the pole and come last in the catalogue, so the shared stub numbers hold). Straight pipes cut at cell
   boundaries, saddle-cut pole ends with a clamp collar per `CsmPoleFit`, mount stubs per cell and
   side (identical ones shared as `trusssignalarm_stub_<n>.obj`). Writes the OBJs, the blockstates
   and `TrussSignalArmProfile.java`, whose `shape` packing is per cell; a diagonal arm's cell 0 has

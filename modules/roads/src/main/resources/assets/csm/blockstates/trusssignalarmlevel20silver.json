@@ -1,0 +1,2466 @@
+{
+ "variants": {
+  "inventory": {
+   "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_inv.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver&transform=forge:default-block"
+  }
+ },
+ "multipart": [
+  {
+   "when": {
+    "facing": "north",
+    "shape": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c0_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "48|49"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "48|49"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "48|49"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "48|49"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "95|96|97|98|99|100|101|102"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c10.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "95|96|97|98|99|100|101|102"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c10.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "95|96|97|98|99|100|101|102"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c10.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "95|96|97|98|99|100|101|102"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c10.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "103|104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c11.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "103|104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c11.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "103|104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c11.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "103|104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c11.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "105|106|107|108|109|110|111|112"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c12.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "105|106|107|108|109|110|111|112"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c12.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "105|106|107|108|109|110|111|112"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c12.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "105|106|107|108|109|110|111|112"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c12.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "113|114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c13.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "113|114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c13.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "113|114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c13.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "113|114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c13.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "115|116|117|118|119|120|121|122"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c14.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "115|116|117|118|119|120|121|122"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c14.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "115|116|117|118|119|120|121|122"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c14.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "115|116|117|118|119|120|121|122"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c14.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "123|124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c15.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "123|124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c15.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "123|124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c15.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "123|124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c15.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "125|126|127|128|129|130|131|132"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c16.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "125|126|127|128|129|130|131|132"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c16.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "125|126|127|128|129|130|131|132"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c16.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "125|126|127|128|129|130|131|132"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c16.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "133|134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c17.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "133|134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c17.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "133|134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c17.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "133|134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c17.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "135|136|137|138|139|140|141|142"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c18.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "135|136|137|138|139|140|141|142"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c18.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "135|136|137|138|139|140|141|142"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c18.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "135|136|137|138|139|140|141|142"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c18.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "143|144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c19.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "143|144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c19.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "143|144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c19.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "143|144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c19.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "52|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "52|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "52|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "52|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_pedestal.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "50|51"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "50|51"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "50|51"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "50|51"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c1_thin.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "54|55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "54|55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "54|55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "54|55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "145|146|147|148|149|150|151|152"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c20.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "145|146|147|148|149|150|151|152"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c20.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "145|146|147|148|149|150|151|152"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c20.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "145|146|147|148|149|150|151|152"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c20.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "153|154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c21.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "153|154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c21.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "153|154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c21.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "153|154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c21.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "155|156|157|158|159|160|161|162"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c22.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "155|156|157|158|159|160|161|162"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c22.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "155|156|157|158|159|160|161|162"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c22.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "155|156|157|158|159|160|161|162"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c22.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "163|164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c23.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "163|164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c23.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "163|164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c23.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "163|164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c23.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "165|166|167|168|169|170|171|172"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c24.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "165|166|167|168|169|170|171|172"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c24.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "165|166|167|168|169|170|171|172"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c24.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "165|166|167|168|169|170|171|172"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c24.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "173|174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c25.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "173|174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c25.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "173|174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c25.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "173|174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c25.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "175|176|177|178|179|180|181|182"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c26.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "175|176|177|178|179|180|181|182"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c26.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "175|176|177|178|179|180|181|182"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c26.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "175|176|177|178|179|180|181|182"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c26.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "183|184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c27.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "183|184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c27.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "183|184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c27.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "183|184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c27.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "185|186|187|188|189|190|191|192"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c28.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "185|186|187|188|189|190|191|192"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c28.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "185|186|187|188|189|190|191|192"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c28.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "185|186|187|188|189|190|191|192"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c28.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c29.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c29.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c29.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "193|194|195|196|197|198|199|200|201|202|203|204|205|206|207|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c29.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c3.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c3.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c3.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c3.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c30.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c30.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c30.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "209|210|211|212|213|214|215|216|217|218|219|220|221|222|223|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c30.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c31.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c31.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c31.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "225|226|227|228|229|230|231|232|233|234|235|236|237|238|239|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c31.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c32.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c32.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c32.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "241|242|243|244|245|246|247|248|249|250|251|252|253|254|255|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c32.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c33.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c33.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c33.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "257|258|259|260|261|262|263|264|265|266|267|268|269|270|271|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c33.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c34.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c34.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c34.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "273|274|275|276|277|278|279|280|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c34.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "72|73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c4.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "72|73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c4.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "72|73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c4.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "72|73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c4.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "74"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c5.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "74"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c5.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "74"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c5.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "74"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c5.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "75|76|77|78|79|80|81|82"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c6.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "75|76|77|78|79|80|81|82"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c6.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "75|76|77|78|79|80|81|82"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c6.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "75|76|77|78|79|80|81|82"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c6.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "83|84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c7.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "83|84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c7.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "83|84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c7.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "83|84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c7.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "85|86|87|88|89|90|91|92"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c8.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "85|86|87|88|89|90|91|92"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c8.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "85|86|87|88|89|90|91|92"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c8.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "85|86|87|88|89|90|91|92"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c8.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "93|94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c9.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "93|94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c9.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "93|94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c9.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "93|94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_level20_c9.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "2|3|6|7|10|11|14|15|18|19|22|23|26|27|30|31|34|35|38|39|42|43|46|47|58|59|62|63|66|67|70|71|76|78|80|82|86|88|90|92|96|98|100|102|106|108|110|112|116|118|120|122|126|128|130|132|136|138|140|142|146|148|150|152|156|158|160|162|166|168|170|172|176|178|180|182|186|188|190|192|195|196|199|200|203|204|207|208|211|212|215|216|219|220|223|224|227|228|231|232|235|236|239|240|243|244|247|248|251|252|255|256|259|260|263|264|267|268|271|272|275|276|279|280|283|284|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "2|3|6|7|10|11|14|15|18|19|22|23|26|27|30|31|34|35|38|39|42|43|46|47|58|59|62|63|66|67|70|71|76|78|80|82|86|88|90|92|96|98|100|102|106|108|110|112|116|118|120|122|126|128|130|132|136|138|140|142|146|148|150|152|156|158|160|162|166|168|170|172|176|178|180|182|186|188|190|192|195|196|199|200|203|204|207|208|211|212|215|216|219|220|223|224|227|228|231|232|235|236|239|240|243|244|247|248|251|252|255|256|259|260|263|264|267|268|271|272|275|276|279|280|283|284|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "2|3|6|7|10|11|14|15|18|19|22|23|26|27|30|31|34|35|38|39|42|43|46|47|58|59|62|63|66|67|70|71|76|78|80|82|86|88|90|92|96|98|100|102|106|108|110|112|116|118|120|122|126|128|130|132|136|138|140|142|146|148|150|152|156|158|160|162|166|168|170|172|176|178|180|182|186|188|190|192|195|196|199|200|203|204|207|208|211|212|215|216|219|220|223|224|227|228|231|232|235|236|239|240|243|244|247|248|251|252|255|256|259|260|263|264|267|268|271|272|275|276|279|280|283|284|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "2|3|6|7|10|11|14|15|18|19|22|23|26|27|30|31|34|35|38|39|42|43|46|47|58|59|62|63|66|67|70|71|76|78|80|82|86|88|90|92|96|98|100|102|106|108|110|112|116|118|120|122|126|128|130|132|136|138|140|142|146|148|150|152|156|158|160|162|166|168|170|172|176|178|180|182|186|188|190|192|195|196|199|200|203|204|207|208|211|212|215|216|219|220|223|224|227|228|231|232|235|236|239|240|243|244|247|248|251|252|255|256|259|260|263|264|267|268|271|272|275|276|279|280|283|284|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_0.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "4|5|6|7|12|13|14|15|20|21|22|23|28|29|30|31|36|37|38|39|44|45|46|47|60|61|62|63|68|69|70|71|77|78|81|82|87|88|91|92|97|98|101|102|107|108|111|112|117|118|121|122|127|128|131|132|137|138|141|142|147|148|151|152|157|158|161|162|167|168|171|172|177|178|181|182|187|188|191|192|197|198|199|200|205|206|207|208|213|214|215|216|221|222|223|224|229|230|231|232|237|238|239|240|245|246|247|248|253|254|255|256|261|262|263|264|269|270|271|272|277|278|279|280|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "4|5|6|7|12|13|14|15|20|21|22|23|28|29|30|31|36|37|38|39|44|45|46|47|60|61|62|63|68|69|70|71|77|78|81|82|87|88|91|92|97|98|101|102|107|108|111|112|117|118|121|122|127|128|131|132|137|138|141|142|147|148|151|152|157|158|161|162|167|168|171|172|177|178|181|182|187|188|191|192|197|198|199|200|205|206|207|208|213|214|215|216|221|222|223|224|229|230|231|232|237|238|239|240|245|246|247|248|253|254|255|256|261|262|263|264|269|270|271|272|277|278|279|280|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "4|5|6|7|12|13|14|15|20|21|22|23|28|29|30|31|36|37|38|39|44|45|46|47|60|61|62|63|68|69|70|71|77|78|81|82|87|88|91|92|97|98|101|102|107|108|111|112|117|118|121|122|127|128|131|132|137|138|141|142|147|148|151|152|157|158|161|162|167|168|171|172|177|178|181|182|187|188|191|192|197|198|199|200|205|206|207|208|213|214|215|216|221|222|223|224|229|230|231|232|237|238|239|240|245|246|247|248|253|254|255|256|261|262|263|264|269|270|271|272|277|278|279|280|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "4|5|6|7|12|13|14|15|20|21|22|23|28|29|30|31|36|37|38|39|44|45|46|47|60|61|62|63|68|69|70|71|77|78|81|82|87|88|91|92|97|98|101|102|107|108|111|112|117|118|121|122|127|128|131|132|137|138|141|142|147|148|151|152|157|158|161|162|167|168|171|172|177|178|181|182|187|188|191|192|197|198|199|200|205|206|207|208|213|214|215|216|221|222|223|224|229|230|231|232|237|238|239|240|245|246|247|248|253|254|255|256|261|262|263|264|269|270|271|272|277|278|279|280|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_1.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "1|3|5|7|9|11|13|15|17|19|21|23|25|27|29|31|33|35|37|39|41|43|45|47|57|59|61|63|65|67|69|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_159.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "1|3|5|7|9|11|13|15|17|19|21|23|25|27|29|31|33|35|37|39|41|43|45|47|57|59|61|63|65|67|69|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_159.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "1|3|5|7|9|11|13|15|17|19|21|23|25|27|29|31|33|35|37|39|41|43|45|47|57|59|61|63|65|67|69|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_159.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "1|3|5|7|9|11|13|15|17|19|21|23|25|27|29|31|33|35|37|39|41|43|45|47|57|59|61|63|65|67|69|71"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_159.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "49|51|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_160.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "49|51|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_160.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "49|51|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_160.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "49|51|53"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_160.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_161.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_161.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_161.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "55"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_161.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_162.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_162.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_162.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "73"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_162.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_163.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_163.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_163.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "84"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_163.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_164.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_164.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_164.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "94"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_164.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_165.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_165.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_165.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "104"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_165.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_166.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_166.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_166.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "114"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_166.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_167.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_167.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_167.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "124"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_167.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_168.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_168.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_168.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "134"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_168.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_169.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_169.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_169.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "144"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_169.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_170.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_170.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_170.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "154"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_170.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_171.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_171.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_171.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "164"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_171.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_172.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_172.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_172.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "174"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_172.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_173.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_173.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_173.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "184"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_173.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "194|196|198|200|202|204|206|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_174.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "194|196|198|200|202|204|206|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_174.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "194|196|198|200|202|204|206|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_174.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "194|196|198|200|202|204|206|208"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_174.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "210|212|214|216|218|220|222|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_175.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "210|212|214|216|218|220|222|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_175.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "210|212|214|216|218|220|222|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_175.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "210|212|214|216|218|220|222|224"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_175.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "226|228|230|232|234|236|238|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_176.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "226|228|230|232|234|236|238|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_176.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "226|228|230|232|234|236|238|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_176.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "226|228|230|232|234|236|238|240"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_176.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "242|244|246|248|250|252|254|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_177.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "242|244|246|248|250|252|254|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_177.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "242|244|246|248|250|252|254|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_177.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "242|244|246|248|250|252|254|256"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_177.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "258|260|262|264|266|268|270|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_178.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "258|260|262|264|266|268|270|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_178.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "258|260|262|264|266|268|270|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_178.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "258|260|262|264|266|268|270|272"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_178.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "274|276|278|280|282|284|286|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_179.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "274|276|278|280|282|284|286|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_179.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "274|276|278|280|282|284|286|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_179.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "274|276|278|280|282|284|286|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_179.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "facing": "north",
+    "shape": "8|9|10|11|12|13|14|15|24|25|26|27|28|29|30|31|40|41|42|43|44|45|46|47|64|65|66|67|68|69|70|71|79|80|81|82|89|90|91|92|99|100|101|102|109|110|111|112|119|120|121|122|129|130|131|132|139|140|141|142|149|150|151|152|159|160|161|162|169|170|171|172|179|180|181|182|189|190|191|192|201|202|203|204|205|206|207|208|217|218|219|220|221|222|223|224|233|234|235|236|237|238|239|240|249|250|251|252|253|254|255|256|265|266|267|268|269|270|271|272|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver"
+   }
+  },
+  {
+   "when": {
+    "facing": "east",
+    "shape": "8|9|10|11|12|13|14|15|24|25|26|27|28|29|30|31|40|41|42|43|44|45|46|47|64|65|66|67|68|69|70|71|79|80|81|82|89|90|91|92|99|100|101|102|109|110|111|112|119|120|121|122|129|130|131|132|139|140|141|142|149|150|151|152|159|160|161|162|169|170|171|172|179|180|181|182|189|190|191|192|201|202|203|204|205|206|207|208|217|218|219|220|221|222|223|224|233|234|235|236|237|238|239|240|249|250|251|252|253|254|255|256|265|266|267|268|269|270|271|272|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south",
+    "shape": "8|9|10|11|12|13|14|15|24|25|26|27|28|29|30|31|40|41|42|43|44|45|46|47|64|65|66|67|68|69|70|71|79|80|81|82|89|90|91|92|99|100|101|102|109|110|111|112|119|120|121|122|129|130|131|132|139|140|141|142|149|150|151|152|159|160|161|162|169|170|171|172|179|180|181|182|189|190|191|192|201|202|203|204|205|206|207|208|217|218|219|220|221|222|223|224|233|234|235|236|237|238|239|240|249|250|251|252|253|254|255|256|265|266|267|268|269|270|271|272|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west",
+    "shape": "8|9|10|11|12|13|14|15|24|25|26|27|28|29|30|31|40|41|42|43|44|45|46|47|64|65|66|67|68|69|70|71|79|80|81|82|89|90|91|92|99|100|101|102|109|110|111|112|119|120|121|122|129|130|131|132|139|140|141|142|149|150|151|152|159|160|161|162|169|170|171|172|179|180|181|182|189|190|191|192|201|202|203|204|205|206|207|208|217|218|219|220|221|222|223|224|233|234|235|236|237|238|239|240|249|250|251|252|253|254|255|256|265|266|267|268|269|270|271|272|281|282|283|284|285|286|287|288"
+   },
+   "apply": {
+    "model": "csm:trafficaccessories/shared_models/trusssignalarm_stub_2.obj?flip-v&body=csm:blocks/trafficsignals/shared_textures/metal_silver",
+    "y": 270
+   }
+  }
+ ]
+}
