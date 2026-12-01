@@ -27,6 +27,12 @@ if you do not have it).
 > [RoughlyEnoughIDs](https://modrinth.com/mod/reid) and [MixinBooter](https://modrinth.com/mod/mixinbooter) on the client and the server. A subset of modules may fit without
 > them; see the
 > [installation page](https://mica-technologies.github.io/minecraft-city-super-mod/getting-started/installation/#block-ids-roughlyenoughids-is-required).
+>
+> **CSM: Biomes needs RoughlyEnoughIDs even on its own.** Its 205 city biomes, plus vanilla's,
+> pass Minecraft 1.12.2's 256 *biome* IDs. Without REID the game stops at startup unless you
+> turn some climates off in `config/csm_biomes.cfg`. Its soundscapes and haze need
+> [Dynamic Surroundings](https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings), which is
+> optional and client-side only.
 
 | Jar | What it adds |
 |---|---|
@@ -45,7 +51,7 @@ if you do not have it).
 | CSM: Transit | Working fare gates, a fare vending machine, fare tickets and transit cards, bus stop signs, bus shelters — **also requires CSM: Roads & Traffic** |
 | CSM: Healthcare | Hospital beds, patient headwalls, monitors, IV poles, cubicle curtains, a linked nurse call system and the rest of a hospital ward |
 | CSM: Sports & Venues | Sports venues, starting with the seating bowl: stadium seats in ten colours, aisle-end standards with row letters, aisle lights and handrails, glass guards, and section and portal signs |
-| CSM: Biomes | City biomes to paint onto districts with `/csm biome`: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern) in city locations from Downtown to Farmland, each with its own rain or snow, colours and (with Dynamic Surroundings) soundscape. Never generated on their own; needs RoughlyEnoughIDs for the full set |
+| CSM: Biomes | City biomes to paint onto districts with `/csm biome`: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern) in city locations from Downtown to Farmland, each with its own rain or snow, colours and (with Dynamic Surroundings) soundscape. Never generated on their own. **Also requires [RoughlyEnoughIDs](https://modrinth.com/mod/reid) and [MixinBooter](https://modrinth.com/mod/mixinbooter)** (205 biomes pass 1.12.2's 256 biome IDs); [Dynamic Surroundings](https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings) is optional, for the sounds |
 
 Installing a subset only removes that content — nothing about the blocks you keep changes. Removing
 a module from a world that already uses its blocks is the usual missing-mod situation, though:
@@ -507,7 +513,8 @@ working code, modification of the `main` branch is not permitted except through 
 
 The Text to Speech jar bundles the following third-party libraries. No other jar in a release
 bundles any third-party code. See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) for the
-full license texts, including the support libraries MaryTTS needs.
+full license texts, including the support libraries MaryTTS needs. The Biomes jar carries
+third-party sound recordings (below), but no code.
 
 | Component | License | Source |
 |---|---|---|
@@ -520,6 +527,18 @@ full license texts, including the support libraries MaryTTS needs.
 The DFKI voices are bundled unmodified and attributed to [DFKI GmbH](https://www.dfki.de/).
 The CMU voices are from the [CMU Arctic](http://www.festvox.org/cmu_arctic/) speech corpus,
 Copyright (c) 2003 Carnegie Mellon University.
+
+### City sound recordings (CSM: Biomes)
+
+The 48 city soundscape sounds in the Biomes jar (traffic, crowds, harbours, trains, suburbs, farms
+and so on) are field recordings from [Freesound](https://freesound.org). Every one of them was
+released under [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/) (public
+domain). CC0 asks for no credit, but we give it anyway, with thanks.
+
+[`modules/biomes/src/main/resources/assets/csm/sounds/biomes/CREDITS.md`](modules/biomes/src/main/resources/assets/csm/sounds/biomes/CREDITS.md)
+lists each sound event with its source recording, Freesound id and link, and author. The file
+also ships inside the Biomes jar. `dev-env-utils/scripts/fetch_city_sounds.py` writes it, and the
+script checks each recording's licence on Freesound and refuses anything but CC0.
 
 ## Credits
 
