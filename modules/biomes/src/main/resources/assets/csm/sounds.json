@@ -1,0 +1,434 @@
+{
+  "city_traffic_heavy": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_traffic_heavy",
+        "stream": true
+      }
+    ]
+  },
+  "city_traffic_light": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_traffic_light",
+        "stream": true
+      }
+    ]
+  },
+  "city_downtown_day": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_downtown_day",
+        "stream": true
+      }
+    ]
+  },
+  "city_downtown_night": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_downtown_night",
+        "stream": true
+      }
+    ]
+  },
+  "city_crowd": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_crowd",
+        "stream": true
+      }
+    ]
+  },
+  "city_plaza_fountain": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_plaza_fountain",
+        "stream": true
+      }
+    ]
+  },
+  "city_nightlife": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_nightlife",
+        "stream": true
+      }
+    ]
+  },
+  "city_mall": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_mall",
+        "stream": true
+      }
+    ]
+  },
+  "city_harbor": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_harbor",
+        "stream": true
+      }
+    ]
+  },
+  "city_surf": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_surf",
+        "stream": true
+      }
+    ]
+  },
+  "city_highway": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_highway",
+        "stream": true
+      }
+    ]
+  },
+  "city_rail_yard": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_rail_yard",
+        "stream": true
+      }
+    ]
+  },
+  "city_airport": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_airport",
+        "stream": true
+      }
+    ]
+  },
+  "city_industrial": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_industrial",
+        "stream": true
+      }
+    ]
+  },
+  "city_suburb_day": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_suburb_day",
+        "stream": true
+      }
+    ]
+  },
+  "city_suburb_night": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_suburb_night",
+        "stream": true
+      }
+    ]
+  },
+  "city_farm": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_farm",
+        "stream": true
+      }
+    ]
+  },
+  "city_countryside": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_countryside",
+        "stream": true
+      }
+    ]
+  },
+  "city_park": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_park",
+        "stream": true
+      }
+    ]
+  },
+  "city_tropical_night": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_tropical_night",
+        "stream": true
+      }
+    ]
+  },
+  "city_desert_wind": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_desert_wind",
+        "stream": true
+      }
+    ]
+  },
+  "city_winter_wind": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_winter_wind",
+        "stream": true
+      }
+    ]
+  },
+  "city_rain_street": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_rain_street",
+        "stream": true
+      }
+    ]
+  },
+  "city_ski_village": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_ski_village",
+        "stream": true
+      }
+    ]
+  },
+  "city_campus": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_campus",
+        "stream": true
+      }
+    ]
+  },
+  "city_car_horn": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_car_horn",
+        "stream": false
+      }
+    ]
+  },
+  "city_siren": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_siren",
+        "stream": false
+      }
+    ]
+  },
+  "city_bus_brakes": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_bus_brakes",
+        "stream": false
+      }
+    ]
+  },
+  "city_motorcycle": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_motorcycle",
+        "stream": false
+      }
+    ]
+  },
+  "city_pigeons": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_pigeons",
+        "stream": false
+      }
+    ]
+  },
+  "city_gulls": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_gulls",
+        "stream": false
+      }
+    ]
+  },
+  "city_foghorn": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_foghorn",
+        "stream": false
+      }
+    ]
+  },
+  "city_ship_horn": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_ship_horn",
+        "stream": false
+      }
+    ]
+  },
+  "city_train_horn": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_train_horn",
+        "stream": false
+      }
+    ]
+  },
+  "city_freight_clank": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_freight_clank",
+        "stream": false
+      }
+    ]
+  },
+  "city_jet": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_jet",
+        "stream": false
+      }
+    ]
+  },
+  "city_helicopter": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_helicopter",
+        "stream": false
+      }
+    ]
+  },
+  "city_dog_bark": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_dog_bark",
+        "stream": false
+      }
+    ]
+  },
+  "city_lawnmower": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_lawnmower",
+        "stream": false
+      }
+    ]
+  },
+  "city_kids_playing": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_kids_playing",
+        "stream": false
+      }
+    ]
+  },
+  "city_church_bells": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_church_bells",
+        "stream": false
+      }
+    ]
+  },
+  "city_jackhammer": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_jackhammer",
+        "stream": false
+      }
+    ]
+  },
+  "city_reverse_beep": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_reverse_beep",
+        "stream": false
+      }
+    ]
+  },
+  "city_rooster": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_rooster",
+        "stream": false
+      }
+    ]
+  },
+  "city_cows": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_cows",
+        "stream": false
+      }
+    ]
+  },
+  "city_tractor": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_tractor",
+        "stream": false
+      }
+    ]
+  },
+  "city_snowplow": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_snowplow",
+        "stream": false
+      }
+    ]
+  },
+  "city_wind_chimes": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "csm:biomes/city_wind_chimes",
+        "stream": false
+      }
+    ]
+  }
+}

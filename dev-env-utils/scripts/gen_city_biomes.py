@@ -80,8 +80,8 @@ LOCATIONS = [
     dict(id='old_town', name='Old Town', urban=0.75, sound='old_town'),
     dict(id='civic_center', name='Civic Center', urban=0.7, sound='plaza'),
     dict(id='entertainment_district', name='Entertainment District', urban=0.85, sound='plaza'),
-    dict(id='nightlife_strip', name='Nightlife Strip', urban=0.85, sound='core'),
-    dict(id='chinatown', name='Chinatown', urban=0.85, sound='core'),
+    dict(id='nightlife_strip', name='Nightlife Strip', urban=0.85, sound='nightlife'),
+    dict(id='chinatown', name='Chinatown', urban=0.85, sound='nightlife'),
     # Commercial
     dict(id='main_street', name='Main Street', urban=0.6, sound='main_street'),
     dict(id='shopping_mall', name='Shopping Mall', urban=0.7, sound='retail'),
@@ -110,7 +110,7 @@ LOCATIONS = [
     # Industrial and transport
     dict(id='industrial', name='Industrial', urban=0.9, sound='industrial'),
     dict(id='warehouse_district', name='Warehouse District', urban=0.8, sound='industrial'),
-    dict(id='rail_yard', name='Rail Yard', urban=0.8, sound='industrial'),
+    dict(id='rail_yard', name='Rail Yard', urban=0.8, sound='rail'),
     dict(id='airport', name='Airport', urban=0.6, sound='airport'),
     dict(id='highway_corridor', name='Highway Corridor', urban=0.6, sound='highway'),
     dict(id='truck_stop', name='Truck Stop', urban=0.5, sound='highway'),
@@ -132,72 +132,143 @@ URBAN_GREY = 0x8C9080
 URBAN_FOG_DENSITY = 0.06
 
 # ---------------------------------------------------------------------------------------------
-# Soundscapes. Until the CC0 city recordings land (Phase 4/5 of the plan), each preset uses
-# Dynamic Surroundings' own sounds so a city biome is at least never full of bison and wolves.
-# Each layer: (sound, conditions, extra keys). Climate layers are added on top.
+# Soundscapes, on the CC0 city recordings (csm:city_*, fetched by fetch_city_sounds.py; see
+# BiomesSounds). A layer is (sound, conditions, extra keys). Beds loop while their conditions
+# hold and mix; spots fire now and then, chosen by weight; periodic sounds repeat on a delay.
+# Spots never play indoors. Warm-weather layers (crickets, lawnmowers, children) stop when water
+# can freeze. Each climate adds its own layer on top (CLIMATE_LAYERS).
 # ---------------------------------------------------------------------------------------------
-DAY = 'weather.isNotRaining && diurnal.isDay'
-NIGHT = 'weather.isNotRaining && diurnal.isNight'
+DRY = 'weather.isNotRaining'
+WET = '!weather.isNotRaining'
+DAY = 'diurnal.isDay'
+NIGHT = 'diurnal.isNight'
 WARM = '!weather.canWaterFreeze'
+OUT = '!player.isInside'
+
+
+def _all(*conds):
+    return ' && '.join(c for c in conds if c)
+
+
+def bed(sound, cond='', volume=None):
+    extra = {} if volume is None else {'volume': volume}
+    return ('csm:' + sound, cond, extra)
+
+
+def spot(sound, weight, cond=''):
+    return ('csm:' + sound, _all(OUT, cond), {'soundType': 'spot', 'weight': weight})
+
+
+def periodic(sound, delay, spread, cond=''):
+    return ('csm:' + sound, _all(OUT, cond),
+            {'soundType': 'periodic', 'repeatDelay': delay, 'repeatDelayRandom': spread})
+
+
+CRICKETS = bed('city_suburb_night', _all(NIGHT, DRY, WARM), 0.6)
+CITY_RAIN = bed('city_rain_street', WET, 0.5)
+ROOSTER = periodic('city_rooster', 100, 100, _all(DRY, 'diurnal.isSunrise'))
 
 SOUNDSCAPES = {
-    'core': [],
-    'old_town': [('dsurround:bird', DAY, dict(soundType='spot', weight=3))],
-    'plaza': [('dsurround:bird', DAY, dict(soundType='spot', weight=4))],
-    'main_street': [('dsurround:bird', DAY, dict(soundType='spot', weight=5))],
-    'retail': [],
-    'inner_city': [('dsurround:village.dogbark', 'weather.isNotRaining && !player.isInside',
-                    dict(soundType='periodic', repeatDelay=1200, repeatDelayRandom=2400))],
-    'residential': [('dsurround:crickets', NIGHT + ' && ' + WARM, dict(volume=0.4)),
-                    ('dsurround:bird', DAY, dict(soundType='spot', weight=6))],
-    'suburban': [('dsurround:plains', DAY + ' && ' + WARM, dict(volume=0.5)),
-                 ('dsurround:crickets', NIGHT + ' && ' + WARM, dict(volume=0.7)),
-                 ('dsurround:bird', DAY, dict(soundType='spot', weight=8)),
-                 ('dsurround:village.dogbark', 'weather.isNotRaining && !player.isInside',
-                  dict(soundType='periodic', repeatDelay=600, repeatDelayRandom=1200))],
-    'estates': [('dsurround:forest', DAY + ' && ' + WARM, dict(volume=0.5)),
-                ('dsurround:crickets', NIGHT + ' && ' + WARM, dict(volume=0.7)),
-                ('dsurround:bird', DAY, dict(soundType='spot', weight=8)),
-                ('dsurround:owl', NIGHT, dict(soundType='spot', weight=3))],
-    'exurban': [('dsurround:plains', DAY + ' && ' + WARM, {}),
-                ('dsurround:crickets', NIGHT + ' && ' + WARM, {}),
-                ('dsurround:village.dogbark', 'weather.isNotRaining && !player.isInside',
-                 dict(soundType='periodic', repeatDelay=900, repeatDelayRandom=1800)),
-                ('dsurround:village.rooster', 'weather.isNotRaining && diurnal.isSunrise',
-                 dict(soundType='periodic', repeatDelay=100, repeatDelayRandom=100))],
-    'campus': [('dsurround:bird', DAY, dict(soundType='spot', weight=8)),
-               ('dsurround:crickets', NIGHT + ' && ' + WARM, dict(volume=0.4))],
-    'harbor': [('dsurround:beach', '', dict(volume=0.4)),
-               ('dsurround:seagulls', 'diurnal.isDay', dict(soundType='spot', weight=8))],
-    'beach': [('dsurround:beach', '', {}),
-              ('dsurround:seagulls', 'diurnal.isDay', dict(soundType='spot', weight=8))],
-    'industrial': [],
-    'airport': [('dsurround:wind', '', dict(volume=0.15))],
-    'highway': [('dsurround:wind', '', dict(volume=0.12))],
-    'park': [('dsurround:forest', DAY + ' && ' + WARM, dict(volume=0.7)),
-             ('dsurround:crickets', NIGHT + ' && ' + WARM, {}),
-             ('dsurround:bird', DAY, dict(soundType='spot', weight=10)),
-             ('dsurround:woodpecker', DAY, dict(soundType='spot', weight=2)),
-             ('dsurround:owl', NIGHT, dict(soundType='spot', weight=3))],
-    'farm': [('dsurround:plains', DAY + ' && ' + WARM, {}),
-             ('dsurround:crickets', NIGHT + ' && ' + WARM, {}),
-             ('dsurround:village.rooster', 'weather.isNotRaining && diurnal.isSunrise',
-              dict(soundType='periodic', repeatDelay=100, repeatDelayRandom=100)),
-             ('dsurround:village.dogbark', 'weather.isNotRaining && !player.isInside',
-              dict(soundType='periodic', repeatDelay=1200, repeatDelayRandom=2400)),
-             ('dsurround:crow', DAY, dict(soundType='spot', weight=3))],
-    'countryside': [('dsurround:plains', DAY + ' && ' + WARM, dict(volume=0.7)),
-                    ('dsurround:crickets', NIGHT + ' && ' + WARM, {}),
-                    ('dsurround:bird', DAY, dict(soundType='spot', weight=6))],
-    'ski': [('dsurround:wind', '', dict(volume=0.35))],
+    'core': [
+        bed('city_traffic_heavy', DAY, 0.6), bed('city_downtown_day', _all(DAY, DRY), 0.5),
+        bed('city_downtown_night', NIGHT, 0.6), CITY_RAIN,
+        spot('city_car_horn', 10), spot('city_siren', 4), spot('city_bus_brakes', 4),
+        spot('city_motorcycle', 3), spot('city_pigeons', 4, _all(DAY, DRY)),
+        spot('city_jackhammer', 2, DAY), spot('city_helicopter', 1)],
+    'nightlife': [
+        bed('city_traffic_heavy', DAY, 0.5), bed('city_crowd', _all(DAY, DRY), 0.4),
+        bed('city_nightlife', _all(NIGHT, DRY), 0.6), bed('city_downtown_night', NIGHT, 0.4),
+        CITY_RAIN,
+        spot('city_car_horn', 8), spot('city_siren', 3), spot('city_motorcycle', 4),
+        spot('city_pigeons', 3, _all(DAY, DRY))],
+    'old_town': [
+        bed('city_traffic_light', '', 0.5), bed('city_crowd', _all(DAY, DRY), 0.3),
+        bed('city_downtown_night', NIGHT, 0.4), CITY_RAIN,
+        spot('city_church_bells', 3, DAY), spot('city_pigeons', 5, _all(DAY, DRY)),
+        spot('city_car_horn', 3)],
+    'plaza': [
+        bed('city_plaza_fountain', _all(DAY, DRY), 0.6), bed('city_crowd', _all(DAY, DRY), 0.4),
+        bed('city_traffic_light', '', 0.4), bed('city_downtown_night', NIGHT, 0.5), CITY_RAIN,
+        spot('city_pigeons', 6, _all(DAY, DRY)), spot('city_kids_playing', 2, _all(DAY, DRY, WARM)),
+        spot('city_car_horn', 2), spot('city_siren', 1)],
+    'main_street': [
+        bed('city_traffic_light', DAY, 0.6), bed('city_crowd', _all(DAY, DRY), 0.3),
+        bed('city_traffic_light', NIGHT, 0.3), CRICKETS, CITY_RAIN,
+        spot('city_car_horn', 4), spot('city_bus_brakes', 3), spot('city_pigeons', 3, _all(DAY, DRY)),
+        spot('city_dog_bark', 2)],
+    'retail': [
+        bed('city_traffic_heavy', DAY, 0.4), bed('city_traffic_light', NIGHT, 0.4),
+        bed('city_mall', 'player.isInside', 0.5), CITY_RAIN,
+        spot('city_car_horn', 4), spot('city_reverse_beep', 2, DAY), spot('city_bus_brakes', 2)],
+    'inner_city': [
+        bed('city_traffic_heavy', DAY, 0.4), bed('city_downtown_night', NIGHT, 0.5), CITY_RAIN,
+        spot('city_car_horn', 5), spot('city_siren', 4), spot('city_dog_bark', 3),
+        spot('city_pigeons', 3, _all(DAY, DRY)), spot('city_helicopter', 1)],
+    'residential': [
+        bed('city_traffic_light', '', 0.5), bed('city_suburb_day', _all(DAY, DRY, WARM), 0.4),
+        CRICKETS,
+        spot('city_dog_bark', 4), spot('city_car_horn', 1), spot('city_kids_playing', 2, _all(DAY, DRY, WARM))],
+    'suburban': [
+        bed('city_suburb_day', _all(DAY, DRY, WARM), 0.6), bed('city_traffic_light', '', 0.2),
+        bed('city_suburb_night', _all(NIGHT, DRY, WARM), 0.7),
+        spot('city_dog_bark', 5), spot('city_lawnmower', 3, _all(DAY, DRY, WARM)),
+        spot('city_kids_playing', 3, _all(DAY, DRY, WARM)), spot('city_wind_chimes', 1, DRY)],
+    'estates': [
+        bed('city_suburb_day', _all(DAY, DRY, WARM), 0.5), bed('city_countryside', _all(DAY, DRY), 0.3),
+        CRICKETS,
+        spot('city_dog_bark', 2), spot('city_wind_chimes', 2, DRY),
+        spot('city_lawnmower', 2, _all(DAY, DRY, WARM))],
+    'exurban': [
+        bed('city_countryside', _all(DAY, DRY), 0.6), CRICKETS,
+        spot('city_dog_bark', 4), spot('city_tractor', 1, DAY),
+        spot('city_lawnmower', 2, _all(DAY, DRY, WARM)), ROOSTER],
+    'campus': [
+        bed('city_campus', _all(DAY, DRY), 0.6), bed('city_traffic_light', '', 0.3), CRICKETS,
+        spot('city_church_bells', 1, DAY), spot('city_pigeons', 3, _all(DAY, DRY)),
+        spot('city_car_horn', 1)],
+    'harbor': [
+        bed('city_harbor', '', 0.6), bed('city_traffic_light', DAY, 0.3), bed('city_surf', '', 0.2),
+        spot('city_gulls', 8, DAY), spot('city_foghorn', 2), spot('city_ship_horn', 2),
+        spot('city_car_horn', 1)],
+    'beach': [
+        bed('city_surf', '', 0.7), bed('city_crowd', _all(DAY, DRY, WARM), 0.2),
+        spot('city_gulls', 8, DAY), spot('city_kids_playing', 2, _all(DAY, DRY, WARM))],
+    'industrial': [
+        bed('city_industrial', DAY, 0.6), bed('city_industrial', NIGHT, 0.3),
+        bed('city_traffic_light', '', 0.3),
+        spot('city_reverse_beep', 5, DAY), spot('city_jackhammer', 2, DAY),
+        spot('city_train_horn', 2), spot('city_car_horn', 1)],
+    'rail': [
+        bed('city_rail_yard', '', 0.6), bed('city_industrial', DAY, 0.2),
+        spot('city_freight_clank', 6), spot('city_train_horn', 5), spot('city_reverse_beep', 1, DAY)],
+    'airport': [
+        bed('city_airport', '', 0.6), bed('city_traffic_light', '', 0.3),
+        spot('city_jet', 8), spot('city_helicopter', 2), spot('city_bus_brakes', 2)],
+    'highway': [
+        bed('city_highway', '', 0.7), CITY_RAIN,
+        spot('city_car_horn', 3), spot('city_motorcycle', 4), spot('city_siren', 2),
+        spot('city_bus_brakes', 3), spot('city_reverse_beep', 1)],
+    'park': [
+        bed('city_park', _all(DAY, DRY), 0.7), bed('city_traffic_light', '', 0.15), CRICKETS,
+        spot('city_kids_playing', 3, _all(DAY, DRY, WARM)), spot('city_dog_bark', 2),
+        spot('city_pigeons', 3, _all(DAY, DRY))],
+    'farm': [
+        bed('city_farm', _all(DAY, DRY), 0.6), bed('city_countryside', _all(DAY, DRY), 0.3), CRICKETS,
+        spot('city_cows', 5, DAY), spot('city_tractor', 3, DAY), spot('city_dog_bark', 2), ROOSTER],
+    'countryside': [
+        bed('city_countryside', _all(DAY, DRY), 0.6), CRICKETS,
+        spot('city_tractor', 2, DAY), spot('city_dog_bark', 1)],
+    'ski': [
+        bed('city_ski_village', _all(DAY, DRY), 0.6), bed('city_winter_wind', '', 0.3),
+        spot('city_snowplow', 2), spot('city_church_bells', 1, DAY)],
 }
 
 CLIMATE_LAYERS = {
-    'tropical': [('dsurround:jungle', NIGHT, dict(volume=0.25))],
-    'desert': [('dsurround:desert.wind', '', dict(volume=0.12))],
-    'winter': [('dsurround:wind', '', dict(volume=0.18))],
-    'northern': [],
-    'coastal': [],
+    'tropical': [bed('city_tropical_night', _all(NIGHT, DRY), 0.4)],
+    'desert': [bed('city_desert_wind', '', 0.25)],
+    'winter': [bed('city_winter_wind', '', 0.3), spot('city_snowplow', 2, 'weather.canWaterFreeze')],
+    'northern': [bed('city_rain_street', WET, 0.4)],
+    'coastal': [spot('city_gulls', 3, DAY)],
     'seasonal': [],
 }
 
@@ -316,31 +387,63 @@ def ds_sound(sound, cond, extra):
     return d
 
 
+# Dynamic Surroundings 3.6.3 reads a data file through a BufferedReader marked at 131,072 bytes
+# (ConfigData), so a bigger file fails to load with "Mark invalid". Entries are therefore shared:
+# one per location and one per climate, each matching its biomes by an OR of display names (DS
+# has no name pattern matcher), plus one per distinct haze.
+DS_FILE_LIMIT = 131072
+
+
+def names_condition(names):
+    return ' || '.join("biome.name == '%s'" % n for n in names)
+
+
 def render_ds(rows):
     entries = []
-    for b in rows:
-        cl, loc = b['climate'], b['location']
-        layers = list(SOUNDSCAPES[loc['sound']])
-        if loc['urban'] <= CLIMATE_LAYER_MAX_URBAN:
-            layers += CLIMATE_LAYERS[cl['id']]
-        # Snow silences the warm-weather beds already (canWaterFreeze); a winter city adds wind.
-        entry = {
-            'conditions': "biome.name == '%s'" % b['name'],
-            '_comment': 'CSM city biome %s' % b['path'],
+    # 1. Each location: reset DS's own rules, then the location's soundscape.
+    for loc in LOCATIONS:
+        names = [b['name'] for b in rows if b['location'] is loc]
+        entries.append({
+            'conditions': names_condition(names),
+            '_comment': 'CSM city location %s' % loc['id'],
             'soundReset': True,
             'dust': False,
             'aurora': False,
-            'sounds': [ds_sound(*layer) for layer in layers],
-        }
+            'sounds': [ds_sound(*layer) for layer in SOUNDSCAPES[loc['sound']]],
+        })
+    # 2. Each climate's layer, below the densest core.
+    for cl in CLIMATES:
+        layers = CLIMATE_LAYERS[cl['id']]
+        names = [b['name'] for b in rows
+                 if b['climate'] is cl and b['location']['urban'] <= CLIMATE_LAYER_MAX_URBAN]
+        if layers and names:
+            entries.append({
+                'conditions': names_condition(names),
+                '_comment': 'CSM city climate %s' % cl['id'],
+                'sounds': [ds_sound(*layer) for layer in layers],
+            })
+    # 3. Haze: one entry per distinct (colour, density).
+    fogs = {}
+    for b in rows:
+        cl, loc = b['climate'], b['location']
         density = round(URBAN_FOG_DENSITY * loc['urban'] + (0.04 if cl['id'] == 'northern' else 0),
                         3)
         if density > 0:
-            entry['fog'] = True
-            fog = blend(pack(*cl['fog']), URBAN_GREY, 0.3 * loc['urban'])
-            entry['fogColor'] = '%d,%d,%d' % rgb(fog)
-            entry['fogDensity'] = density
-        entries.append(entry)
-    return json.dumps({'biomes': entries}, indent='\t') + '\n'
+            colour = '%d,%d,%d' % rgb(blend(pack(*cl['fog']), URBAN_GREY, 0.3 * loc['urban']))
+            fogs.setdefault((colour, density), []).append(b['name'])
+    for (colour, density), names in fogs.items():
+        entries.append({
+            'conditions': names_condition(names),
+            '_comment': 'CSM city haze',
+            'fog': True,
+            'fogColor': colour,
+            'fogDensity': density,
+        })
+    text = json.dumps({'biomes': entries}, indent='\t') + '\n'
+    size = len(text.encode('utf-8'))
+    assert size < DS_FILE_LIMIT, (
+        'csm_biomes.json is %d bytes; Dynamic Surroundings cannot read past %d' % (size, DS_FILE_LIMIT))
+    return text
 
 
 MANIFEST = json.dumps({

@@ -111,6 +111,7 @@ public class CsmBiomes {
     logger.info("{} city biomes in {} climates", CITY_BIOMES.size(), ENABLED_CLIMATES.size());
 
     NETWORK.registerMessage(BiomeSyncPacket.Handler.class, BiomeSyncPacket.class, Side.CLIENT);
+    BiomesSounds.registerSounds();
     CommandCsm.registerSubcommand("biome", new BiomeCommand());
     MinecraftForge.EVENT_BUS.register(new BiomePainter.TickHandler());
   }

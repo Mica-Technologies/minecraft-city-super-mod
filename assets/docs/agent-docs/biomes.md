@@ -37,4 +37,39 @@ Traps:
   through RoughlyEnoughIDs correctly (checked 2026-11-30, id 339). LDFAWE jars from before its
   2026-10-09 fix store the id modulo 256, silently: the dev `run/mods` jar (2026-03-31) turned
   `northern_city_ski_village` (266) into Frozen Ocean (10). `/csm biome` works either way.
-- The soundscape presets use Dynamic Surroundings' own sounds until the CC0 city recordings land.
+- **Dynamic Surroundings cannot read a data file over 128 KiB.** `ConfigData` marks the reader at
+  131,072 bytes to validate, then fails the whole file with `IOException: Mark invalid` (logged
+  as `[dsurround:data/csm_biomes.json] from [csm_biomes]`). One entry per biome came to 275 KB,
+  so the file holds one entry per location and one per climate, each matching its biomes by an OR
+  of `biome.name ==` (DS 3.6.3 has only the conditions matcher, no name pattern), plus one per
+  distinct haze: ~79 KB. The generator asserts the limit.
+- **A district painted while you stand in it keeps its old sounds until its chunks reload**
+  (Dynamic Surroundings caches client chunks). Colours update at once; sounds after a rejoin.
+  When checking sounds with a muted client, DS re-requests each muted sound instance every tick
+  from where it was created, so an old instance can look like a live leak: read the `pos`.
+- Every soundscape layer names a `csm:city_*` event from `fetch_city_sounds.py`; the generator
+  run is checked against nothing else, so add the event there (and to `BiomesSounds`) first.
+
+## `fetch_city_sounds.py`
+
+Fetches the city soundscape recordings: **CC0 only**, from Freesound. `CATALOG` lists the 48
+events (25 `bed` loops, 23 `spot` one-shots) with the search behind each; `PICKS` pins the chosen
+Freesound id, where in the recording to start and how long to keep. At fetch time it asks
+Freesound for each pick's licence and refuses anything but CC0, downloads the high-quality OGG
+preview (token auth; originals need OAuth) into `build/city_sounds_cache/`, and writes:
+
+- `modules/biomes/.../assets/csm/sounds/biomes/<event>.ogg`: beds as stereo seamless loops (the
+  3 s past the loop point crossfaded into its start), levelled to -26 dB RMS, Vorbis q2; spots
+  mono, silence trimmed, levelled to -20 dB RMS with a -1 dB peak cap, faded out, Vorbis q3
+- the module's `sounds.json` (beds stream) and `sounds/biomes/CREDITS.md`
+
+```
+py -3 dev-env-utils/scripts/fetch_city_sounds.py --search [event...]   # CC0 candidates
+py -3 dev-env-utils/scripts/fetch_city_sounds.py [event...]            # fetch + process picks
+```
+
+The Freesound API key comes from `FREESOUND_API_KEY` or `~/.config/csm/freesound_api_key`, never
+the repository; requests carry a generic User-Agent. No `--check` (Vorbis is not byte-stable):
+re-run a sound after changing its pick, listen to it, commit the OGG. A new event also needs its
+`BiomesSounds` constant (`CsmSoundsTest` fails without it) and a layer in `gen_city_biomes.py`.
+Previews download slowly (a 5-minute source is ~8 MB); the cache keeps re-runs fast.
