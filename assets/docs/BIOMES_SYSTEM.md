@@ -151,8 +151,14 @@ ships `assets/csm_biomes/dsurround/` and needs no pack config change.
   position, so a teleport can briefly show the old range.
 - **DS surveys about 20 blocks around the player.** A district narrower than about 40 blocks
   always mixes in its neighbours' sounds.
-- **Weather 2 Remastered overrides vanilla weather.** `/weather rain` does nothing under it.
-  Whether Winter City snows under a W2R storm has not been checked yet.
+- **Weather 2 Remastered overrides vanilla weather.** `/weather rain` does nothing under it; its
+  storms make the snow instead (`StormObject.tickSnowFall`), with `Snow PerformSnowfall=true` (Alto's
+  setting). A storm lays snow on loaded columns inside its rain footprint once it is actually
+  raining, where W2R's temperature (the biome's, minus about 0.16 of daily cooling) is at most
+  0.15 and block light is below 10. Winter City qualifies and the other climates do not. Checked
+  2026-12-01 under Forge 2860 with BoP, DS, REID and OptiFine: a stationary storm over a Winter /
+  Seasonal boundary left 3,996 snow layers on the Winter half and none on the Seasonal half in
+  about four minutes. A storm that has only just been made may not be raining yet.
 - **Turning a climate off in `enabledClimates` is destructive.** On an existing world, every
   district painted with that climate reverts to the world's default biome.
 - **Ids above 255 need RoughlyEnoughIDs.** All 205 biomes plus vanilla pass 256. Without REID,
