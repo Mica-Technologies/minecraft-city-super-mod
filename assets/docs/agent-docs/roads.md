@@ -185,6 +185,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   urn, spire, flat cap), each one lathe sharing the collar that sleeves over the pole below,
   plus the blockstate; borrows the pedestal pole's lathe rather than copying it, and the urn
   is cut by a fluted lathe that takes its normals from the surface; `--check` fails on drift
+- `gen_signal_pole_mount.py` -- the traffic signal pole-top mount (`tlpm*`): one model per
+  pole fit (large / thin / pedestal) and stub (a centred collar when a head stands on it, the
+  old rear stub otherwise), and the five colour blockstates keyed on `polefit` and `centred`
+  (`BlockSignalPoleTopMount`); `--check` fails on drift
 - `gen_pole_fit_models.py` -- the `_thin` and `_pedestal` copies of every side-mounted arm that
   clamps to a pole (light mounts, NOV tapered masts, SCE light mounts), with
   the pole-end plate moved back to the thinner pole's skin, and the `polefit` variant block in

@@ -21,6 +21,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccesso
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplateFitted;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEW;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalMountKit;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalPoleTopMount;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficLightCover;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficLightMountKit;
@@ -126,8 +127,6 @@ public class CsmTabTrafficAccessories extends CsmTab {
       new AxisAlignedBB(-0.312500, -0.875000, 0.875000, 1.312500, 1.625000, 1.750000);
   private static final AxisAlignedBB BB_TL_H_MOUNT_KIT =
       new AxisAlignedBB(-0.687500, 0.312500, 0.000000, 1.687500, 0.437500, 1.000000);
-  private static final AxisAlignedBB BB_TL_PM =
-      new AxisAlignedBB(0.062500, -0.356250, 0.062500, 0.937500, 0.581250, 0.937500);
   private static final AxisAlignedBB BB_TL_V_MOUNT_KIT =
       new AxisAlignedBB(0.437500, -0.812500, 0.000000, 0.562500, 1.562500, 1.000000);
   private static final AxisAlignedBB BB_TL_V_MOUNT_KIT_8_INCH =
@@ -316,10 +315,10 @@ public class CsmTabTrafficAccessories extends CsmTab {
     // --- NSEWUD factory blocks: TL Covers and Mount Kits ---
     // (tlhcover retired to the dynamic tlvcover — see CsmTabRoadsHidden)
     initTabBlock(new BlockSignalMountKit("tlhmountkit", BB_TL_H_MOUNT_KIT, BlockRenderLayer.CUTOUT_MIPPED, 2F, false));
-    initTabBlock(new BlockTrafficAccessoryNSEWUD("tlpmblack", BB_TL_PM, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
-    initTabBlock(new BlockTrafficAccessoryNSEWUD("tlpmsilver", BB_TL_PM, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
-    initTabBlock(new BlockTrafficAccessoryNSEWUD("tlpmtan", BB_TL_PM, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
-    initTabBlock(new BlockTrafficAccessoryNSEWUD("tlpmwhite", BB_TL_PM, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
+    initTabBlock(new BlockSignalPoleTopMount("tlpmblack", 2F));
+    initTabBlock(new BlockSignalPoleTopMount("tlpmsilver", 2F));
+    initTabBlock(new BlockSignalPoleTopMount("tlpmtan", 2F));
+    initTabBlock(new BlockSignalPoleTopMount("tlpmwhite", 2F));
     // Dynamic TESR-based cover: adapts to the adjacent signal's orientation, size, tilt,
     // and add-on signals (keeps the legacy "tlvcover" registry name for world compatibility)
     initTabBlock(new BlockTrafficLightCover());
@@ -349,7 +348,7 @@ public class CsmTabTrafficAccessories extends CsmTab {
     initTabBlock(new com.micatechnologies.minecraft.csm.trafficaccessories.bridgecable.BlockBridgeCableAnchor("bridge_cable_saddle"));
     initTabBlock(new com.micatechnologies.minecraft.csm.trafficaccessories.bridgecable.BlockBridgeCableAnchor("bridge_cable_deck_anchor"));
     initTabItem(com.micatechnologies.minecraft.csm.trafficaccessories.bridgecable.ItemBridgeCableTool.class, fmlPreInitializationEvent);
-    initTabBlock(new BlockTrafficAccessoryNSEWUD("tlpmunpainted", BB_TL_PM, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
+    initTabBlock(new BlockSignalPoleTopMount("tlpmunpainted", 2F));
 
     // --- Street Light Configuration Tool: finials and caps on pedestal and concrete poles ---
 

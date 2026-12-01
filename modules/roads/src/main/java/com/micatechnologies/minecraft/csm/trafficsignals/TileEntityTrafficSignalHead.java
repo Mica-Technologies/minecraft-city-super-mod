@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
+import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmSignalPoleTopMount;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightCover;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightMountKit;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.SpanWireHangOffset;
@@ -20,6 +21,8 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBulb
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBulbType;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalFlashPattern;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalSectionInfo;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBoundingBoxHelper;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVertexData;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVisorType;
 import java.util.Random;
 import net.minecraft.block.Block;
@@ -492,6 +495,133 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   public void invalidateRenderLayout() {
     renderLayout = null;
     invalidateMountSuppression();
+    poleTopForward = Float.NaN;
+  }
+
+  /** How many heads a column standing on a pole-top mount may hold, counting the bottom one. */
+  private static final int POLE_TOP_MAX_STACK = 6;
+
+  /**
+   * How far this head moves forward onto a pole-top mount, in model units, or NaN when it must be
+   * derived again. Cached like the mount suppression: dropped on a neighbour change and re-read
+   * every {@link #MOUNT_SUPPRESSION_REFRESH_TICKS}, which is what catches a mount placed under
+   * the bottom of a stack this head is higher up in (no event reaches this head for that).
+   */
+  private transient float poleTopForward = Float.NaN;
+
+  /** The tick {@link #poleTopForward} was derived at. */
+  private transient long poleTopTick = Long.MIN_VALUE;
+
+  /** Whether this head itself stands on the mount, rather than on a head that does. */
+  private transient boolean poleTopBase;
+
+  /**
+   * How far this head moves forward, toward its face, so a pole-top mount's pole stands under the
+   * middle of its housing, in model units; zero when it is not on one.
+   *
+   * <p>A head stands on a mount when the block under it is an {@link ICsmSignalPoleTopMount}; a
+   * head stacked on such a head, through a column of heads, moves with it, and so does an add-on
+   * whose main signal does ({@code getTiltPivotOffset}). They all move by the bottom head's
+   * amount, so a stack stays aligned: the distance from its housing's mount point (where a rear
+   * bracket would bolt on, after the small-head push-back) to the block's centre.</p>
+   *
+   * @return the forward shift, in model units, never negative
+   */
+  public float getPoleTopForward() {
+    World world = getWorld();
+    long now = world == null ? 0L : world.getTotalWorldTime();
+    if (!Float.isNaN(poleTopForward) && now - poleTopTick < MOUNT_SUPPRESSION_REFRESH_TICKS) {
+      return poleTopForward;
+    }
+    poleTopBase = false;
+    // Answer zero to anything the walk below asks back (an add-on's pivot reads the heads around
+    // it, which may ask this head where it is), so it cannot recurse.
+    poleTopForward = 0.0f;
+    poleTopTick = now;
+    float forward = 0.0f;
+    if (world != null) {
+      BlockPos base = poleTopBaseBelow(world, pos);
+      if (base == null) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof AbstractBlockControllableSignalHead) {
+          int[] pivot = ((AbstractBlockControllableSignalHead) state.getBlock())
+              .getTiltPivotOffset(world, pos);
+          if (pivot[0] != 0 || pivot[1] != 0 || pivot[2] != 0) {
+            base = poleTopBaseBelow(world, pos.add(pivot[0], pivot[1], pivot[2]));
+          }
+        }
+      } else {
+        poleTopBase = base.equals(pos);
+      }
+      if (base != null) {
+        forward = poleTopForwardOf(world, base);
+      }
+    }
+    poleTopForward = forward;
+    poleTopTick = now;
+    return forward;
+  }
+
+  /** Whether this head itself stands on a pole-top mount. Read after {@link #getPoleTopForward}. */
+  public boolean standsOnPoleTopMount() {
+    getPoleTopForward();
+    return poleTopBase;
+  }
+
+  /**
+   * The bottom head of the column of heads {@code from} is in, if that column stands on a
+   * pole-top mount; otherwise null. Looks through one air block between two heads, as the mount
+   * suppression does ({@link #hasPairedSignalAlong}): a double-arrow add-on's main signal stands
+   * a block clear of it.
+   */
+  private static BlockPos poleTopBaseBelow(World world, BlockPos from) {
+    BlockPos head = from;
+    for (int i = 0; i < POLE_TOP_MAX_STACK; i++) {
+      if (!(world.getBlockState(head).getBlock() instanceof AbstractBlockControllableSignalHead)) {
+        return null;
+      }
+      BlockPos below = head.down();
+      if (world.getBlockState(below).getBlock() instanceof ICsmSignalPoleTopMount) {
+        return head;
+      }
+      if (world.isAirBlock(below) && world.getBlockState(below.down()).getBlock()
+          instanceof AbstractBlockControllableSignalHead) {
+        below = below.down();
+      }
+      head = below;
+    }
+    return null;
+  }
+
+  /** The forward shift the head at {@code base}, standing on a pole-top mount, takes. */
+  private static float poleTopForwardOf(World world, BlockPos base) {
+    TileEntity tileEntity = world.getTileEntity(base);
+    IBlockState state = world.getBlockState(base);
+    if (!(tileEntity instanceof TileEntityTrafficSignalHead)
+        || !(state.getBlock() instanceof AbstractBlockControllableSignalHead)) {
+      return 0.0f;
+    }
+    AbstractBlockControllableSignalHead block =
+        (AbstractBlockControllableSignalHead) state.getBlock();
+    TrafficSignalSectionInfo[] infos = ((TileEntityTrafficSignalHead) tileEntity).getSectionInfos();
+    int count = infos.length;
+    if (count == 0) {
+      return 0.0f;
+    }
+    int[] sizes = padSectionSizes(block.getSectionSizes(count), count);
+    float[] ys = padSectionYPositions(block.getSectionYPositions(count, world, base), count);
+    int bottom = 0;
+    float bottomY = Float.MAX_VALUE;
+    for (int i = 0; i < count; i++) {
+      float y = ys[i] - sizes[i] / 2.0f;
+      if (y < bottomY) {
+        bottomY = y;
+        bottom = i;
+      }
+    }
+    float anchor = TrafficSignalVertexData.mountAnchorZ(infos, sizes, bottom)
+        + TrafficSignalBoundingBoxHelper.computeZPushBack(sizes);
+    return Math.max(0.0f, anchor - 8.0f);
   }
 
   /**

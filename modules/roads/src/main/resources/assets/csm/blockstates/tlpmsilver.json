@@ -1,7 +1,6 @@
 {
   "forge_marker": 1,
   "defaults": {
-    "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount",
     "textures": {
       "all": "csm:blocks/trafficsignals/shared_textures/metal_silver",
       "particle": "csm:blocks/trafficsignals/shared_textures/metal_silver",
@@ -9,29 +8,199 @@
     }
   },
   "variants": {
-    "facing": {
-      "down": {
-        "x": 90
-      },
-      "east": {
+    "centred=false,facing=down,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear"
+      }
+    ],
+    "centred=true,facing=down,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=down,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear"
+      }
+    ],
+    "centred=true,facing=down,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=down,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear"
+      }
+    ],
+    "centred=true,facing=down,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "centred=false,facing=east,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear",
         "y": 90
-      },
-      "north": {},
-      "south": {
+      }
+    ],
+    "centred=true,facing=east,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=east,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear",
+        "y": 90
+      }
+    ],
+    "centred=true,facing=east,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=east,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear",
+        "y": 90
+      }
+    ],
+    "centred=true,facing=east,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "centred=false,facing=north,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear"
+      }
+    ],
+    "centred=true,facing=north,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=north,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear"
+      }
+    ],
+    "centred=true,facing=north,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=north,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear"
+      }
+    ],
+    "centred=true,facing=north,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "centred=false,facing=south,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear",
         "y": 180
-      },
-      "up": {
-        "x": 270
-      },
-      "west": {
+      }
+    ],
+    "centred=true,facing=south,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=south,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear",
+        "y": 180
+      }
+    ],
+    "centred=true,facing=south,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=south,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear",
+        "y": 180
+      }
+    ],
+    "centred=true,facing=south,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "centred=false,facing=up,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear"
+      }
+    ],
+    "centred=true,facing=up,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=up,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear"
+      }
+    ],
+    "centred=true,facing=up,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=up,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear"
+      }
+    ],
+    "centred=true,facing=up,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "centred=false,facing=west,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear",
         "y": 270
       }
-    },
-    "inventory": [
-      {}
     ],
-    "normal": [
-      {}
+    "centred=true,facing=west,polefit=large": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_centred"
+      }
+    ],
+    "centred=false,facing=west,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_rear",
+        "y": 270
+      }
+    ],
+    "centred=true,facing=west,polefit=thin": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_thin_centred"
+      }
+    ],
+    "centred=false,facing=west,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_rear",
+        "y": 270
+      }
+    ],
+    "centred=true,facing=west,polefit=pedestal": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_pedestal_centred"
+      }
+    ],
+    "inventory": [
+      {
+        "model": "csm:trafficaccessories/shared_models/trafficsignalpolemount_large_rear"
+      }
     ]
   }
 }

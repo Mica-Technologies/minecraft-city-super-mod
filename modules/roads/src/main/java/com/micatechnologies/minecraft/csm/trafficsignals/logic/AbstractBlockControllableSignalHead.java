@@ -536,8 +536,8 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
   }
 
   /**
-   * How far this head has moved off its own block: what a span did to it, plus any hand-placed
-   * nudge. In model units.
+   * How far this head has moved off its own block: what a span did to it, any hand-placed nudge,
+   * and the step forward onto a pole-top mount's pole. In model units.
    *
    * <p>Deliberately excludes {@link #getBaseSignalYOffset}, which is not movement at all -- it is
    * where this kind of head sits on its block in the first place, and anything drawn to match a
@@ -563,7 +563,8 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
     }
     final Vec3d span = head.getSpanWireOffset();
     final Vec3d nudge = getNudgeOffset(world, pos, head);
-    return new Vec3d(span.x + nudge.x, span.y, span.z + nudge.z);
+    final Vec3d poleTop = getPoleTopOffset(head, world.getBlockState(pos));
+    return new Vec3d(span.x + nudge.x + poleTop.x, span.y, span.z + nudge.z + poleTop.z);
   }
 
   /**
@@ -583,7 +584,23 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
     final Vec3d nudge = forward == 0 && side == 0
         ? Vec3d.ZERO
         : getNudgeOffset(forward, side, state);
-    return new Vec3d(span.x + nudge.x, span.y, span.z + nudge.z);
+    final Vec3d poleTop = getPoleTopOffset(head, state);
+    return new Vec3d(span.x + nudge.x + poleTop.x, span.y, span.z + nudge.z + poleTop.z);
+  }
+
+  /**
+   * How far a head standing on a pole-top mount has moved forward onto the pole
+   * ({@link TileEntityTrafficSignalHead#getPoleTopForward}), along its facing, in world axes and
+   * model units. Part of the displacement so a backplate, the hitbox and everything else that
+   * follows a moved head follows this too.
+   */
+  private static Vec3d getPoleTopOffset(TileEntityTrafficSignalHead head, IBlockState state) {
+    final float forward = head.getPoleTopForward();
+    if (forward <= 0.0f || !state.getPropertyKeys().contains(FACING)) {
+      return Vec3d.ZERO;
+    }
+    final EnumFacing facing = state.getValue(FACING);
+    return new Vec3d(forward * facing.getXOffset(), 0.0, forward * facing.getZOffset());
   }
 
   /**
