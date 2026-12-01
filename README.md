@@ -17,7 +17,7 @@ install fails at startup on purpose.
 Download the jars you want from the
 [latest release](https://github.com/Mica-Technologies/minecraft-city-super-mod/releases/latest)
 and drop them into your Forge 1.12.2 `mods` folder. Want everything the mod has ever had? Take all
-sixteen, or the one `minecraft-city-super-mod-all-modules-<version>.zip` that holds them all: extract
+seventeen, or the one `minecraft-city-super-mod-all-modules-<version>.zip` that holds them all: extract
 it into `mods` (CSM: Vehicles also needs
 [Immersive Vehicles](https://www.curseforge.com/minecraft/mc-mods/immersive-vehicles); delete its jar
 if you do not have it).
@@ -45,6 +45,7 @@ if you do not have it).
 | CSM: Transit | Working fare gates, a fare vending machine, fare tickets and transit cards, bus stop signs, bus shelters — **also requires CSM: Roads & Traffic** |
 | CSM: Healthcare | Hospital beds, patient headwalls, monitors, IV poles, cubicle curtains, a linked nurse call system and the rest of a hospital ward |
 | CSM: Sports & Venues | Sports venues, starting with the seating bowl: stadium seats in ten colours, aisle-end standards with row letters, aisle lights and handrails, glass guards, and section and portal signs |
+| CSM: Biomes | City biomes to paint onto districts with `/csm biome`: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern) in city locations from Downtown to Farmland, each with its own rain or snow, colours and (with Dynamic Surroundings) soundscape. Never generated on their own; needs RoughlyEnoughIDs for the full set |
 
 Installing a subset only removes that content — nothing about the blocks you keep changes. Removing
 a module from a world that already uses its blocks is the usual missing-mod situation, though:

@@ -1,13 +1,13 @@
 # The Module System
 
-City Super Mod ships as **one mandatory jar and fifteen optional ones**, built from this single
+City Super Mod ships as **one mandatory jar and sixteen optional ones**, built from this single
 repository and released together. A player installs CSM: Core plus whichever subsystems they want;
-with all sixteen jars installed the mod behaves exactly as the old single jar did — same registry
+with all seventeen jars installed the mod behaves exactly as the old single jar did — same registry
 names, same creative tabs in the same order, same config file, same saves, same sounds, same
 Fabricator costs.
 
 This document is the durable design record: what is in which jar, how registration still works when
-the classes are spread across sixteen of them, which Core service a module registers with and when, how
+the classes are spread across seventeen of them, which Core service a module registers with and when, how
 to add a module or move a block between two, and the traps that have already cost time once.
 
 ---
@@ -36,6 +36,7 @@ world ever sees is namespaced with them.
 | Healthcare | `csm_healthcare` | CSM: Healthcare | `…-healthcare-<version>.jar` | `healthcare` | Healthcare - Patient Care (29), Healthcare - Clinical (30), hidden (−11) | 0 (scaffold) |
 | Sports & Venues | `csm_venues` | CSM: Sports & Venues | `…-venues-<version>.jar` | `venues` | Sports & Venues - Seating & Venue (34), hidden (−12) | 21 |
 | Vehicles | `csm_vehicles` | CSM: Vehicles | `…-vehicles-<version>.jar` | `vehicles` | none — its content is an Immersive Vehicles pack | 0 (6 IV parts) |
+| Biomes | `csm_biomes` | CSM: Biomes | `…-biomes-<version>.jar` | `biomes` | none — its content is biomes (`/csm biome`) | 0 (~205 biomes) |
 
 Block counts are blockstates shipped in that tree, so they include hidden (retiring) blocks and the
 itemless `*_slab_double` states.
@@ -148,7 +149,7 @@ Core that the module's class implements:
 
 ---
 
-## How registration works across sixteen jars
+## How registration works across seventeen jars
 
 Forge runs the lifecycle **per phase, across all mods**, not per mod. The order that matters here:
 
@@ -195,6 +196,7 @@ enough, so use it uniformly rather than reasoning case by case.
 | `materials.CsmFabricatorCosts.registerRule(tabId, rule)` | one `ICsmFabricatorCostRule` per creative tab | `postInit` (the coverage line) and when the Fabricator GUI opens | Registering a second rule for the same tab throws — one of them would otherwise never be asked. A rule returning `null` means "no opinion", and the block falls through to the generic cost |
 | `codeutils.CsmLifecycleHooks.onClientDisconnect(Runnable)` / `.onPlayerLoggedOut(Consumer<UUID>)` | its static-cache clean-up | when Core's lifecycle handlers fire | Register client-side clean-up as a **lambda, not a method reference**: a `@SideOnly(CLIENT)` target is stripped on a dedicated server, and a method reference resolves at creation time and would fail there |
 | `codeutils.CsmTts.setEngine(ICsmTtsEngine)` | the speech engine | whenever something speaks | Registered from the TTS module's **client** proxy, and loaded on first use (MaryTTS is ~45 MB), off the client thread: the first `say`, the Redstone TTS screen or an announcing departure board in range starts it, and a message given while it loads is spoken once it has. With no engine, or one that failed to load, Core falls back to the system narrator |
+| `codeutils.CsmBiomeRegistry.register(path, biome, types...)` | a built `Biome` and its `BiomeDictionary` types | the `Register<Biome>` event | Core names it `csm:<path>`, registers it, then adds the types (Forge refuses types on an unregistered biome). Registering never makes a biome generate; `CsmBiomesNoWorldgenTest` fails the build on a `BiomeManager.add*` call. Past 256 biome ids without RoughlyEnoughIDs, Core logs what to install before Forge stops |
 | `codeutils.CsmEnvironment.setTemperatureProvider(…)` | HVAC's temperature manager | whenever a block displays a temperature | Without HVAC, Core answers with the biome baseline — the same baseline HVAC itself starts from, so the two never disagree |
 | `api.CsmFireAlarmLink.setPanelQuery(…)` | Life Safety's panel registry, as "is the panel at this position in fire alarm" | whenever a follower looks | Another module's block that follows a panel implements `CsmFireAlarmLink.Follower` (the fare gates, the station service gate): Life Safety's linking tool and `/csmfirealarm link` hand it the panel's position, and it keeps it and asks `isPanelInAlarm`. Without Life Safety nothing is ever in alarm |
 | `CommandCsm.registerSubcommand(name, CommandCsm.Subcommand)` | a `/csm <name> ...` subcommand | when the command runs | Runs at `/csm`'s op level. Names must be unique; a second registration throws. Roads adds `/csm signal` (whole-plan JSON export/import) |
@@ -224,7 +226,7 @@ For each entry in `modules.gradle`'s `csmModules` list it creates:
 - test sources under `modules/<name>/src/test/java` folded into the one JUnit suite.
 
 ```bash
-./gradlew build                       # Core + all fifteen module jars, dev and release
+./gradlew build                       # Core + all sixteen module jars, dev and release
 ./gradlew runClient                   # dev client with every module jar on the classpath
 ./gradlew runClient -PcsmRunModules=core          # Core alone
 ./gradlew runClient -PcsmRunModules=lighting      # Core + Lighting
@@ -407,7 +409,7 @@ simply skipped when Roads & Traffic is absent.
 `CsmSoundsTest` fails the build on it, and on any drift between the enums and the shipped
 `sounds.json` files in either direction.
 
-**Versions are pinned.** All sixteen jars come from one release and pin each other exactly. A player
+**Versions are pinned.** All seventeen jars come from one release and pin each other exactly. A player
 mixing versions gets a startup failure, which is the intended outcome.
 
 **A module's reobfuscation needs Core's classes.** A release jar must name every Minecraft field and

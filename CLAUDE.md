@@ -82,7 +82,7 @@ CSM adds nothing to world generation. See `assets/docs/SURVIVAL_AND_RECIPES.md`.
 
 ### Modules
 
-The mod ships as a mandatory **CSM: Core** jar (`csm`) plus fifteen optional module jars, all built
+The mod ships as a mandatory **CSM: Core** jar (`csm`) plus sixteen optional module jars, all built
 from this repository and released together at the same version. Every module pins Core to that
 exact version, and **all content keeps the `csm:` namespace** — module ids only give Forge a
 container per jar.
@@ -105,6 +105,7 @@ container per jar.
 | `modules/healthcare` | `csm_healthcare` | CSM: Healthcare | the hospital fit-out (#293); Core only |
 | `modules/venues` | `csm_venues` | CSM: Sports & Venues | arenas, ballparks, fields, bowling, courts, track, pool, golf, skate park (#324); Core only |
 | `modules/vehicles` | `csm_vehicles` | CSM: Vehicles | an Immersive Vehicles content pack and preemption; requires Roads and Immersive Vehicles (`mts`) |
+| `modules/biomes` | `csm_biomes` | CSM: Biomes | city biomes (6 climates x ~35 locations), painted on with `/csm biome`, never generated; Dynamic Surroundings soundscapes as data; Core only, RoughlyEnoughIDs for the full set |
 
 `modules.gradle` (applied from `addon.gradle`) creates one source set, one dev jar and one
 reobfuscated release jar per module. Release jars are
@@ -332,6 +333,7 @@ generator, not its output.** The entries are split by module under `assets/docs/
 | [`healthcare.md`](assets/docs/agent-docs/healthcare.md) | the Healthcare generators, sounds, demo |
 | [`venues.md`](assets/docs/agent-docs/venues.md) | every Venues generator, the line art engine, demo |
 | [`vehicles.md`](assets/docs/agent-docs/vehicles.md) | the IV pack, fleet and sounds, demo |
+| [`biomes.md`](assets/docs/agent-docs/biomes.md) | `gen_city_biomes.py` (the climate x location table, Java + Dynamic Surroundings JSON) |
 | [`utilities.md`](assets/docs/agent-docs/utilities.md) | meters, water, sewer, gas and telecom, sidewalk doors, demo |
 
 Build scripts that drive a running game should use `mcmcp_orchestrator.py` (calls name their game

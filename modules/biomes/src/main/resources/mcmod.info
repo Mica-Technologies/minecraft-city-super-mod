@@ -1,0 +1,20 @@
+[
+  {
+    "modid": "${modid}",
+    "name": "${modname}",
+    "description": "City biomes for the City Super Mod: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern), each in city locations from Downtown and Main Street through the suburbs out to Farmland. Painted onto a world with /csm biome; they never generate on their own. Each sets its own rain or snow, plant, water and sky colours and outdoor temperature, spawns no hostile mobs, and, with Dynamic Surroundings installed, has its own soundscape. Requires CSM: Core; RoughlyEnoughIDs for the full set.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "credits": "Alex H, Brandon H (Mica Technologies)",
+    "logoFile": "assets/csm/textures/csm_icon.png",
+    "url": "https://minecraft.micatechnologies.com",
+    "updateUrl": "",
+    "authorList": [
+      "Mica Technologies"
+    ],
+    "dependencies": ["csm"],
+    "dependants": [],
+    "requiredMods": ["csm"],
+    "useDependencyInformation": "true"
+  }
+]

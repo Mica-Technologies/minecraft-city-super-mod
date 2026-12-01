@@ -1,0 +1,2 @@
+# CSM: Biomes has no blocks or items; biome names are not translated in 1.12.2. This file exists so a
+# dedicated server finds a lang file for csm_biomes (modules.gradle copies it under assets/csm_biomes/lang).

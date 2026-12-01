@@ -38,6 +38,9 @@ def csmModules = [
     // Sports & Venues depends on Core alone: its seats, rails and arena fit-out name no other
     // module's class (its section and portal signs are Core's wayfinding panels).
     [name: 'venues', modId: 'csm_venues', displayName: 'CSM: Sports & Venues'],
+    // Biomes depends on Core alone: city biomes painted onto a world, plus Dynamic Surroundings
+    // soundscapes shipped as data (no dependency on Dynamic Surroundings itself).
+    [name: 'biomes', modId: 'csm_biomes', displayName: 'CSM: Biomes'],
     // Vehicles builds on Immersive Vehicles (`external:` -> the vehiclesExternal configuration in
     // dependencies.gradle) and calls Roads' preempts through Core's preempt source service.
     [name: 'vehicles', modId: 'csm_vehicles', displayName: 'CSM: Vehicles', deps: ['roads'],

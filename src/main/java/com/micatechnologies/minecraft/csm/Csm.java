@@ -17,6 +17,7 @@
  */
 package com.micatechnologies.minecraft.csm;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBiomeRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmEntities;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRetiredNames;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSoundRegistry;
@@ -34,6 +35,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
@@ -454,6 +456,19 @@ public class Csm {
   @SubscribeEvent
   public void registerSounds(RegistryEvent.Register<SoundEvent> event) {
     CsmSoundRegistry.registerAll(event);
+  }
+
+  /**
+   * Registers the biomes the modules handed to {@link CsmBiomeRegistry}, as {@code csm:<path>}.
+   * Registering a biome does not make it generate; see {@link CsmBiomeRegistry}.
+   *
+   * @param event the biome registry event
+   *
+   * @since 2026.12
+   */
+  @SubscribeEvent
+  public void registerBiomes(RegistryEvent.Register<Biome> event) {
+    CsmBiomeRegistry.registerAll(event, logger, Loader.isModLoaded("jeid"));
   }
 
   /**
