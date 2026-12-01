@@ -102,8 +102,19 @@ and adds the dictionary types. Past 256 biomes without RoughlyEnoughIDs, it logs
 - **Size limit.** One command paints at most 4096 x 4096 columns.
 - **Jobs run asynchronously, in order.** Progress messages go to the sender.
 - **`undo`** restores the sender's last paint. The console has its own undo slot.
-- **`clearsnow`** removes snow layers lying on top of each painted column. It does not touch
-  placed snow blocks; telling those from natural snow needs the neighbours, and that is not built.
+- **`clearsnow`** clears natural snow from each painted column (`SnowClearer`):
+  - snow layers on the surface
+  - solid snow blocks within 16 blocks below it that the weather piled up
+
+  A snow block counts as natural only when all 26 blocks around it are terrain (air, snow, ice,
+  earth, sand, clay, natural stone and ores, logs, leaves, plants, water, judged by material,
+  class or block) and it is not in a straight run of 12 or more at most 3 wide (a painted line).
+  Anything built touching it (a road, wall, roof, any CSM block) or a chunk that is not loaded
+  keeps it. This is the Altodena hand clean-up's rule.
+
+  A natural stack becomes dirt with grass on top, or air where it sat on grass, plants or water,
+  so the ground keeps its height; a buried stack becomes dirt. The paint's message counts the
+  layers, the cleared blocks and the snow blocks kept as built. Cleared snow is not part of undo.
 - **FAWE `//setbiome <path>`** works too, but only with an LDFAWE from 2026-10-09 or later. An
   older one silently stores ids above 255 modulo 256.
 
@@ -161,8 +172,10 @@ ships `assets/csm_biomes/dsurround/` and needs no pack config change.
   about four minutes. A storm that has only just been made may not be raining yet.
 - **Turning a climate off in `enabledClimates` is destructive.** On an existing world, every
   district painted with that climate reverts to the world's default biome.
-- **Ids above 255 need RoughlyEnoughIDs.** All 205 biomes plus vanilla pass 256. Without REID,
-  painting a biome whose id is above 254 is refused.
+- **Ids above 255 need RoughlyEnoughIDs.** All 205 biomes plus vanilla's pass 256. Without REID,
+  Core's `CsmBiomeRegistry` logs a fatal message and the game stops at startup with an invalid biome
+  id, unless climates are turned off in `enabledClimates`. With fewer climates registered, painting
+  a biome whose id is above 254 is still refused.
 
 ## Adding a location or climate
 
