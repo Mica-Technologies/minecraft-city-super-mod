@@ -813,6 +813,60 @@ public class TrafficSignalVertexData {
   }
 
   /**
+   * Where mount hardware bolts onto a standard 12-inch housing, in model z: two units in from its
+   * rear at z = 16.
+   */
+  public static final float MOUNT_BOLT_Z = 14.0f;
+
+  /**
+   * Where the mount hardware at one end of a head bolts on, in model z before the push-back.
+   *
+   * <p>A head that is PV throughout bolts on at its coupling hubs; one with any PV section at the
+   * same setback from the deepest PV box's rear. Any other head bolts on {@link #MOUNT_BOLT_Z}'s
+   * setback, scaled, from the rear of that end's own housing: a smaller housing is scaled about
+   * its door, so its rear is nearer the front than a 12-inch one's.</p>
+   *
+   * <p>The renderer's brackets and a head standing on a pole-top mount both read this, the latter
+   * on the server too (its hitbox moves with it), which is why it lives here.</p>
+   *
+   * @param sectionInfos the head's sections
+   * @param sectionSizes the section sizes in inches, at least as many as the sections
+   * @param section      the section at that end
+   *
+   * @return the anchor's model z
+   */
+  public static float mountAnchorZ(TrafficSignalSectionInfo[] sectionInfos, int[] sectionSizes,
+      int section) {
+    boolean anyPv = false;
+    boolean allPv = sectionInfos.length > 0;
+    for (TrafficSignalSectionInfo info : sectionInfos) {
+      if (info.getBodyStyle() == TrafficSignalBodyStyle.PV) {
+        anyPv = true;
+      } else {
+        allPv = false;
+      }
+    }
+    if (allPv) {
+      return pvCouplingZ(sectionSizes.length > 0 ? sectionSizes[0] : 12);
+    }
+    if (anyPv) {
+      float anchor = MOUNT_BOLT_Z;
+      for (int i = 0; i < sectionInfos.length; i++) {
+        if (sectionInfos[i].getBodyStyle() == TrafficSignalBodyStyle.PV) {
+          int size = i < sectionSizes.length ? sectionSizes[i] : 12;
+          anchor = Math.max(anchor,
+              bodyRearZ(TrafficSignalBodyStyle.PV, size) - (16.0f - MOUNT_BOLT_Z));
+        }
+      }
+      return anchor;
+    }
+    int size = section >= 0 && section < sectionSizes.length ? sectionSizes[section] : 12;
+    float scale = Math.min(1.0f, size / 12.0f);
+    float rear = BODY_FACE_Z + (16.0f - BODY_FACE_Z) * scale;
+    return rear - (16.0f - MOUNT_BOLT_Z) * scale;
+  }
+
+  /**
    * The extent of the PV box from the section's centre along its height or width: half the frame
    * less the inset. Where the coupling between two sections starts and ends.
    *

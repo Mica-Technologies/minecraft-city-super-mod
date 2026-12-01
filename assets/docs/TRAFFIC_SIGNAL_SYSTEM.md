@@ -839,6 +839,36 @@ When two signal heads share a mount edge, only one bracket is drawn:
   `hasPairedSignalAlong` scans one step out and, if the immediate neighbour is air,
   one more step past the gap, so the same suppression fires.
 
+### Standing on a pole-top mount (`tlpm*`)
+
+The five pole-top mounts (`tlpmblack`, `tlpmsilver`, `tlpmtan`, `tlpmwhite`, `tlpmunpainted`;
+`BlockSignalPoleTopMount`) are slip fitters that sit on top of a vertical traffic pole, with a
+signal head in the cell above. A real pedestal or post-top signal stands with the pole going
+up into the middle of its housing's underside, so a head on one moves forward onto the pole:
+
+- **Detection.** `TileEntityTrafficSignalHead.getPoleTopForward` walks down from the head
+  through a column of heads (looking through one air block, for a double-arrow add-on's gap) to
+  an `ICsmSignalPoleTopMount`. An add-on beside a main signal follows its main
+  (`getTiltPivotOffset`). Every head in the column moves by the bottom head's amount, so a
+  stack stays in line. Cached on the tile entity: dropped on a neighbour change and re-read
+  every 20 ticks, which is what catches a mount placed under the bottom of a stack.
+- **Amount.** From the bottom section's mount anchor (`TrafficSignalVertexData.mountAnchorZ`,
+  the point a rear bracket would bolt on, after the small-head push-back) to the block's
+  centre: six units for a 12-inch head.
+- **Where it goes.** Into `getHeadDisplacement`, along the head's facing, beside the span wire
+  offset and the nudge. Everything that follows a moved head follows this too: the renderer,
+  the hitbox (`getBoundingBoxSlide`), the view-angle lens positions and the backplate
+  (`AbstractBlockSignalBackplate.spanOffsetOf`).
+- **Hardware.** A head in such a column draws no brackets: the pole is its mount. The bottom
+  head draws a post from the mount's stub up into its housing when the housing stops short of
+  it (a one- or two-section head; `renderPoleTopPost`).
+
+The mount itself reads two actual-state properties, never stored: `polefit` from the pole
+**below** it (its cap and sleeve fit the large, thin and pedestal poles), and `centred`
+(a signal head stands on it: a round collar up the middle into the housing; anything else on
+top keeps the old flat stub at the back of the cell). The models and blockstates are written
+by `gen_signal_pole_mount.py`. The crosswalk heads are a separate family and are not moved.
+
 ### Pole Auto-Connect Opt-Out
 
 `AbstractBlockControllableSignalHead` implements `ICsmTrafficPoleIgnored`, and the

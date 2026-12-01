@@ -235,6 +235,11 @@ public class TileEntityTrafficSignalHeadRenderer extends
       GL11.glTranslated(tiltOffset, 0, 0);
     }
 
+    // A head on a pole-top mount has already been moved forward onto the pole: that is part of its
+    // displacement (signalOffset above), which backplates and the hitbox follow too. Here it only
+    // swaps the brackets for the post below.
+    float poleTopForward = te.getPoleTopForward();
+
     // Apply per-block-type Y offset (e.g., single-section signals sit higher)
     if (signalYOffset != 0.0f) {
       GL11.glTranslated(0, signalYOffset, 0);
@@ -509,9 +514,17 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // the GL tilt out and leaving the arm tip at the actual world pole position.
     float mountTiltAngle = bodyDirection.getRotation() - getBaseFacingAngle(facing);
     if (!CsmRenderToggles.skipSignalMount) {
-      renderMount(te, blockState, sectionSizes, sectionYPositions, sectionXPositions, horizontal,
-          zPushBack, mountTiltAngle, worldSkyLight, worldBlockLight,
-          bodyRearAnchorZ(sectionInfos, sectionSizes), layout);
+      if (poleTopForward > 0.0f) {
+        // On a pole top the pole is the mount: no brackets reaching for a pole behind.
+        if (te.standsOnPoleTopMount()) {
+          renderPoleTopPost(sectionInfos, sectionSizes, sectionYPositions, zPushBack,
+              signalYOffset, te.getMountColor(), worldSkyLight, worldBlockLight);
+        }
+      } else {
+        renderMount(te, blockState, sectionSizes, sectionYPositions, sectionXPositions,
+            horizontal, zPushBack, mountTiltAngle, worldSkyLight, worldBlockLight,
+            bodyRearAnchorZ(sectionInfos, sectionSizes), layout);
+      }
     }
 
     GL11.glPopMatrix();
@@ -1801,10 +1814,54 @@ public class TileEntityTrafficSignalHeadRenderer extends
         return headAnchorZ;
       }
     }
-    float scale = mountScaleFor(sectionSizes, section);
-    float rear = TrafficSignalVertexData.BODY_FACE_Z
-        + (16.0f - TrafficSignalVertexData.BODY_FACE_Z) * scale;
-    return rear - MOUNT_SETBACK_FROM_REAR * scale;
+    return TrafficSignalVertexData.mountAnchorZ(sectionInfos, sectionSizes, section);
+  }
+
+  /** The pole-top mount's stub top, in the head's own cell: the mount draws it to y 9.3. */
+  private static final float POLE_TOP_STUB_TOP_Y = 9.3f - 16.0f;
+
+  /**
+   * Half the post's width: just inside the mount's round collar (radius 2.5), so the square post
+   * stands within it rather than its corners poking out.
+   */
+  private static final float POLE_TOP_STUB_HALF = 1.75f;
+
+  /**
+   * The post from a pole-top mount's stub up into the bottom of the housing standing on it, for a
+   * head whose housing stops short of the stub (a one- or two-section head). Centred on the bottom
+   * section's anchor, which {@link TileEntityTrafficSignalHead#getPoleTopForward} has moved onto
+   * the block's centre line.
+   */
+  private void renderPoleTopPost(TrafficSignalSectionInfo[] sectionInfos, int[] sectionSizes,
+      float[] sectionYPositions, float zPushBack, float signalYOffset,
+      TrafficSignalBodyColor color, int skyLight, int blockLight) {
+    int bottom = 0;
+    float bottomY = Float.MAX_VALUE;
+    for (int i = 0; i < sectionSizes.length; i++) {
+      float y = sectionYPositions[i] + 6.0f - sectionSizes[i] / 2.0f;
+      if (y < bottomY) {
+        bottomY = y;
+        bottom = i;
+      }
+    }
+    // The stub's top, in this model frame, which the head's own vertical offset has moved.
+    float stubTop = POLE_TOP_STUB_TOP_Y - signalYOffset;
+    float top = bottomY + stubInsetFor(sectionInfos, sectionSizes, bottom) + 0.5f;
+    if (top <= stubTop) {
+      return;
+    }
+    float anchor = TrafficSignalVertexData.mountAnchorZ(sectionInfos, sectionSizes, bottom);
+    List<RenderHelper.Box> boxes = new ArrayList<>();
+    boxes.add(new RenderHelper.Box(
+        new float[]{8.0f - POLE_TOP_STUB_HALF, stubTop - 0.5f, anchor - POLE_TOP_STUB_HALF},
+        new float[]{8.0f + POLE_TOP_STUB_HALF, top, anchor + POLE_TOP_STUB_HALF}));
+    Tessellator tessellator = Tessellator.getInstance();
+    BufferBuilder buffer = tessellator.getBuffer();
+    Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
+    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+    RenderHelper.addBoxesToBufferLit(boxes, buffer, color.getRed(), color.getGreen(),
+        color.getBlue(), 1.0f, 0, 0, zPushBack, skyLight, blockLight);
+    tessellator.draw();
   }
 
   private static boolean allSectionsPv(TrafficSignalSectionInfo[] sectionInfos) {
