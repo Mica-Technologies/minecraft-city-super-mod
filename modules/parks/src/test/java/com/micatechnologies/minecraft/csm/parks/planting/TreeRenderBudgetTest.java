@@ -160,10 +160,11 @@ class TreeRenderBudgetTest {
   /** TreeLogConnections.compute, on a plan (the ground is everything below y = 0). */
   static long mask(TreePlan plan, BlockPos pos, EnumFacing.Axis axis) {
     long mask = ((long) axis.ordinal()) << TreeLogConnections.AXIS_SHIFT;
+    TreePlan.Part self = plan.get(pos);
     mask |= TreeLogConnections.links((dx, dy, dz) -> {
       TreePlan.Part part = plan.get(pos.add(dx, dy, dz));
       return part != null && part.kind == TreePlan.Kind.LOG ? width(part.block).getMaskIndex() : 0;
-    });
+    }, self != null && self.kind == TreePlan.Kind.LOG ? width(self.block).getMaskIndex() : 0);
     boolean[] faceLog = new boolean[6];
     for (EnumFacing f : EnumFacing.values()) {
       faceLog[f.getIndex()] = TreeLogConnections.faceLog(mask, f.getIndex());

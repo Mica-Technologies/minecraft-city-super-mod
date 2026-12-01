@@ -18,9 +18,14 @@ import net.minecraft.util.math.BlockPos;
  *
  * <p>Compact form, after {@code plant}: a preset, then the spots, {@code x,y,z[,heading][,seed]}
  * separated by {@code ;}, then options: {@code clear=pattern:height,...}, {@code skip=pattern,...},
- * {@code seed=n}, {@code heading=h}, {@code best=n}, {@code dry}, {@code cells}. JSON form, after
+ * {@code seed=n}, {@code heading=h}, {@code best=n}, {@code trunkclear=h}, {@code dry}, {@code cells}. JSON form, after
  * {@code plantjson}: the same options as keys ({@code clear} and {@code skip} as a string or an array), with
- * {@code trees} an array of {@code {"x","y","z"[,"preset"][,"heading"][,"seed"]}}.</p>
+ * {@code trees} an array of {@code {"x","y","z"[,"preset"][,"heading"][,"seed"][,"trunkclear"]}}.</p>
+ *
+ * <p>{@code trunkclear=h} (a street tree's form, #386): the trunk stands straight, with no lean,
+ * no limb and no leaves, from its base to {@code h} above it, and the preset's crown grows above
+ * that. Limbed presets only; 0 (the default) leaves the preset as it is. In JSON it may be given
+ * for the whole call and for a tree.</p>
  *
  * <p>A heading is a compass point ({@code n}, {@code ne}, ... {@code nw}), a Minecraft yaw in
  * degrees (0 south, 90 west), {@code @x:z} to lean toward a point, or {@code -} for a heading drawn
@@ -45,12 +50,21 @@ public final class TreeBatch {
     public final String heading;
     @Nullable
     public final Long seed;
+    /** This tree's own trunk clearance, or null for the call's. */
+    @Nullable
+    public final Integer trunkClear;
 
     Spot(BlockPos pos, TreePreset preset, @Nullable String heading, @Nullable Long seed) {
+      this(pos, preset, heading, seed, null);
+    }
+
+    Spot(BlockPos pos, TreePreset preset, @Nullable String heading, @Nullable Long seed,
+        @Nullable Integer trunkClear) {
       this.pos = pos;
       this.preset = preset;
       this.heading = heading;
       this.seed = seed;
+      this.trunkClear = trunkClear;
     }
   }
 
@@ -70,6 +84,10 @@ public final class TreeBatch {
   public boolean cells;
   /** Seeds tried at each spot with no seed of its own, keeping the least trimmed tree. */
   public int best = 1;
+  /** Blocks of clear, straight trunk under the crown (see the class comment); 0 for none. */
+  public int trunkClear;
+  /** The most {@code trunkclear=} may ask for. */
+  public static final int MAX_TRUNK_CLEAR = 24;
 
   private TreeBatch() {
   }
@@ -93,7 +111,8 @@ public final class TreeBatch {
   public static TreeBatch parseCompact(String[] args, Coordinates coords) {
     if (args.length < 2) {
       throw new IllegalArgumentException("Usage: plant <preset> <x,y,z[,heading][,seed]>;... "
-          + "[clear=pattern:height,...] [skip=pattern,...] [seed=n] [heading=h] [best=n] [dry]"
+          + "[clear=pattern:height,...] [skip=pattern,...] [seed=n] [heading=h] [best=n]"
+          + " [trunkclear=h] [dry]"
           + " [cells]");
     }
     TreeBatch batch = new TreeBatch();
@@ -114,6 +133,8 @@ public final class TreeBatch {
         batch.heading = checkHeading(a.substring(8));
       } else if (lower.startsWith("best=")) {
         batch.best = parseBest(a.substring(5));
+      } else if (lower.startsWith("trunkclear=")) {
+        batch.trunkClear = parseTrunkClear(a.substring(11));
       } else if (lower.equals("dry")) {
         batch.dry = true;
       } else if (lower.equals("cells")) {
@@ -167,6 +188,9 @@ public final class TreeBatch {
     if (o.has("best")) {
       batch.best = parseBest(string(o.get("best")));
     }
+    if (o.has("trunkclear")) {
+      batch.trunkClear = parseTrunkClear(string(o.get("trunkclear")));
+    }
     batch.dry = o.has("dry") && o.get("dry").getAsBoolean();
     batch.cells = o.has("cells") && o.get("cells").getAsBoolean();
     batch.clearance = TreeClearance.parse(list(o.get("clear")), list(o.get("skip")));
@@ -189,7 +213,9 @@ public final class TreeBatch {
           t.get("z").getAsInt());
       String heading = t.has("heading") ? checkHeading(string(t.get("heading"))) : null;
       Long seed = t.has("seed") ? parseSeed(string(t.get("seed"))) : null;
-      batch.add(new Spot(pos, p, heading, seed));
+      Integer trunkClear = t.has("trunkclear") ? parseTrunkClear(string(t.get("trunkclear")))
+          : null;
+      batch.add(new Spot(pos, p, heading, seed, trunkClear));
     }
     return batch.checked();
   }
@@ -238,6 +264,19 @@ public final class TreeBatch {
       throw new IllegalArgumentException("best must be 1 to " + MAX_BEST);
     }
     return n;
+  }
+
+  private static int parseTrunkClear(String s) {
+    int h;
+    try {
+      h = Integer.parseInt(s.trim());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("trunkclear '" + s + "' is not a whole number");
+    }
+    if (h < 0 || h > MAX_TRUNK_CLEAR) {
+      throw new IllegalArgumentException("trunkclear must be 0 to " + MAX_TRUNK_CLEAR);
+    }
+    return h;
   }
 
   private static long parseSeed(String s) {
@@ -359,12 +398,15 @@ public final class TreeBatch {
     public final String headingSpec;
     /** The heading in radians. */
     public final double heading;
+    /** The clear trunk asked of it (0 for none). */
+    public final int trunkClear;
 
-    Grown(TreePlan plan, long seed, String headingSpec, double heading) {
+    Grown(TreePlan plan, long seed, String headingSpec, double heading, int trunkClear) {
       this.plan = plan;
       this.seed = seed;
       this.headingSpec = headingSpec;
       this.heading = heading;
+      this.trunkClear = trunkClear;
     }
 
     /** Whether the tree has room to stand. */
@@ -399,11 +441,17 @@ public final class TreeBatch {
    */
   public static Grown grow(TreePreset preset, @Nullable String headingSpec, BlockPos base,
       long seed, TreeSpace space) {
+    return grow(preset, headingSpec, base, seed, space, 0);
+  }
+
+  /** {@link #grow(TreePreset, String, BlockPos, long, TreeSpace)} with a clear trunk. */
+  public static Grown grow(TreePreset preset, @Nullable String headingSpec, BlockPos base,
+      long seed, TreeSpace space, int trunkClear) {
     Random rng = new Random(seed);
     Double h = heading(headingSpec, base);
     double heading = h != null ? h : rng.nextDouble() * 2 * Math.PI - Math.PI;
-    TreePlan plan = TreeGenerators.grow(preset, heading, rng, space);
-    return new Grown(plan, seed, h != null ? headingSpec.trim() : "-", heading);
+    TreePlan plan = TreeGenerators.grow(preset, heading, rng, space, trunkClear);
+    return new Grown(plan, seed, h != null ? headingSpec.trim() : "-", heading, trunkClear);
   }
 
   /**
@@ -421,10 +469,11 @@ public final class TreeBatch {
    */
   public Grown grow(Spot spot, BlockPos base, long seed, TreeSpace space) {
     String headingSpec = spot.heading != null ? spot.heading : heading;
-    Grown pick = grow(spot.preset, headingSpec, base, seed, space);
+    int clear = spot.trunkClear != null ? spot.trunkClear : trunkClear;
+    Grown pick = grow(spot.preset, headingSpec, base, seed, space, clear);
     int tries = spot.seed != null ? 1 : best;
     for (int i = 1; i < tries; i++) {
-      Grown g = grow(spot.preset, headingSpec, base, trySeed(seed, i), space);
+      Grown g = grow(spot.preset, headingSpec, base, trySeed(seed, i), space, clear);
       if (g.betterThan(pick)) {
         pick = g;
       }
