@@ -183,8 +183,8 @@ public class CsmTabLifeSafety extends CsmTab {
     initTabBlock(new BlockRotatableNSEWUDFactory("hwam", Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0, new AxisAlignedBB(0.125000, 0.312500, 0.937500, 0.875000, 0.937500, 1.000000), false, false, true, BlockRenderLayer.SOLID, false, false));
     initTabBlock(BlockFireAlarmKACCallPoint.class, fmlPreInitializationEvent);
     initTabBlock(BlockFireAlarmKACSounderRed.class, fmlPreInitializationEvent);
-    initTabBlock(new BlockResidentialAlarm("kiddesmoke", new AxisAlignedBB(0.000000, 0.900000, 0.000000, 1.000000, 1.000000, 1.000000), BlockResidentialAlarm.Kind.SMOKE, 0));
-    initTabBlock(new BlockResidentialAlarm("nestprotect", new AxisAlignedBB(0.125000, 0.900000, 0.125000, 0.875000, 1.000000, 0.875000), BlockResidentialAlarm.Kind.COMBINATION, 1));
+    initTabBlock(new BlockResidentialAlarm("kiddesmoke", new AxisAlignedBB(0.000000, 0.000000, 0.900000, 1.000000, 1.000000, 1.000000), BlockResidentialAlarm.Kind.SMOKE, 0));
+    initTabBlock(new BlockResidentialAlarm("nestprotect", new AxisAlignedBB(0.125000, 0.125000, 0.900000, 0.875000, 0.875000, 1.000000), BlockResidentialAlarm.Kind.COMBINATION, 1));
     initTabBlock(new BlockFireAlarmSounderFactory("firealarmsimplex2901hornred", "csm:2910calcode", new AxisAlignedBB(0.187500, 0.312500, 0.875000, 0.812500, 1.000000, 1.000000)));
     initTabBlock(new BlockFireAlarmSounderStrobeFactory("firealarmsimplex2901hornstrobered", "csm:2910calcode", new AxisAlignedBB(0.187500, 0.125000, 0.750000, 0.812500, 1.000000, 1.000000), new float[]{3.8f, 12.5f, 12f}, new float[]{12f, 15.5f, 14f}));
     initTabBlock(BlockFireAlarmSimplex4050Red.class, fmlPreInitializationEvent);

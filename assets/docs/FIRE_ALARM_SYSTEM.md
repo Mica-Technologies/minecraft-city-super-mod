@@ -510,6 +510,15 @@ entity and gets none until a linker touches it (the right-click handler looks wi
 skips its scan and ignores a right-click. Every alarm already in a world therefore does exactly
 what it did -- nothing -- until a player links it.
 
+**Facing: `DOWN` is the ceiling, as for every other device (2026-12).** Every fire alarm device has its back plate at the block's south face and its face pointing north. So facing `DOWN` (meta 0) mounts it on the ceiling, and a horizontal facing (meta 2-5) mounts it on the wall behind it. `kiddesmoke` and `nestprotect` used to be drawn as a plate already lying on the ceiling, which made their ceiling mount a horizontal facing and stood them up on a wall at meta 0. Their models now follow the convention.
+
+`ResidentialAlarmFacingFix` turns the alarms placed before the change, once per chunk, so each keeps the look it had:
+- horizontal becomes `DOWN`
+- `DOWN` becomes `SOUTH`
+- `UP` becomes `NORTH`
+
+A chunk saved since carries the `csmResidentialAlarmFacing` key in its NBT and is never converted twice. A schematic copied from an older world pastes with the old metadata.
+
 `gentex_smoke_alarm` stays a plain reporting detector: it was already one, and existing ones linked
 to commercial panels would otherwise start sounding with them.
 
