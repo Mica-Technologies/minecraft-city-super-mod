@@ -532,6 +532,49 @@ def _glass_png(size, centre, edge, seed, ribs=0, speckle=0.0):
     return img
 
 
+def _gas_pane_png(lit):
+    """A clear pane of a Boston gas lantern, 64 px with the pane in the middle 32 (``uv`` samples
+    only a sprite's middle half). Clear glass cannot be see-through in a solid model, so the pane
+    paints what it shows: lit, a warm glow round the gas flame over its burner; unlit, dark glass
+    with the burner and an unlit mantle in silhouette. A diagonal sheen reads as glass either
+    way."""
+    size, lo, hi = 64, 16, 48
+    img = Image.new("RGBA", (size, size))
+    for yy in range(size):
+        for xx in range(size):
+            # pane coordinates, clamped so the unused border repeats the pane's edge (mip bleed)
+            x = (min(max(xx, lo), hi - 1) - lo + 0.5) / (hi - lo)
+            y = (min(max(yy, lo), hi - 1) - lo + 0.5) / (hi - lo)   # 0 at the top of the pane
+            dx, dy = x - 0.5, y - 0.66
+            burner = abs(dx) < 0.11 and 0.80 <= y < 0.86
+            stem = abs(dx) < 0.035 and y >= 0.86
+            # the flame: a teardrop from its tip at y 0.40 to its round foot at y 0.79
+            fy = (y - 0.40) / 0.39
+            half = 0.14 * math.sin(math.pi * min(1.0, max(0.0, fy)) * 0.62) if 0.0 <= fy <= 1.0 else -1
+            if lit:
+                d = min(1.0, math.sqrt(dx * dx * 1.6 + dy * dy) * 1.55)
+                k = d ** 1.3
+                col = [255 + (206 - 255) * k, 222 + (118 - 222) * k, 140 + (44 - 140) * k]
+                if half > 0 and abs(dx) < half:
+                    core = 1.0 - abs(dx) / half
+                    col = [255, 236 + 18 * core, 168 + 78 * core]
+                if burner or stem:
+                    col = [86, 52, 30]
+            else:
+                col = [74 - 22 * y, 82 - 22 * y, 90 - 22 * y]
+                if half > 0 and abs(dx) < half * 0.8 and fy > 0.45:
+                    col = [138, 134, 124]          # the unlit mantle
+                if burner or stem:
+                    col = [30, 30, 32]
+            s = x + (1.0 - y)                       # sheen: a soft diagonal band
+            sheen = max(0.0, 1.0 - abs(s - 0.62) / 0.07)
+            col = [c + (40 if not lit else 18) * sheen for c in col]
+            img.putpixel((xx, yy), tuple(max(0, min(255, int(round(c)))) for c in col) + (255,))
+    # Drawn with the pane's top at row 0; the quad's v runs the other way up the sprite (``uv``
+    # with the blockstate's flip-v), so turn it over or the flame burns upside down.
+    return img.transpose(Image.FLIP_TOP_BOTTOM)
+
+
 def _tile_png():
     """Westwood Village's base: UCLA blue tiles with gold ones in a diagonal band, grouted."""
     img = Image.new("RGBA", (32, 32))
@@ -564,6 +607,8 @@ TEXTURES = {
     "trim_gold": lambda: _noise_png(16, (226, 186, 96), (166, 124, 46), 6, 21),
     "trim_brass": lambda: _noise_png(16, (196, 160, 84), (132, 100, 46), 6, 22),
     "trim_bronze": lambda: _noise_png(16, (128, 92, 56), (82, 58, 36), 6, 23),
+    # Copper: the crown and finial of the Beacon Hill gas lanterns.
+    "trim_copper": lambda: _noise_png(16, (184, 112, 66), (124, 70, 40), 6, 25),
     # The Hollywood Special's stars: red plastic, lit from inside the head.
     "trim_star_red": lambda: _noise_png(16, (226, 78, 70), (196, 52, 50), 5, 24),
     "tile_westwood": _tile_png,
@@ -575,6 +620,9 @@ TEXTURES = {
     "glass_frosted_off": lambda: _glass_png(32, (140, 132, 112), (104, 98, 84), 34, speckle=10),
     "glass_prism_on": lambda: _glass_png(16, (255, 244, 214), (246, 206, 140), 35, ribs=4),
     "glass_prism_off": lambda: _glass_png(16, (150, 152, 150), (112, 116, 116), 36, ribs=4),
+    # Gas: the clear panes of the Boston gas lantern, painted with the flame they show.
+    "glass_gas_on": lambda: _gas_pane_png(True),
+    "glass_gas_off": lambda: _gas_pane_png(False),
 }
 
 
@@ -939,9 +987,13 @@ class Fixture:
     its pole), and the reference it follows. A third paint, where given in FIXTURE_PAINT, is the
     ``frame`` material: the mast or arm a head hangs from, when it is not the head's colour."""
 
-    def __init__(self, fid, label, build, glass, aimed=False, source="", reach=-8.5):
+    def __init__(self, fid, label, build, glass, aimed=False, source="", reach=-8.5, wall=False):
         self.fid, self.label, self.build, self.glass = fid, label, build, glass
         self.aimed, self.source = aimed, source
+        # A wall fixture: drawn with its back plate against the block's south face (+Z), the
+        # face looking north (-Z) like every model here, and registered as a plain bright light
+        # (no pole capital, light straight down its own column) rather than a post top.
+        self.wall = wall
         # How far ahead of its block (model north, -Z) the head may reach. Half a block unless
         # the head cannot be drawn that short.
         self.reach = reach
@@ -1421,6 +1473,69 @@ def build_type_f(m):
     teardrop(m, 8.0, -4.0, 12.4, 0.85)
 
 
+def boston_lantern(m, y_base):
+    """The Beacon Hill gas lantern, standing on y_base: a square cast floor, four clear panes
+    flaring outward to the top, black corner posts, an overhanging cornice, a hipped roof with
+    four copper crown points, a round chimney under a vented cap, and a ball finial."""
+    hb, ht = 2.5, 3.5                       # pane half-widths at the foot and the head
+    y0 = y_base + 1.2
+    y1 = y0 + 8.6
+    square_stack(m, "body", [(1.2, y_base), (hb + 0.5, y_base + 0.7), (hb + 0.5, y0), (hb, y0)],
+                 bottom=True, top=False)
+    square_stack(m, "trim", [(hb + 0.5, y0 - 0.55), (hb + 0.65, y0 - 0.55), (hb + 0.65, y0 - 0.15),
+                             (hb + 0.5, y0 - 0.15)], top=False, bottom=False)
+    # the panes: one texture each, flame centred (``uv`` maps 0..1 across the pane)
+    for ax, sgn in (("x", 1.0), ("x", -1.0), ("z", 1.0), ("z", -1.0)):
+        def at(w, h, y):
+            return ((AXIS + sgn * h, y, AXIS + w) if ax == "x" else (AXIS + w, y, AXIS + sgn * h))
+        ref = (sgn, (ht - hb) / (y1 - y0) * -1.0, 0.0) if ax == "x" else (0.0, -(ht - hb) / (y1 - y0), sgn)
+        m.quad("unshaded_lens", [at(-hb, hb, y0), at(hb, hb, y0), at(ht, ht, y1), at(-ht, ht, y1)],
+               [uv(0, 0), uv(1, 0), uv(1, 1), uv(0, 1)], ref)
+    for sx in (1.0, -1.0):
+        for sz in (1.0, -1.0):
+            beam(m, "body", (AXIS + sx * (hb + 0.1), y0, AXIS + sz * (hb + 0.1)),
+                 (AXIS + sx * (ht + 0.1), y1, AXIS + sz * (ht + 0.1)), 0.6)
+    # cornice, roof and crown
+    square_stack(m, "body", [(ht, y1), (ht + 0.9, y1 + 0.5), (ht + 0.9, y1 + 1.1), (ht + 0.4, y1 + 1.1),
+                             (1.3, y1 + 4.0)], top=False, bottom=False)
+    for sx in (1.0, -1.0):
+        for sz in (1.0, -1.0):
+            beam(m, "trim", (AXIS + sx * 1.9, y1 + 2.7, AXIS + sz * 1.9),
+                 (AXIS + sx * 2.5, y1 + 4.0, AXIS + sz * 2.5), 0.45)
+    lathe(m, "body", [(1.3, y1 + 3.9), (1.1, y1 + 5.6)], sides=8)
+    lathe(m, "trim", [(1.1, y1 + 5.6), (2.0, y1 + 5.9), (2.0, y1 + 6.3), (0.9, y1 + 6.6),
+                      (0.6, y1 + 6.8)], sides=8, bottom=True)
+    blob(m, "trim", (AXIS, y1 + 7.3, AXIS), 0.6, sides=6, rings=3)
+    lathe(m, "trim", [(0.3, y1 + 7.8), (0.0, y1 + 8.6)], sides=6, bottom=True)
+
+
+def build_boston(m):
+    """Boston's Beacon Hill gas lamp: the black lantern on a short cast stem over the fitter,
+    with the lamplighter's ladder bar through the stem below it."""
+    fitter(m, 4.6, 2.4, 1.6)
+    lathe(m, "body", [(1.6, 2.4), (1.3, 3.2), (1.8, 3.6), (1.8, 4.2), (1.2, 4.6)], sides=12)
+    beam(m, "body", (AXIS - 4.6, 3.3, AXIS), (AXIS + 4.6, 3.3, AXIS), 0.5)
+    for sx in (1.0, -1.0):
+        blob(m, "trim", (AXIS + sx * 4.8, 3.3, AXIS), 0.45, sides=6, rings=2)
+    boston_lantern(m, 4.6)
+
+
+def build_boston_wall(m):
+    """The same lantern at four fifths, standing on a scrolled wall arm: a back plate against the
+    wall (+Z), a straight arm out to the block's middle under a curled brace, a drop below."""
+    box(m, "body", (6.2, 3.0, 15.0), (9.8, 13.4, 15.98))
+    tube(m, "body", [(AXIS, 11.0, 15.0), (AXIS, 11.0, AXIS)], 0.55, sides=6)
+    brace = bezier((AXIS, 4.2, 15.0), (AXIS, 4.2, 10.4), (AXIS, 7.6, 9.4), (AXIS, 10.6, 9.8), 8)
+    tube(m, "body", brace, 0.4, sides=4)
+    curl = spiral_pts((AXIS, 6.6, 11.6), 1.6, 0.5, 90.0, 430.0, 10)
+    tube(m, "body", [brace[2]] + curl, 0.3, sides=4)
+    lathe(m, "trim", [(0.0, 8.8), (0.5, 9.6), (0.7, 10.4), (0.5, 10.8)], sides=6, top=True)
+    k = 0.8
+    with m.frame(Xf(((k, 0.0, 0.0), (0.0, k, 0.0), (0.0, 0.0, k)),
+                    (AXIS * (1.0 - k), 11.3, AXIS * (1.0 - k)))):
+        boston_lantern(m, 0.0)
+
+
 def along_street(builder):
     """A symmetric head is drawn with its arms along z, then turned so they run along x: across
     the block's facing, parallel to the kerb of a street it faces."""
@@ -1472,6 +1587,12 @@ FIXTURES = [
             aimed=True, source="New York's Bishop's Crook"),
     Fixture("reprotypef", "NYC Type F Reverse Scroll", build_type_f, "prism", aimed=True,
             source="NYC DOT Type F, the 1913 Reverse Scroll Bracket"),
+    Fixture("reprobostonlantern", "Boston Gas Lantern", build_boston, "gas",
+            source="the Beacon Hill gas lamps of Boston: a black four-sided lantern, clear panes, "
+                   "copper crown, a ladder bar for the lamplighter (GitHub #385)"),
+    Fixture("reprobostonlanternwall", "Boston Gas Lantern (Wall Bracket)", build_boston_wall, "gas",
+            wall=True, source="the same lantern on a scrolled wall bracket, as on Beacon Hill "
+                              "doorways (GitHub #385)"),
 ]
 
 FIXTURE_PAINT = {
@@ -1494,6 +1615,8 @@ FIXTURE_PAINT = {
     "reprotwin20": ("paint_black", "trim_gold"),
     "reprobishopscrook": ("paint_black", "trim_gold"),
     "reprotypef": ("paint_black", "trim_gold"),
+    "reprobostonlantern": ("paint_black", "trim_copper"),
+    "reprobostonlanternwall": ("paint_black", "trim_copper"),
 }
 
 
@@ -1626,9 +1749,14 @@ def fragments(stats):
             continue
         f = next(x for x in FIXTURES if x.fid == rid)
         b = st["box"]
+        box_args = tuple(max(-0.5, min(1.5, v)) for v in b)
+        if f.wall:
+            print('    initTabBlock(new BlockBrightLightFactory("%s", new AxisAlignedBB(%.6f, %.6f, '
+                  '%.6f, %.6f, %.6f, %.6f), 0));' % ((rid,) + box_args))
+            continue
         cls = "PostTopAimed" if f.aimed else "PostTop"
         print('    initTabBlock(new BlockBrightLightFactory.%s("%s", new AxisAlignedBB(%.6f, %.6f, '
-              '%.6f, %.6f, %.6f, %.6f), 1));' % ((cls, rid) + tuple(max(-0.5, min(1.5, v)) for v in b)))
+              '%.6f, %.6f, %.6f, %.6f), 1));' % ((cls, rid) + box_args))
     print("--- en_us ---")
     for d in POLE_DESIGNS:
         print("tile.%s.name=%s" % (pole_registry(d), d.label))

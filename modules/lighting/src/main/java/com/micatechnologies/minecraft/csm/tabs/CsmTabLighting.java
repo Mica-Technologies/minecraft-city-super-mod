@@ -257,6 +257,8 @@ public class CsmTabLighting extends CsmTab {
     initTabBlock(new BlockBrightLightFactory.PostTop("reprotwin20", new AxisAlignedBB(-0.216481, 0.001250, 0.222296, 1.216481, 1.137500, 0.777704), 1));
     initTabBlock(new BlockBrightLightFactory.PostTopAimed("reprobishopscrook", new AxisAlignedBB(0.258519, 0.001250, -0.352187, 0.741481, 1.500000, 0.741481), 1));
     initTabBlock(new BlockBrightLightFactory.PostTopAimed("reprotypef", new AxisAlignedBB(0.222296, 0.001250, -0.494375, 0.777704, 0.937500, 0.777704), 1));
+    initTabBlock(new BlockBrightLightFactory.PostTop("reprobostonlantern", new AxisAlignedBB(0.171875, 0.001250, 0.222296, 0.828125, 1.437500, 0.777704), 1));
+    initTabBlock(new BlockBrightLightFactory("reprobostonlanternwall", new AxisAlignedBB(0.280000, 0.187500, 0.280000, 0.720000, 1.500000, 0.998750), 0));
     initTabBlock(new BlockBrightLightFactory("slf", new AxisAlignedBB(0.421875, 0.875000, -1.000000, 0.578125, 1.000000, 1.000000), 0));
     initTabBlock(new BlockBrightLightFactory("slfe", new AxisAlignedBB(0.859375, 0.875000, -1.000000, 1.000000, 1.000000, 1.000000), 0));
     initTabBlock(new BlockBrightLightFactory("slh", new AxisAlignedBB(0.421875, 0.875000, 0.000000, 0.578125, 1.000000, 1.000000), 0));

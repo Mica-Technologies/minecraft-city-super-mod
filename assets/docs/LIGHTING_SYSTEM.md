@@ -785,6 +785,17 @@ The heads hung forward of their pole (the Genie, the bishop's crook, NYC Type F)
 | `lahollywoodwof` | three tines, a lantern on each. It matches no real light: the 2005 Hollywood Boulevard light is the twin teardrop (`lavinedouble`), and the "pitchfork" it was built from a description of is the Van Nuys Special, which is the luminaire arm `luminairearmvannuystriple*` (Roads). Kept because it shipped | none |
 | `lbcalheightslantern` | Long Beach's California Heights lamp (1929): a frosted acorn in a cage of eight slim ribs, a band at its widest point, a low ogee roof and a spike, all aluminium; on `decopolecalheights` | Street View of Olive Avenue; the requester's "blue lights by Bixby Knolls" |
 | `reproacorn`, `reprowashingtonglobe`, `reprotwin20`, `reprobishopscrook`, `reprotypef` | the reproduction set: ribbed acorn, Washington Globe, Twin-20, bishop's crook with teardrop, NYC Type F (the 1913 Reverse Scroll Bracket) | maker and city descriptions |
+| `reprobostonlantern` | Boston's Beacon Hill gas lamp (#385): a black four-sided lantern on the fluted cast-iron post. It has clear panes flaring to the top, a cornice, a hipped roof with four copper crown points, a chimney under a vented copper cap, a ball finial, and the lamplighter's ladder bar through the stem | Beacon Hill street photos; the UIA South Alto request |
+| `reprobostonlanternwall` | the same lantern at four fifths on a scrolled wall bracket: a back plate, a straight arm to the block's middle and a curled brace under it. It is a plain `BlockBrightLightFactory` (offset 0), not a post top: back to the wall like the carriage-lantern sconces, light straight down its own column | as above |
+
+**Gas glass.** Solid OBJ glass cannot be see-through, so the Boston lantern's panes (`glass_gas_on` and `_off`, 64 px) paint what clear glass would show.
+- Lit: a warm glow round a gas flame over its burner.
+- Unlit: dark glass with the burner and an unlit mantle in silhouette.
+- Both: a diagonal sheen.
+
+Each pane is its own quad with `uv` 0..1, so the flame is centred on every face. The texture is drawn top-first and flipped (`FLIP_TOP_BOTTOM`), because a quad's v runs up the sprite the other way. Without the flip the flame burns upside down, which is what the first in-game look showed.
+
+**Place the decorative poles upright with metadata 1** (facing `UP`). A bare `/setblock` or `/fill` writes 0 (facing `DOWN`). That draws a side clamp on every block of the post.
 
 **Scale.** These are drawn at about half the roadway fixtures' 1.4 (a Wilshire lantern is 7.5 ft
 to its finial, which at 1.4 would be over three blocks): a lantern stands one and a half to two
