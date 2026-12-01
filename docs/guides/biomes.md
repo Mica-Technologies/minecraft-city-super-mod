@@ -25,7 +25,7 @@ A painted district changes in these ways:
 | Mod | Why |
 |---|---|
 | **CSM: Core** | Like every module |
-| **RoughlyEnoughIDs** | All 205 city biomes plus the vanilla ones pass Minecraft's limit of 256 biome ids. Without it, the biomes above that limit cannot be painted |
+| **RoughlyEnoughIDs** (and MixinBooter, which it needs) | All 205 city biomes plus the vanilla ones pass Minecraft's limit of 256 biome ids. Without it the game stops at startup with an invalid biome id, unless you turn climates off (see [Config](#config)) |
 | **Dynamic Surroundings** (optional, client side) | The soundscapes and haze. Without it, the biomes still change colour, weather and spawns |
 
 It works alongside Biomes O' Plenty. See [Installation](../getting-started/installation.md).
@@ -81,8 +81,11 @@ You can add these options:
   `replace minecraft:plains`.
 - **`replace #<type>`** does the same for a whole group of biomes: `#SNOWY`, `#CSMCITY` (every
   city biome), `#CSMCITY_DOWNTOWN` (every climate's Downtown) or `#CSMCLIMATE_WINTER`.
-- **`clearsnow`** removes the snow layers lying on top of the painted area, for when you paint a
-  snowy area warm. Placed snow blocks are left alone.
+- **`clearsnow`** clears the natural snow from the painted area, for when you paint a snowy area
+  warm. It removes the snow layers on top and the snow blocks the weather piled up, putting back
+  grass or dirt so the ground keeps its height. Snow you built with stays: any snow block touching
+  a road, wall, roof or other built block, and any long straight line of snow. `undo` does not
+  bring cleared snow back.
 
 Other commands:
 

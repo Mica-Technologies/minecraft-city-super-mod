@@ -21,6 +21,11 @@ WHICH JAR THIS APPLIES TO
   classes and assets. Nothing in this file applies to them, and a player who
   does not install the Text to Speech jar receives none of it.
 
+  The one exception to "only this mod's own assets" is the Biomes module,
+  minecraft-city-super-mod-biomes-<version>.jar. It carries 48 third-party
+  sound recordings, all in the public domain under CC0; see the last section
+  of this file.
+
 
 ===========================================================================
 MaryTTS — Text-to-Speech Engine
@@ -252,3 +257,24 @@ SLF4J — Simple Logging Facade for Java
   Pulled in by MaryTTS's tokeniser. Relocated to
   com.micatechnologies.minecraft.csm.shadow.org.slf4j, together with its
   log4j 1.2 binding, so that the facade and its binding stay in step.
+
+
+===========================================================================
+City sound recordings — CSM: Biomes
+===========================================================================
+
+  Jar:      minecraft-city-super-mod-biomes-<version>.jar
+            (assets/csm/sounds/biomes/*.ogg)
+  Source:   Freesound, https://freesound.org
+  License:  Creative Commons 0 1.0 Universal (CC0 1.0), public domain
+            https://creativecommons.org/publicdomain/zero/1.0/
+
+  The 48 city soundscape sounds (25 loops and 23 one-shot sounds) are field
+  recordings their authors released into the public domain under CC0. They
+  were trimmed, looped and levelled for CSM. CC0 requires no attribution,
+  but every recording is credited anyway, with thanks.
+
+  The per-sound list gives each sound event with its source recording,
+  Freesound id and link, and author. It is in the repository at
+  modules/biomes/src/main/resources/assets/csm/sounds/biomes/CREDITS.md and
+  ships inside the Biomes jar at assets/csm/sounds/biomes/CREDITS.md.

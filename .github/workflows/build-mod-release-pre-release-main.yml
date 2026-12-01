@@ -229,6 +229,11 @@ jobs:
           (https://www.curseforge.com/minecraft/mc-mods/immersive-vehicles). Without it the game
           stops at startup: delete that jar, or install Immersive Vehicles.
 
+          CSM: Biomes (the -biomes- jar) needs RoughlyEnoughIDs and MixinBooter even on its own:
+          its 205 city biomes pass Minecraft 1.12.2's 256 biome IDs. Its soundscapes need Dynamic
+          Surroundings (https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings), which
+          is optional and client side only.
+
           SHA256SUMS.txt checks the jars: sha256sum -c SHA256SUMS.txt
 
           https://github.com/${{ github.repository }}/releases/tag/${{ env.CHOSEN_TAG }}
@@ -288,6 +293,11 @@ jobs:
             and MixinBooter (https://modrinth.com/mod/mixinbooter): together the modules pass
             Minecraft 1.12.2's 4,096 block IDs.
 
+            **CSM: Biomes needs RoughlyEnoughIDs and MixinBooter even on its own**: its 205 city
+            biomes pass Minecraft 1.12.2's 256 biome IDs. Its soundscapes need Dynamic
+            Surroundings (https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings),
+            which is optional and client side only.
+
             ${{ env.RELEASE_JAR_TABLE }}
 
             `SHA256SUMS.txt` is attached in `sha256sum` format, so
@@ -322,6 +332,11 @@ jobs:
             **Installing every module needs RoughlyEnoughIDs** (https://modrinth.com/mod/reid)
             and MixinBooter (https://modrinth.com/mod/mixinbooter): together the modules pass
             Minecraft 1.12.2's 4,096 block IDs.
+
+            **CSM: Biomes needs RoughlyEnoughIDs and MixinBooter even on its own**: its 205 city
+            biomes pass Minecraft 1.12.2's 256 biome IDs. Its soundscapes need Dynamic
+            Surroundings (https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings),
+            which is optional and client side only.
 
             ${{ env.RELEASE_JAR_TABLE }}
 
