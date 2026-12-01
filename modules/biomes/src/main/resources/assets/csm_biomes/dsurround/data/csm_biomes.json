@@ -1,4641 +1,2484 @@
 {
 	"biomes": [
 		{
-			"conditions": "biome.name == 'Tropical City - Downtown'",
-			"_comment": "CSM city biome tropical_city_downtown",
+			"conditions": "biome.name == 'Tropical City - Downtown' || biome.name == 'Seasonal City - Downtown' || biome.name == 'Winter City - Downtown' || biome.name == 'Desert City - Downtown' || biome.name == 'Coastal City - Downtown' || biome.name == 'Northern City - Downtown'",
+			"_comment": "CSM city location downtown",
 			"soundReset": true,
 			"dust": false,
 			"aurora": false,
-			"sounds": [],
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 10
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Financial District' || biome.name == 'Seasonal City - Financial District' || biome.name == 'Winter City - Financial District' || biome.name == 'Desert City - Financial District' || biome.name == 'Coastal City - Financial District' || biome.name == 'Northern City - Financial District'",
+			"_comment": "CSM city location financial_district",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 10
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Midtown' || biome.name == 'Seasonal City - Midtown' || biome.name == 'Winter City - Midtown' || biome.name == 'Desert City - Midtown' || biome.name == 'Coastal City - Midtown' || biome.name == 'Northern City - Midtown'",
+			"_comment": "CSM city location midtown",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 10
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Old Town' || biome.name == 'Seasonal City - Old Town' || biome.name == 'Winter City - Old Town' || biome.name == 'Desert City - Old Town' || biome.name == 'Coastal City - Old Town' || biome.name == 'Northern City - Old Town'",
+			"_comment": "CSM city location old_town",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_church_bells",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Civic Center' || biome.name == 'Seasonal City - Civic Center' || biome.name == 'Winter City - Civic Center' || biome.name == 'Desert City - Civic Center' || biome.name == 'Coastal City - Civic Center' || biome.name == 'Northern City - Civic Center'",
+			"_comment": "CSM city location civic_center",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_plaza_fountain",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 6
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Entertainment District' || biome.name == 'Seasonal City - Entertainment District' || biome.name == 'Winter City - Entertainment District' || biome.name == 'Desert City - Entertainment District' || biome.name == 'Coastal City - Entertainment District' || biome.name == 'Northern City - Entertainment District'",
+			"_comment": "CSM city location entertainment_district",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_plaza_fountain",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 6
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Nightlife Strip' || biome.name == 'Seasonal City - Nightlife Strip' || biome.name == 'Winter City - Nightlife Strip' || biome.name == 'Desert City - Nightlife Strip' || biome.name == 'Coastal City - Nightlife Strip' || biome.name == 'Northern City - Nightlife Strip'",
+			"_comment": "CSM city location nightlife_strip",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_nightlife",
+					"conditions": "diurnal.isNight && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Chinatown' || biome.name == 'Seasonal City - Chinatown' || biome.name == 'Winter City - Chinatown' || biome.name == 'Desert City - Chinatown' || biome.name == 'Coastal City - Chinatown' || biome.name == 'Northern City - Chinatown'",
+			"_comment": "CSM city location chinatown",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_nightlife",
+					"conditions": "diurnal.isNight && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Main Street' || biome.name == 'Seasonal City - Main Street' || biome.name == 'Winter City - Main Street' || biome.name == 'Desert City - Main Street' || biome.name == 'Coastal City - Main Street' || biome.name == 'Northern City - Main Street'",
+			"_comment": "CSM city location main_street",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isNight",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Shopping Mall' || biome.name == 'Seasonal City - Shopping Mall' || biome.name == 'Winter City - Shopping Mall' || biome.name == 'Desert City - Shopping Mall' || biome.name == 'Coastal City - Shopping Mall' || biome.name == 'Northern City - Shopping Mall'",
+			"_comment": "CSM city location shopping_mall",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isNight",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_mall",
+					"conditions": "player.isInside",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Commercial Strip' || biome.name == 'Seasonal City - Commercial Strip' || biome.name == 'Winter City - Commercial Strip' || biome.name == 'Desert City - Commercial Strip' || biome.name == 'Coastal City - Commercial Strip' || biome.name == 'Northern City - Commercial Strip'",
+			"_comment": "CSM city location commercial_strip",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isNight",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_mall",
+					"conditions": "player.isInside",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Inner-City Apartments' || biome.name == 'Seasonal City - Inner-City Apartments' || biome.name == 'Winter City - Inner-City Apartments' || biome.name == 'Desert City - Inner-City Apartments' || biome.name == 'Coastal City - Inner-City Apartments' || biome.name == 'Northern City - Inner-City Apartments'",
+			"_comment": "CSM city location inner_city",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Rowhouse Streets' || biome.name == 'Seasonal City - Rowhouse Streets' || biome.name == 'Winter City - Rowhouse Streets' || biome.name == 'Desert City - Rowhouse Streets' || biome.name == 'Coastal City - Rowhouse Streets' || biome.name == 'Northern City - Rowhouse Streets'",
+			"_comment": "CSM city location rowhouses",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Quiet Side Streets' || biome.name == 'Seasonal City - Quiet Side Streets' || biome.name == 'Winter City - Quiet Side Streets' || biome.name == 'Desert City - Quiet Side Streets' || biome.name == 'Coastal City - Quiet Side Streets' || biome.name == 'Northern City - Quiet Side Streets'",
+			"_comment": "CSM city location side_streets",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.4
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Suburban' || biome.name == 'Seasonal City - Suburban' || biome.name == 'Winter City - Suburban' || biome.name == 'Desert City - Suburban' || biome.name == 'Coastal City - Suburban' || biome.name == 'Northern City - Suburban'",
+			"_comment": "CSM city location suburban",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_lawnmower",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_wind_chimes",
+					"conditions": "!player.isInside && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Gated Community' || biome.name == 'Seasonal City - Gated Community' || biome.name == 'Winter City - Gated Community' || biome.name == 'Desert City - Gated Community' || biome.name == 'Coastal City - Gated Community' || biome.name == 'Northern City - Gated Community'",
+			"_comment": "CSM city location gated_community",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_lawnmower",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_wind_chimes",
+					"conditions": "!player.isInside && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Hillside Estates' || biome.name == 'Seasonal City - Hillside Estates' || biome.name == 'Winter City - Hillside Estates' || biome.name == 'Desert City - Hillside Estates' || biome.name == 'Coastal City - Hillside Estates' || biome.name == 'Northern City - Hillside Estates'",
+			"_comment": "CSM city location hillside_estates",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_countryside",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_wind_chimes",
+					"conditions": "!player.isInside && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_lawnmower",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Mobile Home Park' || biome.name == 'Seasonal City - Mobile Home Park' || biome.name == 'Winter City - Mobile Home Park' || biome.name == 'Desert City - Mobile Home Park' || biome.name == 'Coastal City - Mobile Home Park' || biome.name == 'Northern City - Mobile Home Park'",
+			"_comment": "CSM city location mobile_home_park",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_suburb_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_lawnmower",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_wind_chimes",
+					"conditions": "!player.isInside && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Exurban' || biome.name == 'Seasonal City - Exurban' || biome.name == 'Winter City - Exurban' || biome.name == 'Desert City - Exurban' || biome.name == 'Coastal City - Exurban' || biome.name == 'Northern City - Exurban'",
+			"_comment": "CSM city location exurban",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_countryside",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_tractor",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 1
+				},
+				{
+					"sound": "csm:city_lawnmower",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_rooster",
+					"conditions": "!player.isInside && weather.isNotRaining && diurnal.isSunrise",
+					"soundType": "periodic",
+					"repeatDelay": 100,
+					"repeatDelayRandom": 100
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - University Campus' || biome.name == 'Seasonal City - University Campus' || biome.name == 'Winter City - University Campus' || biome.name == 'Desert City - University Campus' || biome.name == 'Coastal City - University Campus' || biome.name == 'Northern City - University Campus'",
+			"_comment": "CSM city location university",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_campus",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_church_bells",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 1
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Medical Center' || biome.name == 'Seasonal City - Medical Center' || biome.name == 'Winter City - Medical Center' || biome.name == 'Desert City - Medical Center' || biome.name == 'Coastal City - Medical Center' || biome.name == 'Northern City - Medical Center'",
+			"_comment": "CSM city location medical_center",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_traffic_heavy",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_downtown_day",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_downtown_night",
+					"conditions": "diurnal.isNight",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 10
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Waterfront' || biome.name == 'Seasonal City - Waterfront' || biome.name == 'Winter City - Waterfront' || biome.name == 'Desert City - Waterfront' || biome.name == 'Coastal City - Waterfront' || biome.name == 'Northern City - Waterfront'",
+			"_comment": "CSM city location waterfront",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_harbor",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isDay",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_surf",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_gulls",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_foghorn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_ship_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Beach' || biome.name == 'Seasonal City - Beach' || biome.name == 'Winter City - Lakeshore' || biome.name == 'Desert City - Beach' || biome.name == 'Coastal City - Beach' || biome.name == 'Northern City - Lakeshore'",
+			"_comment": "CSM city location beach",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_surf",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_crowd",
+					"conditions": "diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_gulls",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Marina' || biome.name == 'Seasonal City - Marina' || biome.name == 'Winter City - Marina' || biome.name == 'Desert City - Marina' || biome.name == 'Coastal City - Marina' || biome.name == 'Northern City - Marina'",
+			"_comment": "CSM city location marina",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_harbor",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"conditions": "diurnal.isDay",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_surf",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_gulls",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_foghorn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_ship_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Industrial' || biome.name == 'Seasonal City - Industrial' || biome.name == 'Winter City - Industrial' || biome.name == 'Desert City - Industrial' || biome.name == 'Coastal City - Industrial' || biome.name == 'Northern City - Industrial'",
+			"_comment": "CSM city location industrial",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_industrial",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_industrial",
+					"conditions": "diurnal.isNight",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_train_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Warehouse District' || biome.name == 'Seasonal City - Warehouse District' || biome.name == 'Winter City - Warehouse District' || biome.name == 'Desert City - Warehouse District' || biome.name == 'Coastal City - Warehouse District' || biome.name == 'Northern City - Warehouse District'",
+			"_comment": "CSM city location warehouse_district",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_industrial",
+					"conditions": "diurnal.isDay",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_industrial",
+					"conditions": "diurnal.isNight",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_jackhammer",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_train_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Rail Yard' || biome.name == 'Seasonal City - Rail Yard' || biome.name == 'Winter City - Rail Yard' || biome.name == 'Desert City - Rail Yard' || biome.name == 'Coastal City - Rail Yard' || biome.name == 'Northern City - Rail Yard'",
+			"_comment": "CSM city location rail_yard",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_rail_yard",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_industrial",
+					"conditions": "diurnal.isDay",
+					"volume": 0.2
+				},
+				{
+					"sound": "csm:city_freight_clank",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 6
+				},
+				{
+					"sound": "csm:city_train_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Airport' || biome.name == 'Seasonal City - Airport' || biome.name == 'Winter City - Airport' || biome.name == 'Desert City - Airport' || biome.name == 'Coastal City - Airport' || biome.name == 'Northern City - Airport'",
+			"_comment": "CSM city location airport",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_airport",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_jet",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 8
+				},
+				{
+					"sound": "csm:city_helicopter",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Highway Corridor' || biome.name == 'Seasonal City - Highway Corridor' || biome.name == 'Winter City - Highway Corridor' || biome.name == 'Desert City - Highway Corridor' || biome.name == 'Coastal City - Highway Corridor' || biome.name == 'Northern City - Highway Corridor'",
+			"_comment": "CSM city location highway_corridor",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_highway",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Truck Stop' || biome.name == 'Seasonal City - Truck Stop' || biome.name == 'Winter City - Truck Stop' || biome.name == 'Desert City - Truck Stop' || biome.name == 'Coastal City - Truck Stop' || biome.name == 'Northern City - Truck Stop'",
+			"_comment": "CSM city location truck_stop",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_highway",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.5
+				},
+				{
+					"sound": "csm:city_car_horn",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_motorcycle",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 4
+				},
+				{
+					"sound": "csm:city_siren",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_bus_brakes",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_reverse_beep",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - City Park' || biome.name == 'Seasonal City - City Park' || biome.name == 'Winter City - City Park' || biome.name == 'Desert City - City Park' || biome.name == 'Coastal City - City Park' || biome.name == 'Northern City - City Park'",
+			"_comment": "CSM city location park",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_park",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.7
+				},
+				{
+					"sound": "csm:city_traffic_light",
+					"volume": 0.15
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_kids_playing",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining && !weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_pigeons",
+					"conditions": "!player.isInside && diurnal.isDay && weather.isNotRaining",
+					"soundType": "spot",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Farmland' || biome.name == 'Seasonal City - Farmland' || biome.name == 'Winter City - Farmland' || biome.name == 'Desert City - Farmland' || biome.name == 'Coastal City - Farmland' || biome.name == 'Northern City - Farmland'",
+			"_comment": "CSM city location farmland",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_farm",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_countryside",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_cows",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_tractor",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_rooster",
+					"conditions": "!player.isInside && weather.isNotRaining && diurnal.isSunrise",
+					"soundType": "periodic",
+					"repeatDelay": 100,
+					"repeatDelayRandom": 100
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Orchard & Ranch' || biome.name == 'Seasonal City - Orchard & Ranch' || biome.name == 'Winter City - Orchard & Ranch' || biome.name == 'Desert City - Orchard & Ranch' || biome.name == 'Coastal City - Orchard & Ranch' || biome.name == 'Northern City - Orchard & Ranch'",
+			"_comment": "CSM city location orchard_ranch",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_farm",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_countryside",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_cows",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 5
+				},
+				{
+					"sound": "csm:city_tractor",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 3
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_rooster",
+					"conditions": "!player.isInside && weather.isNotRaining && diurnal.isSunrise",
+					"soundType": "periodic",
+					"repeatDelay": 100,
+					"repeatDelayRandom": 100
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Vineyard' || biome.name == 'Seasonal City - Vineyard' || biome.name == 'Desert City - Vineyard' || biome.name == 'Coastal City - Vineyard' || biome.name == 'Northern City - Vineyard'",
+			"_comment": "CSM city location vineyard",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_countryside",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_suburb_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining && !weather.canWaterFreeze",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_tractor",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_dog_bark",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Winter City - Ski Village' || biome.name == 'Northern City - Ski Village'",
+			"_comment": "CSM city location ski_village",
+			"soundReset": true,
+			"dust": false,
+			"aurora": false,
+			"sounds": [
+				{
+					"sound": "csm:city_ski_village",
+					"conditions": "diurnal.isDay && weather.isNotRaining",
+					"volume": 0.6
+				},
+				{
+					"sound": "csm:city_winter_wind",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_snowplow",
+					"conditions": "!player.isInside",
+					"soundType": "spot",
+					"weight": 2
+				},
+				{
+					"sound": "csm:city_church_bells",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 1
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Old Town' || biome.name == 'Tropical City - Civic Center' || biome.name == 'Tropical City - Entertainment District' || biome.name == 'Tropical City - Nightlife Strip' || biome.name == 'Tropical City - Chinatown' || biome.name == 'Tropical City - Main Street' || biome.name == 'Tropical City - Shopping Mall' || biome.name == 'Tropical City - Commercial Strip' || biome.name == 'Tropical City - Inner-City Apartments' || biome.name == 'Tropical City - Rowhouse Streets' || biome.name == 'Tropical City - Quiet Side Streets' || biome.name == 'Tropical City - Suburban' || biome.name == 'Tropical City - Gated Community' || biome.name == 'Tropical City - Hillside Estates' || biome.name == 'Tropical City - Mobile Home Park' || biome.name == 'Tropical City - Exurban' || biome.name == 'Tropical City - University Campus' || biome.name == 'Tropical City - Medical Center' || biome.name == 'Tropical City - Waterfront' || biome.name == 'Tropical City - Beach' || biome.name == 'Tropical City - Marina' || biome.name == 'Tropical City - Warehouse District' || biome.name == 'Tropical City - Rail Yard' || biome.name == 'Tropical City - Airport' || biome.name == 'Tropical City - Highway Corridor' || biome.name == 'Tropical City - Truck Stop' || biome.name == 'Tropical City - City Park' || biome.name == 'Tropical City - Farmland' || biome.name == 'Tropical City - Orchard & Ranch' || biome.name == 'Tropical City - Vineyard'",
+			"_comment": "CSM city climate tropical",
+			"sounds": [
+				{
+					"sound": "csm:city_tropical_night",
+					"conditions": "diurnal.isNight && weather.isNotRaining",
+					"volume": 0.4
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Winter City - Old Town' || biome.name == 'Winter City - Civic Center' || biome.name == 'Winter City - Entertainment District' || biome.name == 'Winter City - Nightlife Strip' || biome.name == 'Winter City - Chinatown' || biome.name == 'Winter City - Main Street' || biome.name == 'Winter City - Shopping Mall' || biome.name == 'Winter City - Commercial Strip' || biome.name == 'Winter City - Inner-City Apartments' || biome.name == 'Winter City - Rowhouse Streets' || biome.name == 'Winter City - Quiet Side Streets' || biome.name == 'Winter City - Suburban' || biome.name == 'Winter City - Gated Community' || biome.name == 'Winter City - Hillside Estates' || biome.name == 'Winter City - Mobile Home Park' || biome.name == 'Winter City - Exurban' || biome.name == 'Winter City - University Campus' || biome.name == 'Winter City - Medical Center' || biome.name == 'Winter City - Waterfront' || biome.name == 'Winter City - Lakeshore' || biome.name == 'Winter City - Marina' || biome.name == 'Winter City - Warehouse District' || biome.name == 'Winter City - Rail Yard' || biome.name == 'Winter City - Airport' || biome.name == 'Winter City - Highway Corridor' || biome.name == 'Winter City - Truck Stop' || biome.name == 'Winter City - City Park' || biome.name == 'Winter City - Farmland' || biome.name == 'Winter City - Orchard & Ranch' || biome.name == 'Winter City - Ski Village'",
+			"_comment": "CSM city climate winter",
+			"sounds": [
+				{
+					"sound": "csm:city_winter_wind",
+					"volume": 0.3
+				},
+				{
+					"sound": "csm:city_snowplow",
+					"conditions": "!player.isInside && weather.canWaterFreeze",
+					"soundType": "spot",
+					"weight": 2
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Desert City - Old Town' || biome.name == 'Desert City - Civic Center' || biome.name == 'Desert City - Entertainment District' || biome.name == 'Desert City - Nightlife Strip' || biome.name == 'Desert City - Chinatown' || biome.name == 'Desert City - Main Street' || biome.name == 'Desert City - Shopping Mall' || biome.name == 'Desert City - Commercial Strip' || biome.name == 'Desert City - Inner-City Apartments' || biome.name == 'Desert City - Rowhouse Streets' || biome.name == 'Desert City - Quiet Side Streets' || biome.name == 'Desert City - Suburban' || biome.name == 'Desert City - Gated Community' || biome.name == 'Desert City - Hillside Estates' || biome.name == 'Desert City - Mobile Home Park' || biome.name == 'Desert City - Exurban' || biome.name == 'Desert City - University Campus' || biome.name == 'Desert City - Medical Center' || biome.name == 'Desert City - Waterfront' || biome.name == 'Desert City - Beach' || biome.name == 'Desert City - Marina' || biome.name == 'Desert City - Warehouse District' || biome.name == 'Desert City - Rail Yard' || biome.name == 'Desert City - Airport' || biome.name == 'Desert City - Highway Corridor' || biome.name == 'Desert City - Truck Stop' || biome.name == 'Desert City - City Park' || biome.name == 'Desert City - Farmland' || biome.name == 'Desert City - Orchard & Ranch' || biome.name == 'Desert City - Vineyard'",
+			"_comment": "CSM city climate desert",
+			"sounds": [
+				{
+					"sound": "csm:city_desert_wind",
+					"volume": 0.25
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Coastal City - Old Town' || biome.name == 'Coastal City - Civic Center' || biome.name == 'Coastal City - Entertainment District' || biome.name == 'Coastal City - Nightlife Strip' || biome.name == 'Coastal City - Chinatown' || biome.name == 'Coastal City - Main Street' || biome.name == 'Coastal City - Shopping Mall' || biome.name == 'Coastal City - Commercial Strip' || biome.name == 'Coastal City - Inner-City Apartments' || biome.name == 'Coastal City - Rowhouse Streets' || biome.name == 'Coastal City - Quiet Side Streets' || biome.name == 'Coastal City - Suburban' || biome.name == 'Coastal City - Gated Community' || biome.name == 'Coastal City - Hillside Estates' || biome.name == 'Coastal City - Mobile Home Park' || biome.name == 'Coastal City - Exurban' || biome.name == 'Coastal City - University Campus' || biome.name == 'Coastal City - Medical Center' || biome.name == 'Coastal City - Waterfront' || biome.name == 'Coastal City - Beach' || biome.name == 'Coastal City - Marina' || biome.name == 'Coastal City - Warehouse District' || biome.name == 'Coastal City - Rail Yard' || biome.name == 'Coastal City - Airport' || biome.name == 'Coastal City - Highway Corridor' || biome.name == 'Coastal City - Truck Stop' || biome.name == 'Coastal City - City Park' || biome.name == 'Coastal City - Farmland' || biome.name == 'Coastal City - Orchard & Ranch' || biome.name == 'Coastal City - Vineyard'",
+			"_comment": "CSM city climate coastal",
+			"sounds": [
+				{
+					"sound": "csm:city_gulls",
+					"conditions": "!player.isInside && diurnal.isDay",
+					"soundType": "spot",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Northern City - Old Town' || biome.name == 'Northern City - Civic Center' || biome.name == 'Northern City - Entertainment District' || biome.name == 'Northern City - Nightlife Strip' || biome.name == 'Northern City - Chinatown' || biome.name == 'Northern City - Main Street' || biome.name == 'Northern City - Shopping Mall' || biome.name == 'Northern City - Commercial Strip' || biome.name == 'Northern City - Inner-City Apartments' || biome.name == 'Northern City - Rowhouse Streets' || biome.name == 'Northern City - Quiet Side Streets' || biome.name == 'Northern City - Suburban' || biome.name == 'Northern City - Gated Community' || biome.name == 'Northern City - Hillside Estates' || biome.name == 'Northern City - Mobile Home Park' || biome.name == 'Northern City - Exurban' || biome.name == 'Northern City - University Campus' || biome.name == 'Northern City - Medical Center' || biome.name == 'Northern City - Waterfront' || biome.name == 'Northern City - Lakeshore' || biome.name == 'Northern City - Marina' || biome.name == 'Northern City - Warehouse District' || biome.name == 'Northern City - Rail Yard' || biome.name == 'Northern City - Airport' || biome.name == 'Northern City - Highway Corridor' || biome.name == 'Northern City - Truck Stop' || biome.name == 'Northern City - City Park' || biome.name == 'Northern City - Farmland' || biome.name == 'Northern City - Orchard & Ranch' || biome.name == 'Northern City - Vineyard' || biome.name == 'Northern City - Ski Village'",
+			"_comment": "CSM city climate northern",
+			"sounds": [
+				{
+					"sound": "csm:city_rain_street",
+					"conditions": "!weather.isNotRaining",
+					"volume": 0.4
+				}
+			]
+		},
+		{
+			"conditions": "biome.name == 'Tropical City - Downtown' || biome.name == 'Tropical City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "182,201,203",
 			"fogDensity": 0.06
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Financial District'",
-			"_comment": "CSM city biome tropical_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "182,201,203",
-			"fogDensity": 0.06
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Midtown'",
-			"_comment": "CSM city biome tropical_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Tropical City - Midtown' || biome.name == 'Tropical City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "184,203,206",
 			"fogDensity": 0.054
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Old Town'",
-			"_comment": "CSM city biome tropical_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Old Town' || biome.name == 'Tropical City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,207,211",
 			"fogDensity": 0.045
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Civic Center'",
-			"_comment": "CSM city biome tropical_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Civic Center' || biome.name == 'Tropical City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,208,213",
 			"fogDensity": 0.042
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Entertainment District'",
-			"_comment": "CSM city biome tropical_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Entertainment District' || biome.name == 'Tropical City - Nightlife Strip' || biome.name == 'Tropical City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "185,204,208",
 			"fogDensity": 0.051
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Nightlife Strip'",
-			"_comment": "CSM city biome tropical_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "185,204,208",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Chinatown'",
-			"_comment": "CSM city biome tropical_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "185,204,208",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Main Street'",
-			"_comment": "CSM city biome tropical_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Main Street' || biome.name == 'Tropical City - Rowhouse Streets' || biome.name == 'Tropical City - Airport' || biome.name == 'Tropical City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "189,210,216",
 			"fogDensity": 0.036
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Shopping Mall'",
-			"_comment": "CSM city biome tropical_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "187,208,213",
-			"fogDensity": 0.042
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Commercial Strip'",
-			"_comment": "CSM city biome tropical_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Commercial Strip' || biome.name == 'Tropical City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,209,214",
 			"fogDensity": 0.039
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Inner-City Apartments'",
-			"_comment": "CSM city biome tropical_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - Inner-City Apartments' || biome.name == 'Tropical City - Warehouse District' || biome.name == 'Tropical City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,206,209",
 			"fogDensity": 0.048
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Rowhouse Streets'",
-			"_comment": "CSM city biome tropical_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "189,210,216",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Tropical City - Quiet Side Streets'",
-			"_comment": "CSM city biome tropical_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,214,221",
 			"fogDensity": 0.027
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Suburban'",
-			"_comment": "CSM city biome tropical_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,218,225",
 			"fogDensity": 0.018
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Gated Community'",
-			"_comment": "CSM city biome tropical_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,219,227",
 			"fogDensity": 0.015
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Hillside Estates'",
-			"_comment": "CSM city biome tropical_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,221,230",
 			"fogDensity": 0.009
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Mobile Home Park'",
-			"_comment": "CSM city biome tropical_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "194,216,224",
 			"fogDensity": 0.021
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Exurban'",
-			"_comment": "CSM city biome tropical_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,223,232",
 			"fogDensity": 0.006
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - University Campus'",
-			"_comment": "CSM city biome tropical_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"conditions": "biome.name == 'Tropical City - University Campus' || biome.name == 'Tropical City - Marina'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "193,215,222",
 			"fogDensity": 0.024
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Medical Center'",
-			"_comment": "CSM city biome tropical_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "186,207,211",
-			"fogDensity": 0.045
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Waterfront'",
-			"_comment": "CSM city biome tropical_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "188,209,214",
-			"fogDensity": 0.039
-		},
-		{
 			"conditions": "biome.name == 'Tropical City - Beach'",
-			"_comment": "CSM city biome tropical_city_beach",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,220,229",
 			"fogDensity": 0.012
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - Marina'",
-			"_comment": "CSM city biome tropical_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "193,215,222",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Industrial'",
-			"_comment": "CSM city biome tropical_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "184,203,206",
-			"fogDensity": 0.054
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Warehouse District'",
-			"_comment": "CSM city biome tropical_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "186,206,209",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Rail Yard'",
-			"_comment": "CSM city biome tropical_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "186,206,209",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Airport'",
-			"_comment": "CSM city biome tropical_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "189,210,216",
-			"fogDensity": 0.036
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Highway Corridor'",
-			"_comment": "CSM city biome tropical_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
-			"fog": true,
-			"fogColor": "189,210,216",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Tropical City - Truck Stop'",
-			"_comment": "CSM city biome tropical_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "191,213,219",
 			"fogDensity": 0.03
 		},
 		{
-			"conditions": "biome.name == 'Tropical City - City Park'",
-			"_comment": "CSM city biome tropical_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Farmland'",
-			"_comment": "CSM city biome tropical_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Orchard & Ranch'",
-			"_comment": "CSM city biome tropical_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Tropical City - Vineyard'",
-			"_comment": "CSM city biome tropical_city_vineyard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:jungle",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"volume": 0.25
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Downtown'",
-			"_comment": "CSM city biome seasonal_city_downtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Seasonal City - Downtown' || biome.name == 'Seasonal City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "175,183,189",
 			"fogDensity": 0.06
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Financial District'",
-			"_comment": "CSM city biome seasonal_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "175,183,189",
-			"fogDensity": 0.06
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Midtown'",
-			"_comment": "CSM city biome seasonal_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Seasonal City - Midtown' || biome.name == 'Seasonal City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "176,185,192",
 			"fogDensity": 0.054
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Old Town'",
-			"_comment": "CSM city biome seasonal_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - Old Town' || biome.name == 'Seasonal City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "179,187,195",
 			"fogDensity": 0.045
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Civic Center'",
-			"_comment": "CSM city biome seasonal_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - Civic Center' || biome.name == 'Seasonal City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "180,188,197",
 			"fogDensity": 0.042
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Entertainment District'",
-			"_comment": "CSM city biome seasonal_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - Entertainment District' || biome.name == 'Seasonal City - Nightlife Strip' || biome.name == 'Seasonal City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "177,186,193",
 			"fogDensity": 0.051
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Nightlife Strip'",
-			"_comment": "CSM city biome seasonal_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "177,186,193",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Chinatown'",
-			"_comment": "CSM city biome seasonal_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "177,186,193",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Main Street'",
-			"_comment": "CSM city biome seasonal_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - Main Street' || biome.name == 'Seasonal City - Rowhouse Streets' || biome.name == 'Seasonal City - Airport' || biome.name == 'Seasonal City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "181,190,199",
 			"fogDensity": 0.036
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Shopping Mall'",
-			"_comment": "CSM city biome seasonal_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "180,188,197",
-			"fogDensity": 0.042
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Commercial Strip'",
-			"_comment": "CSM city biome seasonal_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Seasonal City - Commercial Strip' || biome.name == 'Seasonal City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "180,189,198",
 			"fogDensity": 0.039
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Inner-City Apartments'",
-			"_comment": "CSM city biome seasonal_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - Inner-City Apartments' || biome.name == 'Seasonal City - Warehouse District' || biome.name == 'Seasonal City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "178,187,194",
 			"fogDensity": 0.048
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Rowhouse Streets'",
-			"_comment": "CSM city biome seasonal_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
-			"fog": true,
-			"fogColor": "181,190,199",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Seasonal City - Quiet Side Streets'",
-			"_comment": "CSM city biome seasonal_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "183,192,203",
 			"fogDensity": 0.027
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Suburban'",
-			"_comment": "CSM city biome seasonal_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,195,207",
 			"fogDensity": 0.018
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Gated Community'",
-			"_comment": "CSM city biome seasonal_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,196,208",
 			"fogDensity": 0.015
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Hillside Estates'",
-			"_comment": "CSM city biome seasonal_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,197,211",
 			"fogDensity": 0.009
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Mobile Home Park'",
-			"_comment": "CSM city biome seasonal_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "185,194,206",
 			"fogDensity": 0.021
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Exurban'",
-			"_comment": "CSM city biome seasonal_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,198,212",
 			"fogDensity": 0.006
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - University Campus'",
-			"_comment": "CSM city biome seasonal_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				}
-			],
+			"conditions": "biome.name == 'Seasonal City - University Campus' || biome.name == 'Seasonal City - Marina'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "184,193,205",
 			"fogDensity": 0.024
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Medical Center'",
-			"_comment": "CSM city biome seasonal_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "179,187,195",
-			"fogDensity": 0.045
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Waterfront'",
-			"_comment": "CSM city biome seasonal_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "180,189,198",
-			"fogDensity": 0.039
-		},
-		{
 			"conditions": "biome.name == 'Seasonal City - Beach'",
-			"_comment": "CSM city biome seasonal_city_beach",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,197,210",
 			"fogDensity": 0.012
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - Marina'",
-			"_comment": "CSM city biome seasonal_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "184,193,205",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Industrial'",
-			"_comment": "CSM city biome seasonal_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "176,185,192",
-			"fogDensity": 0.054
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Warehouse District'",
-			"_comment": "CSM city biome seasonal_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "178,187,194",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Rail Yard'",
-			"_comment": "CSM city biome seasonal_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "178,187,194",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Airport'",
-			"_comment": "CSM city biome seasonal_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				}
-			],
-			"fog": true,
-			"fogColor": "181,190,199",
-			"fogDensity": 0.036
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Highway Corridor'",
-			"_comment": "CSM city biome seasonal_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "181,190,199",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Seasonal City - Truck Stop'",
-			"_comment": "CSM city biome seasonal_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "182,192,202",
 			"fogDensity": 0.03
 		},
 		{
-			"conditions": "biome.name == 'Seasonal City - City Park'",
-			"_comment": "CSM city biome seasonal_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Farmland'",
-			"_comment": "CSM city biome seasonal_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Orchard & Ranch'",
-			"_comment": "CSM city biome seasonal_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Seasonal City - Vineyard'",
-			"_comment": "CSM city biome seasonal_city_vineyard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Downtown'",
-			"_comment": "CSM city biome winter_city_downtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Winter City - Downtown' || biome.name == 'Winter City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,201,203",
 			"fogDensity": 0.06
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Financial District'",
-			"_comment": "CSM city biome winter_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "192,201,203",
-			"fogDensity": 0.06
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Midtown'",
-			"_comment": "CSM city biome winter_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Winter City - Midtown' || biome.name == 'Winter City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,203,206",
 			"fogDensity": 0.054
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Old Town'",
-			"_comment": "CSM city biome winter_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Old Town' || biome.name == 'Winter City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,207,211",
 			"fogDensity": 0.045
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Civic Center'",
-			"_comment": "CSM city biome winter_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Civic Center' || biome.name == 'Winter City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "199,208,213",
 			"fogDensity": 0.042
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Entertainment District'",
-			"_comment": "CSM city biome winter_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Entertainment District' || biome.name == 'Winter City - Nightlife Strip' || biome.name == 'Winter City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,204,208",
 			"fogDensity": 0.051
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Nightlife Strip'",
-			"_comment": "CSM city biome winter_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "196,204,208",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Chinatown'",
-			"_comment": "CSM city biome winter_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "196,204,208",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Main Street'",
-			"_comment": "CSM city biome winter_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Main Street' || biome.name == 'Winter City - Rowhouse Streets' || biome.name == 'Winter City - Airport' || biome.name == 'Winter City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "202,210,216",
 			"fogDensity": 0.036
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Shopping Mall'",
-			"_comment": "CSM city biome winter_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "199,208,213",
-			"fogDensity": 0.042
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Commercial Strip'",
-			"_comment": "CSM city biome winter_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Commercial Strip' || biome.name == 'Winter City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "200,209,214",
 			"fogDensity": 0.039
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Inner-City Apartments'",
-			"_comment": "CSM city biome winter_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - Inner-City Apartments' || biome.name == 'Winter City - Warehouse District' || biome.name == 'Winter City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,206,209",
 			"fogDensity": 0.048
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Rowhouse Streets'",
-			"_comment": "CSM city biome winter_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "202,210,216",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Winter City - Quiet Side Streets'",
-			"_comment": "CSM city biome winter_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "205,214,221",
 			"fogDensity": 0.027
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Suburban'",
-			"_comment": "CSM city biome winter_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "208,218,225",
 			"fogDensity": 0.018
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Gated Community'",
-			"_comment": "CSM city biome winter_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "209,219,227",
 			"fogDensity": 0.015
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Hillside Estates'",
-			"_comment": "CSM city biome winter_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "212,221,230",
 			"fogDensity": 0.009
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Mobile Home Park'",
-			"_comment": "CSM city biome winter_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "207,216,224",
 			"fogDensity": 0.021
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Exurban'",
-			"_comment": "CSM city biome winter_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "213,223,232",
 			"fogDensity": 0.006
 		},
 		{
-			"conditions": "biome.name == 'Winter City - University Campus'",
-			"_comment": "CSM city biome winter_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"conditions": "biome.name == 'Winter City - University Campus' || biome.name == 'Winter City - Marina' || biome.name == 'Winter City - Ski Village'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "206,215,222",
 			"fogDensity": 0.024
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Medical Center'",
-			"_comment": "CSM city biome winter_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "198,207,211",
-			"fogDensity": 0.045
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Waterfront'",
-			"_comment": "CSM city biome winter_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "200,209,214",
-			"fogDensity": 0.039
-		},
-		{
 			"conditions": "biome.name == 'Winter City - Lakeshore'",
-			"_comment": "CSM city biome winter_city_lakeshore",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "210,220,229",
 			"fogDensity": 0.012
 		},
 		{
-			"conditions": "biome.name == 'Winter City - Marina'",
-			"_comment": "CSM city biome winter_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "206,215,222",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Industrial'",
-			"_comment": "CSM city biome winter_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "195,203,206",
-			"fogDensity": 0.054
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Warehouse District'",
-			"_comment": "CSM city biome winter_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "197,206,209",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Rail Yard'",
-			"_comment": "CSM city biome winter_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "197,206,209",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Airport'",
-			"_comment": "CSM city biome winter_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "202,210,216",
-			"fogDensity": 0.036
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Highway Corridor'",
-			"_comment": "CSM city biome winter_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "202,210,216",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Winter City - Truck Stop'",
-			"_comment": "CSM city biome winter_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "204,213,219",
 			"fogDensity": 0.03
 		},
 		{
-			"conditions": "biome.name == 'Winter City - City Park'",
-			"_comment": "CSM city biome winter_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Farmland'",
-			"_comment": "CSM city biome winter_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Orchard & Ranch'",
-			"_comment": "CSM city biome winter_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Winter City - Ski Village'",
-			"_comment": "CSM city biome winter_city_ski_village",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.35
-				},
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.18
-				}
-			],
-			"fog": true,
-			"fogColor": "206,215,222",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Downtown'",
-			"_comment": "CSM city biome desert_city_downtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Desert City - Downtown' || biome.name == 'Desert City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "206,197,171",
 			"fogDensity": 0.06
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Financial District'",
-			"_comment": "CSM city biome desert_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "206,197,171",
-			"fogDensity": 0.06
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Midtown'",
-			"_comment": "CSM city biome desert_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Desert City - Midtown' || biome.name == 'Desert City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "209,199,173",
 			"fogDensity": 0.054
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Old Town'",
-			"_comment": "CSM city biome desert_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Old Town' || biome.name == 'Desert City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "214,203,176",
 			"fogDensity": 0.045
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Civic Center'",
-			"_comment": "CSM city biome desert_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Civic Center' || biome.name == 'Desert City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "215,204,177",
 			"fogDensity": 0.042
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Entertainment District'",
-			"_comment": "CSM city biome desert_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Entertainment District' || biome.name == 'Desert City - Nightlife Strip' || biome.name == 'Desert City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "211,201,174",
 			"fogDensity": 0.051
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Nightlife Strip'",
-			"_comment": "CSM city biome desert_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "211,201,174",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Chinatown'",
-			"_comment": "CSM city biome desert_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "211,201,174",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Main Street'",
-			"_comment": "CSM city biome desert_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Main Street' || biome.name == 'Desert City - Rowhouse Streets' || biome.name == 'Desert City - Airport' || biome.name == 'Desert City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "218,206,179",
 			"fogDensity": 0.036
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Shopping Mall'",
-			"_comment": "CSM city biome desert_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "215,204,177",
-			"fogDensity": 0.042
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Commercial Strip'",
-			"_comment": "CSM city biome desert_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Commercial Strip' || biome.name == 'Desert City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "216,205,178",
 			"fogDensity": 0.039
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Inner-City Apartments'",
-			"_comment": "CSM city biome desert_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - Inner-City Apartments' || biome.name == 'Desert City - Warehouse District' || biome.name == 'Desert City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "212,202,175",
 			"fogDensity": 0.048
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Rowhouse Streets'",
-			"_comment": "CSM city biome desert_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "218,206,179",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Desert City - Quiet Side Streets'",
-			"_comment": "CSM city biome desert_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "222,210,182",
 			"fogDensity": 0.027
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Suburban'",
-			"_comment": "CSM city biome desert_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "226,213,184",
 			"fogDensity": 0.018
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Gated Community'",
-			"_comment": "CSM city biome desert_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "228,214,185",
 			"fogDensity": 0.015
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Hillside Estates'",
-			"_comment": "CSM city biome desert_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "231,217,187",
 			"fogDensity": 0.009
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Mobile Home Park'",
-			"_comment": "CSM city biome desert_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "225,212,183",
 			"fogDensity": 0.021
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Exurban'",
-			"_comment": "CSM city biome desert_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "232,218,188",
 			"fogDensity": 0.006
 		},
 		{
-			"conditions": "biome.name == 'Desert City - University Campus'",
-			"_comment": "CSM city biome desert_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"conditions": "biome.name == 'Desert City - University Campus' || biome.name == 'Desert City - Marina'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "224,211,183",
 			"fogDensity": 0.024
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Medical Center'",
-			"_comment": "CSM city biome desert_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "214,203,176",
-			"fogDensity": 0.045
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Waterfront'",
-			"_comment": "CSM city biome desert_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "216,205,178",
-			"fogDensity": 0.039
-		},
-		{
 			"conditions": "biome.name == 'Desert City - Beach'",
-			"_comment": "CSM city biome desert_city_beach",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "229,215,186",
 			"fogDensity": 0.012
 		},
 		{
-			"conditions": "biome.name == 'Desert City - Marina'",
-			"_comment": "CSM city biome desert_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "224,211,183",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Industrial'",
-			"_comment": "CSM city biome desert_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "209,199,173",
-			"fogDensity": 0.054
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Warehouse District'",
-			"_comment": "CSM city biome desert_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "212,202,175",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Rail Yard'",
-			"_comment": "CSM city biome desert_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "212,202,175",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Airport'",
-			"_comment": "CSM city biome desert_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "218,206,179",
-			"fogDensity": 0.036
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Highway Corridor'",
-			"_comment": "CSM city biome desert_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "218,206,179",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Desert City - Truck Stop'",
-			"_comment": "CSM city biome desert_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "221,209,181",
 			"fogDensity": 0.03
 		},
 		{
-			"conditions": "biome.name == 'Desert City - City Park'",
-			"_comment": "CSM city biome desert_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Farmland'",
-			"_comment": "CSM city biome desert_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Orchard & Ranch'",
-			"_comment": "CSM city biome desert_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Desert City - Vineyard'",
-			"_comment": "CSM city biome desert_city_vineyard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				},
-				{
-					"sound": "dsurround:desert.wind",
-					"volume": 0.12
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Downtown'",
-			"_comment": "CSM city biome coastal_city_downtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Coastal City - Downtown' || biome.name == 'Coastal City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,194,196",
 			"fogDensity": 0.06
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Financial District'",
-			"_comment": "CSM city biome coastal_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "186,194,196",
-			"fogDensity": 0.06
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Midtown'",
-			"_comment": "CSM city biome coastal_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Coastal City - Midtown' || biome.name == 'Coastal City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,196,199",
 			"fogDensity": 0.054
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Old Town'",
-			"_comment": "CSM city biome coastal_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - Old Town' || biome.name == 'Coastal City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "190,199,203",
 			"fogDensity": 0.045
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Civic Center'",
-			"_comment": "CSM city biome coastal_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - Civic Center' || biome.name == 'Coastal City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "191,200,205",
 			"fogDensity": 0.042
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Entertainment District'",
-			"_comment": "CSM city biome coastal_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - Entertainment District' || biome.name == 'Coastal City - Nightlife Strip' || biome.name == 'Coastal City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,197,200",
 			"fogDensity": 0.051
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Nightlife Strip'",
-			"_comment": "CSM city biome coastal_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "188,197,200",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Chinatown'",
-			"_comment": "CSM city biome coastal_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "188,197,200",
-			"fogDensity": 0.051
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Main Street'",
-			"_comment": "CSM city biome coastal_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - Main Street' || biome.name == 'Coastal City - Rowhouse Streets' || biome.name == 'Coastal City - Airport' || biome.name == 'Coastal City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "193,202,208",
 			"fogDensity": 0.036
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Shopping Mall'",
-			"_comment": "CSM city biome coastal_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "191,200,205",
-			"fogDensity": 0.042
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Commercial Strip'",
-			"_comment": "CSM city biome coastal_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Coastal City - Commercial Strip' || biome.name == 'Coastal City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,201,206",
 			"fogDensity": 0.039
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Inner-City Apartments'",
-			"_comment": "CSM city biome coastal_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - Inner-City Apartments' || biome.name == 'Coastal City - Warehouse District' || biome.name == 'Coastal City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "189,198,202",
 			"fogDensity": 0.048
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Rowhouse Streets'",
-			"_comment": "CSM city biome coastal_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
-			"fog": true,
-			"fogColor": "193,202,208",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Coastal City - Quiet Side Streets'",
-			"_comment": "CSM city biome coastal_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,205,212",
 			"fogDensity": 0.027
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Suburban'",
-			"_comment": "CSM city biome coastal_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "199,209,216",
 			"fogDensity": 0.018
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Gated Community'",
-			"_comment": "CSM city biome coastal_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "200,210,218",
 			"fogDensity": 0.015
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Hillside Estates'",
-			"_comment": "CSM city biome coastal_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "202,212,221",
 			"fogDensity": 0.009
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Mobile Home Park'",
-			"_comment": "CSM city biome coastal_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,208,215",
 			"fogDensity": 0.021
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Exurban'",
-			"_comment": "CSM city biome coastal_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "203,213,222",
 			"fogDensity": 0.006
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - University Campus'",
-			"_comment": "CSM city biome coastal_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				}
-			],
+			"conditions": "biome.name == 'Coastal City - University Campus' || biome.name == 'Coastal City - Marina'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,206,213",
 			"fogDensity": 0.024
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Medical Center'",
-			"_comment": "CSM city biome coastal_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "190,199,203",
-			"fogDensity": 0.045
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Waterfront'",
-			"_comment": "CSM city biome coastal_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "192,201,206",
-			"fogDensity": 0.039
-		},
-		{
 			"conditions": "biome.name == 'Coastal City - Beach'",
-			"_comment": "CSM city biome coastal_city_beach",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "201,211,219",
 			"fogDensity": 0.012
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - Marina'",
-			"_comment": "CSM city biome coastal_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "197,206,213",
-			"fogDensity": 0.024
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Industrial'",
-			"_comment": "CSM city biome coastal_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "187,196,199",
-			"fogDensity": 0.054
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Warehouse District'",
-			"_comment": "CSM city biome coastal_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "189,198,202",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Rail Yard'",
-			"_comment": "CSM city biome coastal_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "189,198,202",
-			"fogDensity": 0.048
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Airport'",
-			"_comment": "CSM city biome coastal_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				}
-			],
-			"fog": true,
-			"fogColor": "193,202,208",
-			"fogDensity": 0.036
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Highway Corridor'",
-			"_comment": "CSM city biome coastal_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "193,202,208",
-			"fogDensity": 0.036
-		},
-		{
 			"conditions": "biome.name == 'Coastal City - Truck Stop'",
-			"_comment": "CSM city biome coastal_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,204,210",
 			"fogDensity": 0.03
 		},
 		{
-			"conditions": "biome.name == 'Coastal City - City Park'",
-			"_comment": "CSM city biome coastal_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Farmland'",
-			"_comment": "CSM city biome coastal_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Orchard & Ranch'",
-			"_comment": "CSM city biome coastal_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Coastal City - Vineyard'",
-			"_comment": "CSM city biome coastal_city_vineyard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			]
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Downtown'",
-			"_comment": "CSM city biome northern_city_downtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Northern City - Downtown' || biome.name == 'Northern City - Financial District'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "161,168,168",
 			"fogDensity": 0.1
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Financial District'",
-			"_comment": "CSM city biome northern_city_financial_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "161,168,168",
-			"fogDensity": 0.1
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Midtown'",
-			"_comment": "CSM city biome northern_city_midtown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Northern City - Midtown' || biome.name == 'Northern City - Industrial'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "162,169,170",
 			"fogDensity": 0.094
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Old Town'",
-			"_comment": "CSM city biome northern_city_old_town",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"conditions": "biome.name == 'Northern City - Old Town' || biome.name == 'Northern City - Medical Center'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "163,170,172",
 			"fogDensity": 0.085
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Civic Center'",
-			"_comment": "CSM city biome northern_city_civic_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Northern City - Civic Center' || biome.name == 'Northern City - Shopping Mall'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "164,171,173",
 			"fogDensity": 0.082
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Entertainment District'",
-			"_comment": "CSM city biome northern_city_entertainment_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 4
-				}
-			],
+			"conditions": "biome.name == 'Northern City - Entertainment District' || biome.name == 'Northern City - Nightlife Strip' || biome.name == 'Northern City - Chinatown'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "162,169,170",
 			"fogDensity": 0.091
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Nightlife Strip'",
-			"_comment": "CSM city biome northern_city_nightlife_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "162,169,170",
-			"fogDensity": 0.091
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Chinatown'",
-			"_comment": "CSM city biome northern_city_chinatown",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "162,169,170",
-			"fogDensity": 0.091
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Main Street'",
-			"_comment": "CSM city biome northern_city_main_street",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 5
-				}
-			],
+			"conditions": "biome.name == 'Northern City - Main Street' || biome.name == 'Northern City - Rowhouse Streets' || biome.name == 'Northern City - Airport' || biome.name == 'Northern City - Highway Corridor'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "165,172,175",
 			"fogDensity": 0.076
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Shopping Mall'",
-			"_comment": "CSM city biome northern_city_shopping_mall",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "164,171,173",
-			"fogDensity": 0.082
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Commercial Strip'",
-			"_comment": "CSM city biome northern_city_commercial_strip",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
+			"conditions": "biome.name == 'Northern City - Commercial Strip' || biome.name == 'Northern City - Waterfront'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "164,171,174",
 			"fogDensity": 0.079
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Inner-City Apartments'",
-			"_comment": "CSM city biome northern_city_inner_city",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				}
-			],
+			"conditions": "biome.name == 'Northern City - Inner-City Apartments' || biome.name == 'Northern City - Warehouse District' || biome.name == 'Northern City - Rail Yard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "163,170,171",
 			"fogDensity": 0.088
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Rowhouse Streets'",
-			"_comment": "CSM city biome northern_city_rowhouses",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
-			"fog": true,
-			"fogColor": "165,172,175",
-			"fogDensity": 0.076
-		},
-		{
 			"conditions": "biome.name == 'Northern City - Quiet Side Streets'",
-			"_comment": "CSM city biome northern_city_side_streets",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,173,177",
 			"fogDensity": 0.067
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Suburban'",
-			"_comment": "CSM city biome northern_city_suburban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "167,175,180",
 			"fogDensity": 0.058
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Gated Community'",
-			"_comment": "CSM city biome northern_city_gated_community",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "168,175,181",
 			"fogDensity": 0.055
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Hillside Estates'",
-			"_comment": "CSM city biome northern_city_hillside_estates",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "169,176,182",
 			"fogDensity": 0.049
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Mobile Home Park'",
-			"_comment": "CSM city biome northern_city_mobile_home_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.5
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 600,
-					"repeatDelayRandom": 1200
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "167,174,179",
 			"fogDensity": 0.061
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Exurban'",
-			"_comment": "CSM city biome northern_city_exurban",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 900,
-					"repeatDelayRandom": 1800
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "169,177,183",
 			"fogDensity": 0.046
 		},
 		{
-			"conditions": "biome.name == 'Northern City - University Campus'",
-			"_comment": "CSM city biome northern_city_university",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze",
-					"volume": 0.4
-				}
-			],
+			"conditions": "biome.name == 'Northern City - University Campus' || biome.name == 'Northern City - Marina' || biome.name == 'Northern City - Ski Village'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,174,178",
 			"fogDensity": 0.064
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Medical Center'",
-			"_comment": "CSM city biome northern_city_medical_center",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "163,170,172",
-			"fogDensity": 0.085
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Waterfront'",
-			"_comment": "CSM city biome northern_city_waterfront",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "164,171,174",
-			"fogDensity": 0.079
-		},
-		{
 			"conditions": "biome.name == 'Northern City - Lakeshore'",
-			"_comment": "CSM city biome northern_city_lakeshore",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach"
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "168,176,182",
 			"fogDensity": 0.052
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Marina'",
-			"_comment": "CSM city biome northern_city_marina",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:beach",
-					"volume": 0.4
-				},
-				{
-					"sound": "dsurround:seagulls",
-					"conditions": "diurnal.isDay",
-					"soundType": "spot",
-					"weight": 8
-				}
-			],
-			"fog": true,
-			"fogColor": "166,174,178",
-			"fogDensity": 0.064
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Industrial'",
-			"_comment": "CSM city biome northern_city_industrial",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "162,169,170",
-			"fogDensity": 0.094
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Warehouse District'",
-			"_comment": "CSM city biome northern_city_warehouse_district",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "163,170,171",
-			"fogDensity": 0.088
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Rail Yard'",
-			"_comment": "CSM city biome northern_city_rail_yard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [],
-			"fog": true,
-			"fogColor": "163,170,171",
-			"fogDensity": 0.088
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Airport'",
-			"_comment": "CSM city biome northern_city_airport",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.15
-				}
-			],
-			"fog": true,
-			"fogColor": "165,172,175",
-			"fogDensity": 0.076
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Highway Corridor'",
-			"_comment": "CSM city biome northern_city_highway_corridor",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
-			"fog": true,
-			"fogColor": "165,172,175",
-			"fogDensity": 0.076
-		},
-		{
 			"conditions": "biome.name == 'Northern City - Truck Stop'",
-			"_comment": "CSM city biome northern_city_truck_stop",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.12
-				}
-			],
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,173,176",
 			"fogDensity": 0.07
 		},
 		{
-			"conditions": "biome.name == 'Northern City - City Park'",
-			"_comment": "CSM city biome northern_city_park",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:forest",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 10
-				},
-				{
-					"sound": "dsurround:woodpecker",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 2
-				},
-				{
-					"sound": "dsurround:owl",
-					"conditions": "weather.isNotRaining && diurnal.isNight",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
+			"conditions": "biome.name == 'Northern City - City Park' || biome.name == 'Northern City - Farmland' || biome.name == 'Northern City - Orchard & Ranch' || biome.name == 'Northern City - Vineyard'",
+			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "170,178,185",
 			"fogDensity": 0.04
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Farmland'",
-			"_comment": "CSM city biome northern_city_farmland",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
-			"fog": true,
-			"fogColor": "170,178,185",
-			"fogDensity": 0.04
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Orchard & Ranch'",
-			"_comment": "CSM city biome northern_city_orchard_ranch",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:village.rooster",
-					"conditions": "weather.isNotRaining && diurnal.isSunrise",
-					"soundType": "periodic",
-					"repeatDelay": 100,
-					"repeatDelayRandom": 100
-				},
-				{
-					"sound": "dsurround:village.dogbark",
-					"conditions": "weather.isNotRaining && !player.isInside",
-					"soundType": "periodic",
-					"repeatDelay": 1200,
-					"repeatDelayRandom": 2400
-				},
-				{
-					"sound": "dsurround:crow",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 3
-				}
-			],
-			"fog": true,
-			"fogColor": "170,178,185",
-			"fogDensity": 0.04
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Vineyard'",
-			"_comment": "CSM city biome northern_city_vineyard",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:plains",
-					"conditions": "weather.isNotRaining && diurnal.isDay && !weather.canWaterFreeze",
-					"volume": 0.7
-				},
-				{
-					"sound": "dsurround:crickets",
-					"conditions": "weather.isNotRaining && diurnal.isNight && !weather.canWaterFreeze"
-				},
-				{
-					"sound": "dsurround:bird",
-					"conditions": "weather.isNotRaining && diurnal.isDay",
-					"soundType": "spot",
-					"weight": 6
-				}
-			],
-			"fog": true,
-			"fogColor": "170,178,185",
-			"fogDensity": 0.04
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Ski Village'",
-			"_comment": "CSM city biome northern_city_ski_village",
-			"soundReset": true,
-			"dust": false,
-			"aurora": false,
-			"sounds": [
-				{
-					"sound": "dsurround:wind",
-					"volume": 0.35
-				}
-			],
-			"fog": true,
-			"fogColor": "166,174,178",
-			"fogDensity": 0.064
 		}
 	]
 }

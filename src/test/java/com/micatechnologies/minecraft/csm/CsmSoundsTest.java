@@ -15,6 +15,7 @@ import com.micatechnologies.minecraft.csm.technology.TechnologySounds;
 import com.micatechnologies.minecraft.csm.trafficsignals.RoadsSounds;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import com.micatechnologies.minecraft.csm.venues.VenuesSounds;
+import com.micatechnologies.minecraft.csm.biomes.BiomesSounds;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -58,6 +59,7 @@ class CsmSoundsTest {
     MODULE_SOUNDS.put("Parks & Greenery", ParksSounds.values());
     MODULE_SOUNDS.put("Healthcare", HealthcareSounds.values());
     MODULE_SOUNDS.put("Sports & Venues", VenuesSounds.values());
+    MODULE_SOUNDS.put("Biomes", BiomesSounds.values());
   }
 
   /**
