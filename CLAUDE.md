@@ -333,7 +333,7 @@ generator, not its output.** The entries are split by module under `assets/docs/
 | [`healthcare.md`](assets/docs/agent-docs/healthcare.md) | the Healthcare generators, sounds, demo |
 | [`venues.md`](assets/docs/agent-docs/venues.md) | every Venues generator, the line art engine, demo |
 | [`vehicles.md`](assets/docs/agent-docs/vehicles.md) | the IV pack, fleet and sounds, demo |
-| [`biomes.md`](assets/docs/agent-docs/biomes.md) | `gen_city_biomes.py` (the climate x location table, Java + Dynamic Surroundings JSON) |
+| [`biomes.md`](assets/docs/agent-docs/biomes.md) | `gen_city_biomes.py` (the climate x location table, Java + Dynamic Surroundings JSON), `fetch_city_sounds.py`, `build_biomes_demo.py` (the sound board + biome grid demo) |
 | [`utilities.md`](assets/docs/agent-docs/utilities.md) | meters, water, sewer, gas and telecom, sidewalk doors, demo |
 
 Build scripts that drive a running game should use `mcmcp_orchestrator.py` (calls name their game
