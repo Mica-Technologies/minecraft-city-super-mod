@@ -12,7 +12,7 @@ The detail the repository `CLAUDE.md` links to rather than carries, so an agent 
   [`building.md`](building.md), [`hvac.md`](hvac.md), [`parks.md`](parks.md),
   [`furnishings.md`](furnishings.md), [`technology.md`](technology.md), [`transit.md`](transit.md),
   [`healthcare.md`](healthcare.md), [`venues.md`](venues.md), [`vehicles.md`](vehicles.md),
-  [`utilities.md`](utilities.md)
+  [`utilities.md`](utilities.md), [`biomes.md`](biomes.md)
 
 ## Keeping them current
 

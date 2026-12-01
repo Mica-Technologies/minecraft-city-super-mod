@@ -65,6 +65,9 @@ modules/<name>/src/main/java/com/micatechnologies/minecraft/csm/
 │                    multi-block unit (hung or
 │                    standing) and its part, and the module's sounds, at the package root
 ├── vehicles/        (modules/vehicles) IvPreemptSource; the IV pack is assets/csmvehicles/
+├── biomes/          (modules/biomes) CityBiome, CityBiomeSpec, CityBiomeTable (generated),
+│                    BiomeAccess (REID API by reflection), BiomeSyncPacket, BiomePainter,
+│                    BiomeCommand (/csm biome); Dynamic Surroundings data in assets/csm_biomes/dsurround/
 ├── streetscape/      (modules/roads) street fixtures that settle onto road surfaces
 ├── trafficaccessories/
 ├── trafficsignals/   # Crosswalk/pedestrian signals with redstone support

@@ -3,7 +3,7 @@
 What each doc in `assets/docs/` covers, moved out of the repository `CLAUDE.md` (which keeps a list
 of the file names by module). Read the doc itself before changing its subsystem.
 
-- `assets/docs/MODULE_SYSTEM.md` -- Core plus fifteen optional module jars: what each owns, how
+- `assets/docs/MODULE_SYSTEM.md` -- Core plus sixteen optional module jars: what each owns, how
   registration still works across jars, the Core service registries, adding a module, the traps
 - `assets/docs/BLOCK_AND_ITEM_BASE_CLASSES.md` -- Every abstract class, constructors, rotation, meta encoding, registration
 - `assets/docs/FRAMING_SYSTEM.md` -- Stud walls, joists, deck and structural steel: why a wall is

@@ -33,6 +33,7 @@ every module requires it. Beyond that, install only the subsystems you actually 
 | **CSM: Healthcare** | Hospital fit-out: hospital beds, patient headwalls, bedside monitors, IV poles, cubicle curtains, a linked nurse call system, wall dispensers and ward carts |
 | **CSM: Sports & Venues** | Arenas, stadiums, ballparks, fields and courts, starting with the seating bowl: stadium seats in ten colours, aisle-end standards with row letters, aisle step lights and handrails, glass guards, wheelchair spaces, and section and portal signs |
 | **CSM: Vehicles** | Fire engines, ambulances, police cars, work trucks and a city bus for Immersive Vehicles, emergency lightbars and sirens for any vehicle, and signal preemption for vehicles running their emergency lights. **Also requires CSM: Roads & Traffic and [Immersive Vehicles](https://www.curseforge.com/minecraft/mc-mods/immersive-vehicles)** |
+| **CSM: Biomes** | City biomes painted onto districts with `/csm biome`: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern) across city locations from Downtown and Main Street through the suburbs to Farmland. Each brings its own rain or snow, grass, water and sky colours and, with Dynamic Surroundings, its own soundscape. They never generate on their own. **Needs RoughlyEnoughIDs for the full set** (about 205 biomes) |
 
 !!! warning "All from the same release, all the same version"
 
@@ -42,7 +43,7 @@ every module requires it. Beyond that, install only the subsystems you actually 
 
 !!! tip "Want the whole mod?"
 
-    Install all sixteen jars. That is everything the mod has; every block and item keeps the name it
+    Install all seventeen jars. That is everything the mod has; every block and item keeps the name it
     had when the mod was a single jar, so worlds carry over, though some have since moved to the tab
     of the module that now holds them (the fare equipment to Transit, for example). Modpacks that
     shipped the old single jar should list every jar they want instead.
