@@ -452,8 +452,9 @@ from the server, many trees to a call, with the clearances as rules (issue #278)
 
 ```
 /csmtree plant <preset> <x,y,z[,heading][,seed]>;... [clear=pattern:height,...]
-               [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h] [dry] [cells]
-/csmtree plantjson {"preset":..,"clear":[..],"skip":[..],"seed":..,"best":..,"trunkclear":..,
+               [skip=pattern,...] [seed=n] [heading=h] [best=n] [trunkclear=h]
+               [avoid=pattern:length[:both],...|sightlines] [dry] [cells]
+/csmtree plantjson {"preset":..,"clear":[..],"skip":[..],"avoid":[..],"seed":..,"best":..,"trunkclear":..,
                     "trees":[{"x","y","z","preset","heading","seed","trunkclear"}, ..]}
 /csmtree presets
 ```
@@ -502,6 +503,26 @@ from the server, many trees to a call, with the clearances as rules (issue #278)
   ringed by walk then kills every low limb, so the tree comes out a stubby lollipop. Other
   shapes ignore it. In JSON it can be set for the call or for each tree, and the report carries
   `trunkclear` for a tree that had one.
+- **`avoid=`** (`TreeSightlines`) keeps sightlines clear, so a crown never hides a signal, a sign
+  or a lamp, without temporary barrier blocks.
+  - Each rule is `pattern:length[:both]`, matching registry names like `clear=`.
+  - Every matching block keeps clear a one-block shell round itself, plus a cone along its
+    `facing` (the way a CSM signal's lens and a sign's face point, as placed toward the player).
+  - The cone is 1 wide for 2 blocks, 3 wide to 6, then 5 wide out to the length.
+  - `:both` clears behind it too, for a two-sided sign. A lamp facing down clears the cone below
+    it.
+  - `avoid=sightlines` is `csm:controllable*:12,csm:*sign*:8:both`: every signal head,
+    crosswalk head and push button, and the road signs.
+  - Each chunk within 16 + the longest length of a tree is scanned once per call; the section
+    palette skips sections with no match.
+  - The kept-clear cells are `BLOCKED` for every tree in the call, as with a clearance. Also as
+    with a clearance, the tree's own trunk column is exempt, so a sightline aimed at a trunk
+    shapes the crown rather than refusing the tree. A trunk that would lean into the cone still
+    stops, and can then be refused.
+  - The report adds `sightlineBlocks`.
+  - Measured in game: an English oak with a signal head inside its crown grew about 95 leaves and
+    limbs in the head's cone. The same seed with `avoid=sightlines` grew none there, trimming 60
+    cells elsewhere.
 - **Chunks**: a chunk a tree reaches into is loaded for the call and queued to unload after it.
   One never generated is not generated; it counts as in the way, and a spot in one is reported.
 - **Output**: a human line, then `CSMTREE {json}`: `planted`, `trimmed` (`[x,y,z,cells]`),
