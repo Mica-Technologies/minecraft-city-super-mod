@@ -194,6 +194,15 @@ of the file names by module). Read the doc itself before changing its subsystem.
   equipment on Roads' utility box, a jet bridge that draws and collides past its cell, and a
   helipad laid by `/csmtransit helipad`); the demo world and its builder; and what was left out
   and what the module could grow into
+- `assets/docs/BIOMES_SYSTEM.md` -- The Biomes module (#383). Covers:
+  - the climate x location model and its single source, `gen_city_biomes.py`
+  - the classes, and Core's `CsmBiomeRegistry`
+  - painting with `/csm biome` (an asynchronous queue, undo, `clearsnow`, RoughlyEnoughIDs by
+    reflection, live colour sync)
+  - how Dynamic Surroundings finds the module's rules in its jar, and why they are shared entries
+  - the traps: the 128 KiB DS file limit, `fogDensity` being a visibility factor, DS's chunk and
+    fog caches, its 20-block survey, and client-only `getBiomeName`
+  - adding a location or climate
 - `assets/docs/VEHICLES_SYSTEM.md` -- The Vehicles module and emergency vehicle preemption: the
   preempt detector in Roads and Core's preempt source service, why emergency lights are found by
   custom variable name, how IV finds a pack in a module jar (and the dev client's pack-only jar),
