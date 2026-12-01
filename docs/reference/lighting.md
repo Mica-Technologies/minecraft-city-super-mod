@@ -2,7 +2,7 @@
 
 Street lights, floodlights, pendants and sconces, all switchable.
 
-!!! info "241 blocks in this tab"
+!!! info "243 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -28,6 +28,8 @@ Street lights, floodlights, pendants and sconces, all switchable.
 | American Electric Autobahn ATB2 | `csm:aeatb2` | 2 | 10 | pickaxe | 1 |
 | American Electric AutoConnect ACM (LADWP, Door Photocell) | `csm:aeacmdp` | 2 | 10 | pickaxe | 1 |
 | Bishop's Crook with Teardrop | `csm:reprobishopscrook` | 2 | 10 | pickaxe | 1 |
+| Boston Gas Lantern | `csm:reprobostonlantern` | 2 | 10 | pickaxe | 1 |
+| Boston Gas Lantern (Wall Bracket) | `csm:reprobostonlanternwall` | 2 | 10 | pickaxe | 1 |
 | Broadway Rose Twin Globes | `csm:labroadwayrosehead` | 2 | 10 | pickaxe | 1 |
 | Caged Edison Pendant (Black) | `csm:pendcagedblack` | 2 | 10 | pickaxe | 1 |
 | Caged Edison Pendant (Bronze) | `csm:pendcagedbronze` | 2 | 10 | pickaxe | 1 |
