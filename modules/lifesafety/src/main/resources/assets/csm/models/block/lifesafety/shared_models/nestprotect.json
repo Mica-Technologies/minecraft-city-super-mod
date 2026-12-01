@@ -4,34 +4,34 @@
     {
       "from": [
         2,
-        15.99,
-        2
+        2,
+        15.99
       ],
       "to": [
         14,
-        16,
-        14
+        14,
+        16
       ],
       "faces": {
         "north": {
           "uv": [
             0,
             0,
-            2,
-            0
-          ],
-          "texture": "#0"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            2,
-            0
+            16,
+            16
           ],
           "texture": "#0"
         },
         "south": {
+          "uv": [
+            0,
+            0,
+            2.125,
+            1.375
+          ],
+          "texture": "#0"
+        },
+        "east": {
           "uv": [
             0,
             0,
@@ -53,8 +53,8 @@
           "uv": [
             0,
             0,
-            2.125,
-            1.375
+            2,
+            0
           ],
           "texture": "#0"
         },
@@ -62,8 +62,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            0
           ],
           "texture": "#0"
         }
@@ -73,10 +73,11 @@
   "display": {
     "gui": {
       "rotation": [
-        270,
+        0,
         180,
         0
       ]
     }
-  }
+  },
+  "__comment": "Back plate against the block's south face, the device facing north, like every other fire alarm device: facing DOWN (meta 0) is the ceiling mount. Until 2026-12 this was drawn as a ceiling plate already, which made meta 0 a plate on the wall; LifeSafetyAlarmMetaFix converts blocks placed before then."
 }

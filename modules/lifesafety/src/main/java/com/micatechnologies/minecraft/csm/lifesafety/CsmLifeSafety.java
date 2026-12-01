@@ -76,6 +76,8 @@ public class CsmLifeSafety {
     MinecraftForge.EVENT_BUS.register(new FireAlarmDeviceSampler.Events());
     // Residential smoke and CO alarms beat in step across a home (#335)
     MinecraftForge.EVENT_BUS.register(new ResidentialInterconnect.Events());
+    // Kidde and Nest alarms placed before 2026-12 turn to the standard facing (see the class).
+    MinecraftForge.EVENT_BUS.register(new ResidentialAlarmFacingFix.Events());
     // Other modules' blocks that follow a panel (fare gates, station gates) ask through Core,
     // every few ticks during an alarm: a membership test, never a copy of the set.
     com.micatechnologies.minecraft.csm.api.CsmFireAlarmLink.setPanelQuery(
