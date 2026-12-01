@@ -21,6 +21,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccesso
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplateFitted;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEW;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalMountKit;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalPoleTopMount;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficLightCover;
@@ -319,6 +320,7 @@ public class CsmTabTrafficAccessories extends CsmTab {
     initTabBlock(new BlockSignalPoleTopMount("tlpmsilver", 2F));
     initTabBlock(new BlockSignalPoleTopMount("tlpmtan", 2F));
     initTabBlock(new BlockSignalPoleTopMount("tlpmwhite", 2F));
+    initTabBlock(new BlockSignalClusterPedestal());
     // Dynamic TESR-based cover: adapts to the adjacent signal's orientation, size, tilt,
     // and add-on signals (keeps the legacy "tlvcover" registry name for world compatibility)
     initTabBlock(new BlockTrafficLightCover());

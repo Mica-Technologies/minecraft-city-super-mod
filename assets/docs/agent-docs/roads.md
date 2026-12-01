@@ -188,7 +188,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_signal_pole_mount.py` -- the traffic signal pole-top mount (`tlpm*`): one model per
   pole fit (large / thin / pedestal) and stub (a centred collar when a head stands on it, the
   old rear stub otherwise), and the five colour blockstates keyed on `polefit` and `centred`
-  (`BlockSignalPoleTopMount`); `--check` fails on drift
+  (`BlockSignalPoleTopMount`); also the signal cluster pedestal mount's blockstate (hidden world
+  model) and its item icon; `--check` fails on drift
 - `gen_pole_fit_models.py` -- the `_thin` and `_pedestal` copies of every side-mounted arm that
   clamps to a pole (light mounts, NOV tapered masts, SCE light mounts), with
   the pole-end plate moved back to the thinner pole's skin, and the `polefit` variant block in

@@ -520,7 +520,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
           renderPoleTopPost(sectionInfos, sectionSizes, sectionYPositions, zPushBack,
               signalYOffset, te.getMountColor(), worldSkyLight, worldBlockLight);
         }
-      } else {
+      } else if (!te.isOnClusterPedestal()) {
+        // A head a cluster pedestal holds is met by the pedestal's own arms instead.
         renderMount(te, blockState, sectionSizes, sectionYPositions, sectionXPositions,
             horizontal, zPushBack, mountTiltAngle, worldSkyLight, worldBlockLight,
             bodyRearAnchorZ(sectionInfos, sectionSizes), layout);

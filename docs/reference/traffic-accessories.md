@@ -2,7 +2,7 @@
 
 Signal hardware: control boxes, backplates, covers and mount kits, span wire and bridge cables, cameras, message and speed signs, beacons and street name signs.
 
-!!! info "202 blocks in this tab"
+!!! info "203 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -105,6 +105,7 @@ Signal hardware: control boxes, backplates, covers and mount kits, span wire and
 | School Zone Beacon Assembly | `csm:school_zone_beacon` | 2 | 10 | pickaxe | 1 |
 | Sign Truss Catwalk | `csm:sign_truss_catwalk` | 3.0 | 12.0 | pickaxe | 1 |
 | Signal Cluster Hanger | `csm:signal_cluster_hanger` |  | 10 | pickaxe | 1 |
+| Signal Cluster Pedestal Mount | `csm:signal_cluster_pedestal` | 2 | 10 | pickaxe | 1 |
 | Silver Metal Signal Mount | `csm:tlpmsilver` |  | 10 | pickaxe | 1 |
 | Single Signal Border (Black/Black) | `csm:tlbordersingleblackblack` | 2 | 10 | pickaxe | 1 |
 | Single Signal Border (Black/Blue) | `csm:tlbordersingleblackblue` | 2 | 10 | pickaxe | 1 |

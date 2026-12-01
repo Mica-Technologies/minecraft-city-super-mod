@@ -4,7 +4,9 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmSignalPoleTopMount;
+import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightCover;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightMountKit;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.SpanWireHangOffset;
@@ -496,6 +498,100 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     renderLayout = null;
     invalidateMountSuppression();
     poleTopForward = Float.NaN;
+    clusterPedestalTick = Long.MIN_VALUE;
+  }
+
+  /** How many heads a column may hold above or below a head, for {@link #columnTop}. */
+  private static final int COLUMN_MAX_STEPS = 3;
+
+  /**
+   * The highest head of the column a head is in: heads stacked straight up from it, looking
+   * through one air block between two heads (a double-arrow add-on's gap).
+   *
+   * @param world the world
+   * @param from  a head's position
+   *
+   * @return the top head's position; {@code from} when nothing is stacked on it
+   */
+  public static BlockPos columnTop(World world, BlockPos from) {
+    return columnEnd(world, from, EnumFacing.UP);
+  }
+
+  /** As {@link #columnTop}, downward: the lowest head of the column. */
+  public static BlockPos columnBottom(World world, BlockPos from) {
+    return columnEnd(world, from, EnumFacing.DOWN);
+  }
+
+  private static BlockPos columnEnd(World world, BlockPos from, EnumFacing dir) {
+    BlockPos end = from;
+    for (int i = 0; i < COLUMN_MAX_STEPS; i++) {
+      BlockPos next = end.offset(dir);
+      if (isHead(world, next)) {
+        end = next;
+      } else if (world.isAirBlock(next) && isHead(world, next.offset(dir))) {
+        end = next.offset(dir);
+      } else {
+        break;
+      }
+    }
+    return end;
+  }
+
+  private static boolean isHead(World world, BlockPos pos) {
+    return world.isBlockLoaded(pos)
+        && world.getBlockState(pos).getBlock() instanceof AbstractBlockControllableSignalHead;
+  }
+
+  /** Whether a signal cluster pedestal holds this head; see {@link #isOnClusterPedestal}. */
+  private transient boolean clusterPedestal;
+
+  /** The tick {@link #clusterPedestal} was read at. */
+  private transient long clusterPedestalTick = Long.MIN_VALUE;
+
+  /**
+   * Whether a signal cluster pedestal mount ({@link BlockSignalClusterPedestal}) holds this head:
+   * one stands beside some head of this head's column, level with it or up to
+   * {@link TileEntitySignalClusterPedestal#MAX_RISE} blocks below it. The mount then draws the
+   * bracketing, so the head draws none of its own. Read again about once a second.
+   *
+   * @return true when a cluster pedestal holds this head
+   */
+  public boolean isOnClusterPedestal() {
+    World world = getWorld();
+    if (world == null) {
+      return false;
+    }
+    long now = world.getTotalWorldTime();
+    if (clusterPedestalTick != Long.MIN_VALUE
+        && now - clusterPedestalTick < MOUNT_SUPPRESSION_REFRESH_TICKS
+        && now >= clusterPedestalTick) {
+      return clusterPedestal;
+    }
+    clusterPedestalTick = now;
+    clusterPedestal = false;
+    BlockPos bottom = columnBottom(world, pos);
+    BlockPos top = columnTop(world, pos);
+    for (int y = bottom.getY(); y <= top.getY() && !clusterPedestal; y++) {
+      BlockPos member = new BlockPos(pos.getX(), y, pos.getZ());
+      if (!isHead(world, member)) {
+        continue;
+      }
+      // Beside it, level with it or up to MAX_RISE blocks below (a cluster carried up its post).
+      for (int dy = 0; dy >= -TileEntitySignalClusterPedestal.MAX_RISE && !clusterPedestal;
+          dy--) {
+        for (int dx = -1; dx <= 1 && !clusterPedestal; dx++) {
+          for (int dz = -1; dz <= 1; dz++) {
+            BlockPos beside = member.add(dx, dy, dz);
+            if ((dx != 0 || dz != 0) && world.isBlockLoaded(beside)
+                && world.getBlockState(beside).getBlock() instanceof BlockSignalClusterPedestal) {
+              clusterPedestal = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+    return clusterPedestal;
   }
 
   /** How many heads a column standing on a pole-top mount may hold, counting the bottom one. */

@@ -952,6 +952,43 @@ per "Display lists: one texture, no cached state" below. The list is released on
 `invalidate` and chunk unload. Cost has not yet been measured with `/csm renderpass` and
 `/csm displaylists`.
 
+## Signal cluster pedestal mount
+
+`signal_cluster_pedestal` (`trafficaccessories/BlockSignalClusterPedestal`, tile entity
+`TileEntitySignalClusterPedestal`, renderer `TileEntitySignalClusterPedestalRenderer`) is the
+pole-top counterpart of the cluster hanger: the bracketing of a pedestal-mounted cluster at a city
+corner. Place it on top of a traffic pole, level with the heads, which stand in the columns round
+it. As with the hanger, the heads stay ordinary blocks and nothing slides; it draws only the
+hardware, and its block model is the item icon only.
+
+**What it claims.** The heads in the eight columns round it, level with it or one block higher
+(`MAX_RISE`: the post then carries the cluster up, and the mount looks level first), each with the
+rest of its column: heads stacked on it or under it, looking through one air block between two heads
+(`TileEntityTrafficSignalHead.columnTop` / `columnBottom`). So a 3-section head with an add-on
+under it (a 4-section stack) or a double-arrow add-on across its gap is held as one head.
+
+**Frame.** A slim post rises through the block, about 3.5 px across (`MAX_POLE_RADIUS`) and a
+little stouter than the arm pipes, as in the photographed clusters; a reducer collar covers the
+step where it stands on a wider pole. It rises to a level top bar `BAR_CLEARANCE` over the tallest head's top. An arm runs from
+the pole top to each head and a drop comes down onto its top. A lower arm runs from a collar on the
+pole to each head's underside, at that head's own height, so mixed sizes (8-inch beside 12-inch, a
+3-section beside a 4-section stack) each get theirs; nothing levels them. The drops and lower arms
+meet each head where a span hanger's would (`getSpanHardwareOffset` plus the hand nudge), and the
+heights are the heads' own reports (`getSpanHangerTopY`, `getSpanTetherTieY`).
+
+**Heads draw no brackets.** `TileEntityTrafficSignalHead.isOnClusterPedestal` is true when a
+cluster pedestal stands beside any head of the head's column, level with it or one block below; the head renderer then
+skips `renderMount`. Read again about once a second.
+
+**Colour.** Any `TrafficSignalBodyColor`, NBT `scC` as on the hanger, default Flat Black. Sneak
+with an empty hand, or click with the signal head config tool in Cycle Body Color mode. There is no
+mount screen, so no Copy/Paste yet.
+
+**Refresh and cache.** The heads and the pole are read again about once a second and at once on a
+neighbour change. The geometry is one display list ("signal_cluster_pedestal") keyed on the colour,
+the pole radius and each head's point, top and underside, plus the light; the white texture is
+bound outside it.
+
 ## Traffic Accessories
 
 Decorative and structural blocks in `trafficaccessories/` package:

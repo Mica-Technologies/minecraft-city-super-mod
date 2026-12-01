@@ -816,6 +816,7 @@ tile.signyleft.name=Y-Kreuzung Links Schild
 tile.signyright.name=Y-Kreuzung Rechts Schild
 tile.spanwireclustermount.name=Drahthalterung (Signalgruppe)
 tile.signal_cluster_hanger.name=Signalgruppen-Aufhängung
+tile.signal_cluster_pedestal.name=Signalgruppen-Mastaufsatz
 tile.spanwireanchor.name=Spanndraht-Anker
 tile.spanwiredisconnectbox.name=Spanndraht-Trennkasten
 tile.spanwireguyanchor.name=Spanndraht-Abspannanker
