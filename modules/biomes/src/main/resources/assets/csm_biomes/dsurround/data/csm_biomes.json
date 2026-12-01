@@ -1764,721 +1764,714 @@
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "182,201,203",
-			"fogDensity": 0.06
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Midtown' || biome.name == 'Tropical City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "184,203,206",
-			"fogDensity": 0.054
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Old Town' || biome.name == 'Tropical City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,207,211",
-			"fogDensity": 0.045
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Civic Center' || biome.name == 'Tropical City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,208,213",
-			"fogDensity": 0.042
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Entertainment District' || biome.name == 'Tropical City - Nightlife Strip' || biome.name == 'Tropical City - Chinatown'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "185,204,208",
-			"fogDensity": 0.051
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Main Street' || biome.name == 'Tropical City - Rowhouse Streets' || biome.name == 'Tropical City - Airport' || biome.name == 'Tropical City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "189,210,216",
-			"fogDensity": 0.036
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Commercial Strip' || biome.name == 'Tropical City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,209,214",
-			"fogDensity": 0.039
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Inner-City Apartments' || biome.name == 'Tropical City - Warehouse District' || biome.name == 'Tropical City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,206,209",
-			"fogDensity": 0.048
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,214,221",
-			"fogDensity": 0.027
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,218,225",
-			"fogDensity": 0.018
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,219,227",
-			"fogDensity": 0.015
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,221,230",
-			"fogDensity": 0.009
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "194,216,224",
-			"fogDensity": 0.021
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,223,232",
-			"fogDensity": 0.006
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - University Campus' || biome.name == 'Tropical City - Marina'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "193,215,222",
-			"fogDensity": 0.024
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Beach'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,220,229",
-			"fogDensity": 0.012
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Tropical City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "191,213,219",
-			"fogDensity": 0.03
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Downtown' || biome.name == 'Seasonal City - Financial District'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "175,183,189",
-			"fogDensity": 0.06
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Midtown' || biome.name == 'Seasonal City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "176,185,192",
-			"fogDensity": 0.054
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Old Town' || biome.name == 'Seasonal City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "179,187,195",
-			"fogDensity": 0.045
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Civic Center' || biome.name == 'Seasonal City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "180,188,197",
-			"fogDensity": 0.042
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Entertainment District' || biome.name == 'Seasonal City - Nightlife Strip' || biome.name == 'Seasonal City - Chinatown'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "177,186,193",
-			"fogDensity": 0.051
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Main Street' || biome.name == 'Seasonal City - Rowhouse Streets' || biome.name == 'Seasonal City - Airport' || biome.name == 'Seasonal City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "181,190,199",
-			"fogDensity": 0.036
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Commercial Strip' || biome.name == 'Seasonal City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "180,189,198",
-			"fogDensity": 0.039
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Inner-City Apartments' || biome.name == 'Seasonal City - Warehouse District' || biome.name == 'Seasonal City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "178,187,194",
-			"fogDensity": 0.048
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "183,192,203",
-			"fogDensity": 0.027
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,195,207",
-			"fogDensity": 0.018
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,196,208",
-			"fogDensity": 0.015
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,197,211",
-			"fogDensity": 0.009
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "185,194,206",
-			"fogDensity": 0.021
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,198,212",
-			"fogDensity": 0.006
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - University Campus' || biome.name == 'Seasonal City - Marina'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "184,193,205",
-			"fogDensity": 0.024
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Beach'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,197,210",
-			"fogDensity": 0.012
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Seasonal City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "182,192,202",
-			"fogDensity": 0.03
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Downtown' || biome.name == 'Winter City - Financial District'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,201,203",
-			"fogDensity": 0.06
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Midtown' || biome.name == 'Winter City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,203,206",
-			"fogDensity": 0.054
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Old Town' || biome.name == 'Winter City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,207,211",
-			"fogDensity": 0.045
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Civic Center' || biome.name == 'Winter City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "199,208,213",
-			"fogDensity": 0.042
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Entertainment District' || biome.name == 'Winter City - Nightlife Strip' || biome.name == 'Winter City - Chinatown'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,204,208",
-			"fogDensity": 0.051
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Main Street' || biome.name == 'Winter City - Rowhouse Streets' || biome.name == 'Winter City - Airport' || biome.name == 'Winter City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "202,210,216",
-			"fogDensity": 0.036
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Commercial Strip' || biome.name == 'Winter City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "200,209,214",
-			"fogDensity": 0.039
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Inner-City Apartments' || biome.name == 'Winter City - Warehouse District' || biome.name == 'Winter City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,206,209",
-			"fogDensity": 0.048
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "205,214,221",
-			"fogDensity": 0.027
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "208,218,225",
-			"fogDensity": 0.018
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "209,219,227",
-			"fogDensity": 0.015
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "212,221,230",
-			"fogDensity": 0.009
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "207,216,224",
-			"fogDensity": 0.021
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "213,223,232",
-			"fogDensity": 0.006
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Winter City - University Campus' || biome.name == 'Winter City - Marina' || biome.name == 'Winter City - Ski Village'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "206,215,222",
-			"fogDensity": 0.024
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Lakeshore'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "210,220,229",
-			"fogDensity": 0.012
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Winter City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "204,213,219",
-			"fogDensity": 0.03
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Downtown' || biome.name == 'Desert City - Financial District'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "206,197,171",
-			"fogDensity": 0.06
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Midtown' || biome.name == 'Desert City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "209,199,173",
-			"fogDensity": 0.054
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Old Town' || biome.name == 'Desert City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "214,203,176",
-			"fogDensity": 0.045
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Civic Center' || biome.name == 'Desert City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "215,204,177",
-			"fogDensity": 0.042
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Entertainment District' || biome.name == 'Desert City - Nightlife Strip' || biome.name == 'Desert City - Chinatown'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "211,201,174",
-			"fogDensity": 0.051
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Main Street' || biome.name == 'Desert City - Rowhouse Streets' || biome.name == 'Desert City - Airport' || biome.name == 'Desert City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "218,206,179",
-			"fogDensity": 0.036
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Commercial Strip' || biome.name == 'Desert City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "216,205,178",
-			"fogDensity": 0.039
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Inner-City Apartments' || biome.name == 'Desert City - Warehouse District' || biome.name == 'Desert City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "212,202,175",
-			"fogDensity": 0.048
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "222,210,182",
-			"fogDensity": 0.027
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "226,213,184",
-			"fogDensity": 0.018
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "228,214,185",
-			"fogDensity": 0.015
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "231,217,187",
-			"fogDensity": 0.009
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "225,212,183",
-			"fogDensity": 0.021
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "232,218,188",
-			"fogDensity": 0.006
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Desert City - University Campus' || biome.name == 'Desert City - Marina'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "224,211,183",
-			"fogDensity": 0.024
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Beach'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "229,215,186",
-			"fogDensity": 0.012
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Desert City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "221,209,181",
-			"fogDensity": 0.03
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Downtown' || biome.name == 'Coastal City - Financial District'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "186,194,196",
-			"fogDensity": 0.06
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Midtown' || biome.name == 'Coastal City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "187,196,199",
-			"fogDensity": 0.054
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Old Town' || biome.name == 'Coastal City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "190,199,203",
-			"fogDensity": 0.045
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Civic Center' || biome.name == 'Coastal City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "191,200,205",
-			"fogDensity": 0.042
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Entertainment District' || biome.name == 'Coastal City - Nightlife Strip' || biome.name == 'Coastal City - Chinatown'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "188,197,200",
-			"fogDensity": 0.051
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Main Street' || biome.name == 'Coastal City - Rowhouse Streets' || biome.name == 'Coastal City - Airport' || biome.name == 'Coastal City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "193,202,208",
-			"fogDensity": 0.036
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Commercial Strip' || biome.name == 'Coastal City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "192,201,206",
-			"fogDensity": 0.039
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Inner-City Apartments' || biome.name == 'Coastal City - Warehouse District' || biome.name == 'Coastal City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "189,198,202",
-			"fogDensity": 0.048
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "196,205,212",
-			"fogDensity": 0.027
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "199,209,216",
-			"fogDensity": 0.018
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "200,210,218",
-			"fogDensity": 0.015
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "202,212,221",
-			"fogDensity": 0.009
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "198,208,215",
-			"fogDensity": 0.021
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "203,213,222",
-			"fogDensity": 0.006
+			"fogDensity": 0.95
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - University Campus' || biome.name == 'Coastal City - Marina'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "197,206,213",
-			"fogDensity": 0.024
+			"fogDensity": 0.85
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Beach'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "201,211,219",
-			"fogDensity": 0.012
+			"fogDensity": 0.9
 		},
 		{
 			"conditions": "biome.name == 'Coastal City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "195,204,210",
-			"fogDensity": 0.03
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Downtown' || biome.name == 'Northern City - Financial District'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "161,168,168",
-			"fogDensity": 0.1
+			"fogDensity": 0.45
 		},
 		{
-			"conditions": "biome.name == 'Northern City - Midtown' || biome.name == 'Northern City - Industrial'",
+			"conditions": "biome.name == 'Northern City - Midtown' || biome.name == 'Northern City - Entertainment District' || biome.name == 'Northern City - Nightlife Strip' || biome.name == 'Northern City - Chinatown' || biome.name == 'Northern City - Industrial'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "162,169,170",
-			"fogDensity": 0.094
+			"fogDensity": 0.5
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Old Town' || biome.name == 'Northern City - Medical Center'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "163,170,172",
-			"fogDensity": 0.085
+			"fogDensity": 0.55
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Civic Center' || biome.name == 'Northern City - Shopping Mall'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "164,171,173",
-			"fogDensity": 0.082
-		},
-		{
-			"conditions": "biome.name == 'Northern City - Entertainment District' || biome.name == 'Northern City - Nightlife Strip' || biome.name == 'Northern City - Chinatown'",
-			"_comment": "CSM city haze",
-			"fog": true,
-			"fogColor": "162,169,170",
-			"fogDensity": 0.091
+			"fogDensity": 0.55
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Main Street' || biome.name == 'Northern City - Rowhouse Streets' || biome.name == 'Northern City - Airport' || biome.name == 'Northern City - Highway Corridor'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "165,172,175",
-			"fogDensity": 0.076
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Commercial Strip' || biome.name == 'Northern City - Waterfront'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "164,171,174",
-			"fogDensity": 0.079
+			"fogDensity": 0.6
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Inner-City Apartments' || biome.name == 'Northern City - Warehouse District' || biome.name == 'Northern City - Rail Yard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "163,170,171",
-			"fogDensity": 0.088
+			"fogDensity": 0.55
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Quiet Side Streets'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,173,177",
-			"fogDensity": 0.067
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Suburban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "167,175,180",
-			"fogDensity": 0.058
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Gated Community'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "168,175,181",
-			"fogDensity": 0.055
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Hillside Estates'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "169,176,182",
-			"fogDensity": 0.049
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Mobile Home Park'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "167,174,179",
-			"fogDensity": 0.061
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Exurban'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "169,177,183",
-			"fogDensity": 0.046
+			"fogDensity": 0.8
 		},
 		{
 			"conditions": "biome.name == 'Northern City - University Campus' || biome.name == 'Northern City - Marina' || biome.name == 'Northern City - Ski Village'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,174,178",
-			"fogDensity": 0.064
+			"fogDensity": 0.7
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Lakeshore'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "168,176,182",
-			"fogDensity": 0.052
+			"fogDensity": 0.75
 		},
 		{
 			"conditions": "biome.name == 'Northern City - Truck Stop'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "166,173,176",
-			"fogDensity": 0.07
+			"fogDensity": 0.65
 		},
 		{
 			"conditions": "biome.name == 'Northern City - City Park' || biome.name == 'Northern City - Farmland' || biome.name == 'Northern City - Orchard & Ranch' || biome.name == 'Northern City - Vineyard'",
 			"_comment": "CSM city haze",
 			"fog": true,
 			"fogColor": "170,178,185",
-			"fogDensity": 0.04
+			"fogDensity": 0.85
 		}
 	]
 }
