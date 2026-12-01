@@ -59,7 +59,8 @@ area:
 - **`radius`** paints a square around you.
 - **Two corners** paint the box between them.
 - **`replace`** paints only over one biome or a dictionary type (`#CSMCITY`, `#SNOWY`, ...).
-- **`clearsnow`** also removes the snow lying on top.
+- **`clearsnow`** also clears natural snow: the layers on top and the drifted snow blocks, but
+  never snow that touches something built.
 
 `undo` puts back your last paint. `info` names the biome where you stand. `list` lists the city
 biome ids. See [City Biomes](../guides/biomes.md).

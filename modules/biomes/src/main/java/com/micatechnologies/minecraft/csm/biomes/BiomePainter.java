@@ -8,10 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -70,7 +68,7 @@ public final class BiomePainter {
     int chunksSkipped;
     int chunksChanged;
     long columnsChanged;
-    int snowCleared;
+    final SnowClearer.Result snow = new SnowClearer.Result();
     final int chunksTotal;
 
     Job(WorldServer world, ICommandSender sender, UUID owner, int minX, int minZ, int maxX,
@@ -219,7 +217,7 @@ public final class BiomePainter {
             job.columnsChanged++;
           }
           if (job.clearSnow) {
-            job.snowCleared += clearSnowColumn(world, chunk, x, z);
+            SnowClearer.clearColumn(world, chunk, x, z, job.snow);
           }
         }
       }
@@ -241,27 +239,6 @@ public final class BiomePainter {
     BiomeAccess.write(chunk, after);
     job.chunksChanged++;
     sync(world, cx, cz, after);
-  }
-
-  /**
-   * Removes natural snow cover from the top of one column: snow layers lying on the highest
-   * surface (ground, roof or leaves). Placed snow blocks are left alone; telling a placed one
-   * from a natural one needs a look at its neighbours, which the Altodena clean-up did by hand.
-   *
-   * @return how many snow layers were removed
-   */
-  private static int clearSnowColumn(WorldServer world, Chunk chunk, int x, int z) {
-    int top = chunk.getHeightValue(x & 15, z & 15);
-    int removed = 0;
-    for (int y = top + 1; y >= Math.max(0, top - 1); y--) {
-      BlockPos pos = new BlockPos(x, y, z);
-      IBlockState state = chunk.getBlockState(pos);
-      if (state.getBlock() == Blocks.SNOW_LAYER) {
-        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
-        removed++;
-      }
-    }
-    return removed;
   }
 
   private static void sync(WorldServer world, int cx, int cz, int[] ids) {
@@ -293,7 +270,13 @@ public final class BiomePainter {
         nameOf(job.biome), job.columnsChanged, job.chunksChanged, job.chunksTotal,
         skippedNote(job)));
     if (job.clearSnow) {
-      msg.append(String.format(" %d snow layers cleared.", job.snowCleared));
+      msg.append(String.format(" Snow cleared: %d layers and %d natural snow blocks", job.snow.layers,
+          job.snow.blocksCleared));
+      if (job.snow.blocksKept > 0) {
+        msg.append(String.format("; %d snow blocks kept as built (touching a non-terrain block, or in"
+            + " a straight placed line)", job.snow.blocksKept));
+      }
+      msg.append('.');
     }
     if (job.undoOverflow) {
       msg.append(" Too big to undo in full: only the first ").append(UNDO_CHUNK_LIMIT)

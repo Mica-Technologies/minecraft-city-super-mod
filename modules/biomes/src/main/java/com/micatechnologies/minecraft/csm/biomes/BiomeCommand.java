@@ -37,8 +37,10 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
  *
  * <p>A biome is named by its registry name ({@code csm:tropical_city_downtown}); the
  * {@code csm:} may be left off, and any mod's biome works ({@code minecraft:plains}).
- * {@code clearsnow} removes the snow layers lying on top of every painted column, for a district
- * that was snowy and is now warm.</p>
+ * {@code clearsnow} also clears natural snow from every painted column, for a district that was
+ * snowy and is now warm: the snow layers on top, and solid snow blocks the weather piled up. Snow
+ * someone built with (touching a road, wall, roof or any non-terrain block, or in a long straight
+ * line) stays; see {@link SnowClearer}.</p>
  *
  * @since 2026.12
  */
