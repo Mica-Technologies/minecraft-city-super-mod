@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -80,11 +81,23 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
    */
   private transient double payloadTopY = Double.NaN;
 
-  /** How long a payload reading stays good for. One second; see {@link #refreshPayloadIfStale}. */
-  private static final long PAYLOAD_REFRESH_TICKS = 20L;
-
   /** When the payload was last read, or {@link Long#MIN_VALUE} for never. */
   private transient long payloadReadTick = Long.MIN_VALUE;
+
+  /**
+   * {@link SignalMountEpoch#current()} as it was when the payload was last read; see
+   * {@link #refreshPayloadIfStale}.
+   */
+  private transient int payloadReadStamp;
+
+  /** The block state under this mount when the payload was last read. */
+  private transient IBlockState payloadState;
+
+  /** When the block under this mount was last compared with {@link #payloadState}. */
+  private transient long payloadStateCheckTick = Long.MIN_VALUE;
+
+  /** How often the block under this mount is compared with {@link #payloadState}, in ticks. */
+  private static final long PAYLOAD_STATE_CHECK_TICKS = 20L;
 
   /**
    * Redraws the column this mount can carry, not just its own block.
@@ -99,6 +112,8 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
   public void onLoad() {
     super.onLoad();
     markPayloadColumnForRender();
+    // A head that was read before this mount existed found nothing over it.
+    SignalMountEpoch.advance();
   }
 
   @Override
@@ -119,7 +134,14 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
     // Absent keys leave the defaults in place, so a mount saved before these settings existed
     // reads back as the flush, single-coil mount it was drawn as.
     if (compound.hasKey(MOUNT_STYLE_KEY)) {
-      mountStyle = SpanWireMountStyle.fromNBT(compound.getInteger(MOUNT_STYLE_KEY));
+      final SpanWireMountStyle read =
+          SpanWireMountStyle.fromNBT(compound.getInteger(MOUNT_STYLE_KEY));
+      if (read != mountStyle) {
+        mountStyle = read;
+        // The style decides how far the head below rises. The span is read first (super), so
+        // its own advance came before this took effect.
+        SignalMountEpoch.advance();
+      }
     }
     if (compound.hasKey(COIL_STYLE_KEY)) {
       coilStyle = SpanWireCoilStyle.fromNBT(compound.getInteger(COIL_STYLE_KEY));
@@ -137,14 +159,18 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
   @Override
   protected void onSpanChanged() {
     super.onSpanChanged();
-    refreshPayload();
     final SpanWireCatenary cable = getCable();
     // Reuses the cable the base class already solved rather than calling span.cableDropAt,
     // which would solve it a second time for the same answer.
+    // Before the payload is read: reading it can make the head below ask how far it rises, and
+    // the answer has to be the new span's.
     cableDrop = cable == null
         ? 0.0
         : cable.heightAt(getSpanParameter())
             - (pos.getY() + SpanWireDefinition.CABLE_ATTACH_HEIGHT);
+    refreshPayload();
+    // Last, so nothing read while this was half updated keeps a current stamp.
+    SignalMountEpoch.advance();
   }
 
   /**
@@ -200,7 +226,7 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
    * notification, which is what catches a sign being placed under an already-strung span.
    */
   public void refreshPayload() {
-    readPayload();
+    readPayload(false);
   }
 
   /**
@@ -210,14 +236,26 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
    * a subclass override. A cluster's override rebuilds the payload list its renderer iterates, and
    * a rebuild triggered from inside that iteration would be a concurrent modification. A cluster
    * keeps its own refresh for its own list; this one only covers the fields declared here.
+   *
+   * @param fallback whether nothing but the fallback timer asked for this read, in which case a
+   *                 different answer means something changed with no notice
    */
-  private void readPayload() {
+  private void readPayload(boolean fallback) {
+    final boolean heldValid = payloadReadTick != Long.MIN_VALUE;
+    final int stamp = SignalMountEpoch.beginReading();
+    final boolean byFallback = fallback && heldValid && payloadReadStamp == stamp;
+    payloadReadStamp = stamp;
     payloadReadTick = world == null ? Long.MIN_VALUE : world.getTotalWorldTime();
     final boolean previousFeed = payloadTakesConductorFeed;
+    final boolean previousRise = payloadTakesRise;
     final Vec3d previousOffset = payloadHardwareOffset;
     final Vec3d previousHand = payloadHandOffset;
+    final double previousTie = payloadTetherTieY;
+    final double previousTop = payloadTopY;
 
     final IBlockState below = world == null ? null : world.getBlockState(pos.down());
+    payloadState = below;
+    payloadStateCheckTick = payloadReadTick;
     if (below != null && below.getBlock() instanceof ISpanWireHangable) {
       final ISpanWireHangable payload = (ISpanWireHangable) below.getBlock();
       payloadTakesConductorFeed = payload.needsSpanConductorFeed();
@@ -240,6 +278,21 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
         || !previousHand.equals(payloadHandOffset))
         && world != null && world.isRemote) {
       SpanWireCableRenderer.cleanupDisplayList(pos);
+    }
+
+    // The head below takes its slide from this reading (getPayloadSlide), so a reading that
+    // moved has moved the head.
+    if (previousRise != payloadTakesRise
+        || !previousOffset.equals(payloadHardwareOffset)
+        || !previousHand.equals(payloadHandOffset)
+        || Double.compare(previousTie, payloadTetherTieY) != 0
+        || Double.compare(previousTop, payloadTopY) != 0) {
+      if (byFallback) {
+        SignalMountEpoch.noteFallbackCorrection("span hanger payload", pos);
+      }
+      SignalMountEpoch.advance();
+      // This reading is the one that is current.
+      payloadReadStamp = SignalMountEpoch.current();
     }
   }
 
@@ -278,17 +331,30 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
    * blocks down and silent, and it changes how far the assembly reaches. The alternative is
    * re-stringing the span to force a refresh, which is a workaround rather than a fix.
    *
-   * <p>Slow on purpose. One second is far below noticing and far above per-frame.
+   * <p>Stale means {@link SignalMountEpoch} has advanced since: that add-on is a signal head, and
+   * a head appearing, going or changing shape advances it.
+   *
+   * <p>A sign, or anything else with no signal tile entity, advances nothing when it is hung
+   * under this mount or taken off, and a client never hears the neighbour change the server's
+   * copy does. So the block below is compared with the one last read once a second: one block
+   * state lookup, where the whole reading used to be taken again.
    */
   private void refreshPayloadIfStale() {
     if (world == null) {
       return;
     }
     final long now = world.getTotalWorldTime();
-    if (payloadReadTick != Long.MIN_VALUE && now - payloadReadTick < PAYLOAD_REFRESH_TICKS) {
+    if (!SignalMountEpoch.isFresh(payloadReadStamp, payloadReadTick, now, pos)) {
+      readPayload(true);
       return;
     }
-    readPayload();
+    if (now >= payloadStateCheckTick && now - payloadStateCheckTick < PAYLOAD_STATE_CHECK_TICKS) {
+      return;
+    }
+    payloadStateCheckTick = now;
+    if (world.getBlockState(pos.down()) != payloadState) {
+      readPayload(false);
+    }
   }
 
   /**
@@ -456,10 +522,11 @@ public class TileEntitySpanWireHanger extends AbstractTileEntitySpanWireAttachme
 
   /**
    * Both settings change what is drawn, so the cached geometry has to go with them -- the mount
-   * style also moves the signal underneath, whose own cache picks the change up on its next
-   * refresh.
+   * style also moves the signal underneath, which is told here. A client hears of it through
+   * {@link #readNBT}.
    */
   private void onSettingChanged() {
+    SignalMountEpoch.advance();
     if (world != null) {
       if (world.isRemote) {
         SpanWireCableRenderer.cleanupDisplayList(pos);

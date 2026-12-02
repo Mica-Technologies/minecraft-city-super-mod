@@ -33,7 +33,7 @@ import net.minecraft.world.World;
  * each get a drop and a lower arm that meet them; the top bar stands over the tallest.</p>
  *
  * <p>Everything here is read from the world, never stored, apart from the colour; it is read again
- * about once a second and at once after a neighbour changes.</p>
+ * when {@link SignalMountEpoch} advances and at once after a neighbour changes.</p>
  *
  * @since 2026.12
  */
@@ -41,9 +41,6 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
 
   /** The colour key, shared with the span cluster hanger's. */
   private static final String COLOR_KEY = "scC";
-
-  /** How often the heads round it are read again, in ticks. */
-  private static final long REFRESH_TICKS = 20L;
 
   /**
    * How many blocks above the mount's own level a head may stand and still be held: the mount
@@ -59,6 +56,9 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
   private transient List<Payload> payloads = Collections.emptyList();
   private transient double poleRadius = DEFAULT_POLE_RADIUS;
   private transient long readTick = Long.MIN_VALUE;
+
+  /** {@link SignalMountEpoch#current()} as it was when the heads were last read. */
+  private transient int readStamp;
   private transient AxisAlignedBB renderBounds;
 
   /** One head column the mount holds. All heights in world coordinates. */
@@ -98,7 +98,10 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
     return compound;
   }
 
-  /** The heads this mount holds, read again about once a second. Never null. */
+  /**
+   * The heads this mount holds. Read again when {@link SignalMountEpoch} has advanced, which a
+   * head appearing, going or changing shape does. Never null.
+   */
   public List<Payload> getPayloads() {
     refreshIfDue();
     return payloads;
@@ -120,9 +123,10 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
       return;
     }
     long now = world.getTotalWorldTime();
-    if (readTick != Long.MIN_VALUE && now - readTick < REFRESH_TICKS && now >= readTick) {
+    if (SignalMountEpoch.isFresh(readStamp, readTick, now, pos)) {
       return;
     }
+    readStamp = SignalMountEpoch.beginReading();
     readTick = now;
     payloads = readPayloads(world, pos);
     Block below = world.getBlockState(pos.down()).getBlock();
@@ -229,12 +233,20 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
     return renderBounds;
   }
 
+  /** The heads round it draw their own brackets until this mount exists, and again once it goes. */
+  @Override
+  public void onLoad() {
+    super.onLoad();
+    SignalMountEpoch.advance();
+  }
+
   @Override
   public void invalidate() {
     super.invalidate();
     if (world != null && world.isRemote) {
       TileEntitySignalClusterPedestalRenderer.cleanup(pos);
     }
+    SignalMountEpoch.advance();
   }
 
   @Override
@@ -243,5 +255,6 @@ public class TileEntitySignalClusterPedestal extends AbstractTileEntity {
     if (world != null && world.isRemote) {
       TileEntitySignalClusterPedestalRenderer.cleanup(pos);
     }
+    SignalMountEpoch.advance();
   }
 }

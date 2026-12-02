@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -118,6 +119,7 @@ public abstract class AbstractTileEntitySpanWireAttachment extends AbstractTileE
     cachedToT = 0.0;
 
     if (span == null) {
+      SignalMountEpoch.advance();
       return;
     }
     cachedCable = span.solve();
@@ -129,6 +131,8 @@ public abstract class AbstractTileEntitySpanWireAttachment extends AbstractTileE
         ? cachedFromT
         : cachedCable.parameterAt(cachedNext.getX() + 0.5, cachedNext.getZ() + 0.5);
     cachedRenderBounds = computeRenderBounds();
+    // Every head hanging from this span stands somewhere else now.
+    SignalMountEpoch.advance();
   }
 
   /** The solved cable for the whole span this attachment belongs to, or null when unlinked. */
@@ -262,6 +266,7 @@ public abstract class AbstractTileEntitySpanWireAttachment extends AbstractTileE
     if (world != null && world.isRemote) {
       SpanWireCableRenderer.cleanupDisplayList(pos);
     }
+    SignalMountEpoch.advance();
   }
 
   /** The common case: a player walking away, rather than breaking anything. */
@@ -271,5 +276,6 @@ public abstract class AbstractTileEntitySpanWireAttachment extends AbstractTileE
     if (world != null && world.isRemote) {
       SpanWireCableRenderer.cleanupDisplayList(pos);
     }
+    SignalMountEpoch.advance();
   }
 }

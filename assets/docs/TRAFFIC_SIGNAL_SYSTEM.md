@@ -850,8 +850,8 @@ up into the middle of its housing's underside, so a head on one moves forward on
   through a column of heads (looking through one air block, for a double-arrow add-on's gap) to
   an `ICsmSignalPoleTopMount`. An add-on beside a main signal follows its main
   (`getTiltPivotOffset`). Every head in the column moves by the bottom head's amount, so a
-  stack stays in line. Cached on the tile entity: dropped on a neighbour change and re-read
-  every 20 ticks, which is what catches a mount placed under the bottom of a stack.
+  stack stays in line. Cached on the tile entity until something it is derived from changes;
+  see "When a mounting is read again" below.
 - **Amount.** From the bottom section's mount anchor (`TrafficSignalVertexData.mountAnchorZ`,
   the point a rear bracket would bolt on, after the small-head push-back) to the block's
   centre: six units for a 12-inch head.
@@ -868,6 +868,73 @@ The mount itself reads two actual-state properties, never stored: `polefit` from
 (a signal head stands on it: a round collar up the middle into the housing; anything else on
 top keeps the old flat stub at the back of the cell). The models and blockstates are written
 by `gen_signal_pole_mount.py`. The crosswalk heads are a separate family and are not moved.
+
+### When a mounting is read again (`SignalMountEpoch`)
+
+Where a head hangs is derived from the blocks round it and cached: its span wire offset and
+whether a cluster hanger carries it, its pole-top step, whether a cluster pedestal holds it, and
+its paired bracket ends. The hardware caches the mirror image: a span hanger's reading of what it
+carries, a cluster mount's payload list, a cluster pedestal's heads.
+
+These used to expire on a timer, once a second each. That was a re-derivation per reading per
+second for answers that almost never change, and it was wrong for up to a second when one did.
+The case players saw: a chunk arriving creates the head's tile entity, the game asks for its
+collision box at once (`World.addTileEntity` notifies the block, and the path listener reads the
+box), and the reading taken then finds a hanger that has not received its span yet. The zero was
+kept for a second, so every head on a span hung low and then jumped up as a player approached.
+
+`trafficaccessories/SignalMountEpoch` is one counter. Every reading is stamped with it and is
+good while the stamp is current. It advances when:
+
+- a span wire attachment's span is set or read (`onSpanChanged`), it loads, goes or unloads, a
+  hanger's mount style changes, or a hanger's reading of its payload comes out different;
+- a cluster mount's claimed columns change;
+- a signal head loads, goes or unloads, is nudged, receives its first data, or receives a sync
+  that changes what the hardware and the heads stacked on it read from it (`mountSignature`:
+  section count and body styles, nudge, flip, tilt). A sync that only changes a lamp advances
+  nothing. The server's copy checks the same signature whenever it is sent (`getUpdateTag`),
+  which covers every setter;
+- a head's server copy finds that a neighbour change moved its layout (`flushLayoutSync`, whose
+  signature now includes the pole-top step and the pedestal flag). The sync carries the
+  signature (`lSg`, in the update tag only, never saved), and a client that sees it change
+  advances its own side. This is how a `tlpm` mount, which has no tile entity, reaches the heads
+  higher up a stack that are not its neighbours;
+- a cluster pedestal loads, goes or unloads.
+
+Rules for anything new that caches a mounting:
+
+- Take `SignalMountEpoch.beginReading()` **before** reading the world, and store it with the
+  value. An advance that lands mid-derivation then leaves the reading already stale.
+- A reading that a bounding box reaches (`getHeadDisplacement`) is also read on chunk build
+  threads. Hold the value and its stamp in one immutable object and replace it whole
+  (`SpanReading`, `PoleTopReading`).
+- Advance from whatever the new reading depends on. Do not advance from anything that fires on
+  a phase change (a head's colour, its neighbour notifications): every head in the world would
+  re-derive each time.
+- Never re-derive or advance in a loop: a derivation must not advance, apart from the hanger's
+  payload reading, which advances only when its answer changed.
+
+Two readings keep a one-second check, because a sign (or anything else with no signal tile
+entity) hung under a span advances nothing and a client hears of no neighbour change:
+
+- a span hanger compares the block state under it with the one it last read, one lookup a
+  second, and takes the reading again only when it differs;
+- a cluster mount takes its payload list again once a second, as it always did. Clusters are
+  few.
+
+A reading also expires after ten seconds plus a per-block stagger (`FALLBACK_TICKS`), as a net
+under an input that advances nothing. It should never find a different answer; when it does a
+warning is logged naming the reading and the block. `/csm signal mounts` prints how many changes
+were noticed, how many readings were derived and how many the fallback corrected (in single
+player the client's and the integrated server's together).
+
+Measured on the span wire test world, 51 heads and their hangers in view and nothing being
+built: about 28 derivations a second, 9 of them the cluster lists. The old timers took each of
+those readings once a second, about 190 by count (not measured: the old code had no counter).
+
+Testing a change here in single player hides a missed notice, because the integrated server
+shares the counter and its advance refreshes the client. To see what a client on a server sees,
+make `advance()` ignore the thread named "Server thread" for the test.
 
 ### Pole Auto-Connect Opt-Out
 
@@ -940,8 +1007,8 @@ The colour is not a block property, which would multiply the states for nothing.
 **Head post suppression.** A carried head must not draw its own overhead post up to the block
 boundary, or the post would stand beside the drop. `SpanWireHangOffset.read` reports whether the
 head's mount is a hanger that carries it. `TileEntityTrafficSignalHead` caches the answer
-(`isOnClusterHanger`) with its span wire offset, refreshed every 20 ticks and never looked up per
-frame. `TileEntityTrafficSignalHeadRenderer` skips `renderOverheadHanger` when it is set.
+(`isOnClusterHanger`) with its span wire offset, read again only when something it is derived
+from changes ("When a mounting is read again") and never looked up per frame. `TileEntityTrafficSignalHeadRenderer` skips `renderOverheadHanger` when it is set.
 
 **Display-list cache.** Linked, the frame is baked into the span renderer's own list. Unlinked, the
 hanger has its own `CsmDisplayListCache` ("signal_cluster_hanger"). Both are keyed on
@@ -978,14 +1045,16 @@ heights are the heads' own reports (`getSpanHangerTopY`, `getSpanTetherTieY`).
 
 **Heads draw no brackets.** `TileEntityTrafficSignalHead.isOnClusterPedestal` is true when a
 cluster pedestal stands beside any head of the head's column, level with it or one block below; the head renderer then
-skips `renderMount`. Read again about once a second.
+skips `renderMount`. Read again when a pedestal or a head of the column appears, goes or changes
+("When a mounting is read again").
 
 **Colour.** Any `TrafficSignalBodyColor`, NBT `scC` as on the hanger, default Flat Black. Sneak
 with an empty hand, or click with the signal head config tool in Cycle Body Color mode. There is no
 mount screen, so no Copy/Paste yet.
 
-**Refresh and cache.** The heads and the pole are read again about once a second and at once on a
-neighbour change. The geometry is one display list ("signal_cluster_pedestal") keyed on the colour,
+**Refresh and cache.** The heads and the pole are read again when a head appears, goes or changes
+shape, and at once on a neighbour change (the server syncs the mount when the block under it
+changes, since a client hears of no neighbour change). The geometry is one display list ("signal_cluster_pedestal") keyed on the colour,
 the pole radius and each head's point, top and underside, plus the light; the white texture is
 bound outside it.
 
