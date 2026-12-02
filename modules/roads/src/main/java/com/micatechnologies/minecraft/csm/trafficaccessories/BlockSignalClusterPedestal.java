@@ -102,6 +102,12 @@ public class BlockSignalClusterPedestal extends AbstractBlock
     TileEntity te = world.getTileEntity(pos);
     if (te instanceof TileEntitySignalClusterPedestal) {
       ((TileEntitySignalClusterPedestal) te).refresh();
+      // The pole under it sets the post's width, and a client hears of no neighbour change: a
+      // sync is what makes its copy read again. Only for the block below, because the heads
+      // round the mount notify it every time one changes colour.
+      if (!world.isRemote && fromPos.equals(pos.down())) {
+        ((TileEntitySignalClusterPedestal) te).syncServerToClient(world);
+      }
     }
   }
 

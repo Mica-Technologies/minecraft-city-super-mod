@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmSignalPoleTopMount;
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightCover;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightMountKit;
@@ -77,38 +78,49 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    *
    * <p>Neighbour invalidation alone is not quite enough. A head can render, and cache its answer,
    * before the chunk holding the head beside it has loaded -- and a chunk loading fires no
-   * neighbour change here, so nothing would ever correct it. Re-deriving on a slow cadence closes
-   * that without giving the saving back: at sixty frames a second this still skips fifty-nine
-   * lookups out of sixty, and any stale answer fixes itself within a second.</p>
+   * neighbour change here. That head advances {@link SignalMountEpoch} when it loads, which is
+   * what ends this answer; see {@link #cachedMountSuppressionStamp}.</p>
    */
   private transient long cachedMountSuppressionTick = Long.MIN_VALUE;
 
-  /** How long a derived mount-edge suppression answer is reused before being re-derived. */
-  private static final long MOUNT_SUPPRESSION_REFRESH_TICKS = 20L;
+  /** {@link SignalMountEpoch#current()} as it was when {@link #cachedMountSuppression} was read. */
+  private transient int cachedMountSuppressionStamp;
 
   /**
-   * How far this signal is shifted by hanging from a span wire, in model units, and when that was
-   * last worked out.
+   * How far this signal is shifted by hanging from a span wire, and whether a cluster hanger
+   * carries it, with the stamp that says how long the reading is good for.
    *
    * <p>Cached for the same reason as the mount suppression above, and more urgently: the renderer
    * asks for this signal's total Y offset every frame, and so does the bounding box helper.
    * Deriving it walks up to three block positions looking for the mount this signal hangs from,
    * and an intersection can easily have a dozen hanging heads in view at once.
    *
-   * <p>Re-derived on the same slow cadence rather than invalidated precisely, because the events
-   * that change the answer are not all local to this block: a span is re-strung from a tool click
-   * on an anchor that may be thirty blocks away, and re-solving it moves every signal on the span.
-   * A second of staleness after a re-link is not worth a notification path from the anchor to
-   * every head hanging off it.
+   * <p>Good until {@link SignalMountEpoch} advances, which every span wire attachment does when
+   * its span, its style or its reading of what it carries changes, and when it loads or goes. A
+   * span re-strung from an anchor thirty blocks away reaches here that way: re-solving it sets
+   * the span on every hanger along it.
+   *
+   * <p>One immutable object, because a head's bounding box is also asked for on chunk build
+   * threads: the value and its stamp are replaced together, so a reading derived on another
+   * thread against an older world cannot end up under a newer stamp.
    */
-  private transient Vec3d cachedSpanWireOffset = Vec3d.ZERO;
-  private transient long cachedSpanWireOffsetTick = Long.MIN_VALUE;
+  private static final class SpanReading {
 
-  /** Whether a signal cluster hanger carries this head; derived with the span wire offset. */
-  private transient boolean cachedOnClusterHanger = false;
+    final Vec3d offset;
+    final boolean onClusterHanger;
+    final int stamp;
+    final long tick;
 
-  /** How long a derived span wire offset is reused before being re-derived. */
-  private static final long SPAN_WIRE_OFFSET_REFRESH_TICKS = 20L;
+    SpanReading(Vec3d offset, boolean onClusterHanger, int stamp, long tick) {
+      this.offset = offset;
+      this.onClusterHanger = onClusterHanger;
+      this.stamp = stamp;
+      this.tick = tick;
+    }
+  }
+
+  /** The current span reading, or null before the first. */
+  private transient volatile SpanReading spanReading;
 
   /**
    * How far a head may be nudged off its block by hand, in model units either way.
@@ -144,33 +156,43 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @return the offset in model units, never null.
    */
   public Vec3d getSpanWireOffset() {
+    return readSpan().offset;
+  }
+
+  private SpanReading readSpan() {
     final World world = getWorld();
     final long now = world == null ? 0L : world.getTotalWorldTime();
-    if (cachedSpanWireOffsetTick != Long.MIN_VALUE
-        && now - cachedSpanWireOffsetTick < SPAN_WIRE_OFFSET_REFRESH_TICKS) {
-      return cachedSpanWireOffset;
+    final SpanReading held = spanReading;
+    if (held != null && SignalMountEpoch.isFresh(held.stamp, held.tick, now, pos)) {
+      return held;
     }
-    if (world == null) {
-      cachedSpanWireOffset = Vec3d.ZERO;
-      cachedOnClusterHanger = false;
-    } else {
+    // Taken before the world is read: an advance that lands while this derives leaves the
+    // reading already out of date, and the next ask derives it again.
+    final int stamp = SignalMountEpoch.beginReading();
+    Vec3d offset = Vec3d.ZERO;
+    boolean onClusterHanger = false;
+    if (world != null) {
       final SpanWireHangOffset.Reading reading = SpanWireHangOffset.read(world, getPos());
-      cachedSpanWireOffset = reading.offset;
-      cachedOnClusterHanger = reading.onClusterHanger;
+      offset = reading.offset;
+      onClusterHanger = reading.onClusterHanger;
     }
-    cachedSpanWireOffsetTick = now;
-    return cachedSpanWireOffset;
+    if (held != null && held.stamp == stamp
+        && (!held.offset.equals(offset) || held.onClusterHanger != onClusterHanger)) {
+      SignalMountEpoch.noteFallbackCorrection("span offset", pos);
+    }
+    final SpanReading fresh = new SpanReading(offset, onClusterHanger, stamp, now);
+    spanReading = fresh;
+    return fresh;
   }
 
   /**
    * Whether a signal cluster hanger's frame drops onto this head, in which case the head draws no
-   * overhead post of its own. Cached with the span wire offset, on the same cadence.
+   * overhead post of its own. Read with the span wire offset.
    *
    * @return true when this head hangs from a cluster hanger's frame.
    */
   public boolean isOnClusterHanger() {
-    getSpanWireOffset();
-    return cachedOnClusterHanger;
+    return readSpan().onClusterHanger;
   }
 
   /**
@@ -199,6 +221,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    */
   public int getNextNudgeForward() {
     nudgeForward = (byte) (nudgeForward >= MAX_NUDGE ? -MAX_NUDGE : nudgeForward + 1);
+    SignalMountEpoch.advance();
     markDirtySync(world, pos, true);
     return nudgeForward;
   }
@@ -210,6 +233,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    */
   public int getNextNudgeSide() {
     nudgeSide = (byte) (nudgeSide >= MAX_NUDGE ? -MAX_NUDGE : nudgeSide + 1);
+    SignalMountEpoch.advance();
     markDirtySync(world, pos, true);
     return nudgeSide;
   }
@@ -250,13 +274,18 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   public int getMountSuppression(boolean horizontal, IBlockState state) {
     World world = getWorld();
     long now = world == null ? 0L : world.getTotalWorldTime();
-    if (cachedMountSuppression >= 0
-        && cachedMountSuppressionTick != Long.MIN_VALUE
-        && now - cachedMountSuppressionTick < MOUNT_SUPPRESSION_REFRESH_TICKS) {
+    if (cachedMountSuppression >= 0 && SignalMountEpoch.isFresh(cachedMountSuppressionStamp,
+        cachedMountSuppressionTick, now, pos)) {
       return cachedMountSuppression;
     }
+    int stamp = SignalMountEpoch.beginReading();
     int mask = computeMountSuppression(world, horizontal, state);
+    if (cachedMountSuppression >= 0 && cachedMountSuppressionStamp == stamp
+        && cachedMountSuppressionTick != Long.MIN_VALUE && cachedMountSuppression != mask) {
+      SignalMountEpoch.noteFallbackCorrection("mount bracket ends", pos);
+    }
     cachedMountSuppression = mask;
+    cachedMountSuppressionStamp = stamp;
     cachedMountSuppressionTick = now;
     return mask;
   }
@@ -497,7 +526,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   public void invalidateRenderLayout() {
     renderLayout = null;
     invalidateMountSuppression();
-    poleTopForward = Float.NaN;
+    poleTop = null;
     clusterPedestalTick = Long.MIN_VALUE;
   }
 
@@ -548,11 +577,15 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   /** The tick {@link #clusterPedestal} was read at. */
   private transient long clusterPedestalTick = Long.MIN_VALUE;
 
+  /** {@link SignalMountEpoch#current()} as it was when {@link #clusterPedestal} was read. */
+  private transient int clusterPedestalStamp;
+
   /**
    * Whether a signal cluster pedestal mount ({@link BlockSignalClusterPedestal}) holds this head:
    * one stands beside some head of this head's column, level with it or up to
    * {@link TileEntitySignalClusterPedestal#MAX_RISE} blocks below it. The mount then draws the
-   * bracketing, so the head draws none of its own. Read again about once a second.
+   * bracketing, so the head draws none of its own. Good until {@link SignalMountEpoch} advances,
+   * which a pedestal does when it appears or goes, and a head of the column when it does.
    *
    * @return true when a cluster pedestal holds this head
    */
@@ -562,13 +595,24 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
       return false;
     }
     long now = world.getTotalWorldTime();
-    if (clusterPedestalTick != Long.MIN_VALUE
-        && now - clusterPedestalTick < MOUNT_SUPPRESSION_REFRESH_TICKS
-        && now >= clusterPedestalTick) {
+    if (SignalMountEpoch.isFresh(clusterPedestalStamp, clusterPedestalTick, now, pos)) {
       return clusterPedestal;
     }
+    int stamp = SignalMountEpoch.beginReading();
+    boolean heldValid = clusterPedestalTick != Long.MIN_VALUE && clusterPedestalStamp == stamp;
+    boolean held = clusterPedestal;
+    clusterPedestal = readClusterPedestal(world);
+    if (heldValid && held != clusterPedestal) {
+      SignalMountEpoch.noteFallbackCorrection("cluster pedestal", pos);
+    }
+    clusterPedestalStamp = stamp;
     clusterPedestalTick = now;
-    clusterPedestal = false;
+    return clusterPedestal;
+  }
+
+  /** Derives {@link #isOnClusterPedestal} from the world, uncached. */
+  private boolean readClusterPedestal(World world) {
+    boolean clusterPedestal = false;
     BlockPos bottom = columnBottom(world, pos);
     BlockPos top = columnTop(world, pos);
     for (int y = bottom.getY(); y <= top.getY() && !clusterPedestal; y++) {
@@ -598,18 +642,32 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   private static final int POLE_TOP_MAX_STACK = 6;
 
   /**
-   * How far this head moves forward onto a pole-top mount, in model units, or NaN when it must be
-   * derived again. Cached like the mount suppression: dropped on a neighbour change and re-read
-   * every {@link #MOUNT_SUPPRESSION_REFRESH_TICKS}, which is what catches a mount placed under
-   * the bottom of a stack this head is higher up in (no event reaches this head for that).
+   * How far this head moves forward onto a pole-top mount, and whether it is the head standing
+   * on the mount, with the stamp that says how long the reading is good for. One immutable
+   * object, for the reason {@link SpanReading} is.
+   *
+   * <p>Dropped on a neighbour change, and good until {@link SignalMountEpoch} advances. A mount
+   * placed under the bottom of a stack reaches the heads higher up that way: the bottom head is
+   * the mount's neighbour, its server copy sees its own step change ({@link #flushLayoutSync})
+   * and advances, and the sync it sends makes the client advance too.
    */
-  private transient float poleTopForward = Float.NaN;
+  private static final class PoleTopReading {
 
-  /** The tick {@link #poleTopForward} was derived at. */
-  private transient long poleTopTick = Long.MIN_VALUE;
+    final float forward;
+    final boolean base;
+    final int stamp;
+    final long tick;
 
-  /** Whether this head itself stands on the mount, rather than on a head that does. */
-  private transient boolean poleTopBase;
+    PoleTopReading(float forward, boolean base, int stamp, long tick) {
+      this.forward = forward;
+      this.base = base;
+      this.stamp = stamp;
+      this.tick = tick;
+    }
+  }
+
+  /** The current pole-top reading, or null when it must be derived. */
+  private transient volatile PoleTopReading poleTop;
 
   /**
    * How far this head moves forward, toward its face, so a pole-top mount's pole stands under the
@@ -624,16 +682,21 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @return the forward shift, in model units, never negative
    */
   public float getPoleTopForward() {
+    return readPoleTop().forward;
+  }
+
+  private PoleTopReading readPoleTop() {
     World world = getWorld();
     long now = world == null ? 0L : world.getTotalWorldTime();
-    if (!Float.isNaN(poleTopForward) && now - poleTopTick < MOUNT_SUPPRESSION_REFRESH_TICKS) {
-      return poleTopForward;
+    PoleTopReading held = poleTop;
+    if (held != null && SignalMountEpoch.isFresh(held.stamp, held.tick, now, pos)) {
+      return held;
     }
-    poleTopBase = false;
+    int stamp = SignalMountEpoch.beginReading();
+    boolean poleTopBase = false;
     // Answer zero to anything the walk below asks back (an add-on's pivot reads the heads around
     // it, which may ask this head where it is), so it cannot recurse.
-    poleTopForward = 0.0f;
-    poleTopTick = now;
+    poleTop = new PoleTopReading(0.0f, false, stamp, now);
     float forward = 0.0f;
     if (world != null) {
       BlockPos base = poleTopBaseBelow(world, pos);
@@ -653,15 +716,18 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
         forward = poleTopForwardOf(world, base);
       }
     }
-    poleTopForward = forward;
-    poleTopTick = now;
-    return forward;
+    if (held != null && held.stamp == stamp
+        && (held.forward != forward || held.base != poleTopBase)) {
+      SignalMountEpoch.noteFallbackCorrection("pole-top step", pos);
+    }
+    PoleTopReading fresh = new PoleTopReading(forward, poleTopBase, stamp, now);
+    poleTop = fresh;
+    return fresh;
   }
 
-  /** Whether this head itself stands on a pole-top mount. Read after {@link #getPoleTopForward}. */
+  /** Whether this head itself stands on a pole-top mount. */
   public boolean standsOnPoleTopMount() {
-    getPoleTopForward();
-    return poleTopBase;
+    return readPoleTop().base;
   }
 
   /**
@@ -768,6 +834,10 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
         : NO_LAYOUT_SIGNATURE;
     if (signature == NO_LAYOUT_SIGNATURE || signature != syncedLayoutSignature) {
       syncedLayoutSignature = signature;
+      // The heads stacked on this one take its pole-top step and are not neighbours of whatever
+      // changed, so nothing else tells them. The sync carries the signature, and a client that
+      // sees it change advances its own side (readNBT).
+      SignalMountEpoch.advance();
       syncServerToClient(world);
     }
   }
@@ -794,11 +864,19 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
         (AbstractBlockControllableSignalHead) state.getBlock();
     boolean horizontal = signalBlock.isHorizontal(world, pos);
     int[] pivot = signalBlock.getTiltPivotOffset(world, pos);
+    // Read afresh: the neighbour change that led here dropped them (onNeighbourChanged), but
+    // something may have asked since.
+    poleTop = null;
+    clusterPedestalTick = Long.MIN_VALUE;
+    PoleTopReading step = readPoleTop();
     return (horizontal ? 1L : 0L)
         | ((long) computeMountSuppression(world, horizontal, state) << 1)
         | ((long) ((pivot[0] + 8) & 0xF) << 3)
         | ((long) ((pivot[1] + 8) & 0xF) << 7)
-        | ((long) ((pivot[2] + 8) & 0xF) << 11);
+        | ((long) ((pivot[2] + 8) & 0xF) << 11)
+        | ((long) (Math.round(step.forward * 4.0f) & 0xFF) << 15)
+        | (step.base ? 1L << 23 : 0L)
+        | (isOnClusterPedestal() ? 1L << 24 : 0L);
   }
 
   /**
@@ -832,6 +910,61 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     super.onLoad();
     // A head appearing can make an add-on near it horizontal, or pair a mount bracket end.
     dropNearbyLayouts();
+    // And it is what a hanger over it, a pedestal beside it and the heads of its column read.
+    SignalMountEpoch.advance();
+  }
+
+  /**
+   * What the hardware round this head, and the heads stacked on it, read from its tile entity:
+   * how many sections it has and each one's body style (a pole-top step is measured from the
+   * housing's rear, {@code TrafficSignalVertexData.mountAnchorZ}), its nudge, its flip and its
+   * tilt. A sync that changes none of these (a flashing arrow's state, a bulb ageing) moves
+   * nothing, and must not make every head in the world derive its mounting again.
+   */
+  private long mountSignature() {
+    int styles = 0;
+    if (sectionInfos != null) {
+      for (TrafficSignalSectionInfo info : sectionInfos) {
+        styles = styles * 31
+            + (info == null || info.getBodyStyle() == null ? 0 : info.getBodyStyle().ordinal() + 1);
+      }
+    }
+    return (sectionInfos == null ? 0 : sectionInfos.length)
+        | ((long) (nudgeForward & 0xFF) << 8)
+        | ((long) (nudgeSide & 0xFF) << 16)
+        | (horizontalFlip ? 1L << 24 : 0L)
+        | ((long) (bodyTilt == null ? 0 : bodyTilt.ordinal() + 1) << 25)
+        | ((long) styles << 32);
+  }
+
+  /** {@link #mountSignature} as it was when this head was last sent to its clients. */
+  private transient long sentMountSignature = NO_LAYOUT_SIGNATURE;
+
+  /** Whether this head has read its data at least once; see {@link #readNBT}. */
+  private transient boolean mountDataRead;
+
+  /** Update-tag key for {@link #syncedLayoutSignature}. Sent to clients, never saved. */
+  private static final String LAYOUT_SIGNATURE_SYNC_KEY = "lSg";
+
+  /** The last {@link #LAYOUT_SIGNATURE_SYNC_KEY} value this client received. */
+  private transient long receivedLayoutSignature = NO_LAYOUT_SIGNATURE;
+
+  /**
+   * Adds the server's layout signature to what a client is sent, so the client can tell a sync
+   * that followed a neighbour change moving this head's mounting from one that changed a lamp.
+   */
+  @Override
+  public NBTTagCompound getUpdateTag() {
+    NBTTagCompound tag = super.getUpdateTag();
+    tag.setLong(LAYOUT_SIGNATURE_SYNC_KEY, syncedLayoutSignature);
+    // Every setter that changes this head's shape syncs it, so this is the one place the server
+    // side learns of all of them. The client learns from the sync itself (readNBT).
+    long signature = mountSignature();
+    if (signature != sentMountSignature) {
+      sentMountSignature = signature;
+      SignalMountEpoch.advance();
+    }
+    return tag;
   }
 
   /**
@@ -1080,6 +1213,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   @Override
   public void readNBT(NBTTagCompound compound) {
     boolean horizontalFlipBefore = horizontalFlip;
+    long mountSignatureBefore = mountSignature();
 
     // Get the traffic signal section infos
     readSectionInfo(compound);
@@ -1189,6 +1323,21 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     invalidateRenderLayout();
     if (horizontalFlip != horizontalFlipBefore) {
       dropNearbyLayouts();
+    }
+    boolean mountingMoved = mountSignature() != mountSignatureBefore;
+    if (!mountDataRead) {
+      // A client's tile entity exists, and has been read by the heads round it, before its data
+      // arrives. Whatever they read then was this head's defaults.
+      mountDataRead = true;
+      mountingMoved = true;
+    }
+    if (compound.hasKey(LAYOUT_SIGNATURE_SYNC_KEY)) {
+      long received = compound.getLong(LAYOUT_SIGNATURE_SYNC_KEY);
+      mountingMoved |= received != receivedLayoutSignature;
+      receivedLayoutSignature = received;
+    }
+    if (mountingMoved) {
+      SignalMountEpoch.advance();
     }
   }
 
@@ -2187,6 +2336,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     }
     // A head going can change the layout of an add-on or bracket near it.
     dropNearbyLayouts();
+    SignalMountEpoch.advance();
   }
 
   /**
@@ -2199,6 +2349,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     if (world != null && world.isRemote) {
       TileEntityTrafficSignalHeadRenderer.cleanupDisplayList(pos);
     }
+    SignalMountEpoch.advance();
     // A head across a chunk border stops being seen by the ones still loaded.
     dropNearbyLayouts();
   }

@@ -53,7 +53,7 @@ public class CommandCsmSignal implements CommandCsm.Subcommand {
 
   @Override
   public String usage() {
-    return "<export|import> <name> [x y z] | pattern [clock|1-4] [x y z]";
+    return "<export|import> <name> [x y z] | pattern [clock|1-4] [x y z] | mounts";
   }
 
   @Override
@@ -61,6 +61,13 @@ public class CommandCsmSignal implements CommandCsm.Subcommand {
       throws CommandException {
     if (args.length >= 1 && "pattern".equalsIgnoreCase(args[0])) {
       pattern(sender, args);
+      return;
+    }
+    if (args.length == 1 && "mounts".equalsIgnoreCase(args[0])) {
+      // How often the cached mount readings (span offset, pole-top step, cluster hardware) had
+      // to be derived again; see SignalMountEpoch.
+      tell(sender, TextFormatting.GREEN,
+          com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch.stats());
       return;
     }
     if (args.length != 2 && args.length != 5) {
@@ -158,7 +165,8 @@ public class CommandCsmSignal implements CommandCsm.Subcommand {
   @Override
   public List<String> tabComplete(MinecraftServer server, ICommandSender sender, String[] args) {
     if (args.length == 1) {
-      return CommandBase.getListOfStringsMatchingLastWord(args, "export", "import", "pattern");
+      return CommandBase.getListOfStringsMatchingLastWord(args, "export", "import", "pattern",
+          "mounts");
     }
     if (args.length == 2 && "pattern".equalsIgnoreCase(args[0])) {
       return CommandBase.getListOfStringsMatchingLastWord(args, "clock", "1", "2", "3", "4");

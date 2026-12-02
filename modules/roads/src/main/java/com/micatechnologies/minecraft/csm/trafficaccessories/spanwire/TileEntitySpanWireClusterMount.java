@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
@@ -54,13 +55,20 @@ public class TileEntitySpanWireClusterMount extends TileEntitySpanWireHanger {
    * it notice was to re-string the whole span, which is a lot of ceremony for hanging a signal --
    * and it is what a builder ends up doing, having no way to know that is what is wrong.
    *
-   * <p>So the list re-reads itself on a slow cadence, the same way this pack's other derived
-   * answers do. It costs four block lookups a second per cluster, and it also closes the case
-   * nothing could have notified about: a covered column whose chunk loaded after this one did.
+   * <p>So the list re-reads itself whenever {@link SignalMountEpoch} has advanced, which a head
+   * appearing under any column does, and that also closes the case no neighbour notification
+   * could: a covered column whose chunk loaded after this one did. It still re-reads once a
+   * second besides, because a sign hung under a column advances nothing and a client is told of
+   * no neighbour change. That costs four block lookups a second per cluster, and clusters are
+   * few; the heads, which are many, wait for nothing.
    */
   private transient long payloadsReadTick = Long.MIN_VALUE;
 
+  /** How long the payload list is kept with nothing advanced, in ticks. */
   private static final long PAYLOAD_REFRESH_TICKS = 20L;
+
+  /** {@link SignalMountEpoch#current()} as it was when the payloads were last read. */
+  private transient int payloadsReadStamp;
 
   /**
    * The block columns this cluster's bracket reaches over, its own included. Derived from the
@@ -173,10 +181,10 @@ public class TileEntitySpanWireClusterMount extends TileEntitySpanWireHanger {
       return;
     }
     final long now = world.getTotalWorldTime();
-    if (payloadsReadTick != Long.MIN_VALUE && now - payloadsReadTick < PAYLOAD_REFRESH_TICKS) {
+    if (SignalMountEpoch.isFresh(payloadsReadStamp, payloadsReadTick, now, pos)
+        && now - payloadsReadTick < PAYLOAD_REFRESH_TICKS) {
       return;
     }
-    payloadsReadTick = now;
     refreshClusterPayloads();
   }
 
@@ -187,6 +195,7 @@ public class TileEntitySpanWireClusterMount extends TileEntitySpanWireHanger {
    * is what catches a head being placed under an already-linked cluster.
    */
   private void refreshClusterPayloads() {
+    payloadsReadStamp = SignalMountEpoch.beginReading();
     payloadsReadTick = world == null ? Long.MIN_VALUE : world.getTotalWorldTime();
     payloads.clear();
     if (world == null) {
@@ -526,6 +535,8 @@ public class TileEntitySpanWireClusterMount extends TileEntitySpanWireHanger {
     publishedColumns.clear();
     publishedColumns.addAll(coveredColumns);
     SpanWireClusterColumns.publish(publishedColumns);
+    // A head in a column this now reaches, or no longer does, hangs somewhere else.
+    SignalMountEpoch.advance();
   }
 
   /**
@@ -538,6 +549,7 @@ public class TileEntitySpanWireClusterMount extends TileEntitySpanWireHanger {
   private void withdrawColumns() {
     SpanWireClusterColumns.withdraw(publishedColumns);
     publishedColumns.clear();
+    SignalMountEpoch.advance();
   }
 
   @Override
