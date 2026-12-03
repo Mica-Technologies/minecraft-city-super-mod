@@ -22,9 +22,11 @@ import net.minecraft.world.chunk.Chunk;
  * a board has nothing to configure but the agency it shows, and a stop is added to a station by
  * building it.
  *
- * <p><b>Bays.</b> The flags are numbered 1 up in world order -- west to east, then north to
- * south, then bottom to top -- so every board and bay display looking at the same stops numbers
- * them alike, whichever way it faces. At most {@link #MAX_BAYS} are kept.</p>
+ * <p><b>Bays.</b> A flag the builder gave a bay number ({@link IBusStopSource#getStopBayNumber})
+ * is that bay. The others are numbered in world order -- west to east, then north to south, then
+ * bottom to top -- each taking the lowest number no flag has claimed, so every board and bay
+ * display looking at the same stops numbers them alike, whichever way it faces. At most
+ * {@link #MAX_BAYS} are kept, the first in world order.</p>
  *
  * <p><b>Cost.</b> One station is kept per chunk and height band and shared by every board in it,
  * so a bank of boards looks once. The lookup walks the loaded chunks' tile entity maps, never
@@ -41,7 +43,7 @@ public final class BusStation {
   /** Blocks looked at above and below the board's band of height. */
   public static final int HEIGHT_REACH = 12;
   /** The most bays a station has. */
-  public static final int MAX_BAYS = 16;
+  public static final int MAX_BAYS = 64;
   /** The most departures listed: two buses of every route of every bay. */
   public static final int MAX_DEPARTURES =
       MAX_BAYS * TransitRoute.MAX_PER_LINE * BusDepartures.PER_ROUTE;
@@ -60,6 +62,7 @@ public final class BusStation {
   private final int[] bayColour = new int[MAX_BAYS];
   private final int[][] bayRoutes = new int[MAX_BAYS][TransitRoute.MAX_PER_LINE];
   private final int[] bayRouteCount = new int[MAX_BAYS];
+  private final int[] bayNumber = new int[MAX_BAYS];
   private final Departures[] departures = new Departures[FILTERS];
 
   /** A board's list of departures, soonest first. */
@@ -69,6 +72,7 @@ public final class BusStation {
     private int count;
     private final int[] route = new int[MAX_DEPARTURES];
     private final int[] bay = new int[MAX_DEPARTURES];
+    private final int[] index = new int[MAX_DEPARTURES];
     private final int[] minutes = new int[MAX_DEPARTURES];
     private final int[] agency = new int[MAX_DEPARTURES];
 
@@ -82,9 +86,14 @@ public final class BusStation {
       return route[i];
     }
 
-    /** A departure's bay, 1 up. */
+    /** A departure's bay number, as it is shown: 1 to 99. */
     public int bay(int i) {
       return bay[i];
+    }
+
+    /** A departure's bay as an index into the station ({@link #bayPos}), 0 up. */
+    public int bayIndex(int i) {
+      return index[i];
     }
 
     /** A departure's minutes to go; 0 is due. */
@@ -124,9 +133,26 @@ public final class BusStation {
         }
       }
       bayRouteCount[n] = routes;
+      bayNumber[n] = Math.max(0, Math.min(TileEntityBusStopFlag.MAX_BAY,
+          stop.getStopBayNumber()));
       n++;
     }
     bays = n;
+    // The numbered bays keep their numbers; the rest take the lowest free ones in world order.
+    boolean[] taken = new boolean[TileEntityBusStopFlag.MAX_BAY + 1];
+    for (int b = 0; b < n; b++) {
+      taken[bayNumber[b]] = true;
+    }
+    int next = 1;
+    for (int b = 0; b < n; b++) {
+      if (bayNumber[b] == 0) {
+        while (taken[next]) {
+          next++;
+        }
+        bayNumber[b] = next;
+        taken[next] = true;
+      }
+    }
   }
 
   /**
@@ -248,6 +274,11 @@ public final class BusStation {
     return bayPos[bay];
   }
 
+  /** A bay's number as it is shown, 1 to 99: the flag's own, or the one counted out. */
+  public int bayNumber(int bay) {
+    return bayNumber[bay];
+  }
+
   /** A bay's routes; the first {@link #bayRouteCount} are used. Read, never change. */
   public int[] bayRoutes(int bay) {
     return bayRoutes[bay];
@@ -289,7 +320,7 @@ public final class BusStation {
         int route = bayRoutes[b][r];
         int next = BusDepartures.minutesToNext(route, p.getX(), p.getZ(), minute);
         for (int k = 0; k < BusDepartures.PER_ROUTE; k++) {
-          n = insert(d, n, route, b + 1, next + k * BusDepartures.headwayOf(route),
+          n = insert(d, n, route, bayNumber[b], b, next + k * BusDepartures.headwayOf(route),
               agencyCode);
         }
       }
@@ -298,17 +329,20 @@ public final class BusStation {
     return d;
   }
 
-  private static int insert(Departures d, int n, int route, int bay, int minutes, int agency) {
+  private static int insert(Departures d, int n, int route, int bay, int index, int minutes,
+      int agency) {
     int at = n;
     while (at > 0 && after(d, at - 1, minutes, bay, route)) {
       d.route[at] = d.route[at - 1];
       d.bay[at] = d.bay[at - 1];
+      d.index[at] = d.index[at - 1];
       d.minutes[at] = d.minutes[at - 1];
       d.agency[at] = d.agency[at - 1];
       at--;
     }
     d.route[at] = route;
     d.bay[at] = bay;
+    d.index[at] = index;
     d.minutes[at] = minutes;
     d.agency[at] = agency;
     return n + 1;

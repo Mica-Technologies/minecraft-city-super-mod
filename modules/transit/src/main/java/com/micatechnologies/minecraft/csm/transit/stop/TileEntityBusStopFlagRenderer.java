@@ -12,7 +12,8 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Draws the route numbers on a bus stop flag's route plates, on both faces.
+ * Draws the route numbers on a bus stop flag's route plates, on both faces, and a set bay number
+ * in a roundel standing on the flag's outer top corner.
  *
  * <p>The plates themselves are baked; only the numbers are drawn here, on the front and the back
  * of each plate, at the depth the sign system's shift puts the sign ({@link BusStopSigns#SHIFT_Z}),
@@ -26,6 +27,11 @@ import org.lwjgl.opengl.GL11;
  * "Display lists: one texture, no cached state" in {@code TRAFFIC_SIGNAL_SYSTEM.md}), and the
  * lightmap is the block's own, which the dispatcher sets before calling this -- the numbers are
  * printed, not lit.</p>
+ *
+ * <p>The bay roundel is drawn only for a number the builder set
+ * ({@link TileEntityBusStopFlag#getBayNumber}), never for one the boards count out, so a lone
+ * street stop stays plain: a dark disc ringed in white with the number in white, big enough to
+ * read from ten blocks, its number from the same shared lists as the route numbers.</p>
  *
  * @since 2026.9
  */
@@ -41,6 +47,24 @@ public class TileEntityBusStopFlagRenderer
   /** The route numbers, in the font atlas, keyed on the number. */
   private static final CsmSharedDisplayLists NUMBER_LISTS =
       new CsmSharedDisplayLists("bus_stop_route_numbers");
+
+  /** The bay roundel's radius, its white ring's width and its number's height, in sixteenths. */
+  private static final float BAY_RADIUS = 3.2f;
+  private static final float BAY_RING = 0.45f;
+  private static final float BAY_TEXT_HEIGHT = 3.2f;
+
+  /**
+   * Where the roundel's middle is: this far above the flag's top (its bottom overlaps the flag a
+   * little, so it reads as fixed to it) and this far in from the flag's outer edge.
+   */
+  private static final float BAY_ABOVE_TOP = 2.4f;
+  private static final float BAY_IN_FROM_EDGE = 3.4f;
+
+  /** The flag's top, in sixteenths above the block's bottom: {@code FLAG_Y1} in the generator. */
+  private static final float FLAG_TOP_Y = 21.3f;
+
+  /** Segments round the roundel. */
+  private static final int BAY_SEGMENTS = 24;
 
   /** The numbers as text, made once rather than per frame. */
   private static final String[] NUMBER_TEXT = new String[TileEntityBusStopFlag.MAX_ROUTE + 1];
@@ -61,7 +85,8 @@ public class TileEntityBusStopFlagRenderer
     for (int i = 0; i < TileEntityBusStopFlag.PLATES; i++) {
       any |= te.getRoute(i) != 0;
     }
-    if (!any) {
+    int bay = te.getBayNumber();
+    if (!any && bay == 0) {
       return;
     }
     te.refreshView();
@@ -114,11 +139,68 @@ public class TileEntityBusStopFlagRenderer
     }
 
     GlStateManager.depthMask(true);
+    if (bay > 0) {
+      float half = BlockBusStopFlag.PLATE_WIDTH / 2.0f;
+      // the flag's outer edge, read from the front: the post is at its inner edge
+      float outer = te.isLeft() ? middle - half : middle + half;
+      float across = te.isLeft() ? outer + BAY_IN_FROM_EDGE : outer - BAY_IN_FROM_EDGE;
+      float upY = FLAG_TOP_Y + BAY_ABOVE_TOP;
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(across, upY, front);
+      drawRoundel(fr, bay, shade);
+      GlStateManager.popMatrix();
+      // the back, read from behind: a half turn about the flag's middle
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(middle, upY, back);
+      GlStateManager.rotate(180, 0, 1, 0);
+      GlStateManager.translate(-(across - middle), 0.0f, 0.0f);
+      drawRoundel(fr, bay, shade);
+      GlStateManager.popMatrix();
+    }
+
     GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
     GlStateManager.enableCull();
     GlStateManager.disableBlend();
     GlStateManager.enableLighting();
     GlStateManager.popMatrix();
+  }
+
+  /**
+   * One face of the bay roundel, centred on the origin and facing +z: the white disc, the dark
+   * one inside it a little nearer, and the number nearer still. Leaves the atlas bound, the depth
+   * mask on and the colour white.
+   */
+  private static void drawRoundel(CsmFontRenderer fr, int bay, float shade) {
+    GlStateManager.disableTexture2D();
+    GlStateManager.color(0.96f * shade, 0.96f * shade, 0.94f * shade, 1.0f);
+    disc(BAY_RADIUS, 0.0f);
+    GlStateManager.color(0.07f * shade, 0.09f * shade, 0.16f * shade, 1.0f);
+    disc(BAY_RADIUS - BAY_RING, LIFT);
+    GlStateManager.enableTexture2D();
+    fr.bindAtlas();
+    GlStateManager.depthMask(false);
+    GlStateManager.color(0.98f * shade, 0.98f * shade, 0.96f * shade, 1.0f);
+    float scale = BAY_TEXT_HEIGHT / fr.FONT_HEIGHT;
+    GlStateManager.pushMatrix();
+    GlStateManager.translate(0.0f, 0.0f, 2 * LIFT);
+    GlStateManager.scale(scale, -scale, scale);
+    drawNumber(fr, bay);
+    GlStateManager.popMatrix();
+    GlStateManager.depthMask(true);
+    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+  }
+
+  /** A flat disc at depth z, untextured, in the current colour. */
+  private static void disc(float radius, float z) {
+    Tessellator tess = Tessellator.getInstance();
+    BufferBuilder buf = tess.getBuffer();
+    buf.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION);
+    buf.pos(0, 0, z).endVertex();
+    for (int i = 0; i <= BAY_SEGMENTS; i++) {
+      double a = 2 * Math.PI * i / BAY_SEGMENTS;
+      buf.pos(Math.cos(a) * radius, Math.sin(a) * radius, z).endVertex();
+    }
+    tess.draw();
   }
 
   /**

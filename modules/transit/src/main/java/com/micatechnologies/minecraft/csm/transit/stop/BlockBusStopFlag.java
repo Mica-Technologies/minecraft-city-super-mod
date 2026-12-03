@@ -40,7 +40,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * route plates hang in the block under the flag, where a click can reach them. Clicking a route
  * plate steps its number up, 1 to 99 and then "no plate"; a sneaking click steps it down. A click
  * on the flag itself moves it to the other side of the post: reaching to the reader's right (the
- * post at its left edge, the default) or left. The side and the numbers are kept by a
+ * post at its left edge, the default) or left. A sneaking click on the flag steps its bay number
+ * instead: automatic, then 1 to 99, drawn in a roundel over the flag when set (see
+ * {@link TileEntityBusStopFlag#getBayNumber}). The side and the numbers are kept by a
  * {@link TileEntityBusStopFlag}; which plates are there is actual state ({@link #ROUTE1} ...),
  * which the blockstate turns into the plate's texture or a clear one, so the plates are baked in
  * every shift model; the numbers are drawn by {@link TileEntityBusStopFlagRenderer}. The side is
@@ -237,6 +239,13 @@ public class BlockBusStopFlag extends BlockTrafficSign implements ICsmTileEntity
         int plate = plateAt(hitY * 16.0);
         world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON,
             SoundCategory.BLOCKS, 0.3F, 0.8F);
+        if (plate == FLAG && player.isSneaking()) {
+          int bay = flag.stepBay();
+          player.sendStatusMessage(bay == 0
+              ? new TextComponentTranslation("csm.transit.flag.bay_auto")
+              : new TextComponentTranslation("csm.transit.flag.bay", bay), true);
+          return true;
+        }
         if (plate == FLAG) {
           player.sendStatusMessage(new TextComponentTranslation(flag.flipSide()
               ? "csm.transit.flag.side_left" : "csm.transit.flag.side_right"), true);

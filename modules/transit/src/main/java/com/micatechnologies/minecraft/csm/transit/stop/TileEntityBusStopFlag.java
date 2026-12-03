@@ -14,6 +14,10 @@ import net.minecraft.util.math.BlockPos;
  * <p>It also keeps which side of the post the flag hangs off: to the reader's right (the default,
  * and what a flag saved before the choice existed loads as, since it has no key) or left.</p>
  *
+ * <p>And the stop's bay number, 1 to {@link #MAX_BAY}, or 0 (the default, and no key saved) for
+ * the number the boards count out. A set number is drawn in a roundel over the flag. Scripts set
+ * it with {@code /blockdata x y z {bay:17}}.</p>
+ *
  * @since 2026.9
  */
 public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign implements IBusStopSource {
@@ -28,6 +32,14 @@ public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign impleme
 
   /** Set, and true, while the flag hangs to the reader's left of the post. */
   private static final String KEY_LEFT = "l";
+
+  /** The highest bay number. */
+  public static final int MAX_BAY = 99;
+
+  /** The bay number, saved only when one is set. Kept short and plain for /blockdata. */
+  private static final String KEY_BAY = "bay";
+
+  private int bay;
 
   private final int[] routes = {1, 0, 0};
 
@@ -86,6 +98,30 @@ public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign impleme
     return routes[plate];
   }
 
+  /**
+   * The bay number the builder gave this stop.
+   *
+   * @return 1 to {@link #MAX_BAY}, or 0 for automatic
+   */
+  public int getBayNumber() {
+    return bay;
+  }
+
+  /**
+   * Steps the bay number one up: automatic (0), 1 ... {@link #MAX_BAY} and round again. Server
+   * side; tells the players in range.
+   *
+   * @return the new number, 0 for automatic
+   */
+  public int stepBay() {
+    bay = (bay + 1) % (MAX_BAY + 1);
+    if (world != null && !world.isRemote) {
+      markDirty();
+      syncServerToClient(world);
+    }
+    return bay;
+  }
+
   private static int clamp(int n) {
     return Math.max(0, Math.min(MAX_ROUTE, n));
   }
@@ -99,6 +135,7 @@ public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign impleme
       }
     }
     left = compound.getBoolean(KEY_LEFT);
+    bay = Math.max(0, Math.min(MAX_BAY, compound.getInteger(KEY_BAY)));
   }
 
   @Override
@@ -112,6 +149,11 @@ public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign impleme
       compound.setBoolean(KEY_LEFT, true);
     } else {
       compound.removeTag(KEY_LEFT);
+    }
+    if (bay != 0) {
+      compound.setByte(KEY_BAY, (byte) bay);
+    } else {
+      compound.removeTag(KEY_BAY);
     }
     return compound;
   }
@@ -156,6 +198,11 @@ public class TileEntityBusStopFlag extends AbstractTileEntityBusStopSign impleme
   public int getStopColour() {
     BusAgency agency = getStopAgency();
     return agency == null ? 0xFFFFFF : agency.getTextColour();
+  }
+
+  @Override
+  public int getStopBayNumber() {
+    return bay;
   }
 
   /** Only which plates are there, and the side, reach the baked model. */

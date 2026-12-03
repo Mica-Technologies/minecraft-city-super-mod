@@ -42,4 +42,14 @@ public interface IBusStopSource {
 
   /** The colour a board prints the stop's routes in, 0xRRGGBB. */
   int getStopColour();
+
+  /**
+   * The bay number the builder gave this stop, which the boards use in place of the one they
+   * would count out ({@link com.micatechnologies.minecraft.csm.transit.board.BusStation}).
+   *
+   * @return 1 to {@link TileEntityBusStopFlag#MAX_BAY}, or 0 to be numbered automatically
+   */
+  default int getStopBayNumber() {
+    return 0;
+  }
 }

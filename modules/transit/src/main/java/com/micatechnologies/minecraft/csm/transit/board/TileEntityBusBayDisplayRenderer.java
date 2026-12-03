@@ -12,7 +12,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /**
  * Draws a bay display's text: the arrival display's panel ({@link
  * TileEntityBusArrivalDisplayRenderer#drawPanel}), three amber lines a page, on a screen of the
- * same size, so the two share every display list and read alike.
+ * same size, so the two share every display list and read alike. At a station of more than one
+ * bay its first line is the bay's number ({@link TileEntityBusBayDisplay#getBayNumber}).
  *
  * <p>The screen's place is {@code gen_transit_boards.py}'s ({@code BAY_SCREEN_*}): change one,
  * change both.</p>
@@ -51,7 +52,7 @@ public class TileEntityBusBayDisplayRenderer
         (8 - SCREEN_Z) / 16.0);
     GlStateManager.scale(1 / 16.0, 1 / 16.0, 1 / 16.0);
     TileEntityBusArrivalDisplayRenderer.drawPanel(ROUTES, MINUTES, count,
-        te.getWorld().getTotalWorldTime());
+        te.getWorld().getTotalWorldTime(), te.getBayNumber());
     GlStateManager.popMatrix();
   }
 }
