@@ -108,7 +108,7 @@ public final class BusBoardAnnouncer {
     for (int i = 0; i < list.count() && list.minutes(i) == 0; i++) {
       int bay = list.bay(i);
       int route = list.route(i);
-      long key = (station.bayPos(bay - 1).toLong() * 31 + route) * 31 + minute;
+      long key = (station.bayPos(list.bayIndex(i)).toLong() * 31 + route) * 31 + minute;
       if (!announced.add(key)) {
         continue;
       }

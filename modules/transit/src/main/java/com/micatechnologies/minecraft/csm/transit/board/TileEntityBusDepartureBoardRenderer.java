@@ -340,7 +340,7 @@ public class TileEntityBusDepartureBoardRenderer
     xMinutesRight = WIDTH - EDGE;
     float minutesWidth = Math.max(fr.getStringWidth("32 MIN") * s,
         fr.getStringWidth("DEPARTS") * h);
-    float bayWidth = Math.max(fr.getStringWidth("16") * s, fr.getStringWidth("BAY") * h);
+    float bayWidth = Math.max(fr.getStringWidth("88") * s, fr.getStringWidth("BAY") * h);
     xBay = xMinutesRight - minutesWidth - GAP - bayWidth;
     destinationWidth = xBay - GAP - xDestination;
     headScale = h;

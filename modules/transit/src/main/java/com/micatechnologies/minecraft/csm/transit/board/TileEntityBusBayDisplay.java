@@ -18,6 +18,9 @@ import net.minecraft.util.math.BlockPos;
  * with the departure board. With no stop that close it lists the arrival display's two stock
  * routes, counted where it hangs.
  *
+ * <p>At a station of more than one bay it leads with the bay's number ({@link #getBayNumber}),
+ * the flag's own or the one the boards count out; a lone stop's display does not.</p>
+ *
  * @since 2026.9
  */
 public class TileEntityBusBayDisplay extends AbstractTileEntity {
@@ -37,6 +40,7 @@ public class TileEntityBusBayDisplay extends AbstractTileEntity {
   private int routeCount;
   private int stopX;
   private int stopZ;
+  private int bayNumber;
 
   /** Looks the facing and the stop up again if the last answer is older than a second. */
   public void refreshView() {
@@ -55,6 +59,7 @@ public class TileEntityBusBayDisplay extends AbstractTileEntity {
     BusStation station = BusStation.at(world, pos);
     int bay = station.nearestBay(pos, REACH_ACROSS, REACH_UP);
     routeCount = 0;
+    bayNumber = bay >= 0 && station.bays() > 1 ? station.bayNumber(bay) : 0;
     if (bay >= 0) {
       int[] r = station.bayRoutes(bay);
       for (int i = 0; i < station.bayRouteCount(bay); i++) {
@@ -82,6 +87,15 @@ public class TileEntityBusBayDisplay extends AbstractTileEntity {
   public int arrivals(int[] outRoute, int[] outMinutes) {
     return BusDepartures.arrivals(routes, routeCount, stopX, stopZ,
         BusDepartures.minuteOf(world.getTotalWorldTime()), outRoute, outMinutes);
+  }
+
+  /**
+   * The number the display leads with, as last looked up.
+   *
+   * @return 1 to 99, or 0 for none (no stop near, or a station of one bay)
+   */
+  public int getBayNumber() {
+    return bayNumber;
   }
 
   /** The display's facing, as last looked up. */

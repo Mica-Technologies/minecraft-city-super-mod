@@ -236,11 +236,22 @@ plate middles, and the action bar says which plate now shows what.
 **The flag hangs off the side of the post**, as New York's bus stop flags do: the post runs up one
 edge of the sign and the sign's edge is bolted across the post's front. With the post beside the
 sign rather than behind it, the back is as readable as the front. The player picks the side: a
-click on the flag itself (anything above y 8.1, between the top plate and the flag's bottom edge;
-sneaking or not) moves flag and plates to the other side, and the action bar says which. The
-default, and what every flag saved before the choice existed loads as, is reaching to the reader's
-right with the post at the sign's left edge. The side is saved under `l` (written only while
-left).
+click on the flag itself (anything above y 8.1, between the top plate and the flag's bottom edge)
+moves flag and plates to the other side, and the action bar says which. The default, and what
+every flag saved before the choice existed loads as, is reaching to the reader's right with the
+post at the sign's left edge. The side is saved under `l` (written only while left).
+
+**Bay numbers** (#388). A sneaking click on the flag steps the stop's bay number instead:
+automatic, then 1 to 99 and round again; the action bar says which. It is saved as a byte under
+`bay`, written only when set, so a script sets it with `/blockdata x y z {bay:17}` (0 or no key
+is automatic). A set number replaces the counted one on the departure boards, the bay displays
+and the spoken announcements (`BusStation`, below), and is drawn in a **roundel** standing on the
+flag's outer top corner on both faces: a white-ringed dark disc, 6.4 across, with the number 3.2
+high in white, drawn by `TileEntityBusStopFlagRenderer` from the same shared number lists as the
+route plates. An automatic number draws nothing, so a lone street stop stays plain. A full-size
+pole flag takes its bay number from a "BAY 17" written anywhere on it
+(`TileEntityBusStopPoleFlag`); the words are taken out of the route line before its routes are
+read.
 
 - **Geometry.** The model faces north and the sign frame mirrors x, so the reader's right is the
   model's *low* x: right is x -2 to 8, left 8 to 18 (`SIDES` in the generator,
@@ -726,9 +737,13 @@ its own flight information boards.
 
 A board has nothing to be linked to. It looks for the stops around it (`BusStation`): every bus
 stop flag within two chunks of the board's chunk and twelve blocks above or below its sixteen-block
-band of height. Each flag is a **bay**, numbered 1 up in world order (west to east, then north to
-south, then bottom to top) so every board and bay display looking at the same stops numbers them
-alike, whichever way it faces; at most sixteen are kept. A board lists the next two buses of every
+band of height. Each flag is a **bay**. A flag given a bay number (see Bay numbers, above) is that
+bay; the rest are numbered in world order (west to east, then north to south, then bottom to top),
+each taking the lowest number no flag has claimed, so every board and bay display looking at the
+same stops numbers them alike, whichever way it faces. At most 64 are kept (`MAX_BAYS`, sixteen
+until #388), the first 64 in world order. Two flags given the same number both show it. A
+departure keeps its bay's number for the boards and its index (`Departures.bayIndex`) for the
+announcer, which tells buses apart by the flag's position. A board lists the next two buses of every
 route plate of every bay, soonest first (then by bay, then by route): route, destination, bay and
 minutes, DUE under a minute.
 
@@ -765,7 +780,7 @@ spoken announcements on or off. Either is set on every board of the bank at once
 most 64), and the action bar says what it now is. That is all a board has to set, so there is no
 screen. `TileEntityBusDepartureBoard` saves them as `f` (0 every agency, else 1 + the agency's
 ordinal) and `a`; the baked model reads neither, so a change never rebuilds the chunk section
-(`getBakedModelKey` is 0). The bay display has nothing to set.
+(`getBakedModelKey` is 0). The bay display has nothing to set; its bay number is the flag's.
 
 ### Drawing
 
@@ -793,7 +808,8 @@ hung on rods or on a wall. It lists the stop nearest it, a flag within four bloc
 up or down, found through the same `BusStation`; with none that close it lists the arrival display's
 two stock routes. Its screen is exactly the arrival display's size, 12.8 x 4.4, so its renderer
 calls the arrival display's own panel (`TileEntityBusArrivalDisplayRenderer.drawPanel`) and the two
-share every list.
+share every list. At a station of more than one bay its first line is "BAY 17" (the flag's number,
+or the counted one) and two arrivals fill each page; a lone stop's display lists three, as before.
 
 Both tile entities look their facing, bank and stop up once a second, and `BusStation` walks the
 loaded chunks' tile entity maps (never block by block) once every five seconds per chunk and height

@@ -74,6 +74,8 @@ public class TileEntityBusArrivalDisplayRenderer
       new CsmSharedDisplayLists("bus_arrival_destinations");
   private static final CsmSharedDisplayLists MINUTE_LISTS =
       new CsmSharedDisplayLists("bus_arrival_minutes");
+  private static final CsmSharedDisplayLists BAY_LISTS =
+      new CsmSharedDisplayLists("bus_arrival_bay_numbers");
 
   /** The arrivals being drawn: scratch, render thread only. Two per route. */
   private static final int[] ARRIVAL_ROUTE =
@@ -108,7 +110,7 @@ public class TileEntityBusArrivalDisplayRenderer
     GlStateManager.translate(16.0f - BlockBusArrivalDisplay.SCREEN_MIDDLE_X,
         BlockBusArrivalDisplay.SCREEN_MIDDLE_Y,
         16.0f - (BlockBusArrivalDisplay.SCREEN_Z + BusStopSigns.shiftZ(te.getViewShift())));
-    drawPanel(ARRIVAL_ROUTE, ARRIVAL_MINUTES, count, time);
+    drawPanel(ARRIVAL_ROUTE, ARRIVAL_MINUTES, count, time, 0);
     GlStateManager.popMatrix();
   }
 
@@ -122,16 +124,20 @@ public class TileEntityBusArrivalDisplayRenderer
    * @param minutes each arrival's minutes
    * @param count   how many arrivals there are
    * @param time    the world's total time, which turns the pages
+   * @param bay     a bay number to lead every page with ("BAY 17"), leaving a line fewer for
+   *                the arrivals, or 0 for none
    */
-  public static void drawPanel(int[] routes, int[] minutes, int count, long time) {
-    if (count <= 0) {
+  public static void drawPanel(int[] routes, int[] minutes, int count, long time, int bay) {
+    if (count <= 0 && bay <= 0) {
       return;
     }
     // Fetched before any list is opened, so its lazy constructor cannot bind during a compile.
     CsmFontRenderer fr = CsmFontRenderer.electronicSign();
     layout(fr);
-    int pages = (count + LINES - 1) / LINES;
-    int first = (int) ((time / PAGE_TICKS) % pages) * LINES;
+    int head = bay > 0 ? 1 : 0;
+    int perPage = LINES - head;
+    int pages = Math.max(1, (count + perPage - 1) / perPage);
+    int first = (int) ((time / PAGE_TICKS) % pages) * perPage;
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(0, 0, LIFT);
@@ -149,12 +155,18 @@ public class TileEntityBusArrivalDisplayRenderer
     fr.bindAtlas();
     GlStateManager.color(1.0f, 0.64f, 0.1f, 1.0f);
 
-    for (int line = 0; line < LINES && first + line < count; line++) {
+    if (head > 0) {
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(left, top, 0);
+      draw(BAY_LISTS, bay, fr, 3, bay);
+      GlStateManager.popMatrix();
+    }
+    for (int line = 0; line < perPage && first + line < count; line++) {
       int route = routes[first + line];
       int destination = BusDepartures.destinationOf(route);
       int reading = Math.min(minutes[first + line], BusDepartures.MAX_MINUTES);
       GlStateManager.pushMatrix();
-      GlStateManager.translate(left, top + line * lineStep, 0);
+      GlStateManager.translate(left, top + (line + head) * lineStep, 0);
       draw(ROUTE_LISTS, route, fr, 0, route);
       GlStateManager.translate(destinationX, 0, 0);
       draw(DESTINATION_LISTS, destination, fr, 1, destination);
@@ -204,7 +216,7 @@ public class TileEntityBusArrivalDisplayRenderer
 
   /**
    * Replays a text's list, compiling it the first time. kind 0 is a route number, 1 a
-   * destination, 2 a minute reading.
+   * destination, 2 a minute reading, 3 a bay heading.
    */
   private static void draw(CsmSharedDisplayLists lists, long key, CsmFontRenderer fr, int kind,
       int value) {
@@ -237,6 +249,8 @@ public class TileEntityBusArrivalDisplayRenderer
       text = TransitRoute.label(value);
     } else if (kind == 1) {
       text = fit(fr, BusDepartures.DESTINATIONS[value], destinationWidth);
+    } else if (kind == 3) {
+      text = "BAY " + value;
     } else {
       text = MINUTE_TEXT[Math.min(value, BusDepartures.MAX_MINUTES)];
       x = -fr.getStringWidth(text);
