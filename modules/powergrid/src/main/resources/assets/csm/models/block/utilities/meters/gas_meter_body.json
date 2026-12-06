@@ -32,6 +32,15 @@
             14
           ]
         },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            4.5,
+            3.5,
+            11.5,
+            10.5
+          ]
+        },
         "east": {
           "texture": "#body",
           "uv": [
@@ -82,15 +91,6 @@
         16
       ],
       "faces": {
-        "north": {
-          "texture": "#hub",
-          "uv": [
-            6,
-            5,
-            10,
-            9
-          ]
-        },
         "east": {
           "texture": "#hub",
           "uv": [
@@ -126,6 +126,16 @@
             10,
             0.5
           ]
+        },
+        "south": {
+          "texture": "#hub",
+          "uv": [
+            0,
+            5,
+            0.5,
+            9
+          ],
+          "cullface": "south"
         }
       }
     },

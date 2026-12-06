@@ -708,7 +708,10 @@ def sconce_colonial(mesh):
     # Clear of the cup's bottom cap at y = 5.6; sharing that plane put two down-facing
     # surfaces at one depth.
     strut(mesh, (8.0, 6.3, 15.7), (8.0, 6.3, 13.0), 0.8, BODY)
-    lathe(mesh, [(1.5, 5.6), (1.05, 6.6)], BODY, centre=(8.0, 13.0), close_start=True)
+    # Closed on top too: the candle is narrower than the cup's rim, and from above the ring
+    # between them looked into the cup's hollow (#397).
+    lathe(mesh, [(1.5, 5.6), (1.05, 6.6)], BODY, centre=(8.0, 13.0), close_start=True,
+          close_end=True)
     cylinder(mesh, (8.0, 13.0), 0.78, 6.6, 10.0, SHADE)
     lathe(mesh, [(0.62, 10.0), (0.55, 10.6), (0.32, 11.3), (0.0, 11.9)], LENS,
           segments=STEM_SEGMENTS, centre=(8.0, 13.0), close_start=True)
@@ -783,8 +786,11 @@ TRIM_BOTTOM = 15.0  # 1.0 unit of visible depth -- thin, like the real trim
 
 def ceiling_halo(mesh):
     """Commercial Electric LED Halo Light -- round recessed downlight with a thin trim ring."""
-    # Outer trim wall, top left open because the ceiling above covers it.
+    # Outer trim wall, closed on top by the back plate below. It was left open because a ceiling
+    # covers it, but not every ceiling is a full opaque block (glass, a slab, a light hung under
+    # a beam), and the inventory looks down on it: from above it was a floating ring (#397).
     lathe(mesh, [(5.6, 16.0), (5.6, 15.15), (5.3, TRIM_BOTTOM)], BODY)
+    disc(mesh, (8.0, 16.0, 8.0), 5.6, BODY, facing=1.0)
     annulus(mesh, (8.0, TRIM_BOTTOM, 8.0), 3.3, 5.3, BODY, facing=-1.0)
     # Baffle wall climbing back up into the recess; seen from inside, so the normals invert.
     lathe(mesh, [(3.3, TRIM_BOTTOM), (3.15, 15.5), (3.1, 16.0)], BODY, flip=True)

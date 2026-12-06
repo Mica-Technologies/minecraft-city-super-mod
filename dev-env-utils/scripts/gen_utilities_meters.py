@@ -236,10 +236,46 @@ def extent(els, top=16):
             + [round(max(min(v, lim), 0), 2) for v, lim in zip(hi, (16, top, 16))])
 
 
+def close_back(els):
+    """Gives every element that stands on the back of the block (z = 16) the face it was left
+    without there, culled against a full block (#397).
+
+    The boxes were drawn without a south face because a wall was assumed behind them. A meter on
+    a pole, a fence, glass or a slab has none, and from behind the open box showed only the far
+    edges of its sides: a row of meters read as floating white brackets. ``cullface`` keeps the
+    new face off the GPU whenever a solid block IS behind it, which is the usual case. A turn
+    about z keeps an element's z faces in their planes, so the octagons' turned pieces close
+    too; a turn about x or y would not, and those are left alone."""
+    for e in els:
+        if e["to"][2] < 16 - 1e-4 or e["from"][2] >= e["to"][2] or "south" in e["faces"]:
+            continue
+        rot = e.get("rotation")
+        if rot and rot.get("axis") != "z" and rot.get("angle"):
+            continue
+        # A side's texture and its strip of it, stretched: plain like the edge, where the front
+        # is often a picture (a label's words, a dial) that would show through mirrored.
+        side = next((f for f in ("east", "west", "up", "down") if f in e["faces"]), None)
+        if side is not None:
+            src = e["faces"][side]
+            u = list(src["uv"])
+        else:
+            src = e["faces"].get("north")
+            if src is None:
+                continue
+            u = [min(16, max(0, v)) for v in _pos_uv("south", e["from"], e["to"], (0, 0, 0))]
+            if u[0] == u[2]:
+                u[2] = u[0] + 0.01
+            if u[1] == u[3]:
+                u[3] = u[1] + 0.01
+        e["faces"]["south"] = {"texture": src["texture"], "uv": [round(v, 4) for v in u],
+                               "cullface": "south"}
+    return els
+
+
 def model(tex, els, display=None):
     m = {"parent": "block/block", "textures": dict(tex)}
     if els:
-        m["elements"] = els
+        m["elements"] = close_back(els)
     if display:
         m["display"] = display
     return m
@@ -806,8 +842,9 @@ def regulator(x, y0):
 
 
 def gas():
+    # The case stands off the wall on its hub, so its back shows from behind and beside (#397).
     body = [box([4.5, 5.5, 11], [11.5, 12.5, 15.5], "body",
-                faces=("north", "east", "west", "up", "down"),
+                faces=("north", "south", "east", "west", "up", "down"),
                 uv={"north": [0, 0, 14, 14]}, per={"north": "face"}),
             box([6, 7, 15.5], [10, 11, 16], "hub", faces=("north", "east", "west", "up", "down"))]
     for x in (6, 10):

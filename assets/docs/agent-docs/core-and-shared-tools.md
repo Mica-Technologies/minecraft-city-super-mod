@@ -65,6 +65,18 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `audit_obj_models.py` -- checks generated OBJ models for the faults that only show up in game:
   coplanar overlapping faces and faces lying on a block boundary (both z-fighting), inconsistent
   winding (a surface that culls from the side you are looking at), and open boundary edges
+- `audit_model_closure.py` -- the repo-wide sweep for block models you can see straight through
+  (#397): every `.obj` under every tree's `models/` (`--kind json` for the JSON block models, their
+  elements turned into quads with rotation and parent elements applied; `--kind all`), worst
+  first, or the files named. Casts rays from fourteen
+  directions and reports the worst direction's share that meets a back face first (nothing
+  drawn there), split into open directions and the ones the model mounts against (a ceiling
+  light seen from above), which `audit_obj_models.py` excuses but a slab, glass ceiling or the
+  inventory does not; plus open edges and single-sided flat panels. A double-sided panel (a
+  plane and its reverse) counts as drawn. `--threshold`, `--mounted`, `--folder`, `--json`,
+  `--max-flagged`; about ten minutes for the whole tree. Read it with judgement: a submodel part
+  (an arm cell, a tank band, a pole ring) is open where it meets the next part by design and
+  scores high on its own; the whole block is what matters
 - `preview_block_model.py` -- renders a Forge JSON element model or an OBJ against its texture offline, with Minecraft's face winding and UV origin, so stretched UVs and transparent bleed can be caught without launching the game
 - `audit_inventory_renders.py` -- measures, in a running dev client, how far every OBJ-backed item
   actually sits inside its 16px inventory slot, by putting each one alone in a hotbar slot and
