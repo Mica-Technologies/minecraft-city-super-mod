@@ -3,6 +3,8 @@ package com.micatechnologies.minecraft.csm.lifesafety;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.AbstractBlockExitSign;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.GuiExitSign;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.TileEntityExitSign;
+import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.RemoteAnnunciatorGui;
+import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.TileEntityRemoteAnnunciator;
 
 import com.micatechnologies.minecraft.csm.codeutils.gui.ICsmGuiProvider;
 import javax.annotation.Nullable;
@@ -23,6 +25,9 @@ public class LifeSafetyGuiProvider implements ICsmGuiProvider {
   /** An exit sign's setup screen. GUI ids are global across the mod; 0 to 30 were taken. */
   public static final int EXIT_SIGN_GUI_ID = 31;
 
+  /** A remote annunciator's keypad (#403). */
+  public static final int REMOTE_ANNUNCIATOR_GUI_ID = 52;
+
   /**
    * {@inheritDoc}
    *
@@ -39,6 +44,8 @@ public class LifeSafetyGuiProvider implements ICsmGuiProvider {
         && world.getBlockState(pos).getBlock() instanceof AbstractBlockExitSign) {
       returnValue = new GuiExitSign((AbstractBlockExitSign) world.getBlockState(pos).getBlock(),
           (TileEntityExitSign) tileEntity);
+    } else if (id == REMOTE_ANNUNCIATOR_GUI_ID && tileEntity instanceof TileEntityRemoteAnnunciator) {
+      returnValue = new RemoteAnnunciatorGui((TileEntityRemoteAnnunciator) tileEntity);
     }
     return returnValue;
   }

@@ -1009,6 +1009,7 @@ Every handler follows these, most of them through `codeutils/CsmPacketUtils`:
   |---|---|
   | Signal controller config and set-value, advanced controller config | operator (level 2) or creative, via `isOperatorOrCreative` -- the same gate as the controller's GUI |
   | Every other config screen: thermostat, signal head, crosswalk, blankout box, lane control, guide and street sign, speed limit, message sign, TTS, fire alarm panel | reach only -- these GUIs are open to every player in the world |
+  | Remote annunciator keys | reach to the annunciator (its panel may be far off), the block must be an annunciator, its linked panel already loaded, and only ACK, silence, resound, reset and drill |
   | Computer notepad, fare gate, fare vending | reach only |
 
 - **Stored text is capped server-side.** The computer notepad truncates at 16,000 characters, and

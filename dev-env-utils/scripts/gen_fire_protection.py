@@ -22,7 +22,7 @@ assets/csm:
   * textures/blocks/lifesafety/fireprotection/*.png
   * models/block/lifesafety/fireprotection/*.json
   * blockstates/<registry>.json
-  * the tile names and the annunciator's messages in all four lang files, kept in place by key
+  * the tile names in all four lang files, kept in place by key
 
 --fragments prints the tab registration lines, grouped by tab, which carry each block's box, so
 the Java and the models are written from the same numbers.
@@ -383,35 +383,88 @@ def _beam_front():
     return img
 
 
-def annunciator(alarm, trouble=False):
-    def draw():
-        img = fill(BEIGE, size=64, grain=2, seed=131)
-        x0, y0, x1, y1 = north_region((3, 3), (13, 13), 64)
-        bevel(img, x0, y0, x1, y1, BEIGE)
-        # LCD
-        lx0, ly0, lx1, ly1 = x0 + 5, y0 + 5, x1 - 5, y0 + 17
-        # the display: an alarm outranks a trouble, as on the panel
-        lit_lcd = alarm or trouble
-        rect(img, lx0, ly0, lx1, ly1, (60, 88, 46) if lit_lcd else (40, 52, 36))
-        top, bottom = (("FIRE", "ALARM") if alarm else ("SYSTEM", "TROUBLE") if trouble
-                       else ("SYSTEM", "NORMAL"))
-        colour = (200, 240, 120) if lit_lcd else (110, 150, 90)
-        draw_text(img, top, lx0 + 2, ly0 + 1, colour)
-        draw_text(img, bottom, lx0 + 2, ly0 + 7, colour)
-        # lamps: FIRE (red) in alarm, TROUBLE (amber) in trouble, POWER (green) always
-        for i, (on, off, lit) in enumerate((((255, 40, 40), (90, 20, 20), alarm),
-                                            ((255, 180, 30), (80, 60, 20), trouble),
-                                            ((60, 230, 80), (60, 230, 80), True))):
-            disc(img, x0 + 9 + i * 11, y1 - 12, 2.5, on if lit else off)
-        draw_text(img, "ACK", x0 + 5, y1 - 7, (60, 60, 60))
-        return img
-    return draw
+# The remote annunciator (#403), a Silent Knight 5860: a grey keypad 9.1 x 7.4 x 1.5 in, at the
+# home keypad's scale (1.38 px an inch) 12 x 10 px on the wall, 2 deep. Its face is drawn at 8
+# texels a pixel on a 128 px texture so the key legends read. ANN_* are in face texels from the
+# face's top-left corner as seen; TileEntityRemoteAnnunciatorRenderer keeps the LCD window and
+# LED centres in pixels from the same numbers (x = 14 - fx / 8, y = 13 - fy / 8).
+ANN_FROM = (2, 3, 14)
+ANN_TO = (14, 13, 16)
+ANN_GREY = (186, 186, 180)
+ANN_LCD_BEZEL = (4, 8, 70, 30)
+ANN_LCD = (6, 10, 68, 28)
+ANN_LED_X = 76
+ANN_LED_Y = (10.5, 16.5, 22.5, 28.5, 34.5)
+ANN_LED_LABELS = ("PWR", "ALM", "SUP", "TBL", "SIL")
+# (label, x0, y0, x1, y1, colour, legend colour): the function keys, larger than the number pad's
+# as on the real unit, and the two arrow keys that step through the events
+ANN_KEYS = (("ACK", 4, 40, 26, 55, (226, 224, 216), (40, 40, 40)),
+            ("SIL", 28, 40, 50, 55, (232, 196, 64), (40, 40, 40)),
+            ("RESET", 4, 58, 26, 73, (196, 44, 40), (244, 240, 236)),
+            ("DRILL", 28, 58, 50, 73, (226, 224, 216), (40, 40, 40)),
+            ("^", 53, 40, 61, 55, (210, 208, 200), (40, 40, 40)),
+            ("v", 53, 58, 61, 73, (210, 208, 200), (40, 40, 40)))
+ANN_PAD_X = (64, 74, 84)
+ANN_PAD_Y = (40, 49, 58, 67)
+ANN_PAD = ("123", "456", "789", "*0#")
 
 
-C.textures["annunciator"] = annunciator(False)
-C.textures["annunciator_alarm"] = annunciator(True)
-C.textures["annunciator_trouble"] = annunciator(False, True)
-C.textures["annunciator_alarm_trouble"] = annunciator(True, True)
+def _ann_arrow(img, x0, y0, x1, y1, up, colour):
+    cx = (x0 + x1) // 2
+    cy = (y0 + y1) // 2
+    for i in range(3):
+        y = cy - 1 + i if up else cy + 1 - i
+        rect(img, cx - i, y, cx + i + 1, y + 1, colour)
+
+
+@C.texture("annunciator_face")
+def _annunciator_face():
+    img = fill(ANN_GREY, size=128, grain=2, seed=131)
+    fx0, fy0, fx1, fy1 = north_region(ANN_FROM, ANN_TO, 128)
+    bevel(img, fx0, fy0, fx1, fy1, ANN_GREY)
+
+    def at(x0, y0, x1, y1):
+        return fx0 + x0, fy0 + y0, fx0 + x1, fy0 + y1
+
+    draw_text(img, "CSM 5860", fx0 + 4, fy0 + 2, (70, 70, 72))
+    # the LCD: a dark bezel, the window unlit (the renderer backlights it)
+    x0, y0, x1, y1 = at(*ANN_LCD_BEZEL)
+    rect(img, x0, y0, x1, y1, (46, 46, 48))
+    x0, y0, x1, y1 = at(*ANN_LCD)
+    rect(img, x0, y0, x1, y1, (66, 78, 50))
+    rect(img, x0, y0, x1, y0 + 1, (52, 62, 40))
+    # the five LEDs, off, and their legends
+    for (y, label) in zip(ANN_LED_Y, ANN_LED_LABELS):
+        disc(img, fx0 + ANN_LED_X, fy0 + y, 2.2, (40, 40, 42))
+        disc(img, fx0 + ANN_LED_X, fy0 + y, 1.6, (92, 92, 88))
+        draw_text(img, label, fx0 + ANN_LED_X + 4, int(fy0 + y - 2), (54, 54, 56))
+    # the keys
+    for label, kx0, ky0, kx1, ky1, colour, legend in ANN_KEYS:
+        x0, y0, x1, y1 = at(kx0, ky0, kx1, ky1)
+        bevel(img, x0, y0, x1, y1, colour)
+        if label in ("^", "v"):
+            _ann_arrow(img, x0, y0, x1, y1, label == "^", legend)
+        else:
+            draw_text_centred(img, label, (x0 + x1) / 2.0, (y0 + y1) // 2 - 2, legend)
+    for row, keys in enumerate(ANN_PAD):
+        for col, key in enumerate(keys):
+            x0, y0, x1, y1 = at(ANN_PAD_X[col], ANN_PAD_Y[row], ANN_PAD_X[col] + 8,
+                                ANN_PAD_Y[row] + 7)
+            bevel(img, x0, y0, x1, y1, (224, 222, 214))
+            if key == "*":
+                cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+                rect(img, cx - 1, cy, cx + 2, cy + 1, (40, 40, 40))
+                rect(img, cx, cy - 1, cx + 1, cy + 2, (40, 40, 40))
+            else:
+                draw_text_centred(img, key, (x0 + x1) / 2.0, y0 + 1, (40, 40, 40))
+    # the key lock and the screws at the corners
+    disc(img, fx0 + 87, fy0 + 3.5, 1.6, (120, 120, 118))
+    for (sx, sy) in ((2.5, 77.5), (93.5, 77.5)):
+        disc(img, fx0 + sx, fy0 + sy, 1.2, (130, 130, 126))
+    return img
+
+
+flat("annunciator_grey", ANN_GREY, seed=132, grain=2)
 
 
 @C.texture("magnet")
@@ -1151,34 +1204,29 @@ detector("beam_smoke_detector", (4, 3, 10, 12, 13, 16),
          [box([4.5, 3.5, 15], [11.5, 12.5, 16], "body"),
           box([4, 3, 10.5], [12, 13, 15], "body", per={"north": "front"})])
 
-def annunciator_state():
-    """The annunciator's blockstate: every facing, alarm and trouble written out in full, since
-    the face depends on alarm and trouble together and two property maps both setting it would
-    leave the result to Forge's merge order."""
-    faces = {(False, False): "annunciator", (True, False): "annunciator_alarm",
-             (False, True): "annunciator_trouble", (True, True): "annunciator_alarm_trouble"}
-    variants = {"inventory": [{}]}
-    for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-        for (alarm, trouble), face in faces.items():
-            key = "alarm=%s,facing=%s,trouble=%s" % (str(alarm).lower(), facing,
-                                                      str(trouble).lower())
-            v = {"textures": {"face": T(face)}}
-            if y:
-                v["y"] = y
-            variants[key] = [v]   # a full variant takes its definition in a list
-    return {"forge_marker": 1, "defaults": {"model": M("remote_annunciator")},
-            "variants": variants}
+def _ann_key_elements():
+    """The function and arrow keys stand 0.25 px proud of the face, their tops the face texture's
+    own key art (box() maps a north face by position, so a raised key shows the key under it)."""
+    out = []
+    for label, kx0, ky0, kx1, ky1, colour, legend in ANN_KEYS:
+        out.append(box([14 - kx1 / 8.0, 13 - ky1 / 8.0, 13.75],
+                       [14 - kx0 / 8.0, 13 - ky0 / 8.0, 14], "grey",
+                       faces=("north", "east", "west", "up", "down"), per={"north": "face"}))
+    return out
 
 
 C.add("remote_annunciator",
-      'new BlockRemoteAnnunciator("remote_annunciator", %s)' % B(3, 3, 14, 13, 13, 16),
+      'new BlockRemoteAnnunciator("remote_annunciator", %s)' % B(*(ANN_FROM + ANN_TO)),
       ("Remote Fire Alarm Annunciator", "Feuerwehr-Anzeigetableau", "Anunciador remoto de alarma",
        "Brandlarmstablå"),
-      {"remote_annunciator": model({"face": T("annunciator"), "beige": T("beige"),
-                                    "particle": T("beige")},
-                                   [box([3, 3, 14.5], [13, 13, 16], "beige",
-                                        per={"north": "face"})])},
-      annunciator_state(),
+      {"remote_annunciator": model({"face": T("annunciator_face"),
+                                    "grey": T("annunciator_grey"),
+                                    "particle": T("annunciator_grey")},
+                                   [box(list(ANN_FROM), list(ANN_TO), "grey",
+                                        per={"north": "face"})] + _ann_key_elements())},
+      # alarm is kept in the metadata for the door holders' base class; the face does not change
+      # with it, the renderer lights the LEDs
+      facing_state(M("remote_annunciator"), extra={"alarm": {"true": {}, "false": {}}}),
       tab=FA)
 
 # The home fire and security keypad (#335): a fire alarm panel subclass, the keypad by a
@@ -1223,37 +1271,6 @@ C.add("home_fire_alarm_keypad",
                                             per={"north": "face"})])},
       facing_state(M("home_fire_alarm_keypad")),
       tab=FA)
-
-# The annunciator's read-out. %s are the device's name and x, y, z.
-for key, names in (
-        ("normal", ("[Annunciator] System normal.", "[Tableau] System in Ruhe.",
-                    "[Anunciador] Sistema en reposo.", "[Tablå] Systemet i normalläge.")),
-        ("alarm", ("[Annunciator] FIRE ALARM.", "[Tableau] FEUERALARM.",
-                   "[Anunciador] ALARMA DE INCENDIO.", "[Tablå] BRANDLARM.")),
-        ("silenced", ("[Annunciator] Fire alarm, signals silenced.",
-                      "[Tableau] Feueralarm, Signale abgeschaltet.",
-                      "[Anunciador] Alarma de incendio, señales silenciadas.",
-                      "[Tablå] Brandlarm, larmdon tystade.")),
-        ("drill", ("[Annunciator] Fire drill in progress.", "[Tableau] Räumungsübung läuft.",
-                   "[Anunciador] Simulacro de incendio en curso.", "[Tablå] Utrymningsövning pågår.")),
-        ("origin", ("[Annunciator] First alarm: %s at %s, %s, %s.",
-                    "[Tableau] Erstmeldung: %s bei %s, %s, %s.",
-                    "[Anunciador] Primera alarma: %s en %s, %s, %s.",
-                    "[Tablå] Första larm: %s vid %s, %s, %s.")),
-        ("no_panel", ("[Annunciator] Cannot reach the panel at %s, %s, %s.",
-                      "[Tableau] Zentrale bei %s, %s, %s nicht erreichbar.",
-                      "[Anunciador] No se puede contactar con el panel en %s, %s, %s.",
-                      "[Tablå] Når inte centralen vid %s, %s, %s.")),
-        ("unlinked", ("[Annunciator] Not linked to a panel; no alarm sounding nearby.",
-                      "[Tableau] Mit keiner Zentrale verbunden; kein Alarm in der Nähe.",
-                      "[Anunciador] Sin panel vinculado; ninguna alarma cerca.",
-                      "[Tablå] Inte kopplad till en central; inget larm i närheten.")),
-        ("unlinked_alarm", ("[Annunciator] Not linked to a panel; a fire alarm is sounding nearby.",
-                            "[Tableau] Mit keiner Zentrale verbunden; in der Nähe läuft ein Feueralarm.",
-                            "[Anunciador] Sin panel vinculado; suena una alarma de incendio cerca.",
-                            "[Tablå] Inte kopplad till en central; ett brandlarm ljuder i närheten."))):
-    C.add_lang("csm.lifesafety.annunciator." + key, names)
-
 
 if __name__ == "__main__":
     sys.exit(C.main())
