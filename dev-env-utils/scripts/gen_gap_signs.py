@@ -545,6 +545,21 @@ CATALOGUE = [
     ('signnext2miles', ('Next 2 Miles Sign (Plaque)', 'Señal de Próximas 2 Millas (Placa)',
                         'Nächste 2 Meilen Schild (Zusatzschild)', 'Nästa 2 Miles-Vägmärke (Tilläggsskylt)'),
      'plaque', T('plaque', ['NEXT 2 MILES']), 'signnewsignal'),
+    # The fire station emergency-exit signal's plaques, under the W11-8 fire truck sign (#391).
+    # The book's W11-12p (Warning p. 2-103) is the three-line EMERGENCY SIGNAL AHEAD, 24 x 18 (4:3),
+    # drawn here off that page onto the 22 x 16 plate (3% wider than the drawing); the two-line
+    # EMERGENCY SIGNAL wording some agencies post has no drawing, so it is set in the FHWA series
+    # on the ordinary 2:1 supplemental plaque.
+    ('signemergencysignalplaque', ('Emergency Signal Sign (Plaque)',
+                                   'Señal de Semáforo de Emergencia (Placa)',
+                                   'Notsignal-Schild (Zusatzschild)',
+                                   'Nödsignal-Vägmärke (Tilläggsskylt)'),
+     'plaque', T('plaque', ['EMERGENCY', 'SIGNAL']), 'signfiretruck'),
+    ('signemergencysignalahead', ('Emergency Signal Ahead Sign (Plaque)',
+                                  'Señal de Semáforo de Emergencia Adelante (Placa)',
+                                  'Notsignal Voraus Schild (Zusatzschild)',
+                                  'Nödsignal Framför-Vägmärke (Tilläggsskylt)'),
+     'wide', SHS('wide', 'Warning', 102), 'signemergencysignalplaque'),
     # --- pedestrian and school (Phase 2)
     ('signyieldheretopeds', ('Yield Here To Pedestrians Sign', 'Señal de Ceda el Paso Aquí a Peatones',
                              'Hier Fußgängern Vorfahrt Gewähren Schild', 'Lämna Företräde Här för Fotgängare-Vägmärke'),
@@ -915,6 +930,10 @@ def main():
     lang_lines, tab_lines = [], []
     for registry, names, shape, draw, after in CATALOGUE:
         png = os.path.join(TEX_DIR, registry + '.png')
+        if not check:
+            # sts.fit finds the plate through the blockstates that paint the texture, so a new
+            # sign's blockstate has to exist first, or its first face is stored at the drawn size
+            write_blockstate(registry, shape, shape == 'silhouette')
         face = sts.fit(draw(), png)   # at its plate's size, before it is compared or saved
         if check:
             if not os.path.exists(png):
@@ -934,7 +953,6 @@ def main():
         has_back = shape == 'silhouette'
         if has_back:
             gray_back(face).save(os.path.join(TEX_DIR, registry + '_back.png'))
-        write_blockstate(registry, shape, has_back)
         for code, name in zip(LANGS, names):
             lang_lines.append((code, registry, name))
         tab_lines.append((registry, after))
