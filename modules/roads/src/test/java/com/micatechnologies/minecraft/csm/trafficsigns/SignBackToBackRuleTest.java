@@ -199,6 +199,24 @@ class SignBackToBackRuleTest {
   }
 
   @Test
+  void twoPostsStandingOnTheGroundBackToBackBothStay() {
+    // #399: two posts built side by side on the ground, facing opposite ways. With the ground not
+    // counted as support they were a pair hung in the air, and the tie-break sent one post's bottom
+    // block back to back, where its model is empty: it vanished. The world view counts any solid
+    // top as support, which is what pairOfColumns' posted flag stands for here.
+    for (DirectionEight facing : SQUARE_ON) {
+      for (int height = 1; height <= 4; height++) {
+        FakeStack stack = pairOfColumns(facing, height, true, true);
+        BlockPos rear = rearOf(facing);
+        for (int y = 1; y <= height; y++) {
+          assertFalse(AbstractBlockSign.isBackToBack(stack, new BlockPos(0, y, 0)));
+          assertFalse(AbstractBlockSign.isBackToBack(stack, rear.up(y)));
+        }
+      }
+    }
+  }
+
+  @Test
   void aSignOnALoneStackedSignIsStillSupported() {
     // A sign on a sign that is not part of a pair -- the ordinary stack of plaques on one post --
     // is carried by it, so a partner hung behind the upper one is the one that moves.
