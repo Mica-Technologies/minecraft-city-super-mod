@@ -40,7 +40,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <p>A face culled against the neighbour it is flush with is no longer flush once moved along the
  * door's depth, so the faces culled toward the front and back are drawn with the unculled ones;
  * faces culled up, down or to the sides stay on their planes and keep their culling. The moved
- * quads are made once per model, pass, direction and side, and kept.</p>
+ * quads are made once per block state, pass, direction and side, and kept: one baked model can
+ * serve every state of the door (shut and open alike), so a key without the state handed the
+ * first state's quads to all the others and an open centred door was drawn shut.</p>
  *
  * @version 1.0
  * @since 2026.12
@@ -51,7 +53,8 @@ public class DoorCentringModel extends BakedModelWrapper<IBakedModel> {
   /** How far a centred door moves, in blocks. */
   private static final float SHIFT = (float) (DoorCentring.SHIFT_PX / 16);
 
-  private final Map<Integer, List<BakedQuad>> moved = new ConcurrentHashMap<>();
+  private final Map<IBlockState, Map<Integer, List<BakedQuad>>> moved =
+      new ConcurrentHashMap<>();
 
   public DoorCentringModel(IBakedModel original) {
     super(original);
@@ -71,7 +74,10 @@ public class DoorCentringModel extends BakedModelWrapper<IBakedModel> {
     BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
     int key = ((layer == null ? 0 : layer.ordinal() + 1) * 6 + way.getIndex()) * 7
         + (side == null ? 6 : side.getIndex());
-    List<BakedQuad> cached = moved.get(key);
+    IBlockState clean = ((IExtendedBlockState) state).getClean();
+    Map<Integer, List<BakedQuad>> forState =
+        moved.computeIfAbsent(clean, s -> new ConcurrentHashMap<>());
+    List<BakedQuad> cached = forState.get(key);
     if (cached != null) {
       return cached;
     }
@@ -85,7 +91,7 @@ public class DoorCentringModel extends BakedModelWrapper<IBakedModel> {
       out.add(move(quad, way));
     }
     out = Collections.unmodifiableList(out);
-    moved.put(key, out);
+    forState.put(key, out);
     return out;
   }
 
