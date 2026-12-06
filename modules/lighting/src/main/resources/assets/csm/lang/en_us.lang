@@ -287,3 +287,7 @@ csm.lighting.obstruction_beacon_white.tooltip=FAA L-865 style: white strobe, 40 
 csm.lighting.obstruction_beacon.redstone=Redstone power switches it off (a daylight sensor keeps it dark by day)
 tile.obstruction_beacon_red.name=Tall Building Beacon (Red, Flashing)
 tile.obstruction_beacon_white.name=Tall Building Beacon (White, Strobe)
+tile.wall_pack_mercury_vapor.name=Wall Pack (Mercury Vapor)
+tile.wall_pack_hps.name=Wall Pack (High-Pressure Sodium)
+tile.wall_pack_metal_halide.name=Wall Pack (Metal Halide)
+tile.wall_pack_led.name=Wall Pack (LED)

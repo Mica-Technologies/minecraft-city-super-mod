@@ -42,6 +42,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `gen_streetlight_fixtures.py`'s swatches and it imports that script's mesh helpers;
   `--check`, `--fragments` (tab lines for both Lighting tabs, and the lang). Run
   `audit_obj_models.py` on its OBJs after a change
+- `gen_wall_packs.py` -- the four general wall packs (#401: mercury vapour, HPS, metal halide,
+  LED) in the Outdoor Emergency Wall Pack's bronze housing, only the lens differing: JSON models,
+  multipart blockstates (one child model per lens), the bronze and the off and lit lens textures,
+  the names in all four lang files; built on `life_safety_gen_common.Catalogue` as the beacons
+  are. LIGHTING_SYSTEM.md, "Wall Packs"; `--check`, `--fragments`
 - `gen_obstruction_beacons.py` -- the Lighting tab's tall building beacons (`BlockObstructionBeacon`):
   the red L-864 style flashing beacon and the white L-865 style strobe, each standing on a block or
   a shelf bracket off a wall. It writes the models with the dark lens only: the flash (FAA

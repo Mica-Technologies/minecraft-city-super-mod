@@ -2,7 +2,7 @@
 
 Street lights, floodlights, pendants and sconces, all switchable.
 
-!!! info "243 blocks in this tab"
+!!! info "247 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -239,6 +239,10 @@ Street lights, floodlights, pendants and sconces, all switchable.
 | Vanity Bar Sconce (Bronze) | `csm:sconcevanitybronze` | 2 | 10 | pickaxe | 1 |
 | Vanity Bar Sconce (Brushed Nickel) | `csm:sconcevanitynickel` | 2 | 10 | pickaxe | 1 |
 | Vine Double Teardrops | `csm:lavinedouble` | 2 | 10 | pickaxe | 1 |
+| Wall Pack (High-Pressure Sodium) | `csm:wall_pack_hps` | 2 | 10 | pickaxe | 1 |
+| Wall Pack (LED) | `csm:wall_pack_led` | 2 | 10 | pickaxe | 1 |
+| Wall Pack (Mercury Vapor) | `csm:wall_pack_mercury_vapor` | 2 | 10 | pickaxe | 1 |
+| Wall Pack (Metal Halide) | `csm:wall_pack_metal_halide` | 2 | 10 | pickaxe | 1 |
 | Washington Globe | `csm:reprowashingtonglobe` | 2 | 10 | pickaxe | 1 |
 | Westinghouse L-250 (HPS) | `csm:whl250hps` | 2 | 10 | pickaxe | 1 |
 | Westinghouse L-250 (Mercury Vapor) | `csm:whl250` | 2 | 10 | pickaxe | 1 |

@@ -287,3 +287,7 @@ csm.lighting.obstruction_beacon_white.tooltip=Nach FAA L-865: weißer Blitz, 40 
 csm.lighting.obstruction_beacon.redstone=Redstone-Signal schaltet es aus (ein Tageslichtsensor hält es tagsüber dunkel)
 tile.obstruction_beacon_red.name=Hochhaus-Hindernisfeuer (Rot, blinkend)
 tile.obstruction_beacon_white.name=Hochhaus-Hindernisfeuer (Weiß, Blitz)
+tile.wall_pack_mercury_vapor.name=Außenwandleuchte (Quecksilberdampf)
+tile.wall_pack_hps.name=Außenwandleuchte (Natriumdampf-Hochdruck)
+tile.wall_pack_metal_halide.name=Außenwandleuchte (Halogen-Metalldampf)
+tile.wall_pack_led.name=Außenwandleuchte (LED)

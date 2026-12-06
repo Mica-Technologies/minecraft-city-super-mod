@@ -1,0 +1,6 @@
+{
+  "parent": "csm:block/lighting/wallpacks/wall_pack_metal_halide",
+  "textures": {
+    "lens": "csm:blocks/lighting/wallpacks/lens_metal_halide_off"
+  }
+}

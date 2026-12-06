@@ -1,0 +1,6 @@
+{
+  "parent": "csm:block/lighting/wallpacks/wall_pack_led",
+  "textures": {
+    "lens": "csm:blocks/lighting/wallpacks/lens_led_on"
+  }
+}
