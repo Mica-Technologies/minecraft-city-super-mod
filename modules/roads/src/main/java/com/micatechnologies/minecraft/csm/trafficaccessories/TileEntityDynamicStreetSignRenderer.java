@@ -1259,7 +1259,7 @@ public class TileEntityDynamicStreetSignRenderer
     // Side slots run outward from the text column in a fixed order -- arrow outermost, then
     // emblem, then block number -- which is how a real blade reads at both ends.
     if (legend.getArrowPosition() == StreetSignSlotPosition.LEFT) {
-      renderArrow(legend, l, x, backFace);
+      renderArrow(legend, l, x, backFace, legendTextColor);
       x += l.arrowSize + gapSlot;
     }
     if (legend.getEmblemPosition() == StreetSignSlotPosition.LEFT && legend.hasEmblem()) {
@@ -1286,7 +1286,7 @@ public class TileEntityDynamicStreetSignRenderer
     }
     if (legend.getArrowPosition() == StreetSignSlotPosition.RIGHT) {
       x += gapSlot;
-      renderArrow(legend, l, x, backFace);
+      renderArrow(legend, l, x, backFace, legendTextColor);
     }
   }
 
@@ -1455,9 +1455,15 @@ public class TileEntityDynamicStreetSignRenderer
    * arrows (UP, DOWN, LEFT_RIGHT, UP_LEFT_RIGHT) are unaffected. Text and emblems are NOT
    * mirrored -- they are painted on the panel and rotate with it.
    *
-   * @param backFace whether this is the mirrored rear pass
+   * <p>The atlas arrow is white (it was drawn for the guide signs' white-on-green) and is tinted
+   * the legend's colour here, so it reads in the same colour as the street name: black on a white
+   * blade, white on a green or blue one (#402).
+   *
+   * @param backFace        whether this is the mirrored rear pass
+   * @param legendTextColor the legend's colour, 0xRRGGBB
    */
-  private void renderArrow(StreetSignLegend legend, Layout l, float x, boolean backFace) {
+  private void renderArrow(StreetSignLegend legend, Layout l, float x, boolean backFace,
+      int legendTextColor) {
     float[] uv = GuideSignAtlas.getArrowUV(legend.getArrowType());
     float uLeft = backFace ? uv[2] : uv[0];
     float uRight = backFace ? uv[0] : uv[2];
@@ -1470,10 +1476,10 @@ public class TileEntityDynamicStreetSignRenderer
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-    atlasVertex(buf, centerX + half, centerY + half, z, uRight, uv[1]);
-    atlasVertex(buf, centerX - half, centerY + half, z, uLeft, uv[1]);
-    atlasVertex(buf, centerX - half, centerY - half, z, uLeft, uv[3]);
-    atlasVertex(buf, centerX + half, centerY - half, z, uRight, uv[3]);
+    atlasVertex(buf, centerX + half, centerY + half, z, uRight, uv[1], legendTextColor);
+    atlasVertex(buf, centerX - half, centerY + half, z, uLeft, uv[1], legendTextColor);
+    atlasVertex(buf, centerX - half, centerY - half, z, uLeft, uv[3], legendTextColor);
+    atlasVertex(buf, centerX + half, centerY - half, z, uRight, uv[3], legendTextColor);
     LEGEND_LISTS.draw(tess);
   }
 
@@ -1799,6 +1805,13 @@ public class TileEntityDynamicStreetSignRenderer
 
   private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v) {
     buf.pos(x, y, z).color(1.0f, 1.0f, 1.0f, 1.0f).tex(u, v)
+        .lightmap(worldSkyLight, worldBlockLight).endVertex();
+  }
+
+  /** An atlas vertex tinted a colour, 0xRRGGBB: for a white atlas cell drawn in another. */
+  private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v,
+      int rgb) {
+    buf.pos(x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF).tex(u, v)
         .lightmap(worldSkyLight, worldBlockLight).endVertex();
   }
 }
