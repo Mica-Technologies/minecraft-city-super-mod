@@ -181,6 +181,11 @@ centered within it.
 **Vertical.** The name is centered in the content band; the city line sits under it. The emblem
 and arrow are centered on the band.
 
+**Colour.** The arrow's atlas cell is white (it was drawn for the guide signs' white-on-green), and
+the renderer tints it the legend's colour, so it always matches the street name: black on a white
+or yellow blade, white on a green, blue or brown one (#402). The emblem is not tinted: a shield or
+civic logo keeps its own colours.
+
 Every *small* legend element — the prefix, the suffix, the block number — is placed by
 `alignToNameCap`, against the **street name's cap box** and never against the content band. TOP
 puts its cap top on the name's cap line, BOTTOM puts its baseline on the name's baseline, MIDDLE
