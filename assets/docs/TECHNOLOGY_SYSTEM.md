@@ -48,22 +48,21 @@ Gateway. The consoles are the Orbix, the Vertex, the Pocketeer handheld and an u
 
 ## Desk devices sit at the bottom of their block
 
-Every computer, monitor and peripheral is drawn standing at the bottom of its block, as the
-iMac and the Mac keyboard already were (decision D8). A device placed on top of any full block
-stands on its top: a plain block, a counter, another mod's desk. There is no desk-height drop
-and no per-surface model (Furnishings' countertop appliances have one model per surface they
-can rest on; these do not), which also halves the model count.
+Every computer, monitor and peripheral is modelled standing at the bottom of its block, as the
+iMac and the Mac keyboard already were (decision D8). There is no per-surface model
+(Furnishings' countertop appliances have one model per surface they can rest on; these do not),
+which also halves the model count. On a plain full block, or another mod's desk, a device
+stands on its top.
 
-The trade-off: Furnishings' office desks are 12 px tall, so a device placed on one floats 4 px
-above it. That was the user's choice; build desks from full blocks, as the demo world does.
-
-One exception: on a reception desk a device drops past the transaction counter onto the
-receptionist's work surface (12 px), where a front desk keeps its computer and phone (#396). It
-is drawn down with no model or state of its own: the desk devices, the screens, the powered
-computers and the radios implement Core's `ICsmSurfaceRested`, whose `getOffset` (and bounding
-box) asks Core's `CsmSurfaceRest`, and Furnishings registers there what its reception desk's drop
-is. Technology never names Furnishings. Letting every Furnishings surface through (office desks,
-tables, countertops, at the heights its own desk pieces use) is one line in `CsmFurnishings`.
+On a Furnishings surface lower than a full block a device drops onto it, at the height
+Furnishings' own desk pieces use (#396, which revised D8 at the user's choice, 2026-12-06): an
+office desk, table or teacher's desk (12 px), a countertop, and a reception desk past its
+transaction counter onto the receptionist's work surface, where a front desk keeps its computer
+and phone. Before this, a device on an office desk floated 4 px above it. It is drawn down with
+no model or state of its own: the desk devices, the screens, the powered computers and the
+radios implement Core's `ICsmSurfaceRested`, whose `getOffset` (and bounding box) asks Core's
+`CsmSurfaceRest`, and Furnishings registers there what each of its surfaces' drop is
+(`SurfaceRest.under`). Technology never names Furnishings.
 
 Desk devices are `BlockDeskDeviceFactory` instances (a registry name and a box; they turn to the
 placer and never stand on end), so the 43 of them need no class each.
