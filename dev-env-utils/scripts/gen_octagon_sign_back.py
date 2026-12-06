@@ -66,17 +66,41 @@ def is_plate(el):
     return rot.get("axis") == "z" and abs((el["to"][2] - el["from"][2]) - 0.5) < 1e-6
 
 
+# A zero-angle rotation, which draws nothing differently on a square-on sign and is what keeps the
+# plane flat on a diagonal one (#392). Minecraft's FaceBakery snaps every quad of an element with
+# NO rotation to its own axis-aligned bounding box after the blockstate transform has turned it,
+# so on a sign turned 45 degrees the back was redrawn square to the world, 45 degrees off the
+# plate, across the post.
+FLAT = {"angle": 0, "axis": "y", "origin": [8, 8, 8]}
+
+
 def plane(z0, z1, face):
     x0, y0, x1, y1 = SQUARE
     return {"name": "octagon_" + face, "from": [x0, y0, z0], "to": [x1, y1, z1],
+            "rotation": dict(FLAT),
             "faces": {face: {"uv": [0, 0, 16, 16], "texture": "#back"}}}
+
+
+def _with_rotation(el):
+    """``el`` with the zero-angle rotation inserted after ``to``, keeping Blockbench's key order."""
+    out = {}
+    for k, v in el.items():
+        out[k] = v
+        if k == "to":
+            out["rotation"] = dict(FLAT)
+    return out
 
 
 def patch(model, back_only):
     """The patched model, or None if it is already patched."""
     els = model["elements"]
     if any(e.get("name", "").startswith("octagon_south") for e in els):
-        return None
+        # Patched by an earlier run of this script, before the planes carried a rotation.
+        if all(e.get("rotation") for e in els if e.get("name", "").startswith("octagon_")):
+            return None
+        model["elements"] = [_with_rotation(e) if e.get("name", "").startswith("octagon_")
+                             and not e.get("rotation") else e for e in els]
+        return model
     plates = [e for e in els if is_plate(e)]
     assert len(plates) == 4, (len(plates), "plate boxes")
     z0 = plates[0]["from"][2]

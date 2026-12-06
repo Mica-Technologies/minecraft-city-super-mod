@@ -86,6 +86,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `--check` fails on a plate that still has the defect (`SignFaceDepthTest` holds the same rule
   for road signs); the pull request integrity job runs `--check` over every module's models, so
   a generated model with the defect is fixed in its generator
+- `gen_octagon_sign_back.py` -- the STOP (octagon) sign's back: one plane cut to the octagon by
+  `octagon_sign_back.png` in place of the four plate boxes' overlapping back faces (#358), patched
+  into the six octagon models in place. The planes carry a zero-angle rotation, without which a
+  diagonal STOP sign drew its back square to the world (#392, `SignDiagonalModelTest`);
+  `--check` fails on drift
 - `gen_led_signs.py` -- the LED-enhanced flashing STOP / WRONG WAY / DO NOT ENTER / PEDESTRIAN
   signs and the pedestrian arrow plaques: composites the border LEDs into the plain sign's face
   texture as a two-frame strip (one 100 ms blink a

@@ -356,6 +356,15 @@
 				20.0,
 				29
 			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
 			"faces": {
 				"south": {
 					"uv": [

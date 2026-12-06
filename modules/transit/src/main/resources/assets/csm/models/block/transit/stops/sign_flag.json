@@ -75,6 +75,15 @@
             0.5
           ]
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -143,6 +152,15 @@
             0.25
           ]
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -211,6 +229,15 @@
             0.25
           ]
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -279,6 +306,15 @@
             0.25
           ]
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -347,6 +383,15 @@
           ],
           "texture": "#0"
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -415,6 +460,15 @@
           ],
           "texture": "#0"
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -483,6 +537,15 @@
           ],
           "texture": "#0"
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -551,6 +614,15 @@
           ],
           "texture": "#0"
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     },
     {
@@ -610,6 +682,15 @@
           ],
           "texture": "#0"
         }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
       }
     }
   ],

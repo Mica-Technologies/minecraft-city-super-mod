@@ -399,6 +399,17 @@ def shifted(els, dz):
     return out
 
 
+FLAT = {"origin": [8, 8, 8], "axis": "y", "angle": 0}
+
+
+def flat(els):
+    """Every element given a rotation, a zero-angle one where it has none (#392). Minecraft's
+    FaceBakery snaps each quad of an element with NO rotation to its own axis-aligned bounding box
+    after the blockstate transform has turned it, so on a stop facing a diagonal every plate and
+    post bar was redrawn square to the world, 45 degrees off the rest of the sign."""
+    return [e if e.get("rotation") else dict(e, rotation=dict(FLAT)) for e in els]
+
+
 def shift_models(name, textures, piece, display=None):
     """The three shift models of one piece: the piece and the post as drawn, both 12.5 back,
     and the piece alone 28.3 back."""
@@ -407,6 +418,7 @@ def shift_models(name, textures, piece, display=None):
         els = shifted(piece, dz)
         if suffix != "_back_to_back":
             els += shifted(sign_post(), dz)
+        els = flat(els)
         m = lc.model(textures, els)
         if display and not suffix:
             m["display"] = display
