@@ -1105,18 +1105,6 @@ def zbox(frm, to, tex, faces=("north", "south", "east", "west", "up", "down"), p
     return out
 
 
-# An element with no "rotation" is rebuilt square to the world by FaceBakery (applyFacing) once a
-# blockstate turns it 45 degrees, so a diagonal facing draws its faces as flat slabs across the
-# block (#392's diagonal STOP sign back). A zero-angle rotation is left where the turn puts it.
-ZERO_TURN = {"origin": [8, 8, 8], "axis": "y", "angle": 0}
-
-
-def turnable(els):
-    """``els`` with a zero turn on every element that has none, for a model a diagonal facing
-    turns."""
-    return [e if "rotation" in e else dict(e, rotation=dict(ZERO_TURN)) for e in els]
-
-
 # A stretcher is two metres long, so two blocks: it lies north-south with its foot in the block
 # in front, which should be left clear, and its raised head over the placed block.
 def cot(lowered):
@@ -1130,7 +1118,7 @@ def cot(lowered):
         for z in (-14, 13):
             els += zbox([x, 1, z], [x + 1, y, z + 1], "frame")
             els += post(x + 0.5, z + 0.5, 0.9, 0, 1, "mattress")
-    return turnable(els)
+    return els
 
 
 def cot_state(model_path):
