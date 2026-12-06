@@ -24,9 +24,10 @@ turns it for the other three sides.
 The temporary fence stands 1.75 blocks, a real panel's six feet, so its upper part is drawn in the
 cell above with gen_scaffold's fitted UVs (a span there is shifted a whole block, never clamped).
 
-Files are written where they already live: the barbed-wire top's whole-segment model and its two
-textures are also what Furnishings' Barbed Wire block draws, so they sit in Core's tree at the same
-paths, and a file written into Building's tree would ship them twice.
+Files are written where they already live: the barbed-wire top's models (the whole segment, and
+the sleeve, arms and strands its blockstate joins) and its two textures are also what Furnishings'
+Barbed Wire block draws, joining the same way (#400), so they sit in Core's tree at the same paths,
+and a file written into Building's tree would ship them twice.
 """
 
 import argparse
