@@ -44,7 +44,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_stairs_railings.py` -- the Stairs & Railings tab (`BlockStairRailing`, `BlockStairFlight`):
   27 railings in eight styles (picket, round-rail picket, two-line pipe, cable, glass, wall
   handrail, square and turned balusters) and six stairs. Every railing part is built from one
-  nosing line per shape (level, mid, top, foot, each both ways) as OBJ, a set and MTL per finish,
+  nosing line per shape (level, mid, top, foot, each both ways, and the level cell cut back at
+  either corner for landings, #400) as OBJ, a set and MTL per finish,
   with a JSON icon from the level cell; the stairs keep vanilla's volumes and rotations without
   uvlock so the nosing stays at each tread's front; `--check`, `--fragments`, `--report`
 - `gen_ceilings.py` -- the modern ceiling finishes (`BlockCeilingFinish`, full blocks): tegular,

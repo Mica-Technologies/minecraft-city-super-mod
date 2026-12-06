@@ -71,6 +71,28 @@ and 0.
 - **Square balusters** are two to a tread; at 45 degrees a baluster on either half step is the
   same length.
 
+## Corners (#400)
+
+A cell whose edges meet at a corner (a landing's L, a U round a stairwell) is level, and each
+edge's level model comes in four, read from the stored edges alone (no state is added):
+`level`, `level_s` (cut back at its start, x = 0), `level_e` (at its end, x = 16) and `level_se`.
+Turned by the blockstate, an edge starts at the corner it shares with the edge before it going
+clockwise (north starts at the north-west corner) and ends at the one it shares with the edge after
+it, so the multipart picks the model from the two neighbouring edges.
+
+At each corner the edge that **ends** there owns it: its rails run on to cover the other edge's
+and it stands a corner post (a square post for pickets and cables, a pipe post, a capped square
+post for the balusters; glass and wall handrails have none). The edge that **starts** there stops
+each rail against the owner's, at that rail's own depth, so the rails butt instead of crossing.
+Before #400 both edges ran their rails the whole cell, so they crossed in the corner, poked a stub
+out past each other and drew their tops over the same spot. Pickets and balusters that would stand
+in the corner are left out.
+
+What is not drawn: a **T** across cells. A cell with a north and an east edge whose north railing
+goes on into the next cell east ends its north rail at the corner post, a pixel short of the next
+cell's, because the cell does not read its neighbours (reading them would be state, a property
+per corner, for a join that is rare in a stairwell).
+
 ## Drawn as OBJ
 
 Every railing part is OBJ: a JSON element turns about one axis only, and a glass or cable infill
@@ -87,7 +109,8 @@ under timber treads that overhang a straight flight's riser by a pixel.
 
 ## Measured (2026-10-25)
 
-- **Quads a cell**: 13 to 54, 38 on average over the 189 railing models (`--report`).
+- **Quads a cell**: 13 to 73, 36 on average over the 270 railing models (`--report`; 189
+  before the corner models of #400).
 - **Frame time**, dev client, world "Stairs Railings Test": a field of 192 flights carrying
   4,224 railing cells of every style, all in view, and the same field with the railings removed,
   in one session, input locked, uncapped: renderWork **0.58 / 0.57 ms with, 0.49 / 0.48 ms
