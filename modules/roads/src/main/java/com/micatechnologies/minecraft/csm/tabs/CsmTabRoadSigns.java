@@ -427,6 +427,8 @@ public class CsmTabRoadSigns extends CsmTab {
     initTabBlock(new BlockTrafficSign("signfallingrocks"));
     initTabBlock(new BlockTrafficSign("faweincidentsign"));
     initTabBlock(new BlockTrafficSign("signfiretruck"));
+    initTabBlock(new BlockTrafficSign("signemergencysignalplaque"));
+    initTabBlock(new BlockTrafficSign("signemergencysignalahead"));
     initTabBlock(new BlockTrafficSign("fwyintersectionsign"));
     initTabBlock(new BlockTrafficSign("signhardleftshift"));
     initTabBlock(new BlockTrafficSign("signhardrightshift"));

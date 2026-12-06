@@ -2,7 +2,7 @@
 
 The MUTCD sign set, grouped the way the manual groups it.
 
-!!! info "698 blocks in this tab"
+!!! info "700 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -181,7 +181,9 @@ The MUTCD sign set, grouped the way the manual groups it.
 | Electric Vehicle Charging Sign | `csm:signevcharging` | 2 | 10 | pickaxe | 1 |
 | Electric Vehicle Charging Sign (Plaque) | `csm:signevchargingplaque` | 2 | 10 | pickaxe | 1 |
 | Emergency Parking Only Sign | `csm:signemergencyparkingonly` | 2 | 10 | pickaxe | 1 |
+| Emergency Signal Ahead Sign (Plaque) | `csm:signemergencysignalahead` | 2 | 10 | pickaxe | 1 |
 | Emergency Signal Sign | `csm:signesignal` | 2 | 10 | pickaxe | 1 |
+| Emergency Signal Sign (Plaque) | `csm:signemergencysignalplaque` | 2 | 10 | pickaxe | 1 |
 | Emergency Stopping Only Sign | `csm:signemergencystoppingonly` | 2 | 10 | pickaxe | 1 |
 | End 35 MPH Speed Limit Sign | `csm:signendspeed35` | 2 | 10 | pickaxe | 1 |
 | End County Maintained Road | `csm:endcountymaintainedroadsign` | 2 | 10 | pickaxe | 1 |
