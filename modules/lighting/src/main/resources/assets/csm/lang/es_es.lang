@@ -287,3 +287,7 @@ csm.lighting.obstruction_beacon_white.tooltip=Estilo FAA L-865: estroboscópica 
 csm.lighting.obstruction_beacon.redstone=La señal de redstone la apaga (un sensor de luz diurna la mantiene apagada de día)
 tile.obstruction_beacon_red.name=Baliza de Obstáculo para Edificios Altos (Roja, Intermitente)
 tile.obstruction_beacon_white.name=Baliza de Obstáculo para Edificios Altos (Blanca, Estroboscópica)
+tile.wall_pack_mercury_vapor.name=Aplique exterior (vapor de mercurio)
+tile.wall_pack_hps.name=Aplique exterior (sodio de alta presión)
+tile.wall_pack_metal_halide.name=Aplique exterior (halogenuros metálicos)
+tile.wall_pack_led.name=Aplique exterior (LED)

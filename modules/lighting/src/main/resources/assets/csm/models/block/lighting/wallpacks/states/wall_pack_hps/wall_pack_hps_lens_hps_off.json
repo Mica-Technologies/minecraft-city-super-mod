@@ -1,0 +1,6 @@
+{
+  "parent": "csm:block/lighting/wallpacks/wall_pack_hps",
+  "textures": {
+    "lens": "csm:blocks/lighting/wallpacks/lens_hps_off"
+  }
+}

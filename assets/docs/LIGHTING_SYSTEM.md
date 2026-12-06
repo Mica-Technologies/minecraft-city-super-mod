@@ -817,6 +817,35 @@ lathe. A street carries one per pole, not one per lane, and none has a renderer.
 inventory icon. Every fixture's fitter ends in exactly the ring the next part starts from, so no
 annulus is left open to look into; run `audit_obj_models.py` after a change.
 
+## Wall Packs
+
+The general wall packs (#401) are the outdoor box light of every loading dock, alley and parking
+lot, in the four lamps the type has been sold with. They sit beside the Alto mercury vapour wall
+lights in the Lighting tab.
+
+| Block | Lamp | Lit lens |
+|---|---|---|
+| `wall_pack_mercury_vapor` | mercury vapour | blue-white |
+| `wall_pack_hps` | high-pressure sodium | amber-orange |
+| `wall_pack_metal_halide` | metal halide | neutral white |
+| `wall_pack_led` | LED | cool white, the emitter rows showing through a clear lens |
+
+All four wear one housing: the Outdoor Emergency Wall Pack's (Life Safety,
+`gen_emergency_lighting.py`), a dark bronze box against the wall with the ribbed prismatic lens
+across its lower front. The filer asked for that look; only the lens changes with the lamp. They
+are plain `BlockBrightLightFactory` lights, so the 4-state switching, light level 15 and Core's
+light-up air under a lit fixture come from `AbstractBrightLight` with nothing of their own. States
+1 and 3 swap in the lit lens; the lens element is unshaded, so a lit lens reads as the light
+source from every side. An HID lamp takes minutes to reach full output on a real fixture, but no
+light in this tab models a warm-up (the incandescent fade is the signals'), so these come on at
+once like the rest.
+
+`gen_wall_packs.py` writes the models, the multipart blockstates (one child model per lens), the
+bronze and the eight lens textures, under `models/block/lighting/wallpacks/` and
+`textures/blocks/lighting/wallpacks/`, and the names in all four lang files; `--check`,
+`--fragments` for the tab lines. The box, `(3, 2, 9, 13, 12, 16)` in pixels, is the emergency
+pack's.
+
 ## Lit and Unlit Textures on the Older Fixtures
 
 The JSON fixtures that predate the decorative family reach the same result by a different route,
