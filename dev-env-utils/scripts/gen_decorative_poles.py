@@ -675,11 +675,49 @@ def capital(r, prof, mat="body"):
     return build
 
 
-def cap_lathe(r, prof, mat="body", extra=None):
-    """The open-air end: the ledge under it reaches in past the flutes, so no groove shows a
-    gap into the casting."""
+#: Where a cap's dome or finial starts: on the shaft's own end disc.
+SHAFT_TOP = 16.0 - INSET
+
+
+def split_cap(r, prof):
+    """``prof`` cut where it first goes inside the shaft's radius: (the band round the shaft,
+    the dome above it lifted to stand on the shaft's end).
+
+    The shaft is drawn in every block, cap or not, and runs to the top of the block. Anything of
+    the cap narrower than the shaft below its top is inside the shaft and never seen, which is
+    where every dome and finial of this family was until #398: a pole simply ended flat above
+    its cap band. The dome keeps its shape and rises from the shaft's end instead, so a capped
+    pole now stands a few pixels into the block above, as the Anaheim finial always did."""
+    for k in range(1, len(prof)):
+        (ra, ya), (rb, yb) = prof[k - 1], prof[k]
+        if rb < r - 1e-6:
+            t = 0.0 if abs(ra - rb) < 1e-9 else max(0.0, min(1.0, (ra - r) / (ra - rb)))
+            yc = ya + t * (yb - ya)
+            lift = SHAFT_TOP - yc
+            return prof[:k], [(r, SHAFT_TOP)] + [(rr, y + lift) for rr, y in prof[k:]]
+    return prof, []
+
+
+def cap_lathe(r, prof, mat="body", extra=None, dome=None, lift=True):
+    """The open-air end: the band round the shaft, the ledge under it reaching in past the
+    flutes so no groove shows a gap into the casting, and the dome or finial standing on the
+    shaft's end (``split_cap``). ``dome``, when given, is that top authored where it stands,
+    from (r, SHAFT_TOP) up; ``lift=False`` keeps ``prof`` exactly as written (Anaheim, whose
+    finial is its ``extra``)."""
+    if not lift:
+        band, top = prof, []
+    elif dome is not None:
+        band, top = prof, dome
+    else:
+        band, top = split_cap(r, prof)
+
     def build(m):
-        lathe(m, mat, [(r - 0.5, prof[0][1]), (r + 0.04, prof[0][1])] + prof)
+        rows = [(r - 0.5, band[0][1]), (r + 0.04, band[0][1])] + band
+        if top:
+            rows.append((r - 0.5, band[-1][1]))   # the band's top ledge, back into the shaft
+        lathe(m, mat, rows)
+        if top:
+            lathe(m, mat, top)
         if extra:
             extra(m)
     return build
@@ -700,8 +738,11 @@ LA_FLUTED = PoleDesign(
     "lafluted", "Los Angeles Fluted Electrolier Pole", 4.0, 4.0, 7.2,
     tex("paint_la_bronze"), tex("trim_bronze"), "BLACK",
     fluted_shaft(4.0, 16, 0.45), la_fluted_base,
-    cap_lathe(4.0, [(4.0, 11.0), (4.7, 11.6), (4.7, 12.4), (4.1, 12.8), (3.2, 13.6), (2.0, 14.3),
-                    (1.1, 14.6), (1.3, 15.0), (0.7, 15.6), (0.0, 15.95)]),
+    # The domed top and the cast flame finial on its collar stand on the shaft's end (#398).
+    cap_lathe(4.0, [(4.0, 11.0), (4.7, 11.6), (4.7, 12.4)],
+              dome=[(4.0, SHAFT_TOP), (3.0, 16.4), (1.8, 16.8), (1.0, 17.0), (1.0, 17.4),
+                    (1.4, 17.6), (1.4, 17.85), (1.0, 18.05), (1.4, 18.5), (1.5, 19.0),
+                    (1.2, 19.5), (0.7, 20.0), (0.3, 20.4), (0.0, 20.8)]),
     capital(4.0, [(4.0, 10.8), (4.8, 11.2), (4.8, 11.9), (4.3, 12.3), (4.9, 13.2), (5.8, 14.3),
                   (6.1, 15.0), (6.1, 15.98)]),
     source="the 1920s fluted cast-iron columns under the Wilshire Special and Metropolitan "
@@ -819,8 +860,11 @@ REPRO = PoleDesign(
     "reprofluted", "Reproduction Fluted Cast Iron Post", 3.0, 3.0, 6.0,
     tex("paint_black"), tex("trim_gold"), "BLACK",
     fluted_shaft(3.0, 12, 0.35), repro_base,
-    cap_lathe(3.0, [(3.0, 12.4), (3.5, 12.8), (3.5, 13.4), (2.6, 13.8), (1.2, 14.2), (1.5, 14.5),
-                    (1.9, 15.0), (1.5, 15.6), (0.0, 15.95)]),
+    # The ball finial on its neck stands on the shaft's end (#398). It was 1.75 tall and inside
+    # the shaft, so the post ended flat.
+    cap_lathe(3.0, [(3.0, 12.4), (3.5, 12.8), (3.5, 13.4)],
+              dome=[(3.0, SHAFT_TOP), (2.2, 16.3), (1.0, 16.6), (0.8, 16.8)]
+              + ellipsoid_profile(18.2, 1.6, 1.6, 10, y_from=16.85)),
     capital(3.0, [(3.0, 11.4), (3.6, 11.8), (3.6, 12.4), (3.2, 12.8), (4.2, 14.0), (5.0, 15.0),
                   (5.0, 15.98)]),
     source="the Union Metal / Spring City reproductions of the cast-iron post")
@@ -855,7 +899,7 @@ ANAHEIM = PoleDesign(
     fluted_shaft(3.0, 12, 0.35), anaheim_base,
     cap_lathe(3.0, [(3.0, 2.8), (3.9, 3.2), (4.2, 3.8), (4.2, 4.2), (3.9, 4.8), (3.04, 5.2),
                     (3.04, 11.6), (3.6, 12.0), (3.6, 12.8), (2.2, 13.3), (1.2, 13.3)],
-              extra=anaheim_ring),
+              extra=anaheim_ring, lift=False),
     capital(3.0, [(3.0, 11.0), (3.6, 11.5), (3.6, 12.2), (3.2, 12.6), (4.2, 14.0), (4.8, 15.2),
                   (4.8, 15.98)]),
     source="City of Anaheim Street Light Special Design #749 (L 139 rev 5)")

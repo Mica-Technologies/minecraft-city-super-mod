@@ -332,8 +332,17 @@ What differs from the concrete pole:
   a part as a sub-model `transform` did, so the flank clamp is written once per flank, already
   turned (`MOUNT_TURNS`), and the paints and flip-v ride in each OBJ location's options
   (PERFORMANCE_AND_SECURITY.md, "Memory").
-- **Caps may rise above the block.** The Anaheim finial reaches y 21; nothing else leaves its
-  block. The generator asserts every other part inside it.
+- **Caps rise above the block.** The shaft is drawn to the top of every block, so any part of a
+  cap narrower than the shaft below y 16 is inside it and never seen. Until #398 that was every
+  dome and finial in the family: a capped pole ended flat above its cap band, the reproduction
+  post's ball and the LA fluted pole's finial included. `cap_lathe` now splits a cap profile where
+  it first goes inside the shaft (`split_cap`): the band stays where it is, closed back into the
+  shaft by a ledge, and the dome keeps its shape but stands on the shaft's end disc, a few pixels
+  into the block above (about y 17.5 to 18.5). The reproduction post's ball and the LA fluted
+  finial are authored where they stand (`dome=`, to y 19.8 and 20.8); the Anaheim finial
+  (`lift=False`) always rose from inside and reaches y 21. A cap is only drawn with open air above
+  it, so nothing it reaches into is solid. The generator asserts every other part inside its
+  block.
 
 ## Traps
 
