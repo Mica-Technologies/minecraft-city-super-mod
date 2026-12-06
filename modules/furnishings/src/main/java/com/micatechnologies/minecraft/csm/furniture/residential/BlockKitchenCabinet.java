@@ -94,7 +94,26 @@ public class BlockKitchenCabinet extends BlockResidentialStorage {
     }
     BlockKitchenCabinet cabinet = (BlockKitchenCabinet) other.getBlock();
     return cabinet.line == line && cabinet.getFinish().equals(getFinish())
-        && cabinet.acceptsRun(other, side.getOpposite(), runFacing);
+        && cabinet.acceptsRun(world, pos.offset(side), other, side.getOpposite(), runFacing);
+  }
+
+  /**
+   * Whether this cabinet, standing at {@code pos} in {@code state}, takes a run facing
+   * {@code runFacing} that arrives from {@code side}. Most cabinets need only their own state
+   * ({@link #acceptsRun(IBlockState, EnumFacing, EnumFacing)}); one that turns a corner by
+   * itself, the reception desk, reads its neighbours to know which way it turns.
+   *
+   * @param world     the world
+   * @param pos       this cabinet
+   * @param state     this cabinet's stored state
+   * @param side      the side the run arrives from
+   * @param runFacing the way the run faces
+   *
+   * @return whether the run continues through this cabinet
+   */
+  public boolean acceptsRun(IBlockAccess world, BlockPos pos, IBlockState state, EnumFacing side,
+      EnumFacing runFacing) {
+    return acceptsRun(state, side, runFacing);
   }
 
   @Override

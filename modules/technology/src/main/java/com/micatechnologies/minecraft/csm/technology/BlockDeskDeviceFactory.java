@@ -1,8 +1,11 @@
 package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
+import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -10,7 +13,9 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 
 /**
  * Factory for decorative devices that sit on a desk or a shelf: a closed laptop, a keyboard, a
@@ -22,7 +27,7 @@ import net.minecraft.world.IBlockAccess;
  *
  * @since 2026.9
  */
-public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW {
+public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW implements ICsmSurfaceRested {
 
   /**
    * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
@@ -80,5 +85,32 @@ public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW {
   @Override
   public BlockRenderLayer getBlockRenderLayer() {
     return BlockRenderLayer.SOLID;
+  }
+
+  /**
+   * Drawn standing on the working surface of the furniture under it ({@link ICsmSurfaceRested}):
+   * a reception desk's work surface behind its counter.
+   */
+  @Override
+  @Nonnull
+  public Vec3d getOffset(IBlockState state, IBlockAccess world, BlockPos pos) {
+    return getSurfaceRestOffsetVector(world, pos);
+  }
+
+  /** The box drops with the drawing, so it is selected and collided with where it is drawn. */
+  @Override
+  @Nonnull
+  public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+    AxisAlignedBB box = super.getBoundingBox(state, source, pos);
+    double offset = getSurfaceRestOffset(source, pos);
+    return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
+  }
+
+  /** Redrawn when what it stands on changes. */
+  @Override
+  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
+      BlockPos fromPos) {
+    super.neighborChanged(state, world, pos, blockIn, fromPos);
+    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

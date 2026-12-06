@@ -44,7 +44,9 @@ What joins (the Java classes compute it as actual state; nothing is stored):
   * office desks and pedestals of one laminate join left and right into one desktop, a T-leg
     only where the run stops; the L-desk corner turns the run as the kitchen corner turns a
     countertop, a corner leg under the L;
-  * reception desks join into one counter, side panels only at the ends;
+  * reception desks join into one counter, side panels only at the ends, and turn corners by
+    themselves as stairs do, the counter wrapping round an outside corner and meeting itself in
+    an inside one;
   * conference tables join in any direction like the dining table, legs at the outer corners;
   * the office shelving joins and stacks like the bookcase;
   * cubicle panels join in any plan: an arm towards each panel or wall, a post only at a
@@ -838,6 +840,37 @@ RECEPTION_BODY = ([board([0, 0, 1.5], [16, 15.25, 2.25], grain="v", faces=("nort
 RECEPTION_END = [board([0, 0, 1.5], [0.75, 15.25, 5.5], grain="v"),
                  board([0, 0, 5.5], [0.75, 11.25, 14.5], grain="v"),
                  el([0, 15.25, 0], [0.01, 16, 5.5], "edge", ("west",))]
+# The corners a reception desk turns by itself (BlockReceptionDesk works out which from its
+# neighbours, like stairs). Each is drawn facing north with its run going on to the west, as
+# the body is; the other arm is a desk facing east, whose counter runs along x 10.5..16 and its
+# work surface along x 1.5..13.75 (the body turned 90). So the counter, its top band and the
+# front panel carry on round the corner unbroken, and the work surfaces meet flush.
+# Outside: the other arm is behind, the counter wraps round the north and east sides.
+RECEPTION_OUTER = [board([0, 0, 1.5], [14.5, 15.25, 2.25], grain="v",
+                         faces=("north", "south", "east")),
+                   board([13.75, 0, 2.25], [14.5, 15.25, 16], grain="v", faces=("east", "west")),
+                   el([0, 8.5, 1.4], [14.6, 9.75, 1.5], "frame", ("north",)),
+                   el([14.5, 8.5, 1.4], [14.6, 9.75, 16], "frame", ("east",)),
+                   board([0, 15.25, 0], [16, 16, 5.5]),
+                   board([10.5, 15.25, 5.5], [16, 16, 16],
+                         faces=("south", "east", "west", "up", "down")),
+                   board([0, 12, 5], [11, 15.25, 5.5], grain="v", faces=("south",)),
+                   board([10.5, 12, 5.5], [11, 15.25, 16], grain="v", faces=("west",)),
+                   board([0, 11.25, 2.25], [13.75, 12, 14.5]),
+                   board([1.5, 11.25, 14.5], [13.75, 12, 16],
+                         faces=("south", "east", "west", "up", "down"))]
+# Inside: the other arm is in front, the two counters meet in the north-east corner.
+RECEPTION_INNER = [board([14.5, 0, 1.5], [16, 15.25, 2.25], grain="v", faces=("north", "south")),
+                   board([13.75, 0, 0], [14.5, 15.25, 2.25], grain="v",
+                         faces=("east", "west", "south")),
+                   el([14.5, 8.5, 1.4], [16, 9.75, 1.5], "frame", ("north",)),
+                   el([14.5, 8.5, 0], [14.6, 9.75, 1.4], "frame", ("east",)),
+                   board([10.5, 15.25, 0], [16, 16, 5.5]),
+                   board([10.5, 12, 5], [16, 15.25, 5.5], grain="v", faces=("south", "west")),
+                   board([10.5, 12, 0], [11, 15.25, 5], grain="v", faces=("west",)),
+                   board([1.5, 11.25, 0], [13.75, 12, 16]),
+                   board([13.75, 11.25, 2.25], [16, 12, 14.5],
+                         faces=("north", "south", "east", "up", "down"))]
 
 # --- filing cabinet: 1.3 m, four drawers with label holders and recessed pulls ----------------
 FILING = ([board([1, 0.5, 3], [1.75, 20.5, 16], grain="v", faces=("west", "north", "south")),
@@ -1759,6 +1792,18 @@ def run(body, end, java, extra=None):
 
 CAB = 'new BlockKitchenCabinet("%%s", new int[]{%s}, KitchenLine.%s, %d, KitchenFront.%s)'
 
+
+def reception_run():
+    """The reception desk: a run, whose body gives way to a corner piece where it turns one."""
+    spec = run(RECEPTION_BODY, RECEPTION_END, 'new BlockReceptionDesk("%s")')
+    spec["parts"].update(outer=RECEPTION_OUTER, inner=RECEPTION_INNER)
+    # A corner pins left (inner) or right (outer) true, the side it never ends on, so the
+    # end panels need no corner condition.
+    spec["rules"] = R.faced([("body", {"corner": "none"}), ("left", {"left": "false"}),
+                             ("right", {"right": "false"}), ("outer", {"corner": "outer"}),
+                             ("inner", {"corner": "inner"})])
+    return spec
+
 # Every piece: (piece, kind, finishes, names, spec). kinds:
 #   run: a multipart run (spec has parts, item, rules, java)
 #   corner: the L-desk corner
@@ -1791,8 +1836,7 @@ PIECES = [
               '0, KitchenFront.OPEN)'}),
     ("reception_desk", "run", LAMINATES,
      ("Reception Desk", "Empfangstheke", "Mostrador de recepción", "Receptionsdisk"),
-     run(RECEPTION_BODY, RECEPTION_END,
-         CAB % ("0, 0, 0, 16, 16, 15", "RECEPTION", 9, "DRAWERS"))),
+     reception_run()),
     ("filing_cabinet", "tall", LAMINATES,
      ("Filing Cabinet", "Aktenschrank", "Archivador", "Arkivskåp"),
      {"geo": FILING, "java": 'new BlockResidentialTall("%%s", new int[]{%s}, false, 27, '

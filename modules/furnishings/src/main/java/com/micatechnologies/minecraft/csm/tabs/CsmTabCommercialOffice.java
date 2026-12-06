@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCafeteriaTable;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCubiclePanel;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCubiclePanelNamed;
+import com.micatechnologies.minecraft.csm.furniture.office.BlockReceptionDesk;
 import com.micatechnologies.minecraft.csm.furniture.office.CubicleSignStyle;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockTrophyCase;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockWallBoard;
@@ -92,9 +93,9 @@ public class CsmTabCommercialOffice extends CsmTab {
     initTabBlock(new BlockKitchenCorner("office_desk_corner_walnut", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 0, KitchenFront.OPEN));
 
     // Reception Desk
-    initTabBlock(new BlockKitchenCabinet("reception_desk_white", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("reception_desk_grey", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("reception_desk_walnut", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
+    initTabBlock(new BlockReceptionDesk("reception_desk_white"));
+    initTabBlock(new BlockReceptionDesk("reception_desk_grey"));
+    initTabBlock(new BlockReceptionDesk("reception_desk_walnut"));
 
     // Filing Cabinet
     initTabBlock(new BlockResidentialTall("filing_cabinet_white", new int[]{0, 0, 2, 16, 21, 16}, false, 27, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));

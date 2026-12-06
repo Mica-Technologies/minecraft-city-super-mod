@@ -62,7 +62,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   washer, dryer and iron sounds
 - `gen_furniture_office.py` -- the Commercial & Office tab, importing the residential, kitchen,
   bedroom and appliance generators: office desks, pedestals and the L-desk corner (their own
-  `KitchenLine.DESK`, turned by `BlockKitchenCorner`), the reception desk (`RECEPTION`), filing
+  `KitchenLine.DESK`, turned by `BlockKitchenCorner`), the reception desk (`RECEPTION`,
+  `BlockReceptionDesk`: `RECEPTION_OUTER` / `RECEPTION_INNER` corner parts it turns by itself), filing
   cabinet, office shelving (the bookcase's parts with binders), conference table, cubicle panels
   (`BlockCubiclePanel`: arms and posts from the neighbours, stacking, a shelf per face), office
   seating and the waiting bench, the whiteboard, chalkboard and cork board (`BlockWallBoard`:

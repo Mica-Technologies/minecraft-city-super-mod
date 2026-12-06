@@ -664,12 +664,31 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   the run stops (the pedestal holds 18 slots with drawer sounds, the plain desk none). The L-desk
   corner is a `BlockKitchenCorner` on the same line (its new constructor takes the line, box,
   slots and front): with runs on both open sides it is the L, a modesty panel along both backs
-  and a leg in the back corner. The reception desk is `KitchenLine.RECEPTION`: a transaction
-  counter a block high over the front panel, the work surface behind at desk height and a drawer
-  bank (9 slots) facing the receptionist, side panels only at the ends. The teacher's desk is a
-  double-pedestal `BlockResidentialStorage` (18). Desks, pedestals, corners and the teacher's desk
-  are a table's height in `SurfaceRest` (TABLE), so the things on a desk rest on them; the
-  reception counter is FLOOR (a block high).
+  and a leg in the back corner. The reception desk is a `BlockReceptionDesk` on
+  `KitchenLine.RECEPTION`: a transaction counter a block high over the front panel, the work
+  surface behind at desk height and a drawer bank (9 slots) facing the receptionist, side panels
+  only at the ends. It turns corners by itself, as stairs do, with no corner block: `corner`
+  (actual state, `none`/`outer`/`inner`) is `outer` when the desk behind it faces across it (the
+  counter, its band and the front panel wrap round the outside of the L) and `inner` when the desk
+  in front of it does (the two counters meet inside the L), unless the side the turn leaves free
+  carries the run on straight (a T stays straight). The corner is read from the neighbours'
+  stored facings only, and the actual state turns a corner to the one facing that has the other
+  arm on its right, pinning `left` (inner) or `right` (outer) true, so the two corner parts add
+  only eight drawn states to the run's sixteen. Its arms join it through
+  `BlockKitchenCabinet#acceptsRun(world, pos, ...)`, the world-aware overload a cabinet asks of
+  its neighbour. The teacher's desk is a double-pedestal `BlockResidentialStorage` (18). Desks,
+  pedestals, corners and the teacher's desk are a table's height in `SurfaceRest` (TABLE), so the
+  things on a desk rest on them. So is a reception desk: what is set on it drops past the counter
+  onto the receptionist's work surface (12/16), as a front desk's computer and phone sit, wherever
+  in the block it is set. The service desk and pharmacy counters, on the same line but plain
+  `BlockKitchenCabinet`s, stay straight runs and keep their pieces on the counter top (FLOOR).
+- **Other modules' desk pieces drop onto a reception desk too.** `CsmFurnishings` registers
+  `SurfaceRest.underReceptionDesk` with Core's `CsmSurfaceRest`; the Technology module's desk
+  devices, monitors, computers and radios implement Core's `ICsmSurfaceRested` and are drawn
+  down by it through `getOffset` (no block state), their box with them. Neither module depends on
+  the other. Only the reception desk, because Technology's devices otherwise stand at the bottom
+  of their block by choice (TECHNOLOGY_SYSTEM.md); registering `SurfaceRest.under(...).getDrop()`
+  instead would give them every height this module's own pieces use.
 - The filing cabinet is a `BlockResidentialTall` (1.3 m, four drawers, 27 slots, drawer sounds).
   The office shelving is a `BlockBookcase` whose part models are the living room's bookcase with
   binders for books. The conference table is a `BlockDiningTable` with its own top and steel legs.

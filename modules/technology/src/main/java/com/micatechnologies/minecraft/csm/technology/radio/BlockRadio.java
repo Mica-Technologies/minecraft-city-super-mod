@@ -2,9 +2,12 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -20,6 +23,7 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -38,7 +42,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.11
  */
-public class BlockRadio extends AbstractBlockRotatableNSEW implements ICsmTileEntityProvider {
+public class BlockRadio extends AbstractBlockRotatableNSEW implements ICsmTileEntityProvider, ICsmSurfaceRested {
 
   /** The GUI id of a placed radio's screen (x, y, z are the block's); unique across the mod. */
   public static final int GUI_ID_PLACED = 91;
@@ -207,5 +211,32 @@ public class BlockRadio extends AbstractBlockRotatableNSEW implements ICsmTileEn
   @Override
   public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
     return new TileEntityRadio();
+  }
+
+  /**
+   * Drawn standing on the working surface of the furniture under it ({@link ICsmSurfaceRested}):
+   * a reception desk's work surface behind its counter.
+   */
+  @Override
+  @Nonnull
+  public Vec3d getOffset(IBlockState state, IBlockAccess world, BlockPos pos) {
+    return getSurfaceRestOffsetVector(world, pos);
+  }
+
+  /** The box drops with the drawing, so it is selected and collided with where it is drawn. */
+  @Override
+  @Nonnull
+  public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+    AxisAlignedBB box = super.getBoundingBox(state, source, pos);
+    double offset = getSurfaceRestOffset(source, pos);
+    return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
+  }
+
+  /** Redrawn when what it stands on changes. */
+  @Override
+  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
+      BlockPos fromPos) {
+    super.neighborChanged(state, world, pos, blockIn, fromPos);
+    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }
