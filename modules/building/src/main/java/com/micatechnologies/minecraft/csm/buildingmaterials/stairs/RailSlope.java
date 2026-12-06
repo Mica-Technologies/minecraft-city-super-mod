@@ -21,7 +21,15 @@ public enum RailSlope implements IStringSerializable {
   TOP_POS("top_pos"),
   TOP_NEG("top_neg"),
   FOOT_POS("foot_pos"),
-  FOOT_NEG("foot_neg");
+  FOOT_NEG("foot_neg"),
+  /**
+   * Level, a lone edge whose start (its end, both ends) meets a railing round an inside corner:
+   * the edge of the cell beyond that end and across the edge, as round a floor opening. Its parts
+   * reach past the cell to meet the other edge's (#400).
+   */
+  REACH_START("reach_start"),
+  REACH_END("reach_end"),
+  REACH_BOTH("reach_both");
 
   private final String name;
 
@@ -46,5 +54,13 @@ public enum RailSlope implements IStringSerializable {
   /** The slope of a cell in front of a flight climbing away from it one way or the other. */
   static RailSlope foot(boolean pos) {
     return pos ? FOOT_POS : FOOT_NEG;
+  }
+
+  /** A level cell whose lone edge reaches round an inside corner at its start, end or both. */
+  static RailSlope reach(boolean start, boolean end) {
+    if (start) {
+      return end ? REACH_BOTH : REACH_START;
+    }
+    return end ? REACH_END : NONE;
   }
 }

@@ -209,15 +209,42 @@ ROOT2 = math.sqrt(2)
 CORNER = [False, False]
 LEVEL_CORNERS = {"level": (False, False), "level_s": (True, False), "level_e": (False, True),
                  "level_se": (True, True)}
+# Which ends of a lone level edge meet a railing round an inside corner (#400): the edge of the
+# cell beyond that end and across the edge, as round a floor opening. The corner point is outside
+# this cell, so the edge reaches past its end: the edge that ends there runs its parts on to the
+# far side of the other edge's and stands the corner post; the edge that starts there stops
+# against the owner's. Read from the world as slope reach_start / reach_end / reach_both.
+REACH = [False, False]
+LEVEL_REACHES = {"reach_start": ("level_rs", (True, False)), "reach_end": ("level_re", (False, True)),
+                 "reach_both": ("level_rse", (True, True))}
 
 
 def corner_span(c, hw):
     """The x a part at depth ``c`` (``hw`` either side of it) runs over in a cornered cell: from
     the far side of the owner's same part at its start, to the far side of the other edge's same
     part at its end, which this edge's part covers."""
-    lo = c + hw if CORNER[0] else 0.0
-    hi = 16.0 - c + hw if CORNER[1] else 16.0
+    lo = c + hw if CORNER[0] else (hw - c if REACH[0] else 0.0)
+    hi = 16.0 - c + hw if CORNER[1] else (16.0 + c + hw if REACH[1] else 16.0)
     return lo, hi
+
+
+def corner_posts(zc):
+    """Where an edge's corner posts stand along x: at a corner it owns, inside the cell or round
+    an inside corner past its end."""
+    return ([16.0 - zc] if CORNER[1] else []) + ([16.0 + zc] if REACH[1] else [])
+
+
+def spans(shape, lo, hi):
+    """The straight spans of x a part runs over between lo and hi: its shape's segments, the
+    first and last carried on past the cell where an inside corner makes it reach."""
+    segs = segments(shape)
+    out = []
+    for i, (a, b) in enumerate(segs):
+        a = lo if i == 0 and lo < a else max(a, lo)
+        b = hi if i == len(segs) - 1 and hi > b else min(b, hi)
+        if b > a:
+            out.append((a, b))
+    return out
 
 
 def corner_keeps(x, c, gap=1.2):
@@ -287,11 +314,9 @@ def rail(shape, z0, z1, y0, y1, mat, round_=False, xs=None):
     out = []
     lo, hi = xs if xs else (0.0, 16.0)
     clo, chi = corner_span((z0 + z1) / 2.0, (z1 - z0) / 2.0)
-    lo, hi = max(lo, clo), min(hi, chi)
-    for a, b in segments(shape):
-        a, b = max(a, lo), min(b, hi)
-        if b <= a:
-            continue
+    lo = clo if clo < 0.0 and lo <= 0.0 else max(lo, clo)
+    hi = chi if chi > 16.0 and hi >= 16.0 else min(hi, chi)
+    for a, b in spans(shape, lo, hi):
         slope = (nose(shape, b) - nose(shape, a)) / (b - a)
         k = ROOT2 if abs(slope) > 1e-6 else 1.0
         yc, hy = (y0 + y1) / 2.0, (y1 - y0) / 2.0 * k
@@ -321,12 +346,13 @@ def plane(shape, z, y0, y1, mat, xs=(0.0, 16.0)):
     cables. v runs from the plane's top to its foot, so a texture's rows follow the slope."""
     out = []
     clo, chi = corner_span(z, 0.0)
-    for a, b in segments(shape):
-        a, b = max(a, xs[0], clo), min(b, xs[1], chi)
-        if b <= a:
-            continue
+    lo = clo if clo < 0.0 and xs[0] <= 0.0 else max(xs[0], clo)
+    hi = chi if chi > 16.0 and xs[1] >= 16.0 else min(xs[1], chi)
+    for a, b in spans(shape, lo, hi):
         na, nb = nose(shape, a), nose(shape, b)
-        ua, ub = a / 16.0, b / 16.0
+        # A plane carried past the cell round an inside corner spans its texture over its length
+        u0, u1 = min(lo, 0.0), max(hi, 16.0)
+        ua, ub = (a - u0) / (u1 - u0), (b - u0) / (u1 - u0)
         pts = [(a, na + y0, z), (b, nb + y0, z), (b, nb + y1, z), (a, na + y1, z)]
         uvs = [(ua, 1), (ub, 1), (ub, 0), (ua, 0)]
         out.append(quad(pts, mat, (0, 0, 1), uvs))
@@ -407,8 +433,7 @@ def picket(shape, round_rail):
     n = nose(shape, p)
     out += vbox(p - 0.8, p + 0.8, zc - 0.8, zc + 0.8, tread(shape, p) - SINK, n + H - 1.6, "frame",
                 faces=("n", "s", "e", "w", "u"))
-    if CORNER[1]:
-        c = 16.0 - zc
+    for c in corner_posts(zc):
         out += vbox(c - 0.8, c + 0.8, zc - 0.8, zc + 0.8, -SINK, H - 1.6, "frame",
                     faces=("n", "s", "e", "w", "u"))
     return out
@@ -420,8 +445,8 @@ def pipe(shape):
     out += rail(shape, zc - 0.9, zc + 0.9, 6.6, 8.4, "rail", round_=True)
     p = post_x(shape)
     out += voct(p, zc, 0.9, tread(shape, p) - SINK, nose(shape, p) + H - 0.9, "rail", cap=False)
-    if CORNER[1]:
-        out += voct(16.0 - zc, zc, 0.9, -SINK, H - 0.9, "rail", cap=False)
+    for c in corner_posts(zc):
+        out += voct(c, zc, 0.9, -SINK, H - 0.9, "rail", cap=False)
     return out
 
 
@@ -438,8 +463,7 @@ def cable(shape, flat_cap):
     out += vbox(p - 0.75, p + 0.75, zc - 0.75, zc + 0.75, tread(shape, p) - SINK, n + H - 1.2,
                 "frame",
                 faces=("n", "s", "e", "w", "u"))
-    if CORNER[1]:
-        c = 16.0 - zc
+    for c in corner_posts(zc):
         out += vbox(c - 0.75, c + 0.75, zc - 0.75, zc + 0.75, -SINK, H - 1.2, "frame",
                     faces=("n", "s", "e", "w", "u"))
     return out
@@ -509,9 +533,8 @@ def balusters(shape, turned):
                         "newel")
             out += vbox(newel_x - 2.1, newel_x + 2.1, zc - 2.1, zc + 2.1, 0.0, 1.5, "newel",
                         faces=("n", "s", "e", "w", "u"))
-    if CORNER[1]:
+    for c in corner_posts(zc):
         # A corner post: square, its cap just over the rail's top
-        c = 16.0 - zc
         out += vbox(c - 1.5, c + 1.5, zc - 1.5, zc + 1.5, 0.0, H + 0.6, "newel",
                     faces=("n", "s", "e", "w"))
         out += vbox(c - 1.8, c + 1.8, zc - 1.8, zc + 1.8, H + 0.6, H + 1.4, "newel")
@@ -700,6 +723,12 @@ def railings():
                 models[name] = write_obj(reg, name, build("level"), mats)
             finally:
                 CORNER[:] = [False, False]
+        for name, reach in LEVEL_REACHES.values():
+            REACH[:] = reach
+            try:
+                models[name] = write_obj(reg, name, build("level"), mats)
+            finally:
+                REACH[:] = [False, False]
         rules = []
         for i, (edge, y) in enumerate(EDGES):
             # The edge before this one, clockwise, meets it at its start; the one after, its end
@@ -707,6 +736,10 @@ def railings():
             for name, (start, end) in LEVEL_CORNERS.items():
                 rules.append({"when": when(**{edge: True, "slope": "none", before: start,
                                               after: end}),
+                              "apply": dict({"model": models[name]}, **({"y": y} if y else {}))})
+            for slope, (name, _) in LEVEL_REACHES.items():
+                # Start and end are the edge's own, so the model turns with it like a corner's
+                rules.append({"when": when(**{edge: True, "slope": slope}),
                               "apply": dict({"model": models[name]}, **({"y": y} if y else {}))})
             for shape in SLOPED:
                 # slope is world-relative (pos climbs east or south); turned to the south or
