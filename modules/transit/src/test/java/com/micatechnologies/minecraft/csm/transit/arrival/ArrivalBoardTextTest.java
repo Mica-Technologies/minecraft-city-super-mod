@@ -163,4 +163,38 @@ class ArrivalBoardTextTest {
   void allPagesListsEveryPage() {
     assertEquals(2, ArrivalBoardText.allPages(riverside(), ROUTES, MINUTES, 2, 6, false).size());
   }
+  @Test
+  void numberedBayLeadsEveryPage() {
+    List<ArrivalBoardText.Line> one = ArrivalBoardText.page(riverside(), ROUTES, MINUTES, 2, 6,
+        false, 0, 7);
+    assertEquals(4, one.size());
+    assertEquals("CITYLINE: Riverside", one.get(0).left);
+    assertEquals("BAY 7", one.get(1).left);
+    assertEquals(ArrivalBoardText.KIND_AMBER, one.get(1).kind);
+    assertEquals("Bus Route B:", one.get(2).left);
+    // the direction page: the bay takes the blank line's place
+    List<ArrivalBoardText.Line> two = ArrivalBoardText.page(riverside(), ROUTES, MINUTES, 2, 6,
+        false, 1, 7);
+    assertEquals(3, two.size());
+    assertEquals("BAY 7", two.get(1).left);
+    assertEquals("Northbound - Routes B, 30", two.get(2).left);
+  }
+
+  @Test
+  void numberedBayTakesASlot() {
+    int without = ArrivalBoardText.slots(riverside(), 2, 6, false, 1);
+    assertEquals(without + 1, ArrivalBoardText.slots(riverside(), 2, 6, false, 1, 7));
+    // compact: bay, direction and routes on the direction page
+    assertEquals(3, ArrivalBoardText.slots(riverside(), 1, 1, true, 1, 7));
+    List<ArrivalBoardText.Line> compact = ArrivalBoardText.page(riverside(), ROUTES, MINUTES, 2,
+        6, true, 1, 7);
+    assertEquals(3, compact.size());
+    assertEquals("BAY 7", compact.get(0).left);
+  }
+
+  @Test
+  void noBayIsUnchanged() {
+    assertEquals(ArrivalBoardText.page(riverside(), ROUTES, MINUTES, 2, 6, false, 0).toString(),
+        ArrivalBoardText.page(riverside(), ROUTES, MINUTES, 2, 6, false, 0, 0).toString());
+  }
 }

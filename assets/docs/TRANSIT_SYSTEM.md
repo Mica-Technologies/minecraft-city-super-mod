@@ -245,7 +245,9 @@ post at the sign's left edge. The side is saved under `l` (written only while le
 automatic, then 1 to 99 and round again; the action bar says which. It is saved as a byte under
 `bay`, written only when set, so a script sets it with `/blockdata x y z {bay:17}` (0 or no key
 is automatic). A set number replaces the counted one on the departure boards, the bay displays
-and the spoken announcements (`BusStation`, below), and is drawn in a **roundel** standing on the
+and the spoken announcements (`BusStation`, below), leads the stop's own arrival display and
+arrival board with "BAY 17" (#390: the display's first line, its arrivals on the other two; the
+board's first amber line, under its header), and is drawn in a **roundel** standing on the
 flag's outer top corner on both faces: a white-ringed dark disc, 6.4 across, with the number 3.2
 high in white, drawn by `TileEntityBusStopFlagRenderer` from the same shared number lists as the
 route plates. An automatic number draws nothing, so a lone street stop stays plain. A full-size
@@ -737,7 +739,19 @@ its own flight information boards.
 
 A board has nothing to be linked to. It looks for the stops around it (`BusStation`): every bus
 stop flag within two chunks of the board's chunk and twelve blocks above or below its sixteen-block
-band of height. Each flag is a **bay**. A flag given a bay number (see Bay numbers, above) is that
+band of height. Each flag is a **bay**.
+
+**Reach** (#390). Two chunks each way is a 5 x 5 chunk square, 80 blocks: a large station (South
+Shore's is 92 x 76 blocks, 24 bays on four islands) does not fit in it from a board in one of its
+halls. A departure board can be given a reach of its own, 1 to 8 chunks each way
+(`MAX_CHUNK_REACH`), with `/blockdata x y z {reach:6}`; it is saved under `reach`, written only
+when set. A bank uses the largest reach set on any board in the same row or column as the board
+drawing (looked up with the bank, once a second), so setting it on one board of a row covers the
+row. Past the default two chunks **only flags given a bay number count**: a station's bays are
+numbered when it is built and the street stops round it are not, so a board looking six chunks
+out lists its own station without the stops along the streets outside. Stations are cached per
+chunk, height band and reach. The client only sees loaded chunks, so a reach past the player's
+render distance lists what is loaded. A flag given a bay number (see Bay numbers, above) is that
 bay; the rest are numbered in world order (west to east, then north to south, then bottom to top),
 each taking the lowest number no flag has claimed, so every board and bay display looking at the
 same stops numbers them alike, whichever way it faces. At most 64 are kept (`MAX_BAYS`, sixteen
@@ -861,7 +875,8 @@ at 4.6 µs a small flight board (34 drawn live) and 5.2 µs a departure board (2
   put the two a few minutes apart.
 - **Bays are numbered among the stops a board can see.** Two boards far enough apart to see
   different sets of stops (more than about two chunks) can number the same stop differently. Keep a
-  station's stops and boards within a couple of chunks of each other.
+  station's stops and boards within a couple of chunks of each other, or give every bay a number
+  and the boards a reach (#390): numbered bays read the same everywhere.
 - **The agency comes from the flag's registry name** (`BusAgency.ofRegistryName`, the suffix after
   the last underscore); a new agency's flag must end in its id, and the enum keeps the generators'
   order.

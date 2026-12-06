@@ -159,6 +159,14 @@ destination, bay and minutes. It agrees to the minute with the stop's own arriva
     Keep a station's stops and boards within a couple of chunks of each other. Two boards far
     enough apart to see different sets of stops can number the same stop differently.
 
+!!! tip "A big station"
+
+    For a station bigger than about 80 blocks across, number every bay (sneak-click each flag)
+    and give the departure boards a longer reach, up to 8 chunks each way:
+    `/blockdata x y z {reach:6}` on one board of each row. Past the usual two chunks a board
+    only counts numbered bays, so the street stops outside the station stay off it. A numbered
+    stop's arrival display also reads "BAY 7" at the top.
+
 **Banks and pages.** Boards of the same kind facing the same way, side by side or stacked, make a
 **bank**. It reads like text: each board shows the page after the one to its left, or above. If a
 station has more departures than the bank has rows, the whole bank turns to the next set every ten

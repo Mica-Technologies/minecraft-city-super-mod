@@ -264,11 +264,11 @@ public class TileEntityBusArrivalBoardRenderer
     }
     boolean compact = shape.totem;
     List<List<ArrivalBoardText.Line>> all = ArrivalBoardText.allPages(info, routes, MINUTES,
-        count, perPage, compact);
+        count, perPage, compact, te.getBay());
     List<ArrivalBoardText.Line> lines = all.get(Math.floorMod(page, all.size()));
     float sw = shape.screenX1 - shape.screenX0;
     float sh = shape.screenY1 - shape.screenY0;
-    int slots = ArrivalBoardText.slots(info, count, perPage, compact, MIN_SLOTS);
+    int slots = ArrivalBoardText.slots(info, count, perPage, compact, MIN_SLOTS, te.getBay());
     float pitch = sh / slots;
     float base = pitch * TEXT_FILL / fr.FONT_HEIGHT;
     float gap = fr.getStringWidth("  ");
