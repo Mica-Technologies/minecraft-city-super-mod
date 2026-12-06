@@ -63,6 +63,16 @@ public class BlockSiteFence extends AbstractBlock implements ICsmFence {
   public static final PropertyBool DOWN = PropertyBool.create("down");
   /** The post ends, turns or branches a run, rather than standing in a straight one. */
   public static final PropertyBool TERMINAL = PropertyBool.create("terminal");
+  /**
+   * A chain-link fence's tension wire along the bottom of the panel on that side: the panel is
+   * joined and the fence below does not carry the mesh on under it. Decided side by side, not by
+   * whether any fence stands below, so a course over an opening is wired out to its last post
+   * beside the opening as well as across it (#400). Chain-link only, in place of {@link #DOWN}.
+   */
+  public static final PropertyBool WIRE_NORTH = PropertyBool.create("wire_north");
+  public static final PropertyBool WIRE_EAST = PropertyBool.create("wire_east");
+  public static final PropertyBool WIRE_SOUTH = PropertyBool.create("wire_south");
+  public static final PropertyBool WIRE_WEST = PropertyBool.create("wire_west");
 
   /**
    * Steel that comes down by hand, for the same reason as the scaffold's: {@link Material#IRON}
@@ -186,7 +196,25 @@ public class BlockSiteFence extends AbstractBlock implements ICsmFence {
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
+    if (chainLink()) {
+      return new CsmBlockStateContainer(this, NORTH, EAST, SOUTH, WEST, UP, TERMINAL, WIRE_NORTH,
+          WIRE_EAST, WIRE_SOUTH, WIRE_WEST);
+    }
     return new CsmBlockStateContainer(this, NORTH, EAST, SOUTH, WEST, UP, DOWN, TERMINAL);
+  }
+
+  /** A chain-link fence, the one kind with a tension wire. */
+  private boolean chainLink() {
+    return CHAIN_LINK_GROUP.equals(kind().family);
+  }
+
+  /**
+   * Whether the panel on {@code side} needs its tension wire: it is joined, and the fence below
+   * (of the same stack group) does not carry its own panel on that side under it.
+   */
+  private boolean wired(IBlockAccess world, BlockPos pos, EnumFacing side, boolean joined,
+      boolean fenceBelow) {
+    return joined && !(fenceBelow && CsmFenceJoins.joins(world, pos.down(), side));
   }
 
   @Override
@@ -248,11 +276,19 @@ public class BlockSiteFence extends AbstractBlock implements ICsmFence {
     boolean s = connects(worldIn, pos, EnumFacing.SOUTH);
     boolean w = connects(worldIn, pos, EnumFacing.WEST);
     String group = kind().family;
-    return state.withProperty(NORTH, n).withProperty(EAST, e).withProperty(SOUTH, s)
-        .withProperty(WEST, w)
+    boolean below = CsmFenceJoins.stacksWith(worldIn, pos.down(), group);
+    IBlockState actual = state.withProperty(NORTH, n).withProperty(EAST, e)
+        .withProperty(SOUTH, s).withProperty(WEST, w)
         .withProperty(UP, CsmFenceJoins.stacksWith(worldIn, pos.up(), group))
-        .withProperty(DOWN, CsmFenceJoins.stacksWith(worldIn, pos.down(), group))
         .withProperty(TERMINAL, !straight(n, e, s, w));
+    if (!chainLink()) {
+      return actual.withProperty(DOWN, below);
+    }
+    return actual
+        .withProperty(WIRE_NORTH, wired(worldIn, pos, EnumFacing.NORTH, n, below))
+        .withProperty(WIRE_EAST, wired(worldIn, pos, EnumFacing.EAST, e, below))
+        .withProperty(WIRE_SOUTH, wired(worldIn, pos, EnumFacing.SOUTH, s, below))
+        .withProperty(WIRE_WEST, wired(worldIn, pos, EnumFacing.WEST, w, below));
   }
 
   /**

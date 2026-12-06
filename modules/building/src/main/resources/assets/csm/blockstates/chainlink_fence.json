@@ -121,8 +121,7 @@
     },
     {
       "when": {
-        "east": "true",
-        "down": "false"
+        "wire_east": "true"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_galv_wire"
@@ -130,8 +129,7 @@
     },
     {
       "when": {
-        "south": "true",
-        "down": "false"
+        "wire_south": "true"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_galv_wire",
@@ -140,8 +138,7 @@
     },
     {
       "when": {
-        "west": "true",
-        "down": "false"
+        "wire_west": "true"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_galv_wire",
@@ -150,8 +147,7 @@
     },
     {
       "when": {
-        "north": "true",
-        "down": "false"
+        "wire_north": "true"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_galv_wire",
