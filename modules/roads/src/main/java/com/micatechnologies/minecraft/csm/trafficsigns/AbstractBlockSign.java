@@ -14,6 +14,8 @@ import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.codeutils.SignShift;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.ISpanWireHangable;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.SpanWireHangOffset;
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import mcp.MethodsReturnNonnullByDefault;
@@ -303,21 +305,124 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
   }
 
   /**
-   * Whether the block under {@code pos} is something a sign's post stands on: a slab, another
-   * sign or its post, a traffic pole, or a guardrail the post passes down through.
+   * What the back-to-back rule needs to know about the blocks around a sign, so the rule can be
+   * run, and tested, without a world.
    *
-   * @param source the block access
-   * @param pos    the position of the sign
+   * @since 2026.12
+   */
+  interface SignStackView {
+
+    /**
+     * The facing of the sign at {@code pos}, or {@code null} if there is no sign there.
+     */
+    @Nullable
+    DirectionEight signFacing(BlockPos pos);
+
+    /**
+     * Whether {@code pos} holds something other than a sign that a sign's post stands on: a slab,
+     * a traffic pole, or a guardrail the post passes down through.
+     */
+    boolean isPostSupport(BlockPos pos);
+  }
+
+  /**
+   * How far down a column of stacked signs the rule follows the stack before it takes a sign below
+   * as support without asking how that sign is drawn. Far taller than any real assembly; it only
+   * bounds the work on a pathological pillar of signs.
+   */
+  static final int MAX_STACK_DEPTH = 16;
+
+  /** The world as the back-to-back rule sees it. */
+  private static SignStackView viewOf(IBlockAccess source) {
+    return new SignStackView() {
+      @Override
+      @Nullable
+      public DirectionEight signFacing(BlockPos pos) {
+        IBlockState state = source.getBlockState(pos);
+        return state.getBlock() instanceof AbstractBlockSign ? state.getValue(FACING) : null;
+      }
+
+      @Override
+      public boolean isPostSupport(BlockPos pos) {
+        Block block = source.getBlockState(pos).getBlock();
+        return block instanceof BlockSlab || block instanceof AbstractBlockTrafficPole
+            || block instanceof ICsmPostPassesThrough;
+      }
+    };
+  }
+
+  /**
+   * Whether the sign at {@code pos} stands on something that carries its post: a slab, a traffic
+   * pole, a guardrail the post passes down through, or a sign that keeps its own post in this
+   * column.
    *
-   * @return {@code true} if the sign at {@code pos} is carried by what is beneath it
+   * <p>A sign below used to count as support whatever it was doing, and that broke a stacked
+   * back-to-back assembly (#394). Hang two signs on the back of a posted pair and the lower one,
+   * with nothing under it, correctly moves its plate behind the partner's post -- dropping its own
+   * post as it goes -- but the upper one stood "on" that lower sign, counted as supported, and
+   * stayed where it was: its plate a whole block behind the assembly, on a stub of post standing
+   * on nothing. A sign below that has itself gone back to back has left this column, so it carries
+   * nothing; asking it how it is drawn walks the stack down, which is what makes every sign of the
+   * hung column move and every sign of the posted one stay.
    *
    * @since 2026.9.17
    */
-  private static boolean hasSupportBelow(IBlockAccess source, BlockPos pos) {
-    Block blockBelow = source.getBlockState(pos.down()).getBlock();
-    return blockBelow instanceof BlockSlab || blockBelow instanceof AbstractBlockSign
-        || blockBelow instanceof AbstractBlockTrafficPole
-        || blockBelow instanceof ICsmPostPassesThrough;
+  private static boolean hasSupportBelow(SignStackView view, BlockPos pos,
+      Map<BlockPos, Boolean> memo, int depth) {
+    BlockPos below = pos.down();
+    if (view.isPostSupport(below)) {
+      return true;
+    }
+    if (view.signFacing(below) == null) {
+      return false;
+    }
+    if (depth >= MAX_STACK_DEPTH) {
+      return true;
+    }
+    return !isBackToBack(view, below, memo, depth + 1);
+  }
+
+  /**
+   * The back-to-back rule for the sign at {@code pos}, read off {@code view}: whether it has a
+   * partner facing the other way in the block behind and is the one of the pair that moves (see
+   * {@link #shouldBackToBack}), where support below follows the stack down as
+   * {@link #hasSupportBelow} describes.
+   *
+   * @param view the blocks around the sign
+   * @param pos  the sign's position
+   *
+   * @return {@code true} if the sign should render in back-to-back mode
+   *
+   * @since 2026.12
+   */
+  static boolean isBackToBack(SignStackView view, BlockPos pos) {
+    return isBackToBack(view, pos, null, 0);
+  }
+
+  private static boolean isBackToBack(SignStackView view, BlockPos pos,
+      @Nullable Map<BlockPos, Boolean> memo, int depth) {
+    DirectionEight facing = view.signFacing(pos);
+    if (facing == null || facing.isDiagonal()) {
+      return false;
+    }
+    DirectionEight opposite = facing.getOpposite();
+    BlockPos behind = pos.add(opposite.getOffsetX(), 0, opposite.getOffsetZ());
+    if (view.signFacing(behind) != opposite) {
+      return false;
+    }
+    // Only a pair pays for the walk down the stack, and only a pair allocates. The two columns are
+    // asked about the same blocks again and again on the way down, so the answers are kept.
+    if (memo == null) {
+      memo = new HashMap<>();
+    }
+    Boolean known = memo.get(pos);
+    if (known != null) {
+      return known;
+    }
+    boolean result = shouldBackToBack(facing, true, hasSupportBelow(view, pos, memo, depth),
+        hasSupportBelow(view, behind, memo, depth));
+    memo.put(pos, result);
+    return result;
   }
 
   /**
@@ -334,8 +439,9 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
    * matter which of them is asked first, since each is rendered from its own
    * {@code getActualState} with no knowledge of what the other decided. Facing is the only thing
    * about the pair that is symmetric and fixed: their facings are always opposite, so exactly one
-   * of them is north or west. That one moves. Nothing here reads a neighbour's shift, so there is
-   * no order to get wrong and no state to go stale.
+   * of them is north or west. That one moves. Nothing here reads a shift a neighbour has stored --
+   * a sign below is asked afresh how it is drawn -- so there is no order to get wrong and no state
+   * to go stale.
    *
    * @param facing the facing of the sign being asked about
    *
@@ -375,7 +481,8 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
    * behind this sign (opposite its facing direction) contains another {@link AbstractBlockSign}
    * facing the opposite direction, and this sign is the one of the pair that moves: the
    * unsupported one when only one of them is unsupported, and otherwise the one
-   * {@link #isDesignatedShifter} picks. Signs with support below never shift.
+   * {@link #isDesignatedShifter} picks. Signs with support below never shift; a sign below counts
+   * as support only while it keeps its own post in this column (see {@link #hasSupportBelow}).
    *
    * <p>Back-to-back takes priority over signal-arm setback.
    *
@@ -385,24 +492,7 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
    * @return {@code true} if this sign should render in back-to-back mode
    */
   public boolean getShouldBackToBack(IBlockAccess source, BlockPos pos) {
-    IBlockState state = source.getBlockState(pos);
-    if (!(state.getBlock() instanceof AbstractBlockSign)) {
-      return false;
-    }
-    DirectionEight facing = state.getValue(FACING);
-    if (facing.isDiagonal()) {
-      return false;
-    }
-    DirectionEight opposite = facing.getOpposite();
-    BlockPos behindPos = pos.add(opposite.getOffsetX(), 0, opposite.getOffsetZ());
-    IBlockState behindState = source.getBlockState(behindPos);
-    boolean hasPartnerBehind = behindState.getBlock() instanceof AbstractBlockSign
-        && behindState.getValue(FACING) == opposite;
-    if (!hasPartnerBehind) {
-      return false;
-    }
-    return shouldBackToBack(facing, true, hasSupportBelow(source, pos),
-        hasSupportBelow(source, behindPos));
+    return isBackToBack(viewOf(source), pos);
   }
 
   /**

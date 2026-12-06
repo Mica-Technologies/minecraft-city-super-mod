@@ -191,6 +191,18 @@ property of the pair rather than of whichever block the renderer reaches first, 
 block computes its own `getActualState` knowing nothing of what the other decided --
 `SignBackToBackRuleTest` pins that down as a pure function.
 
+**Stacked pairs.** "Support below" includes a sign below, but only one that keeps its own post in
+this column. Two signs stacked on a post with two more hung on their backs used to come out half
+right (#394): the lower hung sign, over nothing, moved its plate behind the post and dropped its
+own post, but the upper one stood "on" that lower sign, counted as supported and stayed put -- its
+plate a whole block behind the assembly, on a stub of post standing on air. A sign below that has
+itself gone back to back has left the column and carries nothing, so `hasSupportBelow` asks it
+how it is drawn, which walks the stack down (both columns, memoised per call, at most
+`MAX_STACK_DEPTH` levels). Every sign of the hung column then moves and every sign of the posted
+one stays, at any height; a pair hung with neither column posted moves the tie-break's column
+whole. The walk only happens for a sign that has a partner behind it. It is still worked out
+afresh on every call, never stored: what it reads is the blocks, not another sign's shift.
+
 ## Forge Blockstate Format
 
 Traffic signs use the **Forge blockstate format** (`"forge_marker": 1`) instead of vanilla's
@@ -353,6 +365,10 @@ Signs inherit facing from the sign directly below them (from `AbstractBlockRotat
 through `AbstractBlockSign.inheritsFacingFrom`). This means placing a sign on top of another sign
 automatically aligns them. Players only need to set the facing on the bottom sign. Only a sign
 block passes its facing up: a sign on a guardrail faces the way the player chose.
+
+A double-sided assembly is built the same way: stack the signs on the post, then hang their
+partners on the back of each, facing the other way. Every hung partner goes back to back onto the
+post, however many are stacked; see "Which sign of a pair moves" for how the stack is read.
 
 A sign standing on a guardrail (any `ICsmPostPassesThrough` block) sets `downward`, the same
 property the slab extension uses, and draws its post one block further down to the ground. Only
