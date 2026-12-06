@@ -242,6 +242,18 @@ PIN_COLOURS = ["red", "white", "blue", "yellow"]
 FLAG_TEX = {"pole": T("white"), "flag": T("red"), "black": T("black"), "particle": T("white")}
 
 
+# An element with no "rotation" is rebuilt square to the world by FaceBakery (applyFacing) once a
+# blockstate turns it 45 degrees, so a diagonal facing draws its faces as flat slabs across the
+# block (#392's diagonal STOP sign back). A zero-angle rotation is left where the turn puts it.
+ZERO_TURN = {"origin": [8, 8, 8], "axis": "y", "angle": 0}
+
+
+def turnable(els):
+    """``els`` with a zero turn on every element that has none, for a model a diagonal facing
+    turns."""
+    return [e if "rotation" in e else dict(e, rotation=dict(ZERO_TURN)) for e in els]
+
+
 def flagstick():
     els = vc.lsc.post(8, 8, 0.32, -1.5, 31.9, "pole")
     for k in range(0, 32, 4):
@@ -251,7 +263,7 @@ def flagstick():
             "faces": {"north": {"texture": "#flag", "uv": [0, 0, 16, 11]},
                       "south": {"texture": "#flag", "uv": [16, 0, 0, 11]}}}
     els.append(flag)
-    return els
+    return turnable(els)
 
 
 C.add("golf_flagstick", 'new BlockSportFixture("golf_flagstick", BlockSportFixture.Kind.FLAGSTICK)',
@@ -486,7 +498,7 @@ def range_flag():
         p["faces"][f]["uv"] = [0, 2, 16, 14] if f == "north" else [16, 2, 0, 14]
     els.append(p)
     els += [box([3.4, 0, 7.6], [4.2, 2, 8.4], "black"), box([11.8, 0, 7.6], [12.6, 2, 8.4], "black")]
-    return els
+    return turnable(els)
 
 
 RANGE_FLAG_COLOURS = ["red", "yellow", "blue", "white"]
