@@ -18,6 +18,10 @@ import java.util.List;
  * hand-built boards read. The board turns its pages every
  * {@code TileEntityBusArrivalDisplayRenderer.PAGE_TICKS}, every board in step.</p>
  *
+ * <p><b>Bay.</b> At a stop whose flag was given a bay number (a bus station's bays), every page's
+ * first amber line reads "BAY N", under the header; on the direction page it takes the blank
+ * line's place.</p>
+ *
  * <p><b>Compact</b> (the info totem's narrow panel): no header (the totem's name panel says it),
  * a route line is just its id ("B ... 4 mins"), and the direction page is the direction and the
  * routes on two lines.</p>
@@ -135,12 +139,28 @@ public final class ArrivalBoardText {
    */
   public static List<Line> page(BusStopInfo info, int[] routes, int[] minutes, int count,
       int perPage, boolean compact, int page) {
+    return page(info, routes, minutes, count, perPage, compact, page, 0);
+  }
+
+  /**
+   * A page's lines, at a stop that may have a bay number.
+   *
+   * @param bay the stop's bay number, 1 up, or 0 for a stop with none set
+   *
+   * @return the lines, top to bottom
+   * @see #page(BusStopInfo, int[], int[], int, int, boolean, int)
+   */
+  public static List<Line> page(BusStopInfo info, int[] routes, int[] minutes, int count,
+      int perPage, boolean compact, int page, int bay) {
     List<Line> out = new ArrayList<>();
     int pages = pages(info, count, perPage);
     int p = Math.floorMod(page, pages);
     int routePages = routePages(info, count, perPage);
     if (!compact) {
       out.add(new Line(info.header(), "", KIND_HEADER));
+    }
+    if (bay > 0) {
+      out.add(new Line(bayLabel(bay), "", KIND_AMBER));
     }
     if (p >= routePages) {
       String list = routeList(routes, count);
@@ -150,7 +170,9 @@ public final class ArrivalBoardText {
           out.add(new Line(list, "", KIND_AMBER));
         }
       } else {
-        out.add(new Line("", "", KIND_AMBER));
+        if (bay <= 0) {
+          out.add(new Line("", "", KIND_AMBER));
+        }
         out.add(new Line(list.isEmpty() ? info.getDirection()
             : info.getDirection() + " - " + list, "", KIND_AMBER));
       }
@@ -179,10 +201,22 @@ public final class ArrivalBoardText {
    */
   public static List<List<Line>> allPages(BusStopInfo info, int[] routes, int[] minutes,
       int count, int perPage, boolean compact) {
+    return allPages(info, routes, minutes, count, perPage, compact, 0);
+  }
+
+  /**
+   * Every page's lines, at a stop that may have a bay number.
+   *
+   * @param bay the stop's bay number, 1 up, or 0 for none
+   *
+   * @return one list a page
+   */
+  public static List<List<Line>> allPages(BusStopInfo info, int[] routes, int[] minutes,
+      int count, int perPage, boolean compact, int bay) {
     int pages = pages(info, count, perPage);
     List<List<Line>> out = new ArrayList<>(pages);
     for (int p = 0; p < pages; p++) {
-      out.add(page(info, routes, minutes, count, perPage, compact, p));
+      out.add(page(info, routes, minutes, count, perPage, compact, p, bay));
     }
     return out;
   }
@@ -195,16 +229,38 @@ public final class ArrivalBoardText {
    */
   public static int slots(BusStopInfo info, int count, int perPage, boolean compact,
       int minSlots) {
+    return slots(info, count, perPage, compact, minSlots, 0);
+  }
+
+  /**
+   * How many line slots a board's layout needs at a stop that may have a bay number: one more
+   * for the "BAY N" line on every page.
+   *
+   * @param bay the stop's bay number, 1 up, or 0 for none
+   *
+   * @return the slots
+   */
+  public static int slots(BusStopInfo info, int count, int perPage, boolean compact,
+      int minSlots, int bay) {
     int body;
     if (info.isClosed() || count <= 0) {
       body = 1;
     } else {
       body = Math.min(count, Math.max(1, perPage));
     }
+    if (bay > 0) {
+      body++;
+    }
     if (!info.getDirection().isEmpty()) {
-      body = Math.max(body, 2);
+      // compact: direction and routes, below the bay; full: the bay (or a blank) and the direction
+      body = Math.max(body, compact && bay > 0 ? 3 : 2);
     }
     return Math.max(minSlots, body + (compact ? 0 : 1));
+  }
+
+  /** "BAY 7". */
+  static String bayLabel(int bay) {
+    return "BAY " + bay;
   }
 
   /**

@@ -14,7 +14,8 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * Draws a bus arrival display's text: three lines a page, each a route, where it is going and how
- * many minutes away it is, in amber dot-matrix, lit.
+ * many minutes away it is, in amber dot-matrix, lit. At a numbered bay the first line of every
+ * page is the bay ("BAY 7") and the arrivals take the other two.
  *
  * <p><b>What is listed.</b> The next two buses of each route the display lists
  * ({@link TileEntityBusArrivalDisplay}), soonest first, from {@link BusDepartures}: a route's
@@ -110,7 +111,7 @@ public class TileEntityBusArrivalDisplayRenderer
     GlStateManager.translate(16.0f - BlockBusArrivalDisplay.SCREEN_MIDDLE_X,
         BlockBusArrivalDisplay.SCREEN_MIDDLE_Y,
         16.0f - (BlockBusArrivalDisplay.SCREEN_Z + BusStopSigns.shiftZ(te.getViewShift())));
-    drawPanel(ARRIVAL_ROUTE, ARRIVAL_MINUTES, count, time, 0);
+    drawPanel(ARRIVAL_ROUTE, ARRIVAL_MINUTES, count, time, te.getBay());
     GlStateManager.popMatrix();
   }
 

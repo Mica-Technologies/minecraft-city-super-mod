@@ -103,7 +103,7 @@ public final class BusBoardAnnouncer {
       return;
     }
     long minute = BusDepartures.minuteOf(now);
-    BusStation station = BusStation.at(board.getWorld(), board.getPos());
+    BusStation station = BusStation.at(board.getWorld(), board.getPos(), board.getBankReach());
     BusStation.Departures list = station.departures(board.getFilter(), minute);
     for (int i = 0; i < list.count() && list.minutes(i) == 0; i++) {
       int bay = list.bay(i);

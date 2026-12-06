@@ -17,8 +17,11 @@ import net.minecraft.world.chunk.Chunk;
 
 /**
  * The bus stops a departure board or a bay display can see: every bus stop flag within
- * {@link #CHUNK_REACH} chunks of the board's chunk and {@link #HEIGHT_REACH} blocks of its
- * sixteen-block band of height, each one a bay. Client side, and looked up rather than linked:
+ * {@link #CHUNK_REACH} chunks of the board's chunk (or the departure board's own reach, up to
+ * {@link #MAX_CHUNK_REACH}) and {@link #HEIGHT_REACH} blocks of its sixteen-block band of height,
+ * each one a bay. Past the default reach only the flags given a bay number count: a station's bays
+ * are numbered when it is built, and the street stops round it are not, so a board set to look
+ * a long way picks up its own station without the stops along the streets outside it. Client side, and looked up rather than linked:
  * a board has nothing to configure but the agency it shows, and a stop is added to a station by
  * building it.
  *
@@ -38,8 +41,13 @@ import net.minecraft.world.chunk.Chunk;
  */
 public final class BusStation {
 
-  /** Chunks looked at each way from the board's own. */
+  /** Chunks looked at each way from the board's own, unless a departure board sets its own. */
   public static final int CHUNK_REACH = 2;
+  /**
+   * The furthest a departure board can be set to look, in chunks each way: a 17 x 17 chunk
+   * square, 272 blocks across, which covers the largest bus station that has been built.
+   */
+  public static final int MAX_CHUNK_REACH = 8;
   /** Blocks looked at above and below the board's band of height. */
   public static final int HEIGHT_REACH = 12;
   /** The most bays a station has. */
@@ -63,6 +71,8 @@ public final class BusStation {
   private final int[][] bayRoutes = new int[MAX_BAYS][TransitRoute.MAX_PER_LINE];
   private final int[] bayRouteCount = new int[MAX_BAYS];
   private final int[] bayNumber = new int[MAX_BAYS];
+  /** Whether a bay's number was set on its flag, rather than counted out. */
+  private final boolean[] bayNumberSet = new boolean[MAX_BAYS];
   private final Departures[] departures = new Departures[FILTERS];
 
   /** A board's list of departures, soonest first. */
@@ -135,6 +145,7 @@ public final class BusStation {
       bayRouteCount[n] = routes;
       bayNumber[n] = Math.max(0, Math.min(TileEntityBusStopFlag.MAX_BAY,
           stop.getStopBayNumber()));
+      bayNumberSet[n] = bayNumber[n] > 0;
       n++;
     }
     bays = n;
@@ -176,19 +187,45 @@ public final class BusStation {
    * @return the station, never null (it may have no bays)
    */
   public static BusStation at(World world, BlockPos pos) {
+    return at(world, pos, CHUNK_REACH);
+  }
+
+  /**
+   * The station a board at {@code pos} sees when it looks {@code reach} chunks each way.
+   *
+   * @param world the client world
+   * @param pos   the board
+   * @param reach chunks each way, clamped to 1 .. {@link #MAX_CHUNK_REACH}
+   *
+   * @return the station, never null (it may have no bays)
+   */
+  public static BusStation at(World world, BlockPos pos, int reach) {
+    int r = clampReach(reach);
     int cx = pos.getX() >> 4;
     int cz = pos.getZ() >> 4;
     int band = pos.getY() >> 4;
+    // A band is 16 blocks of height, so 16 bits of it covers any world; the reach takes the top 4.
     long key = ((long) (cx & 0x3FFFFF) << 42) | ((long) (cz & 0x3FFFFF) << 20)
-        | (band & 0xFFFFF);
+        | ((long) (r & 0xF) << 16) | (band & 0xFFFF);
     long now = world.getTotalWorldTime();
     BusStation station = STATIONS.get(key);
     if (station == null || station.world != world || now - station.scannedAt >= RESCAN_TICKS
         || now < station.scannedAt) {
-      station = scan(world, cx, cz, band, now);
+      station = scan(world, cx, cz, band, r, now);
       STATIONS.put(key, station);
     }
     return station;
+  }
+
+  /**
+   * A reach in chunks as a board may hold it.
+   *
+   * @param reach chunks each way; 0 or less for the default
+   *
+   * @return 1 to {@link #MAX_CHUNK_REACH}
+   */
+  public static int clampReach(int reach) {
+    return reach <= 0 ? CHUNK_REACH : Math.min(MAX_CHUNK_REACH, reach);
   }
 
   /** Forgets every station: on disconnect, so a new world starts clean. */
@@ -207,19 +244,21 @@ public final class BusStation {
     STATIONS.values().removeIf(station -> station.world == world);
   }
 
-  private static BusStation scan(World world, int cx, int cz, int band, long now) {
+  private static BusStation scan(World world, int cx, int cz, int band, int reach, long now) {
     int y0 = band * 16 - HEIGHT_REACH;
     int y1 = band * 16 + 15 + HEIGHT_REACH;
     List<IBusStopSource> flags = new ArrayList<>();
-    for (int x = cx - CHUNK_REACH; x <= cx + CHUNK_REACH; x++) {
-      for (int z = cz - CHUNK_REACH; z <= cz + CHUNK_REACH; z++) {
+    for (int x = cx - reach; x <= cx + reach; x++) {
+      for (int z = cz - reach; z <= cz + reach; z++) {
         Chunk chunk = world.getChunkProvider().getLoadedChunk(x, z);
         if (chunk == null) {
           continue;
         }
+        boolean numberedOnly = Math.abs(x - cx) > CHUNK_REACH || Math.abs(z - cz) > CHUNK_REACH;
         for (TileEntity te : chunk.getTileEntityMap().values()) {
           if (te instanceof IBusStopSource && !te.isInvalid() && ((IBusStopSource) te).isStopBay()
-              && te.getPos().getY() >= y0 && te.getPos().getY() <= y1) {
+              && te.getPos().getY() >= y0 && te.getPos().getY() <= y1
+              && (!numberedOnly || ((IBusStopSource) te).getStopBayNumber() > 0)) {
             flags.add((IBusStopSource) te);
           }
         }
@@ -277,6 +316,14 @@ public final class BusStation {
   /** A bay's number as it is shown, 1 to 99: the flag's own, or the one counted out. */
   public int bayNumber(int bay) {
     return bayNumber[bay];
+  }
+
+  /**
+   * Whether a bay's number was set on its flag (by sneak-clicking it, or {@code {bay:N}}),
+   * rather than counted out by the boards. Only a set number is shown on the stop itself.
+   */
+  public boolean bayNumberSet(int bay) {
+    return bayNumberSet[bay];
   }
 
   /** A bay's routes; the first {@link #bayRouteCount} are used. Read, never change. */

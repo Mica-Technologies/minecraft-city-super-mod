@@ -134,7 +134,7 @@ public class TileEntityBusDepartureBoardRenderer
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
     layout(fr);
     long time = te.getWorld().getTotalWorldTime();
-    BusStation station = BusStation.at(te.getWorld(), te.getPos());
+    BusStation station = BusStation.at(te.getWorld(), te.getPos(), te.getBankReach());
     int filter = te.getFilter();
     BusStation.Departures list = station.departures(filter, BusDepartures.minuteOf(time));
     int capacity = Math.max(1, te.getBankSize()) * ROWS;

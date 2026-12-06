@@ -58,6 +58,8 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
   private transient int routeCount;
   private transient int seedX;
   private transient int seedZ;
+  /** The stop's bay number when its flag has one set, else 0. */
+  private transient int bay;
   /** Moves whenever the routes or the seed change. */
   private transient int sourceVersion;
   private transient AxisAlignedBB renderBox;
@@ -200,7 +202,8 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
     count = Math.min(count, routes.length);
     int x = best >= 0 ? station.bayPos(best).getX() : pos.getX();
     int z = best >= 0 ? station.bayPos(best).getZ() : pos.getZ();
-    boolean changed = count != routeCount || x != seedX || z != seedZ;
+    int stopBay = best >= 0 && station.bayNumberSet(best) ? station.bayNumber(best) : 0;
+    boolean changed = count != routeCount || x != seedX || z != seedZ || stopBay != bay;
     for (int i = 0; i < count; i++) {
       changed |= routes[i] != from[i];
       routes[i] = from[i];
@@ -208,6 +211,7 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
     routeCount = count;
     seedX = x;
     seedZ = z;
+    bay = stopBay;
     if (changed) {
       sourceVersion++;
     }
@@ -246,6 +250,11 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
 
   int getSeedZ() {
     return seedZ;
+  }
+
+  /** The stop's bay number, as last looked up, when its flag has one set; else 0. */
+  int getBay() {
+    return bay;
   }
 
   int getSourceVersion() {

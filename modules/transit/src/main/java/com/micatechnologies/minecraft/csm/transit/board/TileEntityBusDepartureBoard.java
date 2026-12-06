@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.transit.stop.BusAgency;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -25,6 +26,12 @@ import net.minecraft.util.math.BlockPos;
  * {@link TileEntityBusDepartureBoardRenderer#CYCLE_TICKS} ticks. A bank is followed no further
  * than {@link #REACH} boards each way.</p>
  *
+ * <p><b>Reach.</b> A board lists the stops within {@link BusStation#CHUNK_REACH} chunks of its
+ * own unless it is given a reach of its own, 1 to {@link BusStation#MAX_CHUNK_REACH} chunks each
+ * way, for a station too big for the default: {@code /blockdata x y z {reach:6}}. A bank uses
+ * the largest reach set on any board in the same row or column, so setting it on one board of a
+ * row covers the row.</p>
+ *
  * @since 2026.9
  */
 public class TileEntityBusDepartureBoard extends AbstractTileEntity {
@@ -35,9 +42,15 @@ public class TileEntityBusDepartureBoard extends AbstractTileEntity {
 
   private static final String KEY_FILTER = "f";
   private static final String KEY_ANNOUNCE = "a";
+  /** The board's own reach in chunks, saved only when set. Kept plain for /blockdata. */
+  private static final String KEY_REACH = "reach";
 
   private int filter;
   private boolean announcing;
+  /** Chunks each way the board looks for stops; 0 for {@link BusStation#CHUNK_REACH}. */
+  private int reach;
+  /** The reach the bank uses, as last looked up: the largest along this board's row and column. */
+  private int bankReach = BusStation.CHUNK_REACH;
 
   private long checkedAt = Long.MIN_VALUE;
   private int page;
@@ -107,6 +120,29 @@ public class TileEntityBusDepartureBoard extends AbstractTileEntity {
     }
   }
 
+  /**
+   * The board's own reach, as saved.
+   *
+   * @return chunks each way, or 0 for the default
+   */
+  public int getReach() {
+    return reach;
+  }
+
+  /**
+   * The reach the board looks for stops with: the largest set along its row and column of the
+   * bank, as last looked up ({@link #refreshView}).
+   *
+   * @return 1 to {@link BusStation#MAX_CHUNK_REACH}
+   */
+  public int getBankReach() {
+    return bankReach;
+  }
+
+  private static int clampReach(int r) {
+    return Math.max(0, Math.min(BusStation.MAX_CHUNK_REACH, r));
+  }
+
   private static int clampFilter(int f) {
     return Math.max(0, Math.min(BusStation.FILTERS - 1, f));
   }
@@ -115,12 +151,17 @@ public class TileEntityBusDepartureBoard extends AbstractTileEntity {
   public void readNBT(NBTTagCompound compound) {
     filter = clampFilter(compound.getByte(KEY_FILTER));
     announcing = compound.getBoolean(KEY_ANNOUNCE);
+    reach = clampReach(compound.getInteger(KEY_REACH));
+    checkedAt = Long.MIN_VALUE;   // a new reach is used at once, not a second later
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setByte(KEY_FILTER, (byte) filter);
     compound.setBoolean(KEY_ANNOUNCE, announcing);
+    if (reach > 0) {
+      compound.setInteger(KEY_REACH, reach);
+    }
     return compound;
   }
 
@@ -145,13 +186,18 @@ public class TileEntityBusDepartureBoard extends AbstractTileEntity {
     facing = state.getValue(BlockBusBoard.FACING);
     // the reader faces the screen, so their left is the facing turned clockwise
     EnumFacing left = facing.rotateY();
+    maxReach = reach;
     int before = count(pos, left, block);
     int width = before + 1 + count(pos, left.getOpposite(), block);
     int above = count(pos, EnumFacing.UP, block);
     int height = above + 1 + count(pos, EnumFacing.DOWN, block);
     page = above * width + before;
     bankSize = width * height;
+    bankReach = BusStation.clampReach(maxReach);
   }
+
+  /** Scratch for {@link #refreshView}: the largest reach seen along the row and column. */
+  private int maxReach;
 
   /** How many boards of this block, facing this way, follow on from {@code from}. */
   private int count(BlockPos from, EnumFacing step, Block block) {
@@ -162,6 +208,10 @@ public class TileEntityBusDepartureBoard extends AbstractTileEntity {
       IBlockState other = world.getBlockState(at);
       if (other.getBlock() != block || other.getValue(BlockBusBoard.FACING) != facing) {
         break;
+      }
+      TileEntity te = world.getTileEntity(at);
+      if (te instanceof TileEntityBusDepartureBoard) {
+        maxReach = Math.max(maxReach, ((TileEntityBusDepartureBoard) te).reach);
       }
       n++;
     }
