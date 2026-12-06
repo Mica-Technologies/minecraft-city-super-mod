@@ -65,6 +65,10 @@ and 0.
 
 - **Posts** stand on the back (upper) tread of a sloped cell and mid-cell on a level one, so a run
   needs no end state at all: every cell carries its own post, and a run's last rail simply ends.
+  Every post (corner posts included) runs `SINK` = 1.5 px down into the block below. Over a floor
+  or a stair that is hidden; in two railings stacked into a tall guard it ends inside the lower
+  cell's top rail, which stops a pixel short of the cell's top and otherwise left a gap with the
+  post's open end showing (#400). The inventory icons are drawn without it.
 - **Rails and pickets are sheared prisms**: their ends are vertical and meet the next cell's
   exactly. On a slope a rail's vertical size is scaled by root 2 so it looks as thick as a level
   one.
