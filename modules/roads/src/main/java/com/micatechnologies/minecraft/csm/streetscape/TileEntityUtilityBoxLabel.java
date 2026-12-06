@@ -23,11 +23,19 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 public class TileEntityUtilityBoxLabel extends AbstractTileEntity {
 
-  /** Characters a line may hold. A real decal line is four or five digits. */
-  public static final int MAX_LINE_LENGTH = 6;
-
   /** Characters the trouble phone number may hold. */
   public static final int MAX_PHONE_LENGTH = 14;
+
+  /**
+   * Characters a line may hold: as many as the trouble phone number, so a box can carry a
+   * utility's full equipment number ("11-2-1", "T-4471-0032"). A real decal line is often four or
+   * five digits; the renderer condenses anything longer than {@link #FITTED_LINE_LENGTH} into the
+   * space those take.
+   */
+  public static final int MAX_LINE_LENGTH = MAX_PHONE_LENGTH;
+
+  /** The longest line the decal's layout was drawn for; longer lines are condensed to its width. */
+  public static final int FITTED_LINE_LENGTH = 6;
 
   /** The trouble number a transformer shows until a player sets one: obviously fictional. */
   public static final String DEFAULT_PHONE = "555-DWP-0100";
