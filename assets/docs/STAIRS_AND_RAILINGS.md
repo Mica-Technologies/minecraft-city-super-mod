@@ -34,6 +34,10 @@ CSM's, another mod's -- and a stair's facing is the way it climbs:
 - `foot`: no stair below, a stair beside it at its height climbing away, with a railing over it:
   the rail bending up halfway across to meet the flight;
 - `none`: level, and every cell whose edges turn a corner.
+- `reach_start`, `reach_end`, `reach_both`: level, one edge, meeting the same railing round an
+  **inside corner** at that end (the cell beyond the end and across the edge has it on the side
+  facing back, as round a floor opening). The corner point is outside the cell, so the edge's parts
+  reach past it, by the same ends-own-it rule as a corner (#400).
 
 Each is `pos` (climbing toward east or south, the positive end of the run's axis) or `neg`, so
 **both sides of a flight one block wide share one value**: their edges run the same way and slope
@@ -41,7 +45,10 @@ together. The models are drawn on the north edge climbing east; turned to the so
 the model's east points the other way, so the blockstate draws the mirror model there.
 
 **Placing**: against a wall the edge is the wall's side; on a floor or a stair, the edge nearest
-the point clicked. Clicking a railing with the same railing adds the nearest edge it lacks. A
+the point clicked. Clicking a railing with the same railing adds the nearest edge it lacks.
+Either way, a level cell the new edge leaves as an open **outside corner** (one edge, the same
+railing turning away from it on the cell inward, the run not going on) is given its turn, so an end
+run placed between two side runs closes both corners (#400). Sloped cells are never changed. A
 residential railing's newel stands in its `foot` cell, so start the railing on the floor in front
 of the bottom step.
 

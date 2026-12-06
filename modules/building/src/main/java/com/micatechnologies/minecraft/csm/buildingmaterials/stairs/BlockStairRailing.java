@@ -44,7 +44,9 @@ import net.minecraft.world.World;
  *
  * <p><b>Placing</b>: against a wall, the edge is the wall's side; on a floor or a stair, the edge
  * nearest the point clicked. Clicking a railing with the same railing adds the nearest edge it
- * does not have yet.</p>
+ * does not have yet. Either way, a level cell that the new edge leaves as an open outside corner
+ * (one edge, the same railing turning away from it on the cell inward) gets its turn too, so a
+ * deck's end run placed between two side runs closes both corners.</p>
  *
  * <p><b>Collision</b>: a guard collides along each edge as tall as a fence, so it keeps players
  * from stepping off a landing; a wall handrail only where its rail is. Each edge's collision is a
@@ -317,6 +319,75 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
         .withProperty(SOUTH, side == EnumFacing.SOUTH).withProperty(WEST, side == EnumFacing.WEST);
   }
 
+  @Override
+  public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+      EntityLivingBase placer, ItemStack stack) {
+    super.onBlockPlacedBy(world, pos, state, placer, stack);
+    if (!world.isRemote) {
+      closeCorners(world, pos);
+    }
+  }
+
+  /**
+   * Closes the outside corners a new edge at {@code pos} makes (#400): the cell itself and each
+   * cell beside it, wherever one is a corner cell missing its turn. A railing is placed on one
+   * edge, so a run of the same railing ended beside a perpendicular run would otherwise leave the
+   * corner cell open across the end.
+   */
+  private void closeCorners(World world, BlockPos pos) {
+    closeCorner(world, pos);
+    for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+      closeCorner(world, pos.offset(side));
+    }
+  }
+
+  /**
+   * Gives {@code pos} the edge that turns its corner, if it is a corner cell missing one: a level
+   * cell with one edge, whose neighbour inward from that edge has the same railing on an edge
+   * perpendicular to it, where this cell's run does not go on past that edge. A sloped cell is
+   * left alone, since a corner cell is level.
+   */
+  private void closeCorner(World world, BlockPos pos) {
+    IBlockState state = world.getBlockState(pos);
+    if (state.getBlock() != this) {
+      return;
+    }
+    EnumFacing side = null;
+    for (EnumFacing s : EnumFacing.Plane.HORIZONTAL) {
+      if (state.getValue(edge(s))) {
+        if (side != null) {
+          return;
+        }
+        side = s;
+      }
+    }
+    if (side == null || !level(state, world, pos)) {
+      return;
+    }
+    BlockPos inward = pos.offset(side.getOpposite());
+    IBlockState in = world.getBlockState(inward);
+    if (in.getBlock() != this || !level(in, world, inward)) {
+      return;
+    }
+    for (EnumFacing turn : new EnumFacing[]{side.rotateY(), side.rotateYCCW()}) {
+      if (!in.getValue(edge(turn))) {
+        continue;
+      }
+      IBlockState past = world.getBlockState(pos.offset(turn));
+      if (past.getBlock() == this && past.getValue(edge(side))) {
+        continue;  // the run goes on: not a corner
+      }
+      world.setBlockState(pos, state.withProperty(edge(turn), true), 3);
+      return;
+    }
+  }
+
+  private boolean level(IBlockState state, IBlockAccess world, BlockPos pos) {
+    RailSlope slope = slope(state, world, pos);
+    return slope == RailSlope.NONE || slope == RailSlope.REACH_START
+        || slope == RailSlope.REACH_END || slope == RailSlope.REACH_BOTH;
+  }
+
   /** The same railing in hand adds the nearest edge the cell lacks. */
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
@@ -329,6 +400,7 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
     if (!world.isRemote) {
       EnumFacing add = nearest(hitX, hitZ, state);
       world.setBlockState(pos, state.withProperty(edge(add), true), 3);
+      closeCorners(world, pos);
       SoundType sound = getSoundType(state, world, pos, player);
       world.playSound(null, pos, sound.getPlaceSound(), SoundCategory.BLOCKS,
           (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
