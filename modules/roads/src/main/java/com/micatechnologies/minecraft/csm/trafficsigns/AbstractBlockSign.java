@@ -25,6 +25,7 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
@@ -320,7 +321,13 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
 
     /**
      * Whether {@code pos} holds something other than a sign that a sign's post stands on: a slab,
-     * a traffic pole, or a guardrail the post passes down through.
+     * a traffic pole, a guardrail the post passes down through, or the ground -- any block with a
+     * solid top.
+     *
+     * <p>The ground was missing until #399. Two posts built side by side on the ground, facing
+     * opposite ways, then counted as a pair hung in the air, and the tie-break moved one of them
+     * back to back: the bottom block of that post, whose back-to-back model is empty because the
+     * partner's post is meant to be standing there, simply vanished, leaving its box behind.</p>
      */
     boolean isPostSupport(BlockPos pos);
   }
@@ -344,17 +351,24 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
 
       @Override
       public boolean isPostSupport(BlockPos pos) {
-        Block block = source.getBlockState(pos).getBlock();
+        IBlockState state = source.getBlockState(pos);
+        Block block = state.getBlock();
+        if (block instanceof AbstractBlockSign) {
+          // a sign below is support only while it keeps its post here: the stack walk decides
+          return false;
+        }
         return block instanceof BlockSlab || block instanceof AbstractBlockTrafficPole
-            || block instanceof ICsmPostPassesThrough;
+            || block instanceof ICsmPostPassesThrough
+            // the ground, or anything else with a solid top a post can stand on (#399)
+            || state.getBlockFaceShape(source, pos, EnumFacing.UP) == BlockFaceShape.SOLID;
       }
     };
   }
 
   /**
-   * Whether the sign at {@code pos} stands on something that carries its post: a slab, a traffic
-   * pole, a guardrail the post passes down through, or a sign that keeps its own post in this
-   * column.
+   * Whether the sign at {@code pos} stands on something that carries its post: the ground, a slab,
+   * a traffic pole, a guardrail the post passes down through, or a sign that keeps its own post in
+   * this column.
    *
    * <p>A sign below used to count as support whatever it was doing, and that broke a stacked
    * back-to-back assembly (#394). Hang two signs on the back of a posted pair and the lower one,

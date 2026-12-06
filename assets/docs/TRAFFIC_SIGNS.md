@@ -183,7 +183,12 @@ both took it they would swap places, each ending up behind the other with its ar
 and its blank back to the world.
 
 Support below normally decides it -- the sign standing on its own post keeps its place, the one
-hanging in front of it moves. But a pair hung in the air, on a span wire or on a mast, has support
+hanging in front of it moves. Support is the ground (any block with a solid top), a slab, a
+traffic pole, a guardrail the post passes through, or a sign below that keeps its post in this
+column. The ground was missing until #399: two posts built side by side on the ground, facing
+opposite ways, counted as a pair hung in the air, and the tie-break sent the bottom block of one
+of them back to back, where a post's model is empty -- it vanished and left its box behind. Two
+signs standing directly on the ground back to back are therefore two posts now, not one. But a pair hung in the air, on a span wire or on a mast, has support
 under neither, and both used to qualify; that is what made back-to-back look broken on the big
 panel signs. `AbstractBlockSign.isDesignatedShifter` breaks the tie: the facings of a pair are
 always opposite, so exactly one of them is north or west, and that one moves. It has to be a
