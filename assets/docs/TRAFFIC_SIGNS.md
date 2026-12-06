@@ -76,6 +76,12 @@ new AxisAlignedBB(0.3125, 0.0, 0.875, 0.6875, 1.0, 1.0)
 ```
 Automatically rotated for all 8 directions via `RotationUtils`.
 
+The double-sided ONE WAY signs (`signdoubleoneway`, `signdoubleonewayb`) are the exception:
+their blades run along the facing axis, either side of the post, rather than across it, so the
+ordinary slab stood a quarter turn off them (#393). `BlockDoubleOneWaySign` gives them the
+blades' and post's own box, z -11..15 as authored and 12.5 further back set back, for both the
+selection and the collision box; `DoubleOneWaySignBoxTest` holds it to the models' bounds.
+
 ### Render Layer
 
 `BlockRenderLayer.CUTOUT_MIPPED` -- required for transparent sign textures.
