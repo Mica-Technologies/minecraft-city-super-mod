@@ -28,6 +28,15 @@ of a level one, so a run needs no end state: every cell carries its own post. Ra
 are sheared prisms, so their ends are vertical and meet the next cell's exactly; on a slope a
 rail's vertical size is scaled by root 2 so it looks as thick as a level one.
 
+**Corners** (#400). A cell with two edges that meet at a corner is level, and each edge's level
+model comes in four: plain, and cut back at its start (x = 0), its end (x = 16) or both. Turned
+by the blockstate, an edge's start is at the corner it shares with the edge before it going
+clockwise (north's start is the north-west corner) and its end at the one it shares with the edge
+after it. At a corner the edge ending there owns it: its rails run on to cover the other edge's
+rail and it stands a corner post there; the edge starting there stops its rails against the
+owner's, each rail at its own depth, so no two rails cross, poke out past each other or draw a
+face over the same spot. The four come from the stored edges alone, so no state is added.
+
 Every part is OBJ: a 45 degree JSON element can only be turned about one axis, a glass or cable
 infill on a slope is a parallelogram, and a single leaf of uv per face is enough for paint, steel
 and grain. Glass styles draw in the translucent layer; cables and turned balusters are cutout
@@ -193,6 +202,26 @@ SLOPED = ("mid_pos", "mid_neg", "top_pos", "top_neg", "foot_pos", "foot_neg")
 H = 15.0            # the handrail's top above the nosing line
 ROOT2 = math.sqrt(2)
 
+# Which ends of the cell's edge meet another edge at a corner: (start, end), x = 0 and x = 16.
+# Only level models are drawn cornered; build() reads this while it draws.
+CORNER = [False, False]
+LEVEL_CORNERS = {"level": (False, False), "level_s": (True, False), "level_e": (False, True),
+                 "level_se": (True, True)}
+
+
+def corner_span(c, hw):
+    """The x a part at depth ``c`` (``hw`` either side of it) runs over in a cornered cell: from
+    the far side of the owner's same part at its start, to the far side of the other edge's same
+    part at its end, which this edge's part covers."""
+    lo = c + hw if CORNER[0] else 0.0
+    hi = 16.0 - c + hw if CORNER[1] else 16.0
+    return lo, hi
+
+
+def corner_keeps(x, c, gap=1.2):
+    """Whether a picket or baluster at ``x`` stays clear of the corners (and the corner post)."""
+    return not ((CORNER[0] and x < c + gap) or (CORNER[1] and x > 16.0 - c - gap))
+
 
 def nose(shape, x):
     n = SHAPES[shape][0]
@@ -255,6 +284,8 @@ def rail(shape, z0, z1, y0, y1, mat, round_=False, xs=None):
     whole cell or ``xs`` (x from, x to): a sheared box or octagon per straight span."""
     out = []
     lo, hi = xs if xs else (0.0, 16.0)
+    clo, chi = corner_span((z0 + z1) / 2.0, (z1 - z0) / 2.0)
+    lo, hi = max(lo, clo), min(hi, chi)
     for a, b in segments(shape):
         a, b = max(a, lo), min(b, hi)
         if b <= a:
@@ -287,8 +318,9 @@ def plane(shape, z, y0, y1, mat, xs=(0.0, 16.0)):
     """An infill plane at depth z from y0 to y1 above the nosing line, both faces: glass or
     cables. v runs from the plane's top to its foot, so a texture's rows follow the slope."""
     out = []
+    clo, chi = corner_span(z, 0.0)
     for a, b in segments(shape):
-        a, b = max(a, xs[0]), min(b, xs[1])
+        a, b = max(a, xs[0], clo), min(b, xs[1], chi)
         if b <= a:
             continue
         na, nb = nose(shape, a), nose(shape, b)
@@ -365,7 +397,7 @@ def picket(shape, round_rail):
     p = post_x(shape)
     top_rail_bottom = H - (4.6 if round_rail else 1.6)
     for x in PICKETS:
-        if abs(x - p) < 0.1:
+        if abs(x - p) < 0.1 or not corner_keeps(x, zc):
             continue
         n = nose(shape, x)
         out += vbox(x - 0.4, x + 0.4, zc - 0.4, zc + 0.4, n + 3.4, n + top_rail_bottom, "frame",
@@ -373,6 +405,10 @@ def picket(shape, round_rail):
     n = nose(shape, p)
     out += vbox(p - 0.8, p + 0.8, zc - 0.8, zc + 0.8, tread(shape, p), n + H - 1.6, "frame",
                 faces=("n", "s", "e", "w", "u"))
+    if CORNER[1]:
+        c = 16.0 - zc
+        out += vbox(c - 0.8, c + 0.8, zc - 0.8, zc + 0.8, 0.0, H - 1.6, "frame",
+                    faces=("n", "s", "e", "w", "u"))
     return out
 
 
@@ -382,6 +418,8 @@ def pipe(shape):
     out += rail(shape, zc - 0.9, zc + 0.9, 6.6, 8.4, "rail", round_=True)
     p = post_x(shape)
     out += voct(p, zc, 0.9, tread(shape, p), nose(shape, p) + H - 0.9, "rail", cap=False)
+    if CORNER[1]:
+        out += voct(16.0 - zc, zc, 0.9, 0.0, H - 0.9, "rail", cap=False)
     return out
 
 
@@ -397,6 +435,10 @@ def cable(shape, flat_cap):
     n = nose(shape, p)
     out += vbox(p - 0.75, p + 0.75, zc - 0.75, zc + 0.75, tread(shape, p), n + H - 1.2, "frame",
                 faces=("n", "s", "e", "w", "u"))
+    if CORNER[1]:
+        c = 16.0 - zc
+        out += vbox(c - 0.75, c + 0.75, zc - 0.75, zc + 0.75, 0.0, H - 1.2, "frame",
+                    faces=("n", "s", "e", "w", "u"))
     return out
 
 
@@ -436,6 +478,8 @@ def balusters(shape, turned):
         xs = (newel_x, 16.0) if shape == "foot_pos" else (0.0, newel_x)
     out += rail(shape, zc - 1.25, zc + 1.25, H - 2.0, H, "rail", xs=xs)
     for x in BALUSTERS:
+        if not corner_keeps(x, zc):
+            continue
         if foot and abs(x - newel_x) < 2.5:
             continue
         if foot and ((shape == "foot_pos" and x < newel_x) or (shape == "foot_neg" and x > newel_x)):
@@ -462,6 +506,12 @@ def balusters(shape, turned):
                         "newel")
             out += vbox(newel_x - 2.1, newel_x + 2.1, zc - 2.1, zc + 2.1, 0.0, 1.5, "newel",
                         faces=("n", "s", "e", "w", "u"))
+    if CORNER[1]:
+        # A corner post: square, its cap just over the rail's top
+        c = 16.0 - zc
+        out += vbox(c - 1.5, c + 1.5, zc - 1.5, zc + 1.5, 0.0, H + 0.6, "newel",
+                    faces=("n", "s", "e", "w"))
+        out += vbox(c - 1.8, c + 1.8, zc - 1.8, zc + 1.8, H + 0.6, H + 1.4, "newel")
     return out
 
 
@@ -635,10 +685,22 @@ def railings():
             models[shape] = write_obj(reg, shape, polys, mats)
             if shape == "level":
                 icon = icon_model(reg, polys, mats)
+        for name, corner in LEVEL_CORNERS.items():
+            if name == "level":
+                continue
+            CORNER[:] = corner
+            try:
+                models[name] = write_obj(reg, name, build("level"), mats)
+            finally:
+                CORNER[:] = [False, False]
         rules = []
-        for edge, y in EDGES:
-            rules.append({"when": when(**{edge: True, "slope": "none"}),
-                          "apply": dict({"model": models["level"]}, **({"y": y} if y else {}))})
+        for i, (edge, y) in enumerate(EDGES):
+            # The edge before this one, clockwise, meets it at its start; the one after, its end
+            before, after = EDGES[i - 1][0], EDGES[(i + 1) % 4][0]
+            for name, (start, end) in LEVEL_CORNERS.items():
+                rules.append({"when": when(**{edge: True, "slope": "none", before: start,
+                                              after: end}),
+                              "apply": dict({"model": models[name]}, **({"y": y} if y else {}))})
             for shape in SLOPED:
                 # slope is world-relative (pos climbs east or south); turned to the south or
                 # west edge, the model's east points the other way, so its mirror is drawn

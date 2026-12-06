@@ -3,10 +3,45 @@
     {
       "when": {
         "north": "true",
-        "slope": "none"
+        "slope": "none",
+        "west": "false",
+        "east": "false"
       },
       "apply": {
         "model": "csm:stairsrailings/railing_picket_round_black/level.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "slope": "none",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_s.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "slope": "none",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_e.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "slope": "none",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_se.obj"
       }
     },
     {
@@ -66,10 +101,48 @@
     {
       "when": {
         "east": "true",
-        "slope": "none"
+        "slope": "none",
+        "north": "false",
+        "south": "false"
       },
       "apply": {
         "model": "csm:stairsrailings/railing_picket_round_black/level.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "slope": "none",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_s.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "slope": "none",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_e.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "slope": "none",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_se.obj",
         "y": 90
       }
     },
@@ -136,10 +209,48 @@
     {
       "when": {
         "south": "true",
-        "slope": "none"
+        "slope": "none",
+        "east": "false",
+        "west": "false"
       },
       "apply": {
         "model": "csm:stairsrailings/railing_picket_round_black/level.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "slope": "none",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_s.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "slope": "none",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_e.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "slope": "none",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_se.obj",
         "y": 180
       }
     },
@@ -206,10 +317,48 @@
     {
       "when": {
         "west": "true",
-        "slope": "none"
+        "slope": "none",
+        "south": "false",
+        "north": "false"
       },
       "apply": {
         "model": "csm:stairsrailings/railing_picket_round_black/level.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "none",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_s.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "none",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_e.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "none",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/railing_picket_round_black/level_se.obj",
         "y": 270
       }
     },
