@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -41,13 +43,16 @@ import net.minecraft.world.World;
  * rail and post cap only on the top course, the tension wire only on the bottom one, and the
  * heavier terminal post wherever a run ends or turns.</p>
  *
- * <p>Fences join their own family -- both temporary fences, both chain-link finishes -- and the
- * site and chain-link fences also butt up against a solid face, as a vanilla fence does.</p>
+ * <p>The fences join by CSM's one fence rule ({@link CsmFenceJoins}): any CSM fence or railing,
+ * any vanilla fence or wall, a gate's post side and a solid face. The barbed-wire top is the
+ * exception: it sits on top of a fence, so it joins only barbed wire (its own, and Furnishings'
+ * Barbed Wire), and nothing else joins it. A chain-link fence stacks with any chain-link fence,
+ * Venues' court fence included ({@link ICsmFence#getFenceStackGroup()}).</p>
  *
  * @version 1.0
  * @since 2026.9
  */
-public class BlockSiteFence extends AbstractBlock {
+public class BlockSiteFence extends AbstractBlock implements ICsmFence {
 
   public static final PropertyBool NORTH = PropertyBool.create("north");
   public static final PropertyBool EAST = PropertyBool.create("east");
@@ -71,6 +76,14 @@ public class BlockSiteFence extends AbstractBlock {
 
   private static final ThreadLocal<Kind> PENDING_KIND = new ThreadLocal<>();
 
+  /**
+   * The stack group of every chain-link fence: Building's two finishes and Venues' court fence,
+   * which is drawn to the same look.
+   */
+  public static final String CHAIN_LINK_GROUP = "chainlink";
+  /** The group of barbed wire: the chain-link top here and Furnishings' Barbed Wire. */
+  public static final String BARBED_GROUP = "barbed";
+
   private final Kind kind;
 
   /**
@@ -80,31 +93,29 @@ public class BlockSiteFence extends AbstractBlock {
    */
   public enum Kind {
     /** The panel fence around a building site, on concrete feet. */
-    TEMPORARY("temp_fence", "temporary", true, true, 1.5, 28),
+    TEMPORARY("temp_fence", "temporary", true, 1.5, 28),
     /** The same, with green privacy screen on the mesh. */
-    TEMPORARY_SCREENED("temp_fence_screened", "temporary", true, true, 1.5, 28),
+    TEMPORARY_SCREENED("temp_fence_screened", "temporary", true, 1.5, 28),
     /** Black geotextile on wooden stakes, low along a site's edge. */
-    SILT("silt_fence", "silt", false, false, 0.75, 14),
+    SILT("silt_fence", "silt", false, 0.75, 14),
     /** Permanent galvanized chain-link, one block tall, stacking. */
-    CHAIN_LINK("chainlink_fence", "chainlink", true, true, 1.5, 16),
+    CHAIN_LINK("chainlink_fence", CHAIN_LINK_GROUP, true, 1.5, 16),
     /** Permanent chain-link, black vinyl-coated. */
-    CHAIN_LINK_BLACK("chainlink_fence_black", "chainlink", true, true, 1.5, 16),
+    CHAIN_LINK_BLACK("chainlink_fence_black", CHAIN_LINK_GROUP, true, 1.5, 16),
     /** Barbed-wire arms and strands, on top of a chain-link fence. */
-    BARBED_TOP("chainlink_barbed_top", "barbed", true, false, 1.0, 10);
+    BARBED_TOP("chainlink_barbed_top", BARBED_GROUP, true, 1.0, 10);
 
     private final String registryName;
     private final String family;
     private final boolean steel;
-    private final boolean joinsWalls;
     private final double collisionHeight;
     private final double selectionHeight;
 
-    Kind(String registryName, String family, boolean steel, boolean joinsWalls,
-        double collisionHeight, int selectionHeight16) {
+    Kind(String registryName, String family, boolean steel, double collisionHeight,
+        int selectionHeight16) {
       this.registryName = registryName;
       this.family = family;
       this.steel = steel;
-      this.joinsWalls = joinsWalls;
       this.collisionHeight = collisionHeight;
       this.selectionHeight = selectionHeight16 / 16.0;
     }
@@ -189,19 +200,42 @@ public class BlockSiteFence extends AbstractBlock {
     return 0;
   }
 
-  private boolean sameFamily(IBlockState other) {
-    return other.getBlock() instanceof BlockSiteFence
-        && ((BlockSiteFence) other.getBlock()).kind().family.equals(kind().family);
+  @Override
+  public String getFenceStackGroup() {
+    return kind().family;
+  }
+
+  private boolean barbed() {
+    return BARBED_GROUP.equals(kind().family);
+  }
+
+  /** The barbed-wire top takes only barbed wire; every other site fence takes any fence. */
+  @Override
+  public boolean acceptsFenceJoin(IBlockAccess world, BlockPos pos, IBlockState state,
+      EnumFacing side) {
+    return !barbed() || CsmFenceJoins.stacksWith(world, pos.offset(side), BARBED_GROUP);
+  }
+
+  @Override
+  public boolean canBeConnectedTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    return CsmFenceJoins.canBeConnectedTo(this, world, pos, facing);
   }
 
   private boolean connects(IBlockAccess world, BlockPos pos, EnumFacing side) {
-    BlockPos at = pos.offset(side);
-    IBlockState other = world.getBlockState(at);
-    if (sameFamily(other)) {
-      return true;
+    if (barbed()) {
+      return CsmFenceJoins.stacksWith(world, pos.offset(side), BARBED_GROUP);
     }
-    return kind().joinsWalls
-        && other.getBlockFaceShape(world, at, side.getOpposite()) == BlockFaceShape.SOLID;
+    return CsmFenceJoins.joins(world, pos, side);
+  }
+
+  /**
+   * Whether a post with these sides joined stands in a straight run, rather than ending, turning
+   * or branching one (a terminal post).
+   *
+   * @return true for exactly two opposite sides
+   */
+  static boolean straight(boolean n, boolean e, boolean s, boolean w) {
+    return (n && s && !e && !w) || (e && w && !n && !s);
   }
 
   @Override
@@ -213,12 +247,12 @@ public class BlockSiteFence extends AbstractBlock {
     boolean e = connects(worldIn, pos, EnumFacing.EAST);
     boolean s = connects(worldIn, pos, EnumFacing.SOUTH);
     boolean w = connects(worldIn, pos, EnumFacing.WEST);
-    boolean straight = (n && s && !e && !w) || (e && w && !n && !s);
+    String group = kind().family;
     return state.withProperty(NORTH, n).withProperty(EAST, e).withProperty(SOUTH, s)
         .withProperty(WEST, w)
-        .withProperty(UP, sameFamily(worldIn.getBlockState(pos.up())))
-        .withProperty(DOWN, sameFamily(worldIn.getBlockState(pos.down())))
-        .withProperty(TERMINAL, !straight);
+        .withProperty(UP, CsmFenceJoins.stacksWith(worldIn, pos.up(), group))
+        .withProperty(DOWN, CsmFenceJoins.stacksWith(worldIn, pos.down(), group))
+        .withProperty(TERMINAL, !straight(n, e, s, w));
   }
 
   /**

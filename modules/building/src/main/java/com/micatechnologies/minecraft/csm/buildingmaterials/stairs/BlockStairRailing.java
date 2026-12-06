@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.stairs;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -49,9 +51,12 @@ import net.minecraft.world.World;
  * thin slab ({@link RailingCollision}), thinner than the drawn railing, so a flight one block wide
  * with a railing on both sides still leaves a player room to climb it.</p>
  *
+ * <p><b>Fences</b>: a fence beside the cell joins it where the cell has a railing along the side
+ * the fence is on, so a fence run up to a guard meets the guard ({@link CsmFenceJoins}).</p>
+ *
  * @since 2026.10
  */
-public class BlockStairRailing extends AbstractBlock {
+public class BlockStairRailing extends AbstractBlock implements ICsmFence {
 
   public static final PropertyBool NORTH = PropertyBool.create("north");
   public static final PropertyBool EAST = PropertyBool.create("east");
@@ -215,6 +220,19 @@ public class BlockStairRailing extends AbstractBlock {
     }
     EnumFacing facing = state.getValue(BlockStairs.FACING);
     return facing.getAxis() == axis ? facing : null;
+  }
+
+  /** A fence beside the cell meets a railing along that side, and nothing else. */
+  @Override
+  public boolean acceptsFenceJoin(IBlockAccess world, BlockPos pos, IBlockState state,
+      EnumFacing side) {
+    return side.getAxis().isHorizontal() && state.getBlock() == this
+        && state.getValue(edge(side));
+  }
+
+  @Override
+  public boolean canBeConnectedTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    return CsmFenceJoins.canBeConnectedTo(this, world, pos, facing);
   }
 
   // endregion

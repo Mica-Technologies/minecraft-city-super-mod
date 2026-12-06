@@ -88,8 +88,13 @@ Six blocks, one class: `BlockSiteFence`, constructed by registry name, which joi
 the way a vanilla fence does -- a post at the centre of the block and a panel out to each side it
 connects on. All state is actual state: the four sides, whether the same family continues above
 and below, and whether the post is a terminal (an end, corner or junction) rather than a line post
-in a straight run. Fences join their own family -- both temporary fences, both chain-link finishes
--- and the temporary and chain-link fences also butt up against a solid face.
+in a straight run. The fences join by CSM's one fence rule (`CsmFenceJoins`, #400): any CSM fence
+or railing, any vanilla fence or wall, a gate's post side and a solid face, and vanilla fences and
+walls join them back. Before #400 they joined only their own family, so a chain-link fence stood
+apart from a gate, a wall-less corner or any other fence. The barbed-wire top is the exception:
+it joins only barbed wire (its own and Furnishings' Barbed Wire), and nothing else joins it, since
+it sits on a fence rather than beside one. Chain-link stacks with any chain-link, Venues' court
+fence included (stack group `chainlink`).
 
 | Block | Tab | What it is |
 |---|---|---|

@@ -11,8 +11,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 
 /**
- * A station railing: a vanilla fence in behaviour -- it joins other iron railings, the service
- * gate (a fence gate), the globe lamp's post and the solid side of a block, stands a fence's
+ * A station railing: a vanilla fence in behaviour -- it joins any fence or railing (CSM's one
+ * fence rule, {@code CsmFenceJoins}), the service gate (a fence gate), the globe lamp's post and
+ * the solid side of a block, stands a fence's
  * height to jump, and takes a lead -- drawn as a post with, toward each neighbour it joins, rails
  * and balusters ({@code gen_transit_stations.py}). Two styles: the stair entrance's painted cast
  * iron with ball finials, and the fare line's stainless at the fare gates' cabinet height.
