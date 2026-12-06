@@ -55,6 +55,16 @@
             13.5,
             2
           ]
+        },
+        "south": {
+          "texture": "#enclosure",
+          "uv": [
+            0,
+            0.5,
+            2,
+            15
+          ],
+          "cullface": "south"
         }
       }
     },

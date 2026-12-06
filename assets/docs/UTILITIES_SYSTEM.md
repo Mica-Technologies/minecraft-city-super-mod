@@ -165,6 +165,14 @@ faces the player who places it, so the wall the player was looking at is behind 
 fixtures' convention). Boxes are measured from each model's elements by the generator and written
 into the tab lines, clipped to the cell. No real brands: the faces carry no maker's name at all.
 
+**Closed at the back, culled against a wall.** The wall behind a meter is not always there: meters
+go on poles, fences, glass and slabs, and the boxes used to leave out their back faces, so from
+behind a row of meters showed only the far edges of their sides as floating white brackets (#397).
+The generator's `close_back` gives every element standing on z = 16 its south face with
+`cullface: south`, so the face is drawn only when no full block is behind it; the gas meter's
+case, which stands off the wall on its hub, is closed all round. `audit_model_closure.py --kind
+json --folder utilities/meters --mounted` checks it.
+
 **Banks join by actual state.** `BlockUtilityRun` reads `left`/`right` from same-facing neighbours
 (never stored) and the multipart blockstate draws the end pieces only where the bank stops: the
 electric bank's end flanges, and on the gas bank the header's cap at the left end and the supply
