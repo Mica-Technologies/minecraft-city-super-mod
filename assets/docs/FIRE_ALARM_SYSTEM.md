@@ -454,7 +454,7 @@ paste, a schematic) still looks, since joining is the tile entity's (#261).
 
 `BlockRemoteAnnunciator` (`remote_annunciator`) is modelled on a Silent Knight 5860: a grey keypad
 box 12 x 10 px on the wall and 2 deep (the real unit's 9.1 x 7.4 x 1.5 in at the home keypad's
-1.38 px an inch), with a backlit 2 x 40 LCD, five LEDs (AC POWER green, ALARM red, SUPERVISORY,
+1.38 px an inch), with a backlit 4-line, 20-character LCD as on the real unit, five LEDs (AC POWER green, ALARM red, SUPERVISORY,
 TROUBLE and SILENCED yellow), the ACK, SILENCE, RESET and DRILL keys, two arrow keys and a number
 pad. `gen_fire_protection.py` draws the face (`annunciator_face`, 128 px so the legends read) and
 writes a plain facing blockstate (`alarm` is still a property, for the follower base class, but
@@ -482,13 +482,20 @@ alarm is acknowledged, then holds steady; TROUBLE flashes for an unacknowledged 
 communication fault) and holds steady while a device is still missing or nothing is linked; AC
 POWER is steady while linked. The LCD shows SYSTEM NORMAL with the panel's model and the time of
 day, or the top event: alarms first, then supervisories, then troubles, then the status lines
-(signals silenced, acknowledged), with `1/N` when there are more. `events()` builds that list;
-device names are resolved on the client. `TileEntityRemoteAnnunciatorRenderer` draws the
-backlight, the lit LEDs (flashing at 1 Hz from world time) and the two lines in immediate mode,
+(signals silenced, acknowledged), with `1/N` at the right of the first line when there are more.
+`events()` builds that list; device names are resolved on the client. Each event is a few fields
+(a heading such as FIRE ALARM or TROUBLE, then the detail: for the first alarm its zone and
+coordinates, the device's name, the zones in alarm), each starting a new line and wrapped at
+word boundaries into 4 lines of 20 by `layout()`; a word longer than a line (coordinates) breaks
+after a comma, and only a message longer than the whole display loses its last line. The first
+line is kept short enough for the corner text: the `1/N` counter, or SYSTEM NORMAL's clock.
+`TileEntityRemoteAnnunciatorRenderer` draws the backlight, the lit LEDs (flashing at 1 Hz from
+world time) and the four lines in immediate mode,
 within 32 blocks; the text is rebuilt only when the status or the clock minute changes. Nothing
 is cached in a display list.
 
-**The GUI** (`RemoteAnnunciatorGui`, GUI id 52) is the keypad: the LCD, the LEDs, the event list in
+**The GUI** (`RemoteAnnunciatorGui`, GUI id 52) is the keypad: the LCD (the same four lines,
+in fixed character cells half as large again as the screen's text), the LEDs, the event list in
 the panel screen's amber-on-black (click a row, the arrow keys, or 2 / 8 on the pad to step the
 LCD; a digit picks an event, * the first, # closes), and the keys. ACK, SILENCE (RESOUND while
 silenced), RESET and DRILL send an `AnnunciatorKeyPacket` naming the **annunciator**; the server

@@ -19,8 +19,8 @@ import net.minecraft.world.World;
  * synced to the clients, where the face renderer and the GUI read it. The panel may be far off in a
  * chunk the client never has, so nothing on the client reads the panel itself.
  *
- * <p>The LEDs and both LCD lines are worked out here, from the fields alone, so the face and the
- * GUI can never disagree. Device names are resolved by the caller, on the client.</p>
+ * <p>The LEDs and the four LCD lines are worked out here, from the fields alone, so the face and
+ * the GUI can never disagree. Device names are resolved by the caller, on the client.</p>
  *
  * @since 2026.12
  */
@@ -40,8 +40,14 @@ public final class AnnunciatorStatus {
   /** An LED flashing: something not yet acknowledged. */
   public static final int LED_FLASH = 2;
 
-  /** Characters across the display, per line: an 80 character, 2 x 40 LCD. */
-  public static final int LCD_COLUMNS = 40;
+  /** Characters across the display, per line: the real 5860's 4 x 20 LCD. */
+  public static final int LCD_COLUMNS = 20;
+
+  /** Lines on the display. */
+  public static final int LCD_ROWS = 4;
+
+  /** Columns the clock takes at the right of SYSTEM NORMAL's first line ("12:00P"). */
+  public static final int CLOCK_COLUMNS = 6;
 
   /** How many missing devices of each kind are carried to the client. */
   public static final int MAX_LISTED_MISSING = 16;
@@ -380,7 +386,11 @@ public final class AnnunciatorStatus {
   // Text
   // ----------------------------------------------------------------------------------------
 
-  /** One entry of the annunciator's event list: a category and the two lines the LCD shows. */
+  /**
+   * One entry of the annunciator's event list: a category and the four lines the LCD shows, each
+   * at most {@link #LCD_COLUMNS} long. The first line leaves room at its right for the corner text
+   * the caller draws there: the "1/N" event counter, or SYSTEM NORMAL's clock.
+   */
   public static final class Event {
 
     /** Alarm, red. */
@@ -393,13 +403,44 @@ public final class AnnunciatorStatus {
     public static final int STATUS = 3;
 
     public final int kind;
-    public final String line1;
-    public final String line2;
+    /** The display's lines, always {@link #LCD_ROWS} of them, empty where nothing is shown. */
+    private final String[] lines;
+    /** The whole message on one line, for the screen's event list. */
+    public final String text;
 
-    Event(int kind, String line1, String line2) {
+    Event(int kind, int reserve, String... fields) {
       this.kind = kind;
-      this.line1 = fit(line1);
-      this.line2 = fit(line2);
+      this.lines = layout(reserve, fields);
+      StringBuilder sb = new StringBuilder();
+      for (String field : fields) {
+        if (field != null && !field.isEmpty()) {
+          sb.append(sb.length() == 0 ? "" : "  ").append(field);
+        }
+      }
+      this.text = sb.toString();
+    }
+
+    /**
+     * A line of the display.
+     *
+     * @param row 0 to {@link #LCD_ROWS} - 1
+     *
+     * @return the line, never null
+     */
+    public String line(int row) {
+      return lines[row];
+    }
+  }
+
+  /** What an event says before it is laid out: its kind and its fields, each on its own line. */
+  private static final class Draft {
+
+    final int kind;
+    final String[] fields;
+
+    Draft(int kind, String... fields) {
+      this.kind = kind;
+      this.fields = fields;
     }
   }
 
@@ -413,63 +454,93 @@ public final class AnnunciatorStatus {
    * @return the events
    */
   public List<Event> events(Function<String, String> deviceName) {
-    List<Event> out = new ArrayList<>();
+    List<Draft> out = new ArrayList<>();
     if (link == LINK_NONE) {
-      out.add(new Event(isAlarm() ? Event.ALARM : Event.STATUS, "NOT LINKED TO A PANEL",
+      out.add(new Draft(isAlarm() ? Event.ALARM : Event.STATUS, "NOT LINKED TO A PANEL",
           isAlarm() ? "FIRE ALARM SOUNDING NEARBY" : "LINK WITH THE FIRE ALARM LINKER"));
-      return out;
-    }
-    if (link == LINK_NO_PANEL) {
-      out.add(new Event(Event.TROUBLE, "TROUBLE: PANEL COMMUNICATION FAULT",
+    } else if (link == LINK_NO_PANEL) {
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", "COMMUNICATION FAULT",
           "NO PANEL AT " + xyz(panelPos)));
-      return out;
+    } else {
+      linkedEvents(out, deviceName);
     }
+    // The first line of each leaves room for the corner: the "1/N" counter when there is more than
+    // one event, the clock on SYSTEM NORMAL
+    int reserve;
+    if (out.size() > 1) {
+      reserve = counter(out.size(), out.size()).length() + 1;
+    } else {
+      reserve = isNormal() ? CLOCK_COLUMNS + 1 : 0;
+    }
+    List<Event> events = new ArrayList<>(out.size());
+    for (Draft d : out) {
+      events.add(new Event(d.kind, reserve, d.fields));
+    }
+    return Collections.unmodifiableList(events);
+  }
+
+  private void linkedEvents(List<Draft> out, Function<String, String> deviceName) {
     if (isAlarm()) {
       String head = isDrill() ? "EVACUATION DRILL"
           : (flags & F_CO) != 0 ? "CO ALARM" : "FIRE ALARM";
-      String zones = zonesText();
-      out.add(new Event(Event.ALARM, head + (zones.isEmpty() ? "" : "  " + zones),
-          originText(deviceName)));
+      if (originPos == null) {
+        out.add(new Draft(Event.ALARM, head,
+            isDrill() ? "STARTED AT THE PANEL" : "NO DEVICE REPORTED", zonesText()));
+      } else {
+        String where = (originZone != FireAlarmZones.GENERAL ? "Z" + originZone + " " : "")
+            + xyz(originPos);
+        String name = originName.isEmpty() ? "" : deviceName.apply(originName);
+        name = name == null ? "" : name.toUpperCase(java.util.Locale.ROOT);
+        out.add(new Draft(Event.ALARM, head, where, name, zonesText()));
+      }
     }
     if (isSupervisory()) {
-      out.add(new Event(Event.SUPERVISORY, "SUPERVISORY: STORM WARNING",
+      out.add(new Draft(Event.SUPERVISORY, "SUPERVISORY", "STORM WARNING",
           "STORM MESSAGE ON THE SPEAKERS"));
     }
     if (isTroubleLatched()) {
-      out.add(new Event(Event.TROUBLE, "TROUBLE: DEVICE REMOVED", "PRESS ACK TO ACKNOWLEDGE"));
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", "DEVICE REMOVED", "PRESS ACK TO ACKNOWLEDGE"));
     }
-    int index = 0;
     int total = missingTotal();
+    int listed = 0;
     for (BlockPos p : missingAppliances) {
-      index++;
-      out.add(new Event(Event.TROUBLE, "TROUBLE: MISSING APPLIANCE " + index + "/" + total,
-          "AT " + xyz(p)));
+      listed++;
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", "MISSING APPLIANCE", "AT " + xyz(p)));
     }
-    int shownAppliances = index;
     for (BlockPos p : missingInitiating) {
-      index++;
-      out.add(new Event(Event.TROUBLE, "TROUBLE: MISSING INITIATING " + (missingApplianceCount
-          + index - shownAppliances) + "/" + total, "AT " + xyz(p)));
+      listed++;
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", "MISSING INITIATING", "AT " + xyz(p)));
     }
-    if (total > index) {
-      out.add(new Event(Event.TROUBLE, "TROUBLE: " + (total - index) + " MORE MISSING",
+    if (total > listed) {
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", (total - listed) + " MORE MISSING",
           "SEE THE PANEL FOR THE REST"));
     }
     if (appliances == 0) {
-      out.add(new Event(Event.TROUBLE, "TROUBLE: NO APPLIANCES LINKED",
+      out.add(new Draft(Event.TROUBLE, "TROUBLE", "NO APPLIANCES LINKED",
           "LINK HORNS AND STROBES TO THE PANEL"));
     }
     if (isAlarm() && isSilenced()) {
-      out.add(new Event(Event.STATUS, "SIGNALS SILENCED", "STROBES STILL FLASHING"));
+      out.add(new Draft(Event.STATUS, "SIGNALS SILENCED", "STROBES STILL FLASHING"));
     }
     if (isAlarm() && isAcknowledged()) {
-      out.add(new Event(Event.STATUS, "ALARM ACKNOWLEDGED", ""));
+      out.add(new Draft(Event.STATUS, "ALARM ACKNOWLEDGED"));
     }
     if (out.isEmpty()) {
-      out.add(new Event(Event.STATUS, "SYSTEM NORMAL", getPanelTitle() + "  "
-          + appliances + " APPLIANCES  " + initiating + " INITIATING"));
+      out.add(new Draft(Event.STATUS, "SYSTEM NORMAL", getPanelTitle(),
+          appliances + " APPLIANCES", initiating + " INITIATING"));
     }
-    return Collections.unmodifiableList(out);
+  }
+
+  /**
+   * The event counter shown at the right of the first line, as the 5860 numbers its events.
+   *
+   * @param index the event shown, from 1
+   * @param total how many events there are
+   *
+   * @return the counter, or empty for a single event
+   */
+  public static String counter(int index, int total) {
+    return total > 1 ? index + "/" + total : "";
   }
 
   /** The zones in alarm, as the panel's display gives them, or empty for an unzoned system. */
@@ -480,32 +551,63 @@ public final class AnnunciatorStatus {
     return FireAlarmZones.describeMask(alarmZones);
   }
 
-  /** The first alarm line: zone, where, and the device, the coordinates kept when it is cut. */
-  private String originText(Function<String, String> deviceName) {
-    if (originPos == null) {
-      return isDrill() ? "STARTED AT THE PANEL" : "NO DEVICE REPORTED";
-    }
-    String where = (originZone != FireAlarmZones.GENERAL ? "Z" + originZone + " " : "")
-        + xyz(originPos);
-    String name = originName.isEmpty() ? "" : deviceName.apply(originName);
-    if (name == null || name.isEmpty()) {
-      return where;
-    }
-    int room = LCD_COLUMNS - where.length() - 1;
-    if (room <= 0) {
-      return where;
-    }
-    name = name.toUpperCase(java.util.Locale.ROOT);
-    return where + " " + (name.length() > room ? name.substring(0, room) : name);
-  }
-
   private static String xyz(BlockPos p) {
     return p == null ? "?" : p.getX() + "," + p.getY() + "," + p.getZ();
   }
 
-  /** Cuts a line to the display's 40 columns. */
-  static String fit(String line) {
-    String s = line == null ? "" : line;
-    return s.length() > LCD_COLUMNS ? s.substring(0, LCD_COLUMNS) : s;
+  /**
+   * Lays fields out on the display: each starts a new line and wraps at word boundaries, a word too
+   * long for a line breaking after a comma (coordinates) or, failing that, where the line ends. The
+   * first line is {@code reserve} columns short, for the corner text. A message longer than the
+   * display loses its last lines: the fields are ordered so that what matters comes first.
+   *
+   * @param reserve columns kept free at the right of the first line
+   * @param fields  the fields; null or empty ones are skipped
+   *
+   * @return exactly {@link #LCD_ROWS} lines
+   */
+  static String[] layout(int reserve, String... fields) {
+    List<String> rows = new ArrayList<>();
+    int first = Math.max(1, LCD_COLUMNS - Math.max(0, reserve));
+    for (String field : fields) {
+      if (field == null || field.trim().isEmpty()) {
+        continue;
+      }
+      wrap(field.trim(), rows, first);
+    }
+    String[] out = new String[LCD_ROWS];
+    for (int i = 0; i < LCD_ROWS; i++) {
+      out[i] = i < rows.size() ? rows.get(i) : "";
+    }
+    return out;
+  }
+
+  /** Wraps one field onto new lines at the end of {@code rows}. */
+  private static void wrap(String field, List<String> rows, int firstWidth) {
+    StringBuilder line = new StringBuilder();
+    for (String word : field.split(" +")) {
+      String rest = word;
+      while (!rest.isEmpty()) {
+        int width = rows.isEmpty() ? firstWidth : LCD_COLUMNS;
+        int room = line.length() == 0 ? width : width - line.length() - 1;
+        if (rest.length() <= room) {
+          line.append(line.length() == 0 ? "" : " ").append(rest);
+          rest = "";
+        } else if (line.length() > 0) {
+          rows.add(line.toString());
+          line.setLength(0);
+        } else {
+          int cut = rest.lastIndexOf(',', width - 1) + 1;
+          if (cut <= 0) {
+            cut = width;
+          }
+          rows.add(rest.substring(0, cut));
+          rest = rest.substring(cut);
+        }
+      }
+    }
+    if (line.length() > 0) {
+      rows.add(line.toString());
+    }
   }
 }

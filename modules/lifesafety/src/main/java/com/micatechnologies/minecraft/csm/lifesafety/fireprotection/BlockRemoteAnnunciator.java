@@ -22,7 +22,7 @@ import net.minecraft.world.World;
 /**
  * A remote annunciator (#403), modelled on a Silent Knight 5860: the keypad by the front door that
  * shows a firefighter what the panel shows and lets them work it without walking to it. A grey
- * keypad box with a 2 x 40 backlit LCD, five LEDs (AC power, alarm, supervisory, trouble,
+ * keypad box with a 4 x 20 backlit LCD, five LEDs (AC power, alarm, supervisory, trouble,
  * silenced) and the ACK, SILENCE, RESET and DRILL keys beside a number pad.
  *
  * <p>Once a second ({@link #followPanel}) it reads its linked panel into an

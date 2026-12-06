@@ -52,7 +52,7 @@ Voice evac sound volume target: ~4,500 RMS.
 - `gen_fire_protection.py` -- the Fire Protection tab (extinguishers, cabinets with doors that
   open, standpipe, fire department connections, riser room valves, the water motor gong, door
   holders, sign plates, the lab's wall and deck eyewashes) and the new detectors, remote annunciator and home fire and security keypad in Fire Alarm & Detection;
-  `--check`, `--fragments`. The annunciator's face layout (`ANN_*`: LCD window, LED centres) is
+  `--check`, `--fragments`. The annunciator's face layout (`ANN_*`: the 4 x 20 LCD window, LED centres) is
   mirrored in pixels by `TileEntityRemoteAnnunciatorRenderer`; move one, move the other
 - `gen_standpipe_system.py` -- the connectable dry standpipe in Fire Protection: free-standing
   (`BlockStandpipePipe`, six-way) and wall-run (`BlockStandpipeWallPipe`, axis set back to the

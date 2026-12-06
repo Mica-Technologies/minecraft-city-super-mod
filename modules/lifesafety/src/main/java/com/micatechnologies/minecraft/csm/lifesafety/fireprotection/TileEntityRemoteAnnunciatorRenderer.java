@@ -18,11 +18,11 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Lights a remote annunciator's face (#403): the backlit 2 x 40 LCD with the top event (or SYSTEM
- * NORMAL and the time), and the five LEDs, flashing where the panel has something not yet
- * acknowledged. The keypad itself is the baked model; this draws only what changes, in a few
- * immediate-mode quads and two or four strings, so nothing is cached in a display list. The text
- * is worked out once per status change and clock minute, not per frame.
+ * Lights a remote annunciator's face (#403): the backlit 4 x 20 LCD with the top event and its
+ * "1/N" counter (or SYSTEM NORMAL and the time), and the five LEDs, flashing where the panel has
+ * something not yet acknowledged. The keypad itself is the baked model; this draws only what
+ * changes, in a few immediate-mode quads and at most five strings, so nothing is cached in a
+ * display list. The text is worked out once per status change and clock minute, not per frame.
  *
  * <p>Positions are those of {@code gen_fire_protection.py}'s ANN_* face layout, in pixels of the
  * model facing north: x = 14 - fx / 8, y = 13 - fy / 8 for a face texel (fx, fy).</p>
@@ -42,9 +42,9 @@ public class TileEntityRemoteAnnunciatorRenderer
 
   /** The LCD window: left and top as seen, in pixels. */
   private static final float LCD_LEFT = 13.25f;
-  private static final float LCD_RIGHT = 5.5f;
+  private static final float LCD_RIGHT = 5.75f;
   private static final float LCD_TOP = 11.75f;
-  private static final float LCD_BOTTOM = 9.5f;
+  private static final float LCD_BOTTOM = 9.0f;
   private static final float LCD_PAD = 0.15f;
 
   /** The LEDs' centres, top to bottom: AC power, alarm, supervisory, trouble, silenced. */
@@ -57,8 +57,10 @@ public class TileEntityRemoteAnnunciatorRenderer
   private static final int BACKLIGHT_UNLINKED = 0x6E8048;
   private static final int TEXT = 0x1A2410;
 
-  /** Font units across the 40 columns: 6 a character. */
-  private static final float TEXT_UNITS = 40 * 6f;
+  /** Font units across the 20 columns: 6 a character. */
+  private static final float TEXT_UNITS = AnnunciatorStatus.LCD_COLUMNS * 6f;
+  /** Font units down the 4 lines: 9 a line, less the last line's spacing. */
+  private static final float TEXT_ROWS_UNITS = AnnunciatorStatus.LCD_ROWS * 9f - 1f;
 
   @Override
   public void render(TileEntityRemoteAnnunciator te, double x, double y, double z,
@@ -104,25 +106,24 @@ public class TileEntityRemoteAnnunciatorRenderer
     tessellator.draw();
     GlStateManager.enableTexture2D();
 
-    // The two lines of the LCD
+    // The four lines of the LCD, and the counter or clock at the right of the first
     String[] text = faceText(te, status, world);
     FontRenderer font = Minecraft.getMinecraft().fontRenderer;
     float scale = ((LCD_LEFT - LCD_RIGHT - 2 * LCD_PAD) * PX) / TEXT_UNITS;
-    float scaleY = scale * 2.0f;
-    float textHeight = (9 + 7) * scaleY;
-    float top = LCD_TOP * PX - ((LCD_TOP - LCD_BOTTOM) * PX - textHeight) / 2f;
+    float scaleY = ((LCD_TOP - LCD_BOTTOM - 2 * LCD_PAD) * PX) / TEXT_ROWS_UNITS;
     GlStateManager.pushMatrix();
-    GlStateManager.translate((LCD_LEFT - LCD_PAD) * PX, top, TEXT_Z);
+    GlStateManager.translate((LCD_LEFT - LCD_PAD) * PX, (LCD_TOP - LCD_PAD) * PX, TEXT_Z);
     GlStateManager.rotate(180F, 0F, 1F, 0F);
     GlStateManager.scale(scale, -scaleY, scale);
     GlStateManager.depthMask(false);
-    for (int row = 0; row < 2; row++) {
-      String left = text[row * 2];
-      String right = text[row * 2 + 1];
-      font.drawString(left, 0, row * 9, TEXT);
-      if (!right.isEmpty()) {
-        font.drawString(right, (int) TEXT_UNITS - font.getStringWidth(right), row * 9, TEXT);
+    for (int row = 0; row < AnnunciatorStatus.LCD_ROWS; row++) {
+      if (!text[row].isEmpty()) {
+        font.drawString(text[row], 0, row * 9, TEXT);
       }
+    }
+    String corner = text[AnnunciatorStatus.LCD_ROWS];
+    if (!corner.isEmpty()) {
+      font.drawString(corner, (int) TEXT_UNITS - font.getStringWidth(corner), 0, TEXT);
     }
     GlStateManager.depthMask(true);
     GlStateManager.popMatrix();
@@ -135,8 +136,8 @@ public class TileEntityRemoteAnnunciatorRenderer
   }
 
   /**
-   * The LCD's text, {left, right} for each line: the top event, with how many there are; or SYSTEM
-   * NORMAL, the panel's model and the time of day.
+   * The LCD's four lines and then the corner text at the right of the first: the top event, with
+   * "1/N" when there are more; or SYSTEM NORMAL, the panel's model and the time of day.
    */
   private static String[] faceText(TileEntityRemoteAnnunciator te, AnnunciatorStatus status,
       World world) {
@@ -144,16 +145,15 @@ public class TileEntityRemoteAnnunciatorRenderer
     if (te.faceText != null && te.faceFor == status && te.faceMinute == minute) {
       return te.faceText;
     }
-    String[] text;
-    if (status.isNormal()) {
-      text = new String[] {"SYSTEM NORMAL", "", status.getPanelTitle(), clock(minute)};
-    } else {
-      List<AnnunciatorStatus.Event> events = status.events(
-          TileEntityRemoteAnnunciatorRenderer::deviceName);
-      AnnunciatorStatus.Event top = events.get(0);
-      text = new String[] {top.line1, events.size() > 1 ? "1/" + events.size() : "", top.line2,
-          ""};
+    List<AnnunciatorStatus.Event> events = status.events(
+        TileEntityRemoteAnnunciatorRenderer::deviceName);
+    AnnunciatorStatus.Event top = events.get(0);
+    String[] text = new String[AnnunciatorStatus.LCD_ROWS + 1];
+    for (int row = 0; row < AnnunciatorStatus.LCD_ROWS; row++) {
+      text[row] = top.line(row);
     }
+    text[AnnunciatorStatus.LCD_ROWS] = status.isNormal() ? clock(minute)
+        : AnnunciatorStatus.counter(1, events.size());
     te.faceText = text;
     te.faceFor = status;
     te.faceMinute = minute;
