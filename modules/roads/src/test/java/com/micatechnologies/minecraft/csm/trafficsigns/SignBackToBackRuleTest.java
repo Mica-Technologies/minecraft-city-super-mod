@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -100,4 +105,122 @@ class SignBackToBackRuleTest {
       assertFalse(AbstractBlockSign.shouldBackToBack(facing, true, false, true), facing.toString());
     }
   }
+
+  // region: stacked pairs (#394)
+
+  /** A few blocks: signs by position, and the non-sign blocks a post stands on. */
+  private static final class FakeStack implements AbstractBlockSign.SignStackView {
+
+    private final Map<BlockPos, DirectionEight> signs = new HashMap<>();
+    private final Set<BlockPos> supports = new HashSet<>();
+
+    @Override
+    public DirectionEight signFacing(BlockPos pos) {
+      return signs.get(pos);
+    }
+
+    @Override
+    public boolean isPostSupport(BlockPos pos) {
+      return supports.contains(pos);
+    }
+  }
+
+  /**
+   * Two columns of {@code height} signs back to back: the front column facing {@code facing} at
+   * x = z = 0 from y = 1, the rear column one block behind it facing the other way, each standing
+   * on a post (a non-sign support at y = 0) when asked to.
+   */
+  private static FakeStack pairOfColumns(DirectionEight facing, int height, boolean frontPosted,
+      boolean rearPosted) {
+    FakeStack stack = new FakeStack();
+    BlockPos rear = rearOf(facing);
+    for (int y = 1; y <= height; y++) {
+      stack.signs.put(new BlockPos(0, y, 0), facing);
+      stack.signs.put(rear.up(y), facing.getOpposite());
+    }
+    if (frontPosted) {
+      stack.supports.add(BlockPos.ORIGIN);
+    }
+    if (rearPosted) {
+      stack.supports.add(rear);
+    }
+    return stack;
+  }
+
+  private static BlockPos rearOf(DirectionEight facing) {
+    DirectionEight back = facing.getOpposite();
+    return new BlockPos(back.getOffsetX(), 0, back.getOffsetZ());
+  }
+
+  @Test
+  void aColumnHungOnThePostedOnesBackMovesEverySign() {
+    // The reported case: two signs stacked on a post, two more hung on their backs. The lower hung
+    // one moved its plate behind the post and dropped its own; the upper one stood on it, counted
+    // as supported, and stayed a block behind on a stub of post.
+    for (DirectionEight facing : SQUARE_ON) {
+      for (int height = 1; height <= 4; height++) {
+        FakeStack stack = pairOfColumns(facing, height, true, false);
+        BlockPos rear = rearOf(facing);
+        for (int y = 1; y <= height; y++) {
+          assertFalse(AbstractBlockSign.isBackToBack(stack, new BlockPos(0, y, 0)),
+              facing + " posted column, level " + y + " of " + height + ": stays");
+          assertTrue(AbstractBlockSign.isBackToBack(stack, rear.up(y)),
+              facing + " hung column, level " + y + " of " + height + ": moves");
+        }
+      }
+    }
+  }
+
+  @Test
+  void everyLevelOfAStackedPairMovesExactlyOneSign() {
+    for (DirectionEight facing : SQUARE_ON) {
+      for (int height = 1; height <= 4; height++) {
+        for (int k = 0; k < 4; k++) {
+          boolean frontPosted = (k & 1) != 0;
+          boolean rearPosted = (k & 2) != 0;
+          FakeStack stack = pairOfColumns(facing, height, frontPosted, rearPosted);
+          BlockPos rear = rearOf(facing);
+          // Which column moves: the hung one if only one is posted, the tie-break's if neither.
+          boolean frontMoves = !frontPosted && (rearPosted
+              || AbstractBlockSign.isDesignatedShifter(facing));
+          boolean rearMoves = !rearPosted && (frontPosted
+              || AbstractBlockSign.isDesignatedShifter(facing.getOpposite()));
+          for (int y = 1; y <= height; y++) {
+            String what = facing + " height " + height + " front posted " + frontPosted
+                + " rear posted " + rearPosted + " level " + y;
+            assertEquals(frontMoves, AbstractBlockSign.isBackToBack(stack, new BlockPos(0, y, 0)),
+                what + " (front)");
+            assertEquals(rearMoves, AbstractBlockSign.isBackToBack(stack, rear.up(y)),
+                what + " (rear)");
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  void aSignOnALoneStackedSignIsStillSupported() {
+    // A sign on a sign that is not part of a pair -- the ordinary stack of plaques on one post --
+    // is carried by it, so a partner hung behind the upper one is the one that moves.
+    FakeStack stack = new FakeStack();
+    stack.signs.put(new BlockPos(0, 1, 0), DirectionEight.S);
+    stack.signs.put(new BlockPos(0, 2, 0), DirectionEight.S);
+    BlockPos rearTop = rearOf(DirectionEight.S).up(2);
+    stack.signs.put(rearTop, DirectionEight.N);
+    assertFalse(AbstractBlockSign.isBackToBack(stack, new BlockPos(0, 2, 0)));
+    assertTrue(AbstractBlockSign.isBackToBack(stack, rearTop));
+  }
+
+  @Test
+  void aVeryTallHungStackStillAnswers() {
+    // Past MAX_STACK_DEPTH the walk stops and takes the sign below as support: it must still
+    // answer, and the lower levels must still come out right.
+    int height = AbstractBlockSign.MAX_STACK_DEPTH * 2;
+    FakeStack stack = pairOfColumns(DirectionEight.E, height, true, false);
+    BlockPos rear = rearOf(DirectionEight.E);
+    assertTrue(AbstractBlockSign.isBackToBack(stack, rear.up(1)));
+    AbstractBlockSign.isBackToBack(stack, rear.up(height));
+  }
+
+  // endregion
 }
