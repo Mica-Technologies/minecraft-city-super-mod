@@ -208,7 +208,42 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
         }
       }
     }
-    return RailSlope.NONE;
+    return reach(state, world, pos);
+  }
+
+  /**
+   * Whether a level cell's lone edge meets a railing round an inside corner at either end, as
+   * round a floor opening: the run does not go on past that end, and the cell beyond it and across
+   * the edge has this railing along the side facing back toward this cell. The two edges' corner
+   * point is then outside both cells, so each edge's parts reach past its end to meet (#400).
+   * Ends run clockwise, as the corner models are drawn: the north edge starts at the west.
+   */
+  private RailSlope reach(IBlockState state, IBlockAccess world, BlockPos pos) {
+    EnumFacing side = null;
+    for (EnumFacing s : EnumFacing.Plane.HORIZONTAL) {
+      if (state.getValue(edge(s))) {
+        if (side != null) {
+          return RailSlope.NONE;
+        }
+        side = s;
+      }
+    }
+    if (side == null) {
+      return RailSlope.NONE;
+    }
+    return RailSlope.reach(insideCorner(world, pos, side, side.rotateYCCW()),
+        insideCorner(world, pos, side, side.rotateY()));
+  }
+
+  private boolean insideCorner(IBlockAccess world, BlockPos pos, EnumFacing side,
+      EnumFacing toward) {
+    BlockPos beyond = pos.offset(toward);
+    IBlockState next = world.getBlockState(beyond);
+    if (next.getBlock() == this && next.getValue(edge(side))) {
+      return false;  // the run goes straight on
+    }
+    IBlockState across = world.getBlockState(beyond.offset(side));
+    return across.getBlock() == this && across.getValue(edge(toward.getOpposite()));
   }
 
   /** The way a stair climbs, if it is the right way up and climbs along {@code axis}. */

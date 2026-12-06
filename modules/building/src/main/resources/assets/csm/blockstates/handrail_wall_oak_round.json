@@ -47,6 +47,33 @@
     {
       "when": {
         "north": "true",
+        "slope": "reach_start"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rs.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "slope": "reach_end"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_re.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "slope": "reach_both"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rse.obj"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
         "slope": "mid_pos"
       },
       "apply": {
@@ -149,6 +176,36 @@
     {
       "when": {
         "east": "true",
+        "slope": "reach_start"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rs.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "slope": "reach_end"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_re.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "slope": "reach_both"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rse.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
         "slope": "mid_pos"
       },
       "apply": {
@@ -257,6 +314,36 @@
     {
       "when": {
         "south": "true",
+        "slope": "reach_start"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rs.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "slope": "reach_end"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_re.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "slope": "reach_both"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rse.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
         "slope": "mid_pos"
       },
       "apply": {
@@ -359,6 +446,36 @@
       },
       "apply": {
         "model": "csm:stairsrailings/handrail_wall_oak_round/level_se.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "reach_start"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rs.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "reach_end"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_re.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "slope": "reach_both"
+      },
+      "apply": {
+        "model": "csm:stairsrailings/handrail_wall_oak_round/level_rse.obj",
         "y": 270
       }
     },
