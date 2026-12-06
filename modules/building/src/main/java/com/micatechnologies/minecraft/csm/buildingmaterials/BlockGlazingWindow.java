@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.ArrayList;
@@ -82,11 +83,22 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * </ul>
  * <p>An open window's collision is its closed glass: nothing passes through it either way.</p>
  *
- * @version 1.0
+ * @version 1.1
  * @since 2026.11
  */
 public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronted,
-    ICsmTileEntityProvider {
+    ICsmCentredThinWall, ICsmTileEntityProvider {
+
+  /**
+   * A window centred in the wall's depth has its glass on the cell's centre plane, as a pane's:
+   * a door between two such windows hangs in line with them (#395). Flush and inset ones do not.
+   *
+   * @since 1.1
+   */
+  @Override
+  public boolean isCentredThinWall(IBlockState state, IBlockAccess world, BlockPos pos) {
+    return state.getValue(DEPTH) == Depth.CENTRED;
+  }
 
   /**
    * Where the glass sits in the cell's depth.

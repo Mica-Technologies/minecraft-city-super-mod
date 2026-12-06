@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -50,7 +51,8 @@ import net.minecraft.world.World;
  * @version 1.0
  * @since 2026.9
  */
-public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted {
+public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted,
+    ICsmCentredThinWall {
 
   /**
    * What a pane does toward one side.
@@ -160,6 +162,8 @@ public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted 
     }
     if (other.getBlock() instanceof BlockGlazingPane || other.getBlock() instanceof BlockPane
         || other.getBlock() instanceof BlockGlazingWindow
+        // A door centred in the run of panes (#395) frames the pane, as a wall does.
+        || other.getBlock().canBeConnectedTo(world, at, toward.getOpposite())
         || other.getBlockFaceShape(world, at, toward.getOpposite()) == BlockFaceShape.SOLID) {
       return Side.EDGE;
     }

@@ -37,6 +37,8 @@ public class CsmBuildingClientProxy extends CsmBuildingCommonProxy {
     }
     // A glazed door's glass in the translucent pass and its hardware in the cutout pass.
     CsmBakedModelWrappers.register(DoorLayerModel::wrap);
+    // A door between panes moved to the panes' plane (#395); outside the pass split above.
+    CsmBakedModelWrappers.register(DoorCentringModel::wrap);
     // A room plate's number and name, baked into the chunk from its tile entity.
     RoomPlateBakedModel.register();
     // An address plaque's plate, number and street line, baked from its tile entity.

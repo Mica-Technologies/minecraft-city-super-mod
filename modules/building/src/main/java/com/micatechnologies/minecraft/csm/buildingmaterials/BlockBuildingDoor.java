@@ -2,7 +2,8 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.Collections;
 import java.util.HashMap;
@@ -17,9 +18,11 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.BlockPane;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyEnum;
@@ -45,6 +48,8 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 
 /**
  * A door: interior wood, hollow metal, fire, exit, storefront or residential. One class,
@@ -79,7 +84,7 @@ import net.minecraft.world.WorldServer;
  *
  * <p>The models come from {@code dev-env-utils/scripts/gen_doors.py}.</p>
  *
- * @version 1.2
+ * @version 1.3
  * @since 2026.9
  */
 public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityProvider {
@@ -130,6 +135,33 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    * swinging.
    */
   public static final PropertyBool REVERSED = PropertyBool.create("reversed");
+  /**
+   * Which way a door centred in a wall of panes is moved, in world directions, or null where it
+   * hangs as ever (#395, {@link DoorCentring}). Unlisted, read from the neighbours as each half
+   * is drawn: a listed property would double the baked variants of every door for something
+   * that only moves the quads, which {@link DoorCentringModel} does.
+   */
+  public static final IUnlistedProperty<EnumFacing> CENTRE = new IUnlistedProperty<EnumFacing>() {
+    @Override
+    public String getName() {
+      return "centre";
+    }
+
+    @Override
+    public boolean isValid(EnumFacing value) {
+      return true;
+    }
+
+    @Override
+    public Class<EnumFacing> getType() {
+      return EnumFacing.class;
+    }
+
+    @Override
+    public String valueToString(EnumFacing value) {
+      return String.valueOf(value);
+    }
+  };
 
   /** How long a swing takes, in ticks. SHARED with {@link TileEntityDoorSwingRenderer}. */
   static final int SWING_TICKS = 8;
@@ -143,6 +175,13 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    * {@link BlockCathedralDoor}, whose own move events are 1 and 2.
    */
   static final int EVENT_SETTLE = 3;
+  /**
+   * The block event that tells every client to redraw the cells round a door whose side changed
+   * (#395): whether it is centred may have changed, and with it the door beside it in a pair and
+   * the panes that join it, which can be two cells from the change -- further than the redraw a
+   * block change makes by itself.
+   */
+  private static final int EVENT_REDRAW = 4;
 
   /** SHARED with gen_doors: the leaf's thickness, and so its plane, in blocks. */
   private static final double LEAF = 1.75 / 16;
@@ -354,7 +393,145 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, HALF, FACING, OPEN, HINGE, CLOSER, SWING, REVERSED);
+    return new CsmExtendedBlockState(this,
+        new IProperty[]{HALF, FACING, OPEN, HINGE, CLOSER, SWING, REVERSED},
+        new IUnlistedProperty[]{CENTRE});
+  }
+
+  /**
+   * Adds {@link #CENTRE}: which way the door is moved to stand in line with the panes either side
+   * of it, or nothing. Read from the neighbours each time a half is drawn, never stored.
+   *
+   * @since 1.3
+   */
+  @Override
+  @Nonnull
+  public IBlockState getExtendedState(@Nonnull IBlockState state, IBlockAccess world,
+      BlockPos pos) {
+    if (!(state instanceof IExtendedBlockState) || !centrable()
+        || !((IExtendedBlockState) state).getUnlistedNames().contains(CENTRE)) {
+      return state;
+    }
+    BlockPos lowerPos = lower(state, pos);
+    IBlockState lowerState = world.getBlockState(lowerPos);
+    if (lowerState.getBlock() != this || lowerState.getValue(HALF) != Half.LOWER
+        || !centred(world, lowerPos, lowerState.getValue(FACING))) {
+      return state;
+    }
+    EnumFacing facing = lowerState.getValue(FACING);
+    // Toward the inside for a door hung on the outside face (it swings in), and back.
+    EnumFacing way = outward(state) ? facing.getOpposite() : facing;
+    return ((IExtendedBlockState) state).withProperty(CENTRE, way);
+  }
+
+  // --- centred in a wall of panes (#395) -------------------------------------------------------
+
+  /**
+   * Whether this kind of door centres itself between panes: the swinging doors. A sliding door
+   * already stands in the middle of the wall, and a custom door's movement and drawing are its
+   * own.
+   *
+   * @return whether it can be centred
+   *
+   * @since 1.3
+   */
+  public boolean centrable() {
+    return getClass() == BlockBuildingDoor.class;
+  }
+
+  /**
+   * Whether the door whose lower half is at {@code lowerPos} hangs on its cell's centre plane, in
+   * line with thin centred walls -- glass panes, iron bars, CSM glazing, partitions -- on both
+   * sides of it ({@link DoorCentring}).
+   *
+   * @param world    the world
+   * @param lowerPos the door's lower half
+   * @param facing   its facing
+   *
+   * @return whether it is centred
+   *
+   * @since 1.3
+   */
+  public boolean centred(IBlockAccess world, BlockPos lowerPos, EnumFacing facing) {
+    return centrable() && DoorCentring.centred(
+        sideMeetsPane(world, lowerPos, facing.rotateYCCW(), facing),
+        sideMeetsPane(world, lowerPos, facing.rotateY(), facing));
+  }
+
+  /** Whether the door at {@code lowerPos} is centred, from either half's position. */
+  boolean centredAt(IBlockAccess world, BlockPos pos) {
+    IBlockState state = world.getBlockState(pos);
+    if (state.getBlock() != this) {
+      return false;
+    }
+    BlockPos lowerPos = lower(state, pos);
+    IBlockState lowerState = world.getBlockState(lowerPos);
+    return lowerState.getBlock() == this && lowerState.getValue(HALF) == Half.LOWER
+        && centred(world, lowerPos, lowerState.getValue(FACING));
+  }
+
+  private static boolean sideMeetsPane(IBlockAccess world, BlockPos lowerPos, EnumFacing side,
+      EnumFacing facing) {
+    BlockPos next = lowerPos.offset(side);
+    DoorCentring.Beside lower = beside(world, next, facing);
+    DoorCentring.Beside upper = beside(world, next.up(), facing);
+    DoorCentring.Beside farLower = DoorCentring.Beside.OTHER;
+    DoorCentring.Beside farUpper = DoorCentring.Beside.OTHER;
+    if (lower == DoorCentring.Beside.DOOR) {
+      BlockPos far = next.offset(side);
+      farLower = beside(world, far, facing);
+      farUpper = beside(world, far.up(), facing);
+    }
+    return DoorCentring.sideMeetsPane(lower, upper, farLower, farUpper);
+  }
+
+  /**
+   * What stands at {@code pos}, beside a door facing {@code facing}: a thin centred wall, a door
+   * that centres facing the same way (its lower half), or something else. Only stored states and
+   * the neighbouring door's other half are read, never a pane's own actual state, so a pane asking
+   * whether to join a door ({@link #canBeConnectedTo}) cannot come back round to itself.
+   */
+  static DoorCentring.Beside beside(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    IBlockState state = world.getBlockState(pos);
+    Block block = state.getBlock();
+    if (block instanceof BlockPane || block instanceof ICsmCentredThinWall
+        && ((ICsmCentredThinWall) block).isCentredThinWall(state, world, pos)) {
+      return DoorCentring.Beside.PANE;
+    }
+    if (block instanceof BlockAutoSlidingDoor && ((BlockAutoSlidingDoor) block).fixed()) {
+      // A sliding door's fixed sidelite: its glass stands near the middle of the wall.
+      return DoorCentring.Beside.PANE;
+    }
+    if (block instanceof BlockBuildingDoor && ((BlockBuildingDoor) block).centrable()
+        && state.getValue(HALF) == Half.LOWER && state.getValue(FACING) == facing) {
+      return DoorCentring.Beside.DOOR;
+    }
+    return DoorCentring.Beside.OTHER;
+  }
+
+  /**
+   * A centred door is joined by the panes beside it, so a pane runs on to the door's edge rather
+   * than stopping short in the middle of its own cell. Only along the wall, and only while the door
+   * is centred: a door at the end of a run of panes is left alone, as before.
+   *
+   * @since 1.3
+   */
+  @Override
+  public boolean canBeConnectedTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    if (!centrable() || facing.getAxis() == EnumFacing.Axis.Y) {
+      return false;
+    }
+    IBlockState state = world.getBlockState(pos);
+    if (state.getBlock() != this) {
+      return false;
+    }
+    BlockPos lowerPos = lower(state, pos);
+    IBlockState lowerState = world.getBlockState(lowerPos);
+    if (lowerState.getBlock() != this || lowerState.getValue(HALF) != Half.LOWER) {
+      return false;
+    }
+    EnumFacing f = lowerState.getValue(FACING);
+    return facing.getAxis() != f.getAxis() && centred(world, lowerPos, f);
   }
 
   /**
@@ -559,7 +736,16 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
       }
       return;
     }
-    if (worldIn.isRemote || blockIn == this) {
+    if (worldIn.isRemote) {
+      return;
+    }
+    if (centrable() && fromPos.getY() - pos.getY() >= 0 && fromPos.getY() - pos.getY() <= 1
+        && besideAlongWall(pos, fromPos, state.getValue(FACING))) {
+      // Something beside the door changed: it may now be centred, or no longer, and so may the
+      // other door of a pair and the panes joining them (#395).
+      worldIn.addBlockEvent(pos.up(), this, EVENT_REDRAW, 0);
+    }
+    if (blockIn == this) {
       return;
     }
     boolean powered = worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(pos.up());
@@ -572,6 +758,15 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
       }
       onPower(worldIn, pos, powered);
     }
+  }
+
+  /** Whether {@code from} is the cell beside {@code pos}'s column along a wall facing {@code f}. */
+  private static boolean besideAlongWall(BlockPos pos, BlockPos from, EnumFacing f) {
+    EnumFacing side = f.rotateY();
+    int dx = from.getX() - pos.getX();
+    int dz = from.getZ() - pos.getZ();
+    return dx == side.getXOffset() && dz == side.getZOffset()
+        || dx == -side.getXOffset() && dz == -side.getZOffset();
   }
 
   /**
@@ -759,6 +954,14 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   @SuppressWarnings("deprecation")
   public boolean eventReceived(IBlockState state, World worldIn, BlockPos pos, int id,
       int param) {
+    if (id == EVENT_REDRAW) {
+      if (worldIn.isRemote) {
+        // Two cells either way along the wall: the pair's other door and the panes beyond.
+        BlockPos lowerPos = pos.down();
+        worldIn.markBlockRangeForRenderUpdate(lowerPos.add(-2, 0, -2), pos.add(2, 0, 2));
+      }
+      return true;
+    }
     if (id == EVENT_SETTLE) {
       if (worldIn.isRemote) {
         TileEntity te = BlockUtils.getTileEntitySafe(worldIn, pos);
@@ -1095,24 +1298,34 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    * swings out; open, along the hinge jamb either way.
    */
   static AxisAlignedBB leafBox(IBlockState door, boolean outswing) {
+    return leafBox(door, outswing, 0);
+  }
+
+  /**
+   * The leaf's box, moved {@code shiftZ} blocks along its depth in model space (a door centred
+   * between panes, {@link DoorCentring#shiftZ}). An open centred leaf reaches past its cell into
+   * the room, as the open model draws it.
+   */
+  static AxisAlignedBB leafBox(IBlockState door, boolean outswing, double shiftZ) {
     AxisAlignedBB north = !door.getValue(OPEN) ? (outswing ? CLOSED_OUT_NORTH : CLOSED_NORTH)
         : door.getValue(HINGE) == Hinge.LEFT ? OPEN_LEFT_NORTH : OPEN_RIGHT_NORTH;
-    return BlockGarageDoor.turn(north, door.getValue(FACING));
+    return BlockGarageDoor.turn(north.offset(0, 0, shiftZ), door.getValue(FACING));
   }
 
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     IBlockState door = getActualState(state, source, pos);
+    boolean out = outward(door);
+    double shift = centredAt(source, pos) ? DoorCentring.shiftZ(out) / 16 : 0;
     if (narrow() && door.getValue(OPEN)) {
       // The fixed sidelite on the leaf's plane and the narrow leaf standing open beside it.
       boolean left = door.getValue(HINGE) == Hinge.LEFT;
-      boolean out = outward(door);
       AxisAlignedBB north = new AxisAlignedBB(left ? 0 : 6.25 / 16, 0, out ? 0 : 0.5,
           left ? 9.75 / 16 : 1, 1, out ? 0.5 : 1);
-      return BlockGarageDoor.turn(north, door.getValue(FACING));
+      return BlockGarageDoor.turn(north.offset(0, 0, shift), door.getValue(FACING));
     }
-    return leafBox(door, outward(door));
+    return leafBox(door, out, shift);
   }
 
   @Override
