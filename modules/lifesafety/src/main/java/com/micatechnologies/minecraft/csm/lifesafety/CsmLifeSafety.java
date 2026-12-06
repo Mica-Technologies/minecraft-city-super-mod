@@ -115,6 +115,11 @@ public class CsmLifeSafety {
         com.micatechnologies.minecraft.csm.lifesafety.exitsign.ExitSignConfigPacketHandler.class,
         com.micatechnologies.minecraft.csm.lifesafety.exitsign.ExitSignConfigPacket.class,
         Side.SERVER);
+    // A remote annunciator's keys, which act on its panel (#403)
+    NETWORK.registerMessage(
+        com.micatechnologies.minecraft.csm.lifesafety.fireprotection.AnnunciatorKeyPacketHandler.class,
+        com.micatechnologies.minecraft.csm.lifesafety.fireprotection.AnnunciatorKeyPacket.class,
+        Side.SERVER);
 
     // Hand this module's sound names to Core's registrar. Forge runs every mod's
     // pre-initialization before it fires the sound registry event, so Core sees the complete

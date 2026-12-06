@@ -44,5 +44,10 @@ public class CsmLifeSafetyClientProxy extends CsmLifeSafetyCommonProxy {
     ClientRegistry.bindTileEntitySpecialRenderer(
         com.micatechnologies.minecraft.csm.lifesafety.stations.TileEntityWarningSiren.class,
         new com.micatechnologies.minecraft.csm.lifesafety.stations.TileEntityWarningSirenRenderer());
+    // A remote annunciator's LCD and LEDs (#403)
+    ClientRegistry.bindTileEntitySpecialRenderer(
+        com.micatechnologies.minecraft.csm.lifesafety.fireprotection.TileEntityRemoteAnnunciator.class,
+        new com.micatechnologies.minecraft.csm.lifesafety.fireprotection
+            .TileEntityRemoteAnnunciatorRenderer());
   }
 }

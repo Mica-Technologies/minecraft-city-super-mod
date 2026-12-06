@@ -450,16 +450,54 @@ update still pending from an older save runs once and is not renewed; a follower
 kept as one more look. A device put down by something that skips `onBlockAdded` (a WorldEdit
 paste, a schematic) still looks, since joining is the tile entity's (#261).
 
-**The annunciator shows alarm and trouble.** Besides `alarm` it keeps a `trouble` state (the
-fourth metadata bit, filled in by `followPanel` from the panel when the panel's chunk is loaded,
-kept as it was otherwise): lit while the panel has an unacknowledged trouble or any linked device
-missing, as a real annunciator's trouble lamp stays on until the fault is put right. Four faces
-(`gen_fire_protection.py`): SYSTEM NORMAL with only the green power lamp, SYSTEM TROUBLE with the
-amber lamp, FIRE ALARM with the red, and FIRE ALARM with red and amber. Its blockstate writes every
-facing, alarm and trouble out as a full variant (each definition in a list, as Forge requires),
-since the face depends on alarm and trouble together. Right-click reads out the panel's status and
-the first alarm's device and position, from the panel's own fields (`getAlarmOriginPos` /
-`getAlarmOriginName`).
+### The remote annunciator ("CSM 5860", #403)
+
+`BlockRemoteAnnunciator` (`remote_annunciator`) is modelled on a Silent Knight 5860: a grey keypad
+box 12 x 10 px on the wall and 2 deep (the real unit's 9.1 x 7.4 x 1.5 in at the home keypad's
+1.38 px an inch), with a backlit 2 x 40 LCD, five LEDs (AC POWER green, ALARM red, SUPERVISORY,
+TROUBLE and SILENCED yellow), the ACK, SILENCE, RESET and DRILL keys, two arrow keys and a number
+pad. `gen_fire_protection.py` draws the face (`annunciator_face`, 128 px so the legends read) and
+writes a plain facing blockstate (`alarm` is still a property, for the follower base class, but
+picks nothing); the function and arrow keys are raised elements.
+
+**What it knows of the panel** is an `AnnunciatorStatus`, read from the panel by `followPanel`
+once a second and kept on the annunciator's tile entity (`ann` on `TileEntityFireAlarmSensor`):
+link state, the panel's title and position, alarm / acknowledged / silenced / drill / CO,
+supervisory (the storm warning, as the panel's own SUPERVISORY lamp), the latched trouble, the
+zones in alarm and the first alarm (position, device, zone), the appliance and initiating counts,
+and the missing devices (the first 16 of each kind and the totals). It is synced only when it
+changes (`setAnnunciatorStatus`). While the panel's chunk is not loaded the last status is kept,
+with the alarm taken from `FireAlarmPanelRegistry`; a panel gone from its position is a
+communication fault (TROUBLE flashing). Unlinked, it follows any alarm sounding near it as before,
+with the LCD saying so and the power LED dark.
+
+The status is kept on the sensor class, not on `TileEntityRemoteAnnunciator`, because an
+annunciator placed before #403 is still loaded on the server with the plain sensor its save names;
+the client always builds `TileEntityRemoteAnnunciator` from the block, and that class exists so the
+face renderer is bound to annunciators alone, not to every pull station and detector. Its
+`getBakedModelKey` is constant: a status sync never rebuilds the chunk section.
+
+**LEDs and LCD** (`AnnunciatorStatus`, one place for the face and the GUI): ALARM flashes until the
+alarm is acknowledged, then holds steady; TROUBLE flashes for an unacknowledged trouble (or a
+communication fault) and holds steady while a device is still missing or nothing is linked; AC
+POWER is steady while linked. The LCD shows SYSTEM NORMAL with the panel's model and the time of
+day, or the top event: alarms first, then supervisories, then troubles, then the status lines
+(signals silenced, acknowledged), with `1/N` when there are more. `events()` builds that list;
+device names are resolved on the client. `TileEntityRemoteAnnunciatorRenderer` draws the
+backlight, the lit LEDs (flashing at 1 Hz from world time) and the two lines in immediate mode,
+within 32 blocks; the text is rebuilt only when the status or the clock minute changes. Nothing
+is cached in a display list.
+
+**The GUI** (`RemoteAnnunciatorGui`, GUI id 52) is the keypad: the LCD, the LEDs, the event list in
+the panel screen's amber-on-black (click a row, the arrow keys, or 2 / 8 on the pad to step the
+LCD; a digit picks an event, * the first, # closes), and the keys. ACK, SILENCE (RESOUND while
+silenced), RESET and DRILL send an `AnnunciatorKeyPacket` naming the **annunciator**; the server
+checks reach to the annunciator, that it is one, finds the panel through its link (which must
+already be loaded), accepts only those five actions, and runs
+`FireAlarmPanelConfigPacketHandler.apply` -- the same code the panel's own keys run -- then looks
+again so the status comes straight back. The keys are enabled as the panel's are, and not at all
+without a panel. The old chat read-out is gone. A linker or config tool in hand steps aside, so
+the linker links it with a plain click.
 
 ### Weatherproof ceiling appliances
 

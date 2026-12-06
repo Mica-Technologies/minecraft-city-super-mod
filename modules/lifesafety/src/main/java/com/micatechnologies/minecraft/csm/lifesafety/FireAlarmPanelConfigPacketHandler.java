@@ -38,36 +38,53 @@ public class FireAlarmPanelConfigPacketHandler implements
       }
 
       TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) te;
-      switch (FireAlarmPanelConfigAction.values()[ordinal]) {
-        case CYCLE_VOICE_EVAC_SOUND:
-          panel.switchSound();
-          break;
-        case AUDIBLE_SILENCE:
-          if (panel.getAlarmState()) {
-            panel.setAudibleSilence(true);
-          }
-          break;
-        case RESET_PANEL:
-          panel.setAlarmState(false);
-          break;
-        case TOGGLE_GLITCHY:
-          panel.toggleGlitchy();
-          break;
-        case SET_VOICE_EVAC_SOUND:
-          panel.setSoundIndex(message.getValue());
-          break;
-        case ACKNOWLEDGE:
-          panel.acknowledge();
-          break;
-        case DRILL:
-          panel.startDrill();
-          break;
-        case RESOUND:
-          panel.setAudibleSilence(false);
-          break;
-      }
+      apply(panel, FireAlarmPanelConfigAction.values()[ordinal], message.getValue());
       panel.syncServerToClient(world);
     });
     return null;
+  }
+
+  /**
+   * Does what a panel key does. The panel's own GUI and a remote annunciator's (#403) both come
+   * here, so a key does the same whichever front it is pressed on.
+   *
+   * @param panel  the panel, on the server
+   * @param action the key
+   * @param value  the action's argument, where it takes one
+   *
+   * @since 2026.12
+   */
+  public static void apply(TileEntityFireAlarmControlPanel panel,
+      FireAlarmPanelConfigAction action, int value) {
+    switch (action) {
+      case CYCLE_VOICE_EVAC_SOUND:
+        panel.switchSound();
+        break;
+      case AUDIBLE_SILENCE:
+        if (panel.getAlarmState()) {
+          panel.setAudibleSilence(true);
+        }
+        break;
+      case RESET_PANEL:
+        panel.setAlarmState(false);
+        break;
+      case TOGGLE_GLITCHY:
+        panel.toggleGlitchy();
+        break;
+      case SET_VOICE_EVAC_SOUND:
+        panel.setSoundIndex(value);
+        break;
+      case ACKNOWLEDGE:
+        panel.acknowledge();
+        break;
+      case DRILL:
+        panel.startDrill();
+        break;
+      case RESOUND:
+        panel.setAudibleSilence(false);
+        break;
+      default:
+        break;
+    }
   }
 }

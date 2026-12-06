@@ -127,6 +127,36 @@ unlink it with the linker (see [Unlinking](#unlinking)). A panel with nothing li
 in trouble, so a new panel does not beep before you have set it up, though its display says
 NO APPLIANCES LINKED.
 
+## The remote annunciator — "CSM 5860"
+
+The **Remote Fire Alarm Annunciator** is the keypad by the front door that tells the fire
+department what the panel says, and lets them work the panel without walking to it. It is
+modelled on a Silent Knight 5860: a grey keypad with a backlit two-line LCD, five LEDs and the
+panel's keys.
+
+Link it like a pull station: click the panel with the linker, then the annunciator. (The Area
+Linker picks annunciators up too.)
+
+| LED | Lit when |
+|---|---|
+| AC POWER (green) | Linked to a panel |
+| ALARM (red) | The panel is in alarm. Flashes until the alarm is acknowledged |
+| SUPERVISORY (yellow) | The panel's storm warning is on |
+| TROUBLE (yellow) | Flashes for a new trouble; steady while a device is still missing |
+| SILENCED (yellow) | The signals are silenced |
+
+The LCD shows **SYSTEM NORMAL** with the panel's model and the time of day, or the most important
+event: the first alarm with its zone, coordinates and device, then supervisories and troubles.
+
+**Right-click** for its keypad screen: the LCD, the LEDs, the panel's event list, and the **ACK**,
+**SILENCE** (RESOUND while silenced), **RESET** and **DRILL** keys, which do exactly what the same
+keys on the panel do, however far away the panel is. The arrow keys, or 2 and 8 on the number pad,
+step the LCD through the events; a digit jumps to that event.
+
+The panel has to be loaded for the keys to reach it; the display keeps showing what it last saw,
+and still shows an alarm, while the panel is too far off to load. An annunciator that is not
+linked to a panel lights its ALARM LED when a fire alarm sounds near it.
+
 ### More than one panel
 
 Each panel keeps its own sounds and strobes. Two panels in alarm near each other both flash their

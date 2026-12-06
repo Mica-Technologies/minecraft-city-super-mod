@@ -47,6 +47,12 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
    * of the alarm the system was started from, as {x, y, z}. Only a key, never looked up.
    */
   private static final String interconnectKey = "ig";
+  /**
+   * What a remote annunciator last read of its panel (#403), an {@code AnnunciatorStatus}
+   * compound. Kept here rather than on the annunciator's own tile entity because an annunciator
+   * placed before #403 still loads with this class from its save.
+   */
+  private static final String annunciatorKey = "ann";
 
   /**
    * Y sentinel meaning "not linked to any panel". A real link can never use it: the world floor is
@@ -67,6 +73,7 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
   private final List<BlockPos> dischargedWater = new ArrayList<>();
   private int zone;
   private BlockPos interconnectGroup;
+  private NBTTagCompound annunciator;
 
   /**
    * Processes the reading of the tile entity's NBT data from the supplied NBT tag compound.
@@ -105,6 +112,8 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
     zone = FireAlarmZones.clamp(compound.getInteger(zoneKey));
     int[] group = compound.getIntArray(interconnectKey);
     interconnectGroup = group.length == 3 ? new BlockPos(group[0], group[1], group[2]) : null;
+    annunciator = compound.hasKey(annunciatorKey, 10) ? compound.getCompoundTag(annunciatorKey)
+        : null;
 
     // Strip legacy long-form keys so the next save produces only short-form output
     compound.removeTag(legacyLinkedPanelPosXKey);
@@ -139,6 +148,9 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
     if (interconnectGroup != null) {
       compound.setIntArray(interconnectKey, new int[] {interconnectGroup.getX(),
           interconnectGroup.getY(), interconnectGroup.getZ()});
+    }
+    if (annunciator != null) {
+      compound.setTag(annunciatorKey, annunciator.copy());
     }
     return compound;
   }
@@ -242,6 +254,39 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
       ResidentialInterconnect.join(world, g, pos);
     }
     markDirty();
+    return true;
+  }
+
+  /**
+   * What a remote annunciator last read of its panel, or {@code null} for every other device and
+   * for an annunciator that has not looked yet.
+   *
+   * @return the status compound, not to be changed
+   *
+   * @since 2026.12
+   */
+  public NBTTagCompound getAnnunciatorStatus() {
+    return annunciator;
+  }
+
+  /**
+   * Keeps a remote annunciator's status and sends it to the clients watching, when it changed.
+   *
+   * @param status the status compound
+   *
+   * @return {@code true} if it changed
+   *
+   * @since 2026.12
+   */
+  public boolean setAnnunciatorStatus(NBTTagCompound status) {
+    if (status.equals(annunciator)) {
+      return false;
+    }
+    annunciator = status;
+    markDirty();
+    if (world != null && !world.isRemote) {
+      syncServerToClient(world);
+    }
     return true;
   }
 
