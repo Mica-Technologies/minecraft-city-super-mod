@@ -237,7 +237,8 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
    * the slab's case extends the BOX: a guardrail has a box of its own in that cell, and a sign box
    * lapping over it would take the clicks meant for the rail.</p>
    */
-  private boolean reachesIntoSlab(IBlockState state, @Nullable IBlockAccess source, BlockPos pos) {
+  protected boolean reachesIntoSlab(IBlockState state, @Nullable IBlockAccess source,
+      BlockPos pos) {
     return state.getValue(DOWNWARD) && source != null && getBlockBelowIsSlab(source, pos);
   }
 

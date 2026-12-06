@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockWorkZoneDeviceDiagonal;
+import com.micatechnologies.minecraft.csm.trafficsigns.BlockDoubleOneWaySign;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockDynamicRouteMarkerSign;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockMileMarkerSign;
 import com.micatechnologies.minecraft.csm.trafficsigns.MileMarkerLayout;
@@ -169,8 +170,8 @@ public class CsmTabRoadSigns extends CsmTab {
     initTabBlock(new BlockTrafficSign("signdonotpass"));
     initTabBlock(new BlockTrafficSign("signdonotstopontracks"));
     initTabBlock(new BlockTrafficSign("signdontthinkparking"));
-    initTabBlock(new BlockTrafficSign("signdoubleoneway"));
-    initTabBlock(new BlockTrafficSign("signdoubleonewayb"));
+    initTabBlock(new BlockDoubleOneWaySign("signdoubleoneway"));
+    initTabBlock(new BlockDoubleOneWaySign("signdoubleonewayb"));
     initTabBlock(new BlockTrafficSign("signdownleftupright"));
     initTabBlock(new BlockTrafficSign("signarrowdownleft"));
     initTabBlock(new BlockTrafficSign("signarrowdownright"));
