@@ -104,6 +104,11 @@ fence included (stack group `chainlink`).
 | Chain-Link Fence, (Black) | Building Materials | permanent chain-link, one block tall and **stacking** |
 | Chain-Link Barbed Wire Top | Building Materials | V arms and three strands a side, placed on top of a chain-link fence |
 
+Furnishings' Barbed Wire (`barbedwire`, `BlockBarbedWire`) draws the same parts from Core's tree
+and joins the same way (#400): strands out to each side that meets barbed wire, the arms turned
+with the run, so a run of it turns corners and ends cleanly. A length on its own runs along its
+stored facing, as it did when it was one fixed model.
+
 - **Chain-link stacks instead of coming in heights**, at the user's request: a tall fence is several
   one-block courses sharing one continuous post and mesh. The top rail and post cap are drawn only
   on the top course (nothing of the family above), the tension wire only on the bottom one, and

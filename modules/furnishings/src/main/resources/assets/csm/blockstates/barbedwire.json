@@ -1,31 +1,145 @@
 {
-  "forge_marker": 1,
-  "defaults": {
-    "model": "csm:constructionsite/barbed_top_inventory"
-  },
   "variants": {
-    "facing": {
-      "down": {
-        "x": 90
+    "inventory": {
+      "model": "csm:constructionsite/barbed_top_inventory"
+    }
+  },
+  "multipart": [
+    {
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_sleeve"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "true"
+          },
+          {
+            "west": "true"
+          },
+          {
+            "north": "false",
+            "east": "false",
+            "south": "false",
+            "west": "false",
+            "facing": "north|south|up|down"
+          }
+        ]
       },
-      "east": {
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_arms"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "true"
+          },
+          {
+            "south": "true"
+          },
+          {
+            "north": "false",
+            "east": "false",
+            "south": "false",
+            "west": "false",
+            "facing": "east|west"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_arms",
         "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true"
       },
-      "north": {},
-      "south": {
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
         "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "true"
       },
-      "up": {
-        "x": 270
-      },
-      "west": {
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
         "y": 270
       }
     },
-    "inventory": [
-      {
-        "transform": "forge:default-block"
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "facing": "north|south|up|down"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands"
       }
-    ]
-  }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "facing": "north|south|up|down"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "facing": "east|west"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "facing": "east|west"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_strands",
+        "y": 270
+      }
+    }
+  ]
 }
