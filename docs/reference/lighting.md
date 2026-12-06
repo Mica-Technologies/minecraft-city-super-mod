@@ -38,8 +38,8 @@ Street lights, floodlights, pendants and sconces, all switchable.
 | Carriage Lantern Sconce (Black) | `csm:sconcelanternblack` | 2 | 10 | pickaxe | 1 |
 | Carriage Lantern Sconce (Bronze) | `csm:sconcelanternbronze` | 2 | 10 | pickaxe | 1 |
 | Carriage Lantern Sconce (Brushed Nickel) | `csm:sconcelanternnickel` | 2 | 10 | pickaxe | 1 |
-| Center Basket Troffer (2x2) | `csm:troffer_basket_2x2` | 2 | 10 | pickaxe | 1 |
-| Center Basket Troffer (2x4) | `csm:troffer_basket_2x4` | 2 | 10 | pickaxe | 1 |
+| Center Basket Troffer (1x1) | `csm:troffer_basket_2x2` | 2 | 10 | pickaxe | 1 |
+| Center Basket Troffer (1x2) | `csm:troffer_basket_2x4` | 2 | 10 | pickaxe | 1 |
 | Colonial Candle Sconce (Black) | `csm:sconcecolonialblack` | 2 | 10 | pickaxe | 1 |
 | Colonial Candle Sconce (Bronze) | `csm:sconcecolonialbronze` | 2 | 10 | pickaxe | 1 |
 | Colonial Candle Sconce (Brushed Nickel) | `csm:sconcecolonialnickel` | 2 | 10 | pickaxe | 1 |
@@ -191,8 +191,8 @@ Street lights, floodlights, pendants and sconces, all switchable.
 | Louvered Linear LED Light (Terracotta) | `csm:linear_light_louver_terracotta` | 2 | 10 | pickaxe | 1 |
 | Louvered Linear LED Light (Walnut) | `csm:linear_light_louver_walnut` | 2 | 10 | pickaxe | 1 |
 | Louvered Linear LED Light (White) | `csm:linear_light_louver_white` | 2 | 10 | pickaxe | 1 |
-| Louvered Slot Troffer (2x2) | `csm:troffer_slot_2x2` | 2 | 10 | pickaxe | 1 |
-| Louvered Slot Troffer (2x4) | `csm:troffer_slot_2x4` | 2 | 10 | pickaxe | 1 |
+| Louvered Slot Troffer (1x1) | `csm:troffer_slot_2x2` | 2 | 10 | pickaxe | 1 |
+| Louvered Slot Troffer (1x2) | `csm:troffer_slot_2x4` | 2 | 10 | pickaxe | 1 |
 | Metropolitan Lantern | `csm:lametropolitan` | 2 | 10 | pickaxe | 1 |
 | Mission Flush Mount (Black) | `csm:ceilmissionblack` | 2 | 10 | pickaxe | 1 |
 | Mission Flush Mount (Bronze) | `csm:ceilmissionbronze` | 2 | 10 | pickaxe | 1 |
@@ -203,14 +203,14 @@ Street lights, floodlights, pendants and sconces, all switchable.
 | NOV Tapered Mast (Straight Mount Short) | `csm:novtm5` | 2 | 10 | pickaxe | 1 |
 | NOV Tapered Mast (Truss Style) | `csm:novtm` | 2 | 10 | pickaxe | 1 |
 | NYC Type F Reverse Scroll | `csm:reprotypef` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Dashes, 2x2) | `csm:troffer_pattern_dashes_2x2` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Dashes, 2x4) | `csm:troffer_pattern_dashes_2x4` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Dots, 2x2) | `csm:troffer_pattern_dots_2x2` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Dots, 2x4) | `csm:troffer_pattern_dots_2x4` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Squares, 2x2) | `csm:troffer_pattern_squares_2x2` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Squares, 2x4) | `csm:troffer_pattern_squares_2x4` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Staggered Bars, 2x2) | `csm:troffer_pattern_bars_2x2` | 2 | 10 | pickaxe | 1 |
-| Patterned Lens Troffer (Staggered Bars, 2x4) | `csm:troffer_pattern_bars_2x4` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Dashes, 1x1) | `csm:troffer_pattern_dashes_2x2` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Dashes, 1x2) | `csm:troffer_pattern_dashes_2x4` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Dots, 1x1) | `csm:troffer_pattern_dots_2x2` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Dots, 1x2) | `csm:troffer_pattern_dots_2x4` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Squares, 1x1) | `csm:troffer_pattern_squares_2x2` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Squares, 1x2) | `csm:troffer_pattern_squares_2x4` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Staggered Bars, 1x1) | `csm:troffer_pattern_bars_2x2` | 2 | 10 | pickaxe | 1 |
+| Patterned Lens Troffer (Staggered Bars, 1x2) | `csm:troffer_pattern_bars_2x4` | 2 | 10 | pickaxe | 1 |
 | Pendant Chain (Black) | `csm:pendchainblack` | 2 | 10 | pickaxe | 1 |
 | Pendant Chain (Bronze) | `csm:pendchainbronze` | 2 | 10 | pickaxe | 1 |
 | Pendant Chain (Brushed Nickel) | `csm:pendchainnickel` | 2 | 10 | pickaxe | 1 |

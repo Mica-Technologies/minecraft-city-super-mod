@@ -22,6 +22,7 @@ import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM5;
 import com.micatechnologies.minecraft.csm.lighting.BlockObstructionBeacon;
 import com.micatechnologies.minecraft.csm.lighting.BlockPCRM;
 import com.micatechnologies.minecraft.csm.lighting.BlockRBM;
+import com.micatechnologies.minecraft.csm.lighting.BlockTroffer;
 import net.minecraft.block.Block;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -186,18 +187,18 @@ public class CsmTabLighting extends CsmTab {
     initTabBlock(new BlockBrightLightFactory("lgtlh", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.625000, 1.000000), 0));
     initTabBlock(new BlockBrightLightFactory("lrtlf", new AxisAlignedBB(-0.078125, 0.000000, -1.000000, 1.078125, 0.625000, 1.000000), 0));
     initTabBlock(new BlockBrightLightFactory("lrtlh", new AxisAlignedBB(-0.078125, 0.000000, 0.000000, 1.078125, 0.625000, 1.000000), 0));
-    initTabBlock(new BlockBrightLightFactory("troffer_slot_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Louvered Slot Troffer (2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_slot_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Louvered Slot Troffer (2x4)
-    initTabBlock(new BlockBrightLightFactory("troffer_basket_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Center Basket Troffer (2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_basket_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Center Basket Troffer (2x4)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_bars_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Staggered Bars, 2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_bars_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Staggered Bars, 2x4)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_dashes_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Dashes, 2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_dashes_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Dashes, 2x4)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_squares_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Squares, 2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_squares_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Squares, 2x4)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_dots_2x2", new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Dots, 2x2)
-    initTabBlock(new BlockBrightLightFactory("troffer_pattern_dots_2x4", new AxisAlignedBB(0.000000, 0.000000, -1.000000, 1.000000, 0.312500, 1.000000), 0)); // Patterned Lens Troffer (Dots, 2x4)
+    initTabBlock(new BlockTroffer("troffer_slot_2x2", 1, 4F)); // Louvered Slot Troffer (1x1)
+    initTabBlock(new BlockTroffer("troffer_slot_2x4", 2, 4F)); // Louvered Slot Troffer (1x2)
+    initTabBlock(new BlockTroffer("troffer_basket_2x2", 1, 5.5F)); // Center Basket Troffer (1x1)
+    initTabBlock(new BlockTroffer("troffer_basket_2x4", 2, 5.5F)); // Center Basket Troffer (1x2)
+    initTabBlock(new BlockTroffer("troffer_pattern_bars_2x2", 1, 5F)); // Patterned Lens Troffer (Staggered Bars, 1x1)
+    initTabBlock(new BlockTroffer("troffer_pattern_bars_2x4", 2, 5F)); // Patterned Lens Troffer (Staggered Bars, 1x2)
+    initTabBlock(new BlockTroffer("troffer_pattern_dashes_2x2", 1, 5F)); // Patterned Lens Troffer (Dashes, 1x1)
+    initTabBlock(new BlockTroffer("troffer_pattern_dashes_2x4", 2, 5F)); // Patterned Lens Troffer (Dashes, 1x2)
+    initTabBlock(new BlockTroffer("troffer_pattern_squares_2x2", 1, 5F)); // Patterned Lens Troffer (Squares, 1x1)
+    initTabBlock(new BlockTroffer("troffer_pattern_squares_2x4", 2, 5F)); // Patterned Lens Troffer (Squares, 1x2)
+    initTabBlock(new BlockTroffer("troffer_pattern_dots_2x2", 1, 5F)); // Patterned Lens Troffer (Dots, 1x1)
+    initTabBlock(new BlockTroffer("troffer_pattern_dots_2x4", 2, 5F)); // Patterned Lens Troffer (Dots, 1x2)
     initTabBlock(new BlockLinearLight("linear_light_black")); // Linear LED Light (Black)
     initTabBlock(new BlockLinearLight("linear_light_silver")); // Linear LED Light (Silver)
     initTabBlock(new BlockLinearLight("linear_light_white")); // Linear LED Light (White)

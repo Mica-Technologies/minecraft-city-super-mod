@@ -19,6 +19,12 @@
         "y": 270
       }
     },
+    "surface": {
+      "false": {},
+      "true": {
+        "model": "csm:lighting/troffers/troffer_slot_2x2_surface"
+      }
+    },
     "state": {
       "0": {
         "textures": {
