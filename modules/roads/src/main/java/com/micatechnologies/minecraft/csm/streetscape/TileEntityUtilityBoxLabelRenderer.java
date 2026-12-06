@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
 import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
+import java.util.Collections;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,9 @@ public class TileEntityUtilityBoxLabelRenderer
   private static final float LINE_PITCH = 1.3f;
   /** The share of the font's line height its capitals and digits fill. */
   private static final float CAP_SHARE = 0.72f;
+  /** The widest line the decal was laid out for, as characters: longer lines are condensed to it. */
+  private static final String FITTED_LINE =
+      String.join("", Collections.nCopies(TileEntityUtilityBoxLabel.FITTED_LINE_LENGTH, "0"));
 
   @Override
   public void render(TileEntityUtilityBoxLabel te, double x, double y, double z,
@@ -85,6 +89,9 @@ public class TileEntityUtilityBoxLabelRenderer
     if (label != null) {
       float scale = label.getTextHeight() / (fr.FONT_HEIGHT * CAP_SHARE);
       float pitch = label.getTextHeight() * LINE_PITCH;
+      // The decal was laid out for lines of up to FITTED_LINE_LENGTH characters. A longer line is
+      // condensed into that width, as the phone number is into its blank.
+      float fittedWidth = fr.getStringWidth(FITTED_LINE) * scale;
       int count = Math.min(label.getLines(), lines.length);
       float rowY = label.getCentreY();
       for (int i = 0; i < count; i++) {
@@ -93,12 +100,18 @@ public class TileEntityUtilityBoxLabelRenderer
           continue;
         }
         if (label.isVertical()) {
+          // A column has no width to condense into: a long one shrinks to the old column's height.
+          float shrink = Math.min(1.0f,
+              TileEntityUtilityBoxLabel.FITTED_LINE_LENGTH / (float) text.length());
           for (char c : text.toCharArray()) {
-            drawLine(fr, String.valueOf(c), label, rowY, scale);
-            rowY -= pitch;
+            drawLine(fr, String.valueOf(c), label, rowY, scale * shrink, scale * shrink,
+                label.getTextHeight() * shrink);
+            rowY -= pitch * shrink;
           }
         } else {
-          drawLine(fr, text, label, rowY, scale);
+          float width = fr.getStringWidth(text) * scale;
+          float scaleX = width > fittedWidth ? scale * fittedWidth / width : scale;
+          drawLine(fr, text, label, rowY, scaleX, scale, label.getTextHeight());
           rowY -= pitch;
         }
       }
@@ -114,12 +127,18 @@ public class TileEntityUtilityBoxLabelRenderer
     OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, previousX, previousY);
   }
 
-  /** One line centred at (centreX, centreY) on the face: its black backing, then its digits. */
+  /**
+   * One line centred at (centreX, centreY) on the face: its black backing, then its digits.
+   *
+   * @param scaleX     the characters' horizontal scale, less than {@code scale} when condensed
+   * @param scale      their vertical scale
+   * @param textHeight their height in pixels, for the backing
+   */
   private void drawLine(CsmFontRenderer fr, String text, UtilityBoxSpec.Label label,
-      float centreY, float scale) {
-    float width = fr.getStringWidth(text) * scale;
+      float centreY, float scaleX, float scale, float textHeight) {
+    float width = fr.getStringWidth(text) * scaleX;
     float halfW = width / 2.0f + MARGIN;
-    float halfH = label.getTextHeight() / 2.0f + MARGIN;
+    float halfH = textHeight / 2.0f + MARGIN;
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(label.getCentreX(), centreY, label.getFaceZ() - 0.03f);
@@ -141,7 +160,7 @@ public class TileEntityUtilityBoxLabelRenderer
     // Turned half about y, this frame's +z points out of the face toward the viewer.
     GlStateManager.translate(0, 0, 0.02f);
     GlStateManager.depthMask(false);
-    GlStateManager.scale(scale, -scale, scale);
+    GlStateManager.scale(scaleX, -scale, scale);
     fr.drawString(text, -fr.getStringWidth(text) / 2, -fr.FONT_HEIGHT / 2,
         label.getTextColour());
     GlStateManager.depthMask(true);
