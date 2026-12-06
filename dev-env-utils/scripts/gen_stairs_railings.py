@@ -200,6 +200,8 @@ for _k in ("mid", "top", "foot"):
     SHAPES[_k + "_neg"] = ((n[2], n[1], n[0]), (f[1], f[0]))
 SLOPED = ("mid_pos", "mid_neg", "top_pos", "top_neg", "foot_pos", "foot_neg")
 H = 15.0            # the handrail's top above the nosing line
+SINK = 1.5          # how far a post runs down into the block below (#400): hidden in a floor or
+                    # a stair, and inside the top rail of a railing stacked under it
 ROOT2 = math.sqrt(2)
 
 # Which ends of the cell's edge meet another edge at a corner: (start, end), x = 0 and x = 16.
@@ -403,11 +405,11 @@ def picket(shape, round_rail):
         out += vbox(x - 0.4, x + 0.4, zc - 0.4, zc + 0.4, n + 3.4, n + top_rail_bottom, "frame",
                     faces=("n", "s", "e", "w"))
     n = nose(shape, p)
-    out += vbox(p - 0.8, p + 0.8, zc - 0.8, zc + 0.8, tread(shape, p), n + H - 1.6, "frame",
+    out += vbox(p - 0.8, p + 0.8, zc - 0.8, zc + 0.8, tread(shape, p) - SINK, n + H - 1.6, "frame",
                 faces=("n", "s", "e", "w", "u"))
     if CORNER[1]:
         c = 16.0 - zc
-        out += vbox(c - 0.8, c + 0.8, zc - 0.8, zc + 0.8, 0.0, H - 1.6, "frame",
+        out += vbox(c - 0.8, c + 0.8, zc - 0.8, zc + 0.8, -SINK, H - 1.6, "frame",
                     faces=("n", "s", "e", "w", "u"))
     return out
 
@@ -417,9 +419,9 @@ def pipe(shape):
     out = rail(shape, zc - 0.9, zc + 0.9, H - 1.8, H, "rail", round_=True)
     out += rail(shape, zc - 0.9, zc + 0.9, 6.6, 8.4, "rail", round_=True)
     p = post_x(shape)
-    out += voct(p, zc, 0.9, tread(shape, p), nose(shape, p) + H - 0.9, "rail", cap=False)
+    out += voct(p, zc, 0.9, tread(shape, p) - SINK, nose(shape, p) + H - 0.9, "rail", cap=False)
     if CORNER[1]:
-        out += voct(16.0 - zc, zc, 0.9, 0.0, H - 0.9, "rail", cap=False)
+        out += voct(16.0 - zc, zc, 0.9, -SINK, H - 0.9, "rail", cap=False)
     return out
 
 
@@ -433,11 +435,12 @@ def cable(shape, flat_cap):
     out += plane(shape, zc, 1.5, H - 2.2, "cable")
     p = post_x(shape)
     n = nose(shape, p)
-    out += vbox(p - 0.75, p + 0.75, zc - 0.75, zc + 0.75, tread(shape, p), n + H - 1.2, "frame",
+    out += vbox(p - 0.75, p + 0.75, zc - 0.75, zc + 0.75, tread(shape, p) - SINK, n + H - 1.2,
+                "frame",
                 faces=("n", "s", "e", "w", "u"))
     if CORNER[1]:
         c = 16.0 - zc
-        out += vbox(c - 0.75, c + 0.75, zc - 0.75, zc + 0.75, 0.0, H - 1.2, "frame",
+        out += vbox(c - 0.75, c + 0.75, zc - 0.75, zc + 0.75, -SINK, H - 1.2, "frame",
                     faces=("n", "s", "e", "w", "u"))
     return out
 
@@ -677,6 +680,7 @@ def when(**cond):
 
 
 def railings():
+    global SINK
     for reg, build, kind, is_wood, mats, display in RAILINGS:
         write_mtl(reg, mats)
         models = {}
@@ -684,7 +688,10 @@ def railings():
             polys = build(shape)
             models[shape] = write_obj(reg, shape, polys, mats)
             if shape == "level":
-                icon = icon_model(reg, polys, mats)
+                # The icon stands on nothing: its posts end at its foot
+                sink, SINK = SINK, 0.0
+                icon = icon_model(reg, build(shape), mats)
+                SINK = sink
         for name, corner in LEVEL_CORNERS.items():
             if name == "level":
                 continue
