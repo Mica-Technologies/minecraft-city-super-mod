@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.parks.landscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -29,9 +31,15 @@ import net.minecraft.world.World;
  * <p>The four sides are actual state, read from the neighbours and never stored, and the
  * multipart blockstate picks what to draw from them ({@code gen_park_plantings.py}).</p>
  *
+ * <p>The tree pit's hoop fence and the gazebo railing are fences: on top of their own joins they
+ * join by CSM's one fence rule ({@link CsmFenceJoins}: any CSM fence or railing, any fence or
+ * wall, a gate's post side, a solid face), and other fences join them. The rest join only their
+ * own.</p>
+ *
  * @since 2026.9
  */
-public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBystander {
+public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBystander,
+    ICsmFence {
 
   public static final PropertyBool NORTH = PropertyBool.create("north");
   public static final PropertyBool EAST = PropertyBool.create("east");
@@ -133,8 +141,27 @@ public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBy
     return getDefaultState();
   }
 
+  /** Whether this is a fence: the hoop fence or the gazebo railing. */
+  private boolean fence() {
+    return kind == Kind.FENCE || kind == Kind.RAIL;
+  }
+
+  @Override
+  public boolean acceptsFenceJoin(IBlockAccess world, BlockPos pos, IBlockState state,
+      EnumFacing side) {
+    return fence();
+  }
+
+  @Override
+  public boolean canBeConnectedTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    return CsmFenceJoins.canBeConnectedTo(this, world, pos, facing);
+  }
+
   /** Whether this joins the block on the given side. */
   public boolean joins(IBlockAccess world, BlockPos pos, EnumFacing side) {
+    if (fence() && CsmFenceJoins.joins(world, pos, side)) {
+      return true;
+    }
     IBlockState other = world.getBlockState(pos.offset(side));
     if (kind == Kind.RAIL && other.getBlock() instanceof BlockParkProp
         && ((BlockParkProp) other.getBlock()).getKind() == BlockParkProp.Kind.POST) {

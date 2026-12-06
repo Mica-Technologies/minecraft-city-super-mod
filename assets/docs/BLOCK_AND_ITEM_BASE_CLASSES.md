@@ -434,6 +434,28 @@ All variants auto-register and share the parent's creative tab.
 These extend Minecraft's vanilla `BlockFence`, `BlockStairs`, and `BlockSlab` directly (not
 `AbstractBlock`) but implement the same `IHasModel` and `ICsmBlock` interfaces.
 
+### Fences: one join rule (#400)
+
+Every CSM fence and railing joins its neighbours through `codeutils/CsmFenceJoins`, whatever its
+base class: `AbstractBlockFence` overrides vanilla's `canConnectTo` with it, and the fences built on
+`AbstractBlock` (`BlockSiteFence`'s chain-link, temporary and silt fences, Venues' court fence,
+Parks' hoop fence and gazebo railing) call `CsmFenceJoins.joins` from their `getActualState`. A
+fence runs a panel to:
+
+- any block that implements `ICsmFence` and accepts the join (`acceptsFenceJoin`; a stair railing
+  cell accepts only on a side it has a railing along, the barbed-wire tops only barbed wire);
+- any `BlockFence` or `BlockWall`, whatever its material (vanilla joins only fences of the same
+  material, which left a CSM metal fence standing apart from a CSM brick or wooden one);
+- a fence gate, on its post sides;
+- a face shaped like a fence or wall post (another mod's fences and walls);
+- a solid face, except the blocks vanilla's fences skip (glass, leaves, pumpkins, pistons...).
+
+The other way round, a CSM fence that is not a `BlockFence` answers Forge's `canBeConnectedTo`
+through `CsmFenceJoins.canBeConnectedTo`, so vanilla fences and walls beside it join it.
+`ICsmFence.getFenceStackGroup` names the fences that stack as one (Building's chain-link and the
+court fence are both `chainlink`), read by `CsmFenceJoins.stacksWith`. A new fence implements
+`ICsmFence` and joins through `CsmFenceJoins`; `CsmFenceJoinsTest` holds the table.
+
 ### AbstractBlockSlab Special Behavior
 
 The constructor automatically creates and registers a double-slab variant:

@@ -6,8 +6,9 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 
 /**
- * A white picket fence: a vanilla fence in every way that matters -- it joins other fences of
- * wood, a fence gate (its own {@link BlockPicketGate} included) and the solid side of a block,
+ * A white picket fence: a vanilla fence in every way that matters -- it joins any fence or
+ * railing (CSM's one fence rule, {@code CsmFenceJoins}), a fence gate (its own
+ * {@link BlockPicketGate} included) and the solid side of a block,
  * stands a fence's height to jump over, and takes a lead -- drawn as a square post with a capped
  * top and, toward each neighbour it joins, two rails with pointed pickets on them
  * ({@code gen_furniture_outdoor.py}).

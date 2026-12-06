@@ -736,7 +736,8 @@ All written by `gen_park_plantings.py`, and built from three classes:
 that the trunk stands on, so the log's ground flare still sees solid ground. A guard round the
 trunk would have to share the trunk's cell, so the tree guard became:
 
-- a **hoop fence** round the pit, a joining fence of arches;
+- a **hoop fence** round the pit, a joining fence of arches (it and the gazebo railing join any
+  fence, gate, wall or solid face by CSM's one fence rule, `CsmFenceJoins`, #400);
 - a **tree stake** that stands in the next cell, with its tie reaching back to a thin trunk's skin
   (the element runs past the cell, to z = 22). Placed like any facing prop it would face the
   player, pointing the tie wherever the player happens to look, so `BlockParkFacing.TreeStake`

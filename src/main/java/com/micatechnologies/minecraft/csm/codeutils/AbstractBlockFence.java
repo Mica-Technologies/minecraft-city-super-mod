@@ -29,7 +29,8 @@ import net.minecraft.world.IBlockAccess;
  * @since 2023.3
  */
 @MethodsReturnNonnullByDefault
-public abstract class AbstractBlockFence extends BlockFence implements IHasModel, ICsmBlock {
+public abstract class AbstractBlockFence extends BlockFence implements IHasModel, ICsmBlock,
+    ICsmFence {
 
   /**
    * Constructs an {@link AbstractBlockFence} instance.
@@ -95,6 +96,25 @@ public abstract class AbstractBlockFence extends BlockFence implements IHasModel
   public void registerModels() {
     Csm.proxy.setCustomModelResourceLocation(Item.getItemFromBlock(AbstractBlockFence.this), 0,
         "inventory");
+  }
+
+  /**
+   * Joins by CSM's one fence rule ({@link CsmFenceJoins}) rather than vanilla's, which only joins
+   * fences of the same material: every CSM fence and railing, any fence or wall, a gate's post
+   * side and a solid face. Vanilla's {@code canBeConnectedTo} calls this too, so a vanilla fence
+   * or wall beside this one joins it.
+   *
+   * @param worldIn the world
+   * @param pos     the neighbour's position
+   * @param facing  the neighbour's face toward this fence
+   *
+   * @return whether this fence runs a panel to the neighbour
+   *
+   * @since 2026.12
+   */
+  @Override
+  public boolean canConnectTo(IBlockAccess worldIn, BlockPos pos, EnumFacing facing) {
+    return CsmFenceJoins.joinsAt(worldIn, pos, facing);
   }
 
   /**

@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.venues.courts;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -28,8 +30,10 @@ import net.minecraft.world.World;
 /**
  * A court's chain-link fence ({@code court_fence}) and an indoor court's divider curtain
  * ({@code court_divider_curtain}): a post in the middle of the block and a panel to every side
- * that meets the same block or a solid face, as a pane joins. They stack: the top course
- * (nothing of the same block above) has the top rail. A chain-link fence may wear a windscreen,
+ * that meets a fence, by CSM's one fence rule ({@link CsmFenceJoins}: any CSM fence or railing,
+ * any fence or wall, a gate's post side, a solid face). They stack: the top course has the top
+ * rail. The chain-link fence stacks with Building's chain-link (one stack group,
+ * {@link ICsmFence#getFenceStackGroup()}), the curtain with itself. A chain-link fence may wear a windscreen,
  * drawn on the court side of the mesh; the divider is a solid vinyl course at the bottom and mesh
  * above. The chain-link's look is Building's, drawn again here (no dependency).
  *
@@ -39,7 +43,10 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockCourtFence extends AbstractBlock {
+public class BlockCourtFence extends AbstractBlock implements ICsmFence {
+
+  /** The chain-link stack group, the same string as Building's chain-link fence's. */
+  private static final String CHAIN_LINK_GROUP = "chainlink";
 
   /** The registry name, for the base constructor, which asks for it before fields are set. */
   private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
@@ -137,13 +144,18 @@ public class BlockCourtFence extends AbstractBlock {
     return getDefaultState();
   }
 
+  @Override
+  public String getFenceStackGroup() {
+    return curtain ? getBlockRegistryName() : CHAIN_LINK_GROUP;
+  }
+
+  @Override
+  public boolean canBeConnectedTo(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    return CsmFenceJoins.canBeConnectedTo(this, world, pos, facing);
+  }
+
   private boolean joins(IBlockAccess world, BlockPos pos, EnumFacing side) {
-    BlockPos at = pos.offset(side);
-    IBlockState s = world.getBlockState(at);
-    if (s.getBlock() == this) {
-      return true;
-    }
-    return s.getBlockFaceShape(world, at, side.getOpposite()) == BlockFaceShape.SOLID;
+    return CsmFenceJoins.joins(world, pos, side);
   }
 
   @Override
@@ -155,7 +167,7 @@ public class BlockCourtFence extends AbstractBlock {
         .withProperty(SOUTH, joins(world, pos, EnumFacing.SOUTH))
         .withProperty(EAST, joins(world, pos, EnumFacing.EAST))
         .withProperty(WEST, joins(world, pos, EnumFacing.WEST))
-        .withProperty(TOP, world.getBlockState(pos.up()).getBlock() != this);
+        .withProperty(TOP, !CsmFenceJoins.stacksWith(world, pos.up(), getFenceStackGroup()));
   }
 
   /** The boxes of the post and each joined panel. */
