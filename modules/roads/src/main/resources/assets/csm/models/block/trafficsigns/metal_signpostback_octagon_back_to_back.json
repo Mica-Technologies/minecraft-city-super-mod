@@ -257,6 +257,15 @@
 				20.0,
 				28.51
 			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
 			"faces": {
 				"north": {
 					"uv": [
@@ -281,6 +290,15 @@
 				20.0,
 				29
 			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					8,
+					8
+				]
+			},
 			"faces": {
 				"south": {
 					"uv": [

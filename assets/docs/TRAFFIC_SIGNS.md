@@ -158,6 +158,18 @@ rather than because it is unfinished:
   would have to reach z 43.5, past the -16..32 an element may occupy before the whole model
   silently fails to load.
 
+### Every element needs a rotation, even a zero one
+
+A sign facing a diagonal is its model turned 45 degrees by the blockstate's `transform`, and
+Minecraft's `FaceBakery` does one more thing to an element that has **no** `rotation`: after
+turning its quads it snaps each to the quad's own axis-aligned bounding box (`applyFacing`).
+At 0, 90, 180 and 270 degrees that changes nothing; at 45 it redraws the face square to the
+world. The STOP sign's back plane (`gen_octagon_sign_back.py`, #358) went in without one, and
+every diagonal STOP sign showed a flat square back across its post, 45 degrees off the octagon
+(#392). Give every element `"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]}` when it
+has no real one; `SignDiagonalModelTest` fails the build on a sign model element without it, in
+Roads and in Transit's `sign_*` bus stop models alike.
+
 ### Which sign of a pair moves
 
 Only one of the two may take `backtoback`: the model puts the plate in the partner's block, so if

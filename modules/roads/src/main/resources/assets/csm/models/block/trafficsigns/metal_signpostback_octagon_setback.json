@@ -57,6 +57,7 @@
 			"name": "octagon_north",
 			"from": [-4, -4, 12.5],
 			"to": [20, 20, 12.51],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]},
 			"faces": {
 				"north": {"uv": [0, 0, 16, 16], "texture": "#back"}
 			}
@@ -65,6 +66,7 @@
 			"name": "octagon_south",
 			"from": [-4, -4, 12.99],
 			"to": [20, 20, 13],
+			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 8]},
 			"faces": {
 				"south": {"uv": [0, 0, 16, 16], "texture": "#back"}
 			}
