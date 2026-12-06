@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketRun;
+import com.micatechnologies.minecraft.csm.furniture.office.BlockReceptionDesk;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -30,7 +31,7 @@ public enum SurfaceRest implements IStringSerializable {
   SIDEBOARD(2),
   /**
    * A dining table, a cafe table, a desk, an office desk, a conference table, a checkout's
-   * bagging end, the AV cart, a cafeteria table.
+   * bagging end, the AV cart, a cafeteria table, a reception desk's work surface.
    */
   TABLE(4),
   /** A side table, a nightstand. */
@@ -74,8 +75,13 @@ public enum SurfaceRest implements IStringSerializable {
           // Office desks, their pedestals and the L-desk corner: a table's height.
           return TABLE;
         case RECEPTION:
-          // The reception desk's transaction counter is a block high.
-          return FLOOR;
+          // The reception desk's transaction counter is a block high, but what is set on it
+          // goes where a front desk keeps its computer and phone, on the receptionist's work
+          // surface behind the counter, at a desk's height; a block is one place, so a piece
+          // set over the counter's strip goes there too. The service desk and the pharmacy
+          // counters, drawn from the same parts, keep what is set on them on the counter top,
+          // where a customer hands it over.
+          return block instanceof BlockReceptionDesk ? TABLE : FLOOR;
         default:
           return COUNTER;
       }
@@ -145,6 +151,20 @@ public enum SurfaceRest implements IStringSerializable {
       }
     }
     return FLOOR;
+  }
+
+  /**
+   * How far below its block a piece from another module is drawn: onto a reception desk's work
+   * surface, or not at all. What Core's {@code CsmSurfaceRest} is given.
+   *
+   * @param world the world
+   * @param pos   the piece
+   *
+   * @return the drop in sixteenths, zero off a reception desk
+   */
+  public static double underReceptionDesk(IBlockAccess world, BlockPos pos) {
+    return world.getBlockState(pos.down()).getBlock() instanceof BlockReceptionDesk
+        ? TABLE.getDrop() : 0.0;
   }
 
   @Nonnull

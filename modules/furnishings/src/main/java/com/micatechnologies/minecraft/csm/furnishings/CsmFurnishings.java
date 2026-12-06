@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmSurfaceRest;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
 import com.micatechnologies.minecraft.csm.furniture.market.MarketFabricatorRules;
@@ -23,6 +24,7 @@ import com.micatechnologies.minecraft.csm.furniture.office.OfficeFabricatorRules
 import com.micatechnologies.minecraft.csm.furniture.outdoor.Bounce;
 import com.micatechnologies.minecraft.csm.furniture.residential.BedSleepClientHandler;
 import com.micatechnologies.minecraft.csm.furniture.residential.ResidentialFabricatorRules;
+import com.micatechnologies.minecraft.csm.furniture.residential.SurfaceRest;
 import com.micatechnologies.minecraft.csm.materials.CsmFabricatorCosts;
 import com.micatechnologies.minecraft.csm.novelties.ArcadeHighScoreHandler;
 import com.micatechnologies.minecraft.csm.novelties.ArcadeHighScorePacket;
@@ -109,6 +111,14 @@ public class CsmFurnishings {
     // And the Market & Store tab.
     CsmFabricatorCosts.registerRule(MarketFabricatorRules.TAB_ID,
         MarketFabricatorRules::price);
+
+    // A computer, monitor or keyboard from another module (Technology) set on a reception desk
+    // drops onto the receptionist's work surface behind the counter, as this module's own desk
+    // pieces do. Only there: elsewhere those devices stand at the bottom of their block, a
+    // decision of the Technology module's (TECHNOLOGY_SYSTEM.md, "Desk devices sit at the
+    // bottom of their block"); SurfaceRest.under(world, pos).getDrop() here would carry every
+    // desk, table and countertop height over to them instead.
+    CsmSurfaceRest.register((world, pos) -> SurfaceRest.underReceptionDesk(world, pos));
 
     // Trampolines, the bounce castle and the diving board: a jump off one goes higher. Both
     // sides, since a player's movement is the client's and a mob's the server's.

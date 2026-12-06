@@ -3,10 +3,13 @@ package com.micatechnologies.minecraft.csm.technology;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -22,6 +25,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -45,7 +49,7 @@ import net.minecraft.world.World;
  * @since 2026.5
  */
 public abstract class AbstractBlockPoweredComputer extends AbstractBlock
-    implements ICsmTileEntityProvider {
+    implements ICsmTileEntityProvider, ICsmSurfaceRested {
 
   public static final PropertyDirection FACING = BlockDirectional.FACING;
   public static final PropertyBool POWERED = PropertyBool.create("powered");
@@ -107,9 +111,16 @@ public abstract class AbstractBlockPoweredComputer extends AbstractBlock
 
   // region Bounding box (with facing-aware rotation)
 
+  /** The box drops with the drawing, so it is selected and collided with where it is drawn. */
   @Override
   @Nonnull
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+    AxisAlignedBB box = facedBoundingBox(state, source, pos);
+    double offset = getSurfaceRestOffset(source, pos);
+    return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
+  }
+
+  private AxisAlignedBB facedBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     // The world's state only while it is still this block: vanilla also asks a block that has
     // just been replaced, and the new block's state has none of our properties.
     IBlockState here = source.getBlockState(pos);
@@ -218,4 +229,22 @@ public abstract class AbstractBlockPoweredComputer extends AbstractBlock
   }
 
   // endregion
+
+  /**
+   * Drawn standing on the working surface of the furniture under it ({@link ICsmSurfaceRested}):
+   * a reception desk's work surface behind its counter.
+   */
+  @Override
+  @Nonnull
+  public Vec3d getOffset(IBlockState state, IBlockAccess world, BlockPos pos) {
+    return getSurfaceRestOffsetVector(world, pos);
+  }
+
+  /** Redrawn when what it stands on changes. */
+  @Override
+  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
+      BlockPos fromPos) {
+    super.neighborChanged(state, world, pos, blockIn, fromPos);
+    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
+  }
 }

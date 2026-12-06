@@ -57,6 +57,14 @@ can rest on; these do not), which also halves the model count.
 The trade-off: Furnishings' office desks are 12 px tall, so a device placed on one floats 4 px
 above it. That was the user's choice; build desks from full blocks, as the demo world does.
 
+One exception: on a reception desk a device drops past the transaction counter onto the
+receptionist's work surface (12 px), where a front desk keeps its computer and phone (#396). It
+is drawn down with no model or state of its own: the desk devices, the screens, the powered
+computers and the radios implement Core's `ICsmSurfaceRested`, whose `getOffset` (and bounding
+box) asks Core's `CsmSurfaceRest`, and Furnishings registers there what its reception desk's drop
+is. Technology never names Furnishings. Letting every Furnishings surface through (office desks,
+tables, countertops, at the heights its own desk pieces use) is one line in `CsmFurnishings`.
+
 Desk devices are `BlockDeskDeviceFactory` instances (a registry name and a box; they turn to the
 placer and never stand on end), so the 43 of them need no class each.
 
