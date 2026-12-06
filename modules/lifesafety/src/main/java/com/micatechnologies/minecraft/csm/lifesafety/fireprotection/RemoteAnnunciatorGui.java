@@ -18,7 +18,7 @@ import org.lwjgl.input.Mouse;
 /**
  * "CSM 5860" -- a remote annunciator's keypad screen (#403), laid out as the Silent Knight 5860 it
  * is modelled on and styled as a sibling of the panel's "CSM 4100" screen
- * ({@code FireAlarmControlPanelGui}): a grey keypad with the backlit 2 x 40 LCD across the top,
+ * ({@code FireAlarmControlPanelGui}): a grey keypad with the backlit 4 x 20 LCD at the top left,
  * the five LEDs beside it, and below them the event list in the panel's amber-on-black, the ACK,
  * SILENCE, RESET and DRILL keys, the arrow keys and the number pad.
  *
@@ -88,11 +88,18 @@ public class RemoteAnnunciatorGui extends GuiScreen {
 
   /** Fixed design space; the whole keypad is scaled about the screen centre to fit. */
   private static final int W = 372;
-  private static final int H = 236;
+  private static final int H = 250;
   private static final float PANEL_SCALE = 0.9f;
 
   private static final int VISIBLE_ROWS = 6;
   private static final int ROW_HEIGHT = 11;
+
+  /** The LCD's characters are drawn half as large again as the screen's text. */
+  private static final float LCD_SCALE = 1.5f;
+  /** A character cell and a line of the LCD, in unscaled font units. */
+  private static final int LCD_CELL = 6;
+  private static final int LCD_LINE = 9;
+  private static final int LCD_PAD = 6;
 
   private final TileEntityRemoteAnnunciator annunciator;
   private final BlockPos blockPos;
@@ -129,13 +136,13 @@ public class RemoteAnnunciatorGui extends GuiScreen {
     top = (height - H) / 2;
 
     lcdX = left + 14;
-    lcdY = top + 24;
-    lcdW = 40 * 6 + 10;
-    lcdH = 30;
-    ledX = lcdX + lcdW + 16;
+    lcdY = top + 20;
+    lcdW = Math.round(AnnunciatorStatus.LCD_COLUMNS * LCD_CELL * LCD_SCALE) + 2 * LCD_PAD;
+    lcdH = Math.round((AnnunciatorStatus.LCD_ROWS * LCD_LINE - 1) * LCD_SCALE) + 2 * LCD_PAD;
+    ledX = lcdX + lcdW + 20;
     ledY = top + 22;
     listX = left + 10;
-    listY = top + 92;
+    listY = top + 106;
     listW = W - 20;
     listH = VISIBLE_ROWS * ROW_HEIGHT + 6;
 
@@ -356,34 +363,23 @@ public class RemoteAnnunciatorGui extends GuiScreen {
     drawRect(lcdX - 4, lcdY - 4, lcdX + lcdW + 4, lcdY + lcdH + 4, COLOR_LCD_BEZEL);
     drawRect(lcdX, lcdY, lcdX + lcdW, lcdY + lcdH, status.canOperate() ? COLOR_LCD
         : COLOR_LCD_UNLINKED);
-    int tx = lcdX + 5;
-    int ty = lcdY + 5;
-    String line1;
-    String right1 = "";
-    String line2;
-    String right2 = "";
-    if (status.isNormal()) {
-      line1 = "SYSTEM NORMAL";
-      line2 = status.getPanelTitle();
-      right2 = TileEntityRemoteAnnunciatorRenderer.clock(
-          (int) ((annunciator.getWorld().getWorldTime() % 24000L) * 60 / 1000));
-    } else {
-      AnnunciatorStatus.Event event = events.get(selected);
-      line1 = event.line1;
-      line2 = event.line2;
-      right1 = events.size() > 1 ? (selected + 1) + "/" + events.size() : "";
+    AnnunciatorStatus.Event event = events.get(selected);
+    String corner = status.isNormal() ? TileEntityRemoteAnnunciatorRenderer.clock(
+        (int) ((annunciator.getWorld().getWorldTime() % 24000L) * 60 / 1000))
+        : AnnunciatorStatus.counter(selected + 1, events.size());
+    GlStateManager.pushMatrix();
+    GlStateManager.translate(lcdX + LCD_PAD, lcdY + LCD_PAD, 0f);
+    GlStateManager.scale(LCD_SCALE, LCD_SCALE, 1f);
+    for (int row = 0; row < AnnunciatorStatus.LCD_ROWS; row++) {
+      drawMono(event.line(row), 0, row * LCD_LINE);
     }
-    drawMono(line1, tx, ty);
-    drawMono(line2, tx, ty + 12);
-    if (!right1.isEmpty()) {
-      drawMono(right1, tx + (40 - right1.length()) * 6, ty);
+    if (!corner.isEmpty()) {
+      drawMono(corner, (AnnunciatorStatus.LCD_COLUMNS - corner.length()) * LCD_CELL, 0);
     }
-    if (!right2.isEmpty()) {
-      drawMono(right2, tx + (40 - right2.length()) * 6, ty + 12);
-    }
+    GlStateManager.popMatrix();
   }
 
-  /** Draws text in the LCD's fixed 6-pixel character cells, as a character LCD shows it. */
+  /** Draws text in the LCD's fixed character cells, as a character LCD shows it. */
   private void drawMono(String text, int x, int y) {
     for (int i = 0; i < text.length() && i < AnnunciatorStatus.LCD_COLUMNS; i++) {
       char c = text.charAt(i);
@@ -391,7 +387,8 @@ public class RemoteAnnunciatorGui extends GuiScreen {
         continue;
       }
       int w = fontRenderer.getCharWidth(c);
-      fontRenderer.drawString(String.valueOf(c), x + i * 6 + (6 - w) / 2, y, COLOR_LCD_TEXT);
+      fontRenderer.drawString(String.valueOf(c), x + i * LCD_CELL + (LCD_CELL - w) / 2, y,
+          COLOR_LCD_TEXT);
     }
   }
 
@@ -403,7 +400,7 @@ public class RemoteAnnunciatorGui extends GuiScreen {
       boolean lit = leds[i] == AnnunciatorStatus.LED_ON
           || (leds[i] == AnnunciatorStatus.LED_FLASH && flashOn);
       int x = ledX;
-      int y = ledY + i * 12;
+      int y = ledY + i * 13;
       drawRect(x - 1, y - 1, x + 7, y + 7, COLOR_LED_BEZEL);
       drawRect(x, y, x + 6, y + 6, lit ? LED_ON[i] : LED_OFF[i]);
       if (lit) {
@@ -431,8 +428,7 @@ public class RemoteAnnunciatorGui extends GuiScreen {
       fontRenderer.drawString(number, listX + 6, rowY, COLOR_AMBER_DIM);
       int colour = event.kind == AnnunciatorStatus.Event.ALARM ? COLOR_ALARM
           : event.kind == AnnunciatorStatus.Event.STATUS ? COLOR_AMBER_HEAD : COLOR_AMBER;
-      String text = event.line2.isEmpty() ? event.line1 : event.line1 + "  " + event.line2;
-      fontRenderer.drawString(trim(text, listW - 40), listX + 24, rowY, colour);
+      fontRenderer.drawString(trim(event.text, listW - 40), listX + 24, rowY, colour);
     }
     if (maxScroll() > 0) {
       int trackX = listX + listW - 6;

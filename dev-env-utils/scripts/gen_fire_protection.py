@@ -391,8 +391,10 @@ def _beam_front():
 ANN_FROM = (2, 3, 14)
 ANN_TO = (14, 13, 16)
 ANN_GREY = (186, 186, 180)
-ANN_LCD_BEZEL = (4, 8, 70, 30)
-ANN_LCD = (6, 10, 68, 28)
+# the LCD is the real unit's 4 lines x 20 characters: a window 60 x 22 texels (7.5 x 2.75 px), the
+# 3:1 of a 20 x 4 character module's viewing area
+ANN_LCD_BEZEL = (4, 8, 68, 34)
+ANN_LCD = (6, 10, 66, 32)
 ANN_LED_X = 76
 ANN_LED_Y = (10.5, 16.5, 22.5, 28.5, 34.5)
 ANN_LED_LABELS = ("PWR", "ALM", "SUP", "TBL", "SIL")

@@ -131,8 +131,8 @@ NO APPLIANCES LINKED.
 
 The **Remote Fire Alarm Annunciator** is the keypad by the front door that tells the fire
 department what the panel says, and lets them work the panel without walking to it. It is
-modelled on a Silent Knight 5860: a grey keypad with a backlit two-line LCD, five LEDs and the
-panel's keys.
+modelled on a Silent Knight 5860: a grey keypad with a backlit four-line, 20-character LCD, five
+LEDs and the panel's keys.
 
 Link it like a pull station: click the panel with the linker, then the annunciator. (The Area
 Linker picks annunciators up too.)
@@ -147,6 +147,7 @@ Linker picks annunciators up too.)
 
 The LCD shows **SYSTEM NORMAL** with the panel's model and the time of day, or the most important
 event: the first alarm with its zone, coordinates and device, then supervisories and troubles.
+When there is more than one event, the top right corner counts them (**1/3**).
 
 **Right-click** for its keypad screen: the LCD, the LEDs, the panel's event list, and the **ACK**,
 **SILENCE** (RESOUND while silenced), **RESET** and **DRILL** keys, which do exactly what the same
