@@ -682,13 +682,13 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   onto the receptionist's work surface (12/16), as a front desk's computer and phone sit, wherever
   in the block it is set. The service desk and pharmacy counters, on the same line but plain
   `BlockKitchenCabinet`s, stay straight runs and keep their pieces on the counter top (FLOOR).
-- **Other modules' desk pieces drop onto a reception desk too.** `CsmFurnishings` registers
-  `SurfaceRest.underReceptionDesk` with Core's `CsmSurfaceRest`; the Technology module's desk
-  devices, monitors, computers and radios implement Core's `ICsmSurfaceRested` and are drawn
-  down by it through `getOffset` (no block state), their box with them. Neither module depends on
-  the other. Only the reception desk, because Technology's devices otherwise stand at the bottom
-  of their block by choice (TECHNOLOGY_SYSTEM.md); registering `SurfaceRest.under(...).getDrop()`
-  instead would give them every height this module's own pieces use.
+- **Other modules' desk pieces rest on these surfaces too.** `CsmFurnishings` registers
+  `SurfaceRest.under(world, pos).getDrop()` with Core's `CsmSurfaceRest`; the Technology module's
+  desk devices, monitors, computers and radios implement Core's `ICsmSurfaceRested` and are drawn
+  down by it through `getOffset` (no block state), their box with them, onto every surface this
+  module's own pieces rest on, at the same height: office desks and tables, countertops, the
+  reception desk's work surface. Neither module depends on the other. (Until #396 they stood at
+  the bottom of their block on every desk, by an earlier choice the user then reversed.)
 - The filing cabinet is a `BlockResidentialTall` (1.3 m, four drawers, 27 slots, drawer sounds).
   The office shelving is a `BlockBookcase` whose part models are the living room's bookcase with
   binders for books. The conference table is a `BlockDiningTable` with its own top and steel legs.

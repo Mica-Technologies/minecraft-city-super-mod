@@ -112,13 +112,10 @@ public class CsmFurnishings {
     CsmFabricatorCosts.registerRule(MarketFabricatorRules.TAB_ID,
         MarketFabricatorRules::price);
 
-    // A computer, monitor or keyboard from another module (Technology) set on a reception desk
-    // drops onto the receptionist's work surface behind the counter, as this module's own desk
-    // pieces do. Only there: elsewhere those devices stand at the bottom of their block, a
-    // decision of the Technology module's (TECHNOLOGY_SYSTEM.md, "Desk devices sit at the
-    // bottom of their block"); SurfaceRest.under(world, pos).getDrop() here would carry every
-    // desk, table and countertop height over to them instead.
-    CsmSurfaceRest.register((world, pos) -> SurfaceRest.underReceptionDesk(world, pos));
+    // A computer, monitor or keyboard from another module (Technology) rests on whatever of
+    // this module's it is set on, at the height this module's own desk pieces use: an office
+    // desk or table, a countertop, the reception desk's work surface behind its counter.
+    CsmSurfaceRest.register((world, pos) -> SurfaceRest.under(world, pos).getDrop());
 
     // Trampolines, the bounce castle and the diving board: a jump off one goes higher. Both
     // sides, since a player's movement is the client's and a mob's the server's.

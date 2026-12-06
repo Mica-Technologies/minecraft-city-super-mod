@@ -153,20 +153,6 @@ public enum SurfaceRest implements IStringSerializable {
     return FLOOR;
   }
 
-  /**
-   * How far below its block a piece from another module is drawn: onto a reception desk's work
-   * surface, or not at all. What Core's {@code CsmSurfaceRest} is given.
-   *
-   * @param world the world
-   * @param pos   the piece
-   *
-   * @return the drop in sixteenths, zero off a reception desk
-   */
-  public static double underReceptionDesk(IBlockAccess world, BlockPos pos) {
-    return world.getBlockState(pos.down()).getBlock() instanceof BlockReceptionDesk
-        ? TABLE.getDrop() : 0.0;
-  }
-
   @Nonnull
   @Override
   public String getName() {
