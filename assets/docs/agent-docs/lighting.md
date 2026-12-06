@@ -14,9 +14,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (`blocks/finishes/`): multipart parts drawn for a run along z, joined, capped, hung and cabled
   by actual state; `--check`, `--fragments`
 - `gen_troffers.py` -- the modern lay-in troffers (louvered slot, center basket, four patterned
-  lenses; 2x2 and 2x4) and the rebuilt Lithonia 2ESL2/2ESL4: lens drawn unshaded and swapped per
-  STATE, states 0 and 2 naming the unlit lens so `gen_lighting_lit_atlases.py` leaves them alone,
-  patterned faces cut into a sprite a block; `--check`, `--fragments`
+  lenses; 2x2 and 2x4, named by blocks 1x1 and 1x2) and the rebuilt Lithonia 2ESL2/2ESL4: lens
+  drawn unshaded and swapped per STATE, states 0 and 2 naming the unlit lens so
+  `gen_lighting_lit_atlases.py` leaves them alone, patterned faces cut into a sprite a block; a
+  recessed and a `_surface` model a troffer (`BlockTroffer`'s actual state), one flush housing box,
+  swatch uv inset from the sprite edge; `--check`, `--fragments` (lang and `BlockTroffer` tab lines)
 - `gen_streetlight_fixtures.py` -- the OBJ roadway and area fixtures (GitHub #99): the GE M-400A,
   every converted JSON cobra head, and the new KarbonCobra, AutoConnect ACM, M-250A, Westinghouse
   OV-25 / L-250, SolarMax SMX-LL5, GE Evolve EALS (four mounts) and Holophane Mongoose. Lofts each

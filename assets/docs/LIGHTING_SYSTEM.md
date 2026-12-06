@@ -413,9 +413,45 @@ models were deleted.
 ## Modern Troffers
 
 `dev-env-utils/scripts/gen_troffers.py` writes the lay-in troffers added in 2026-10 and the
-rebuilt Lithonia 2ESL2 / 2ESL4. All are `BlockBrightLightFactory` lights sitting at the bottom of
-their ceiling cell, so the face lies in the plane of the full-block ceilings beside them; a 2x4
-reaches a block north, as the GTL does.
+rebuilt Lithonia 2ESL2 / 2ESL4. The 2ESLs are `BlockBrightLightFactory` lights; the twelve
+`troffer_*` are `BlockTroffer` (a `BlockBrightLightFactory` with one actual-state property). A 2x4
+reaches a block towards its facing, as the GTL does.
+
+**Names give blocks, registries give feet.** The registry suffix is the real fixture's size
+(`_2x2`, `_2x4`) and stays, so placed troffers keep working; the display names say the block
+footprint, `(1x1)` and `(1x2)` (GitHub #404), in all four languages. The 2x4 really covers two
+blocks: its box runs z -1..1.
+
+**Where it sits** (`BlockTroffer`, actual state `surface`): set in a ceiling, the face lies at the
+bottom of its cell, in the plane of the full-block ceilings beside it, the housing up in the
+plenum. Under a solid ceiling with no ceiling tile beside it, it is surface mounted: the
+`<registry>_surface` model, the same fixture raised so its housing meets the ceiling (it used to
+float 11 px below it). A ceiling tile is a horizontal neighbour of either block of the footprint
+whose underside fills the bottom of its cell (solid DOWN face, box from y 0 across the whole cell)
+with no solid top under it (a wall continues down, a ceiling has the room under it), and not a
+light; a troffer beside one counts too, so a field of troffers two deep stays in its ceiling.
+Nothing solid above: the recessed position (a troffer set among lay-in tiles under an open
+plenum). The box follows.
+
+**Joins.** The housing is one box over the whole footprint, from the face up to its depth (slot 4
+px, basket 5.5, patterned 5), drawn from outside only, its sides in the plane of the face's edge;
+everything inside draws only its downward and cavity faces, so nothing lies in the housing's
+planes. Neighbouring troffers therefore meet flush, side to side and end to end. (The housing used
+to stand half a pixel in from the face's edge: a step on every side and a groove at every join.)
+The housing faces on the block boundary carry `cullface`, so ones against ceiling tiles are not
+drawn. The slot and basket cavities are closed at their ends up to the lens / back panel; they
+were open above the 1 px face, and a white sliver showed through at each end of a fixture.
+The slot's blades are 0.5 px thick at a 2 px pitch in both sizes, so a run of mixed sizes keeps
+one rhythm.
+
+**Bleeding.** The plain swatches (`troffer_body`, the lenses, `troffer_louver`) are sampled a
+quarter pixel (half a texel) inside their sprite: a face's uv is where it sits in its block, so a
+face on a block edge or a thin one (a 1 px side, a blade) sampled the sprite's edge, and at a
+distance the mipmapped atlas pulled in the next sprite. The louver texture varies only with v,
+and a blade's underside samples one fixed bright row (`LOUVER_EDGE_UV`): its v used to follow the
+blade's z, so the blades of a slot stepped from bright to dark down each block and jumped back at
+every join. The 2ESLs share the louver texture and the inset. The patterned faces are pictures and
+keep their exact uv.
 
 | Registry | What |
 |---|---|
