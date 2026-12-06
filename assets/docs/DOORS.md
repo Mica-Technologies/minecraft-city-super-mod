@@ -77,6 +77,9 @@ whose corridors read as white walls with solid white doors; see **Hospital doors
   saved before locks named their keypad is named by its keypad when that loads; one still nameless
   is cleared once the chunks round the door are loaded, since a keypad is put up beside its door
   (one linked from further away, in a chunk not loaded since, is the case this gets wrong).
+- **Between glass panes** a door hangs in line with them, on its cell's centre plane, by itself:
+  see **Centred in a wall of panes** below. In a solid wall, or at the end of a run of panes
+  beside a solid wall, it hangs flush with the wall as before.
 - **Animation** is a client option, `animateDoors` in the CSM configuration, default on. It changes
   only how a door is drawn, so each player's own setting applies and need not match the server's.
 
@@ -216,6 +219,53 @@ and its arm looked folded the wrong way (issues #235 and #236): see the traps. T
 registered with Core's `CsmBakedModelWrappers` rather than put in place by walking the model registry
 in a `ModelBakeEvent` handler, which in a pack running VintageFix finds no door at all and left every
 glazed door's glass opaque (issue #242; PERFORMANCE_AND_SECURITY.md).
+
+### Centred in a wall of panes
+
+A door hangs on one face of its cell, flush with a solid wall's face. In a wall of glass panes,
+which stand on the **centre plane** of their cells, that left the leaf 7 px off the glass (#395).
+So a swinging door (`BlockBuildingDoor` itself, `centrable()`: not the sliders, which already stand
+in the wall's middle, nor custom doors) with a **thin centred wall on both sides** draws its leaf on
+its cell's centre plane, in line with the glass. Nothing to do and nothing stored: doors already
+standing between panes in a world centre themselves, and one whose pane is broken goes back.
+
+- **What counts as a pane** (`BlockBuildingDoor.beside`, the one place): vanilla glass panes,
+  stained glass panes and iron bars (`BlockPane`); any block implementing Core's
+  `ICsmCentredThinWall` -- the Glazing panes, a Glazing window set **centred** in the wall (flush and
+  inset ones are not), Furnishings' cubicle panels; and a sliding door's fixed sidelite.
+- **The rule** (`DoorCentring`, pure and tested): each side, left and right along the wall, meets
+  panes if a pane stands beside either half of the door (glass over a knee wall counts), or if a
+  centring door facing the same way stands beside its lower half with a pane beside either of
+  *its* halves on the far side -- the other leaf of a pair. Both sides must meet panes. So a pair
+  between panes centres, both leaves; a door at the end of a run of panes with a solid wall on its
+  other side stays flush with that wall; a door in a solid wall is unchanged.
+- **How far.** The shut leaf's centre plane moves from half a leaf in from the face (15.125 px
+  for a door that swings in, 0.875 px for one that swings out, inside to the north) to 8:
+  `SHIFT_PX` = 7.125 px, inward for an inswing door and outward for an outswing (reversed) one.
+- **Everything moves by that one offset**, because it is all drawn in the door's own model space:
+  the shut and open models, the collision and selection boxes (`leafBox`, the narrow leaf's open
+  box), and in the swing renderer the hinge's pivot, a closer's shoe and solved arm, and the push
+  bar (one translate before any of them). The open model is the shut one turned about the pivot,
+  so moving both keeps the swing ending on the open model. Open, a centred leaf reaches 7 px past
+  its cell into the room, as a real door in a glass partition does; its box goes with it.
+- **The panes join the door.** A centred door answers `canBeConnectedTo` on the two faces along
+  its wall, so a vanilla pane runs its arm on to the door's edge instead of stopping in the middle
+  of its cell, and a Glazing pane meets it with an `edge` (its frame, there, is the door's jamb).
+- **Neighbour changes redraw it.** A block change redraws only the cells next to it, but the other
+  leaf of a pair, and the panes that join a door, can be two cells from the pane that changed. A
+  door whose side changes sends a block event (`EVENT_REDRAW`) that has each client redraw two
+  cells either way along the wall.
+
+**Why no blockstate property.** `centred` would have doubled every door's states and baked
+variants (memory, PERFORMANCE_AND_SECURITY.md) to move quads that are otherwise identical. It is an
+**unlisted** property instead (`CENTRE`, the world direction to move, filled in by
+`getExtendedState`), and `DoorCentringModel` -- a `CsmBakedModelWrappers` wrapper on every centring
+door's world models, outside `DoorLayerModel` -- moves the quads when it is set and passes the model
+through untouched when it is not. Moved quads are made once per model, pass, direction and face and
+kept. A face culled toward the front or back is no longer flush with anything once moved, so those
+are drawn with the unculled faces; faces culled up, down or sideways stay on their planes and keep
+their culling. The swing renderer asks the models with a plain state, so it gets them unmoved and
+moves the whole drawing itself.
 
 ## Hospital doors
 
@@ -632,6 +682,10 @@ Door Swing Tool are items, so they have crafting recipes (`recipes/door_closer.j
   tympanum two wide); the leaf passes a click on its top to those two items.
 - **1.12's long array tag cannot be read back** (no getter), so `DoorLocks` stores positions as
   pairs of ints.
+- **A redraw from a block change reaches one cell.** Anything drawn from neighbours two cells away
+  (a centred pair's other leaf, the pane joining it) needs its own redraw: the door sends
+  `EVENT_REDRAW`. A client never hears `neighborChanged`, and resending an unchanged state
+  redraws nothing (the chunk drops a set of the same state).
 - **A door's box is not always where the door is drawn.** A swing's box jumps to where the swing
   ends as it starts, so a second click during the 8 ticks goes through the doorway; a sliding or
   splitting custom door leaves its cell clear once open. Such a click landed on the floor beyond

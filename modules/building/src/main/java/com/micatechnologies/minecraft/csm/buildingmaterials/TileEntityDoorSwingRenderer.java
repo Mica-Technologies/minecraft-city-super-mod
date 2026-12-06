@@ -48,7 +48,7 @@ import org.lwjgl.opengl.GL11;
  * <p>Each face is shaded as the world shades a block's faces, by which way it now faces, so a leaf
  * that ends its swing facing east is as dark as the east-facing open model that takes over.</p>
  *
- * @version 1.1
+ * @version 1.2
  * @since 2026.9
  */
 @SideOnly(Side.CLIENT)
@@ -132,6 +132,11 @@ public class TileEntityDoorSwingRenderer extends TileEntitySpecialRenderer<TileE
     GlStateManager.translate(x + 0.5, y, z + 0.5);
     GlStateManager.rotate(facingTurn, 0F, 1F, 0F);
     GlStateManager.translate(-0.5, 0, -0.5);
+    if (block.centred(te.getWorld(), upperPos.down(), facing)) {
+      // A door centred between panes (#395): everything, the hinge's pivot, the closer's shoe and
+      // arm and the push bar with it, moved along the depth as the baked models are.
+      GlStateManager.translate(0, 0, DoorCentring.shiftZ(out) / 16);
+    }
     Tessellator tessellator = Tessellator.getInstance();
     BufferBuilder buffer = tessellator.getBuffer();
 
