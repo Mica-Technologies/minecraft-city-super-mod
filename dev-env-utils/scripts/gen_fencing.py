@@ -441,7 +441,13 @@ def blockstates():
         ]
         parts += _sides(p + "mesh", {"up": "true"})
         parts += _sides(p + "mesh_top", {"up": "false"})
-        parts += _sides(p + "wire", {"down": "false"})
+        # The tension wire, side by side: on a panel whose fence below does not carry the mesh on
+        # under it, so a course over an opening is wired out to the post beside it too (#400)
+        for side, rot in SIDES:
+            apply = {"model": _ref(p + "wire")}
+            if rot:
+                apply["y"] = rot
+            parts.append({"when": {"wire_" + side: "true"}, "apply": apply})
         out[name] = {"variants": {"inventory": {"model": _ref(p + "inventory")}},
                      "multipart": parts}
     for name, screen in (("temp_fence", False), ("temp_fence_screened", True)):

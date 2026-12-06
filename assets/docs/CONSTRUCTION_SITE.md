@@ -111,7 +111,9 @@ stored facing, as it did when it was one fixed model.
 
 - **Chain-link stacks instead of coming in heights**, at the user's request: a tall fence is several
   one-block courses sharing one continuous post and mesh. The top rail and post cap are drawn only
-  on the top course (nothing of the family above), the tension wire only on the bottom one, and
+  on the top course (nothing of the family above), the tension wire along the bottom of every panel
+  the fence below does not carry on under it (decided side by side, `wire_<side>`, so a course
+  hung over an opening is wired out to the posts beside the opening, #400), and
   the heavier terminal post with a dome cap wherever a run ends or turns; line posts get a loop
   cap the rail passes through.
 - **The mesh is a zero-thickness cutout plane** through the post, from a 32 px diamond texture whose
