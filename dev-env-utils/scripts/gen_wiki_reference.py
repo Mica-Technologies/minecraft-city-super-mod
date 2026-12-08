@@ -151,7 +151,7 @@ TABS = {
     "tabroadmarkings": ("road-markings", "Road Markings",
                         "Road paint: straight and slanted lane lines, centre lines, stop bars "
                         "and crosswalk bars in white, yellow and red, for streets at any angle "
-                        "to the grid."),
+                        "to the grid, and the shared lane and bike lane symbols."),
     "tabroadsigns": ("road-signs", "Road Signs",
                      "The MUTCD sign set, grouped the way the manual groups it."),
     "tabsignage": ("signage", "Signage & Advertising",

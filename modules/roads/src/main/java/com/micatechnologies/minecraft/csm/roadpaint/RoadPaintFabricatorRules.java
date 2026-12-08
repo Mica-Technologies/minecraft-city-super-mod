@@ -32,7 +32,7 @@ public final class RoadPaintFabricatorRules {
    */
   @Nullable
   public static List<FabricatorIngredient> price(Block block, String registryName) {
-    if (block instanceof BlockRoadPaint) {
+    if (block instanceof AbstractBlockRoadMarking) {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.REFLECTIVE_SHEETING, 1));
     }
     return null;

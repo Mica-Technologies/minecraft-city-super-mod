@@ -1,0 +1,37 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "shape": {
+      "0": {
+        "model": "csm:roadpaint/symbols/sharrow_long_rear",
+        "y": 180
+      },
+      "1": {
+        "model": "csm:roadpaint/symbols/sharrow_long_rear",
+        "y": 270
+      },
+      "2": {
+        "model": "csm:roadpaint/symbols/sharrow_long_rear"
+      },
+      "3": {
+        "model": "csm:roadpaint/symbols/sharrow_long_rear",
+        "y": 90
+      },
+      "4": {
+        "model": "csm:roadpaint/symbols/sharrow_long_front",
+        "y": 180
+      },
+      "5": {
+        "model": "csm:roadpaint/symbols/sharrow_long_front",
+        "y": 270
+      },
+      "6": {
+        "model": "csm:roadpaint/symbols/sharrow_long_front"
+      },
+      "7": {
+        "model": "csm:roadpaint/symbols/sharrow_long_front",
+        "y": 90
+      }
+    }
+  }
+}
