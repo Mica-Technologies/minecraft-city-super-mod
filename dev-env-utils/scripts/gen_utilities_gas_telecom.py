@@ -239,12 +239,15 @@ SIDES = ("north", "south", "east", "west", "up", "down")
 
 
 def gas_arm(side):
-    """The pipe from the block's centre out to one face; no face at the block's face, so a joining
-    pipe or fitting meets it with nothing coplanar."""
+    """The pipe from the block's centre out to one face; no face at the block's face on a
+    horizontal arm, so a joining pipe or fitting meets it with nothing coplanar."""
     axis, sign = {"north": ("z", -1), "south": ("z", 1), "west": ("x", -1), "east": ("x", 1),
                   "down": ("y", -1), "up": ("y", 1)}[side]
     lo, hi = (0, 8) if sign < 0 else (8, 16)
-    return octagon(axis, 8, 8, GAS_R, lo, hi, "pipe", False, False)
+    # the vertical arms are capped at the block face: a pipe joined to nothing stands upright on
+    # both (BlockWaterPipe.arms), and was an open tube. In a run the two caps face apart, back to
+    # back, and a fitting's capped stub meets one the same way (#406)
+    return octagon(axis, 8, 8, GAS_R, lo, hi, "pipe", side == "down", side == "up")
 
 
 def gas_stub(z0, z1):

@@ -748,11 +748,13 @@ def multileg(key, reg, n, r, eq, head, cyl_top, slope, band, r_out, leg, layers)
     polys += disc(r_out, eq - 0.1, "paint", up=False, r_in=r)
     polys += lathe_band((r_out, eq - 0.1), (r_out, eq + 0.12), (1, 0), (1, 0), "paint")
     polys += ring_wall(r_out - 0.04, eq, eq + 1.1, "railing")
-    # the riser's top, into the bottom of the bowl, and the legs up to the balcony
-    polys += prism(0, 0, RISER_R, 0, bottom + 0.15, "paint", top=False)
+    # the riser's top, into the bottom of the bowl, and the legs up to the balcony; their feet
+    # closed, as the tank is placed whole wherever it is put, columns under it or not (inside a
+    # column with no cap under a tank, the foot faces down into the shaft and is never seen)
+    polys += prism(0, 0, RISER_R, 0, bottom + 0.15, "paint", top=False, bottom=True)
     for sx in (-leg, leg):
         for sz in (-leg, leg):
-            polys += prism(sx, sz, LEG_R, 0, eq - 0.1, "paint", top=False)
+            polys += prism(sx, sz, LEG_R, 0, eq - 0.1, "paint", top=False, bottom=True)
     s.polys = polys
     s.outline = head_pts + [(r, yb0), (r, yb1), (r, cyl_top), (r_fin, apex), (r_fin, top)]
     s.band = (1, [(n - 1) // 2] if n == 3 else [1, 2, 3], yb0, yb1)
@@ -780,6 +782,9 @@ def spheroid(key, reg, n, lower, band, cyl_top, dome_h, layers):
     r = lower[-1][0]
     yb0, yb1 = band
     polys = lathe_profile(lower + [(r, lower[-1][1] + 0.05)], "paint", smooth=True)
+    # the mouth where the pedestal column meets the bowl, closed: a tank set on no column is
+    # not open underneath, and on one (no cap under a tank) this faces down into the shaft
+    polys += disc(lower[0][0], lower[0][1], "paint", up=False)
     if yb0 > lower[-1][1] + 0.05 + 1e-6:
         polys += lathe_band((r, lower[-1][1] + 0.05), (r, yb0), (1, 0), (1, 0), "paint")
     polys += lathe_band((r, yb0), (r, yb1), (1, 0), (1, 0), "paint", tag_fn=band_tag)
@@ -840,6 +845,9 @@ def ground_tank(key, reg, n, r):
     s.wall = lathe_band((r, 0), (r, 3), (1, 0), (1, 0), "wall", v=(1.0, 0.0))
     footing = lathe_band((r + 0.2, 0), (r + 0.2, 0.35), (1, 0), (1, 0), "concrete")
     footing += disc(r + 0.2, 0.35, "concrete", up=True, r_in=r)
+    # the tank's floor: only the lowest layer has it, so it is never inside a stack, and a tank
+    # set over a dip or on a slab is not open underneath
+    footing += disc(r + 0.2, 0.0, "concrete", up=False)
     s.footing = footing
     roof = lathe_band((r - 0.01, 2.85), (r - 0.01, 3.0), (1, 0), (1, 0), "wall",
                       v=(1.0, 0.95), outward=False)
@@ -1076,7 +1084,9 @@ def column_block(reg, r, foot_r, foot_h, cap_r, names, flange=False):
     """A leg or the riser: an octagonal shaft a block long, its concrete pier and base plate
     where nothing of it is below, its cap where nothing is above (BlockTowerColumn)."""
     shaft = um.octagon("y", 8, 8, r, 0, 16, "paint", False, False)
-    footing = um.octagon("y", 8, 8, foot_r, 0, foot_h, "concrete", False, True)
+    # the pier's underside too: a column set on a slab, glass or over a drop was open from
+    # below; on the ground it faces into the ground (#406)
+    footing = um.octagon("y", 8, 8, foot_r, 0, foot_h, "concrete", True, True)
     if flange:
         footing += um.octagon("y", 8, 8, r + 0.9, foot_h, foot_h + 0.8, "paint", True, True)
     else:
@@ -1147,7 +1157,10 @@ def braces():
           item=model(PAINT_TEX, parts["brace_rise"] + parts["brace_fall"], ICON_DISPLAY),
           tab=TAB)
 
-    run = um.octagon("x", 8, 8, 2.4, 0, 16, "paint", False, False)
+    # capped at both block faces: a strut whose run stops with no leg there was an open tube.
+    # Next to another strut, or where an end part reaches on into a leg, the cap is inside the
+    # tube and never seen (#406)
+    run = um.octagon("x", 8, 8, 2.4, 0, 16, "paint", True, True)
     end_l = um.octagon("x", 8, 8, 2.4, -2.7, 0, "paint", False, False)
     end_l.append(box([-3.1, 4.4, 7.6], [-2.5, 11.6, 8.4], "paint"))
     end_r = um.octagon("x", 8, 8, 2.4, 16, 18.7, "paint", False, False)
@@ -1381,8 +1394,11 @@ def pipe_arm(side):
     lo, hi = (0, 8) if sign < 0 else (8, 16)
     f_lo, f_hi = (0, 0.8) if sign < 0 else (15.2, 16)
     if axis == "y":
+        # a vertical arm's flange is capped at the block face too: a pipe joined to nothing
+        # stands upright on both its vertical arms, and its ends were open tubes. In a run the
+        # cap faces into the next flange, inside the pipe, and is never seen (#406)
         els = um.octagon("y", 8, 8, PIPE_R, lo, hi, "pipe", False, False)
-        els += um.octagon("y", 8, 8, FLANGE_R, f_lo, f_hi, "pipe", sign > 0, sign < 0)
+        els += um.octagon("y", 8, 8, FLANGE_R, f_lo, f_hi, "pipe", True, True)
     elif axis == "x":
         els = um.octagon("x", 8, 8, PIPE_R, lo, hi, "pipe", False, False)
         els += um.octagon("x", 8, 8, FLANGE_R, f_lo, f_hi, "pipe", sign > 0, sign < 0)
@@ -1430,13 +1446,14 @@ def grade_collar(ring_r, ring_top, tex="concrete"):
     """The concrete collar where a pipe rises out of the ground (BlockWaterPipe.GROUND): the
     pipe stands in the cell the ground block was taken from, so a slab's top fills that cell
     to the surface, and a ring round the pipe stands a little proud of it. Only the slab's top
-    is drawn: the ground round it hides its sides, and it hides the pipe's arms beneath. The
+    and underside are drawn: the ground round it hides its sides, and its top hides the pipe's
+    arms beneath; the underside closes it to a cave or a vault under the pipe (#406). The
     ring's four overlapping tops read one texel, so they are one colour and cannot be seen to
     fight (the octagon caps' trick; with the texture's grain model_depth stepped them apart)."""
     ring = um.octagon("y", 8, 8, ring_r, 16, ring_top, tex, False, True, shift=(0, 16, 0))
     for el in ring:
         el["faces"]["up"]["uv"] = [8, 8, 9, 9]
-    return [box([0, 15, 0], [16, 16, 16], tex, faces=("up",))] + ring
+    return [box([0, 15, 0], [16, 16, 16], tex, faces=("up", "down"))] + ring
 
 
 def pipe_multipart(m, prefix, collar):

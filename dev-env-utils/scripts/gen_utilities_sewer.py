@@ -422,7 +422,10 @@ def cone_polys():
     inner += _lathe([(CONE_TOP_IN, CONE_SHOULDER), (CONE_TOP_IN, 16)], "inside",
                     outward=False)
     top = _annulus(FRAME_OUT, CONE_TOP_IN, 16, "iron")
-    return outer + inner + top
+    # the wall's foot: a cone set on the ground or a slab, with no ring under it, was open
+    # underneath. On a ring (which then draws no rim) it lies inside the joined wall (#406)
+    foot = _annulus(MH_OUT, MH_IN, 0, "precast", up=False)
+    return outer + inner + top + foot
 
 
 def back_half(polys):
@@ -556,6 +559,9 @@ def flap_polys():
     d0, d1 = 16 - z1, 16 - z0
     out = _z_lathe([(FLAP_R, d0), (FLAP_R, d1)], "iron")
     out += _z_disc(FLAP_R, 0.001, d1, "iron", north=True)
+    # the rim of its back, where it overhangs the pipe: seen from beside the pipe, under the
+    # flap, it was open (#406). Inside the rim the back sits on the pipe's mouth, unseen.
+    out += _z_disc(FLAP_R, PIPE_OUT - 0.2, d0, "iron", north=False)
     out += _z_disc(FLAP_R - 1.4, FLAP_R - 2.0, d1 + 0.35, "iron", north=True)
     out += _z_lathe([(FLAP_R - 1.4, d1), (FLAP_R - 1.4, d1 + 0.35)], "iron")
     return out
@@ -676,10 +682,12 @@ def control_panel():
         rack.append(box([1.5, y, 12.4], [14.5, y + 1.2, 13.6], "steel",
                         shift=up if y >= 16 else (0, 0, 0)))
     # the enclosure: body below and above the block line, its door a plane on the front
-    rack += [box([3, 8, 8.2], [13, 16, 12.4], "stainless", faces=("north", "east", "west",
-                                                                   "down")),
+    # its back too: the rack is open between its two rails, and from behind the enclosure was a
+    # hollow box (#406)
+    rack += [box([3, 8, 8.2], [13, 16, 12.4], "stainless", faces=("north", "south", "east",
+                                                                   "west", "down")),
              box([3, 16, 8.2], [13, 22, 12.4], "stainless", shift=up,
-                 faces=("north", "east", "west", "up")),
+                 faces=("north", "south", "east", "west", "up")),
              box([12.2, 13, 7.8], [12.8, 17, 8.2], "dark")]
     # the door picture is 20 x 28 texels at the sheet's top left (10 x 14 in uv): split it at
     # the block line in proportion
@@ -812,8 +820,9 @@ def curb_inlet():
                box([0, t1, 0], [16, 16, d], "steel", faces=faces)]
         wall_x = (0, 1.4) if side == "west" else (14.6, 16)
         inner = "east" if side == "west" else "west"
+        # its outer face too, where the run stops: it was open into the wall's end (#406)
         els.append(box([wall_x[0], t0, 0], [wall_x[1], t1, d], "precast",
-                       faces=("north", inner)))
+                       faces=("north", inner, side)))
         return els
 
     lid = [box([0, 16, 0], [16, 16.02, 16], "lid", faces=("up",), uv={"up": [0, 0, 16, 16]})]
@@ -845,7 +854,9 @@ def headwall():
     flap gate."""
     z = HW_Z
     front = [box([0, 0, z], [16, 16, 16], "precast", faces=("north",))]
-    back = [box([0, 0, z], [16, 16, 16], "precast", faces=("south",))]
+    # the wall's underside always: a headwall set over the channel or on a slab is not open
+    # underneath, and between two stacked walls the face is inside the wall, never seen (#406)
+    back = [box([0, 0, z], [16, 16, 16], "precast", faces=("south", "down"))]
     coping = [box([0, 16, z - 0.6], [16, COPING_Y, 16], "precast",
                   faces=("north", "south", "up", "down"), shift=(0, 16, 0))]
     end_w = [box([0, 0, z], [16, 16, 16], "precast", faces=("west",))]
@@ -986,11 +997,15 @@ def outlet_riser():
     tex = {"precast": T("precast"), "inside": T("precast_dark"), "rack": T("bar_rack"),
            "steel": W("steel"), "dark": W("dark"), "particle": T("precast")}
     side = {"north": "inside"}
+    # the walls' feet are drawn too: a riser stood on a slab or over a drop was open from below.
+    # In a stack they face into the section below's wall tops, back to back (#406)
     walls = [box([0, 0, 16 - t], [16, 16, 16], "precast", faces=("north", "south", "east",
-                                                                 "west", "up"), per=side),
-             box([0, 0, t], [t, 16, 16 - t], "precast", faces=("east", "west", "up"),
+                                                                 "west", "up", "down"),
+                 per=side),
+             box([0, 0, t], [t, 16, 16 - t], "precast", faces=("east", "west", "up", "down"),
                  per={"east": "inside"}),
-             box([16 - t, 0, t], [16, 16, 16 - t], "precast", faces=("east", "west", "up"),
+             box([16 - t, 0, t], [16, 16, 16 - t], "precast", faces=("east", "west", "up",
+                                                                     "down"),
                  per={"west": "inside"})]
 
     def front(holes):
@@ -1017,7 +1032,8 @@ def outlet_riser():
 
     fronts = {"plain": front([]), "orifice": front([ORIFICE]), "notch": front([NOTCH]),
               "both": front([ORIFICE, NOTCH])}
-    floor = [box([t, 0, t], [16 - t, 1, 16 - t], "inside", faces=("up",))]
+    floor = [box([t, 0, t], [16 - t, 1, 16 - t], "inside", faces=("up", "down"),
+                 per={"down": "precast"})]
     ox0, oy0, ox1, oy1 = ORIFICE
     plate = [box([ox0 - 1, oy0 - 1, -0.3], [ox1 + 1, oy0, 0], "steel"),
              box([ox0 - 1, oy1, -0.3], [ox1 + 1, oy1 + 1, 0], "steel"),
@@ -1066,7 +1082,9 @@ def spillway():
     flow running toward the model's north, with its cutoff lip along the upstream edge and its
     end sill downstream; side by side the crest is one, with a training wall at each end."""
     tex = {"precast": T("precast"), "particle": T("precast")}
-    slab = [box([0, 0, 0], [16, SPILL_Y, 16], "precast", faces=("up", "north", "south")),
+    # the slab's underside: a crest set over a drop or on a slab was open from below (#406)
+    slab = [box([0, 0, 0], [16, SPILL_Y, 16], "precast", faces=("up", "north", "south",
+                                                                "down")),
             box([0, SPILL_Y, 14.6], [16, SPILL_Y + 0.8, 16], "precast",
                 faces=("up", "north", "south")),
             box([0, SPILL_Y, 0], [16, SPILL_Y + 1.2, 1.2], "precast",

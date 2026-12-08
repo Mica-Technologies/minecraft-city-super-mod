@@ -597,6 +597,13 @@ def scorecard_stand():
     return [box([7, 0, 7], [9, 10, 9], "wood"), box([4, 0, 6], [12, 0.6, 10], "wood"),
             box([3.5, 10, 5.5], [12.5, 14, 10.5], "wood", faces=("north", "south", "east",
                                                                   "west", "down")),
+            # the tray's rim and floor: its top was open, and from above you looked down past the
+            # cards into the hollow box (#406)
+            box([3.5, 12.8, 5.5], [4, 14, 10.5], "wood", faces=("up", "east")),
+            box([12, 12.8, 5.5], [12.5, 14, 10.5], "wood", faces=("up", "west")),
+            box([4, 12.8, 5.5], [12, 14, 6], "wood", faces=("up", "south")),
+            box([4, 12.8, 10], [12, 14, 10.5], "wood", faces=("up", "north")),
+            box([4, 12.8, 6], [12, 12.8, 10], "wood", faces=("up",)),
             box([4, 13.2, 6], [8, 14.2, 10], "cards", faces=("up",)),
             box([8.4, 12.8, 6], [12, 13.8, 10], "steel", faces=("up",)),
             box([9, 13.8, 7], [11.6, 14.3, 7.4], "wood")]

@@ -118,6 +118,15 @@
     {
       "when": {
         "tile": "4",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_small_footing_1_1.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "4",
         "above": "false"
       },
       "apply": {

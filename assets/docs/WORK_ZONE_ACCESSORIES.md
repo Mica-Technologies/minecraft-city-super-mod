@@ -371,6 +371,22 @@ nothing to take off and nothing to add. A diagonal run leaves the same gap every
 so it carries `diagfill` and only `diagfill` (`WorkZoneJoins.resolveFill` rather than the full
 `resolve` the barriers and barricades use).
 
+**Closure (GitHub #406).** The end pieces (`*_end_left`, `*_end_right`, `road_plate_edge_*`)
+are single caps, and the closure audit scores each file on its own as 100% open from behind. They
+are not drawn on their own: each is a submodel the blockstate adds to the core only where
+`WorkZoneJoins` finds nothing to join on that side, so wherever a run ends (its true end, a block
+broken out of the middle, a neighbour of another kind or facing) the cap is there, and inside a run
+it is not. Judged as the block draws them (core plus both ends) every barricade, wall and plate is
+closed from every direction, and so are the inventory models.
+
+**A joined run on a slope.** Each block settles onto the road on its own (see "Runs on a
+slope"), so where a run steps a sixteenth or two the joint would show the higher segment's open
+section by the height of the step. Barrier walls and road plates therefore join only a neighbour
+that settled to the same height (`WorkZoneJoins.sameHeight`, pinned by `WorkZoneJoinsTest`): each
+step ends the run on both sides and gets its caps. Barricades still join across a step, because
+their ends are an overhang and an upright that would push into the neighbour's rails at the other
+height.
+
 The safety fence's mesh is **cut out of the texture**, not modelled: a mesh built from geometry
 is hundreds of faces for something read at two texels. The holes are real transparency, which is
 why the block draws on the cutout layer — a fence you cannot see through is a wall. Its panel

@@ -170,6 +170,15 @@
     {
       "when": {
         "tile": "6",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_1_1.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "6",
         "above": "false"
       },
       "apply": {
@@ -179,10 +188,29 @@
     {
       "when": {
         "tile": "7",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_2_1.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "7",
         "above": "false"
       },
       "apply": {
         "model": "csm:utilities/water/tank_large_roof_2_1.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "8",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_1_1.obj",
+        "y": 90
       }
     },
     {
@@ -256,6 +284,16 @@
     {
       "when": {
         "tile": "11",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_2_1.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "tile": "11",
         "above": "false"
       },
       "apply": {
@@ -266,10 +304,29 @@
     {
       "when": {
         "tile": "12",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_2_2.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "12",
         "above": "false"
       },
       "apply": {
         "model": "csm:utilities/water/tank_large_roof_2_2.obj"
+      }
+    },
+    {
+      "when": {
+        "tile": "13",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_2_1.obj",
+        "y": 90
       }
     },
     {
@@ -343,6 +400,16 @@
     {
       "when": {
         "tile": "16",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_1_1.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "tile": "16",
         "above": "false"
       },
       "apply": {
@@ -353,10 +420,30 @@
     {
       "when": {
         "tile": "17",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_2_1.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "tile": "17",
         "above": "false"
       },
       "apply": {
         "model": "csm:utilities/water/tank_large_roof_2_1.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "tile": "18",
+        "below": "false"
+      },
+      "apply": {
+        "model": "csm:utilities/water/tank_large_footing_1_1.obj",
         "y": 180
       }
     },

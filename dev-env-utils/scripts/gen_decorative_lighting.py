@@ -629,17 +629,37 @@ def pendant_cone(mesh):
     sphere(mesh, (8.0, 4.6, 8.0), 1.15, LENS, rings=6)
 
 
+def cage_band(mesh, centre, radius, start, end, material, thickness=0.3, segments=SEGMENTS):
+    """A cage's wire band: a ring with a wall, not a single skin. A lone cylinder is seen from
+    inside through the cage's gaps, and from there it is all back faces: the far side of the band
+    vanished and the sky showed through it (#406)."""
+    cylinder(mesh, centre, radius, start, end, material, segments=segments)
+    lathe(mesh, [(radius - thickness, start), (radius - thickness, end)], material,
+          segments=segments, centre=centre, flip=True)
+    point = (centre[0], 0.0, centre[1])
+    annulus(mesh, (point[0], end, point[2]), radius - thickness, radius, material, facing=1.0,
+            segments=segments)
+    annulus(mesh, (point[0], start, point[2]), radius - thickness, radius, material,
+            facing=-1.0, segments=segments)
+
+
 def pendant_caged_edison(mesh):
     """Bare bulb inside a wire cage."""
     canopy(mesh, radius=2.2, depth=0.8)
     cylinder(mesh, (8.0, 8.0), 0.35, 11.9, 15.2, BODY)
+    # The socket's mouth is closed round the neck: open, it was looked up into from below.
     lathe(mesh, [(1.15, 12.0), (1.35, 10.7)], BODY, segments=STEM_SEGMENTS, close_start=True)
-    # Teardrop bulb: a neck cylinder into a sphere.
+    annulus(mesh, (8.0, 10.7, 8.0), 0.85, 1.35, BODY, facing=-1.0, segments=STEM_SEGMENTS)
+    # Teardrop bulb: a neck cylinder into a sphere, the sphere's cut top closed round the neck
+    # (from above, past the socket, the open top showed the inside of the bulb).
     cylinder(mesh, (8.0, 8.0), 0.85, 9.7, 10.7, LENS)
     sphere(mesh, (8.0, 8.0, 8.0), 2.2, LENS, rings=7, t_to=0.78)
+    rim = 2.2 * math.cos(math.asin(0.78))
+    # inner edge inside the eight-sided neck's flats, so no sliver opens between the two
+    annulus(mesh, (8.0, 8.0 + 2.2 * 0.78, 8.0), 0.78, rim, LENS, facing=1.0)
     # Cage: two bands and six verticals.
-    cylinder(mesh, (8.0, 8.0), 2.95, 10.2, 10.8, BODY, segments=SEGMENTS)
-    cylinder(mesh, (8.0, 8.0), 2.45, 5.1, 5.7, BODY, segments=SEGMENTS)
+    cage_band(mesh, (8.0, 8.0), 2.95, 10.2, 10.8, BODY)
+    cage_band(mesh, (8.0, 8.0), 2.45, 5.1, 5.7, BODY)
     for i in range(6):
         angle = TAU * i / 6.0
         strut(mesh,

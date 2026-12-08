@@ -366,6 +366,14 @@ models since #99 (see [OBJ Roadway Fixtures](#obj-roadway-fixtures)). See
   Which of the two perpendiculars is outward depends on how the profile was authored, so it is
   settled once per surface, not per band: deciding per band breaks any profile that curves back
   on itself, which is every torus.
+- **A cage band is a ring with a wall, and a socket meets the bulb's neck with a closing ring
+  (#406).** The caged Edison pendant drew its two cage bands as single-skin cylinders: through the
+  cage's gaps you see the far band from inside, all back faces, and the sky showed through it.
+  `cage_band()` gives a band its inside and its two edge rings. The same pendant left the socket's
+  mouth open round the neck (looked up into from below) and the bulb's cut top open round it
+  (looked into past the socket from above); both are closed with an `annulus()`. A ring that meets
+  an eight-sided neck takes the neck's vertices (`STEM_SEGMENTS`), or sits inside its flats, or a
+  sliver opens between the two. The cage itself stays open: that is what a cage is.
 - **A jointed arm is one swept tube, not a row of struts.** Independent boxes meeting at an angle
   interpenetrate — coplanar overlapping faces, so z-fighting — while the wedge on the outside of
   the bend is an open hole. `sweep()` mitres the cross-section at each joint instead.

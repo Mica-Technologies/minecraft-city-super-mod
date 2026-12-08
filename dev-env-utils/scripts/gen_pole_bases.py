@@ -19,7 +19,9 @@ A base is authored standing (Y up, the ground at y = 0, the pole's axis through 
 centre) and written in the model frame of a pole facing UP, whose foot is at model south. The
 poles are always drawn facing up (``AbstractBlockTrafficPoleFooted``), so there is one model per
 style and width, not two. They are OBJ so a nut cover can be a dome and a base can taper; an OBJ
-may also leave its block, which the wider bases do by a pixel or two.
+may also leave its block, which the wider bases do by a pixel or two. Every base is closed,
+underside included (issue #406): a pole may stand on glass, a fence or leaves, and from below
+those an open base would show its inside.
 
 THE IMPACT RESISTANT POLE (GitHub #347)
 ---------------------------------------
@@ -70,7 +72,10 @@ TEX = "csm:blocks/trafficsignals/shared_textures/"
 TEXTURE_FOLDER = {"metal_mattetan": "csm:blocks/trafficaccessories/shared_textures/"}
 
 AXIS = 8.0
-INSET = 0.01          # keeps the underside off the block boundary plane
+# How far the underside stands off the ground plane. Clear of the impact resistant pole's own
+# bottom ends, which ``impact.json`` staggers 0.002 apart from 0 to 0.014 and which face the same
+# way: an underside among them would z-fight with one, seen from below through glass.
+INSET = 0.1
 
 # width id -> (pole radius, scale of the fittings)
 WIDTHS = {
@@ -128,8 +133,10 @@ def rounded_square(hw, cr, seg=5):
 
 
 def slab(mesh, outline, y0, y1):
-    """A plate: the outline's walls from y0 to y1 and its top. No underside; it lies on the
-    ground."""
+    """A plate: the outline's walls from y0 to y1, its top and its underside. The underside is
+    hidden on a full block, but a base also stands on glass, a fence, a wall or leaves, and from
+    below those you would look up into an open plate (issue #406). It faces down, so it cannot
+    z-fight with the top of the block under it, which faces up."""
     n = len(outline)
     for i in range(n):
         (ax, az), (bx, bz) = outline[i], outline[(i + 1) % n]
@@ -154,11 +161,22 @@ def slab(mesh, outline, y0, y1):
         if math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6:
             continue
         mesh.tri([centre, ((a[0], y1, a[1]), top_uv(a), up), ((b[0], y1, b[1]), top_uv(b), up)])
+    down = (0.0, -1.0, 0.0)
+    bottom = ((AXIS, y0, AXIS), ped.uv(0.5, 0.5), down)
+    for i in range(n):
+        a, b = outline[i], outline[(i + 1) % n]
+        if math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6:
+            continue
+        mesh.tri([bottom, ((a[0], y0, a[1]), top_uv(a), down),
+                  ((b[0], y0, b[1]), top_uv(b), down)])
 
 
 def weld_collar(mesh, r, y, k):
-    """The fillet where the tube meets the plate."""
-    ped.lathe(mesh, [(r + 0.7 * k, y), (r + 0.7 * k, y + 0.35 * k), (r + 0.05, y + 1.0 * k)])
+    """The fillet where the tube meets the plate. Closed on top: the disc is inside the pole
+    but for the hair of slot between the fillet's lip and the tube, which would otherwise look
+    into the fillet from above."""
+    ped.lathe(mesh, [(r + 0.7 * k, y), (r + 0.7 * k, y + 0.35 * k), (r + 0.05, y + 1.0 * k)],
+              top_disc=True)
 
 
 def nut_cover(mesh, x, z, y, k):
@@ -203,9 +221,9 @@ def build(style, r, k):
             anchor_bolt(mesh, x, z, t, k)
     elif style == "pedestal":
         hb, ht, h = r + 3.0 * k, r + 1.0 * k, 10.0 + 2.0 * k
-        ped.square_frustum(mesh, [(hb, INSET), (hb, 0.9 * k), (hb - 0.35 * k, 0.9 * k), (ht, h)],
-                           bottom_face=False)
-        ped.lathe(mesh, [(r + 0.75 * k, h), (r + 0.75 * k, h + 0.8 * k), (r + 0.05, h + 1.5 * k)])
+        ped.square_frustum(mesh, [(hb, INSET), (hb, 0.9 * k), (hb - 0.35 * k, 0.9 * k), (ht, h)])
+        ped.lathe(mesh, [(r + 0.75 * k, h), (r + 0.75 * k, h + 0.8 * k), (r + 0.05, h + 1.5 * k)],
+                  top_disc=True)
     else:
         raise AssertionError(style)
     return mesh

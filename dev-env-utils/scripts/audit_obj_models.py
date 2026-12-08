@@ -68,8 +68,11 @@ def load(path):
         if parts[0] == "v":
             positions.append(tuple(float(v) for v in parts[1:4]))
         elif parts[0] == "f":
-            idx = [int(p.split("/")[0]) - 1 for p in parts[1:4]]
-            triangles.append(tuple(positions[i] for i in idx))
+            # Fan out every polygon: a quad read as its first three vertices is half a face,
+            # and the see-through check then finds holes that are not there.
+            idx = [int(p.split("/")[0]) - 1 for p in parts[1:]]
+            for k in range(1, len(idx) - 1):
+                triangles.append((positions[idx[0]], positions[idx[k]], positions[idx[k + 1]]))
     return triangles
 
 

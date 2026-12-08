@@ -77,6 +77,6 @@ public class BlockWorkZoneWall extends BlockWorkZoneDeviceDiagonal {
   @Nonnull
   public IBlockState getActualState(@Nonnull IBlockState state, @Nonnull IBlockAccess access,
       @Nonnull BlockPos pos) {
-    return WorkZoneJoins.resolve(this, state, access, pos);
+    return WorkZoneJoins.resolve(this, state, access, pos, true);
   }
 }

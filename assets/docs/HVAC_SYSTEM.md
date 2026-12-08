@@ -572,6 +572,16 @@ each model is written once.
   state only) is found from where its master is, so a part with no master draws nothing.
   `PackagedRtuTest` holds the footprint, the master search (units side by side too), the
   collision shares and the blockstate's cell-to-slice mapping. 372 part states.
+  **A slice is open where it was cut, on purpose (#406).** `audit_model_closure.py` flags the
+  upper middle slices (`rtu_large_x0_y1_z1..3`) at 100% from below: they are the unit's inside,
+  the cells under them draw the rest. No slice is ever seen alone: the item
+  (`BlockHvacPackagedRtu.ItemUnit.placeBlockAt`) places the unit only when every cell is free,
+  breaking a part breaks the master (`BlockHvacPackagedRtuPart.removedByPlayer`, and
+  `breakBlock` for a command or an explosion), and the master's `breakBlock` clears every part.
+  (`fillParts` skips a taken cell, which only matters for a master put down by command into an
+  occupied footprint.) Capping the cut planes would draw a wall inside every unit. Judge the
+  unit whole: the unsliced model measures under 1% open. Both rooftop units' roof curb draws its
+  underside, so a unit on a slab, glass or a beam is not open below.
 - **PTAC** (`BlockHvacPtac`): on the floor against the outside wall, back to the wall the placer
   faces: intake grille in front, discharge grille on top, the control door top right. The box is
   the model's (15.5 x 8.25 x 6.25 px), so the room's air passes its cell. **Wall sleeve grille**

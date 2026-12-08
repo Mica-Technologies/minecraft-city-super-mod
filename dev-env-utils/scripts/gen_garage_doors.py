@@ -474,8 +474,11 @@ def guide(cw):
 
 
 def hood_el():
-    """The coil hood, on the wall above the opening's inside face."""
-    return [box(0, 16, -8, 16, 26, 0, "#hood", faces=("north", "up", "down", "east", "west"))]
+    """The coil hood, on the wall above the opening's inside face. Its back too: against the
+    wall it faces into the wall and is never seen, and with no wall over the opening (a door
+    set in glazing, or in a frame by itself) the hood was open from behind (#406)."""
+    return [box(0, 16, -8, 16, 26, 0, "#hood",
+                faces=("north", "south", "up", "down", "east", "west"))]
 
 
 # The sectional door's torsion spring assembly, on the wall above the opening's inside face: a
@@ -530,8 +533,9 @@ def roller_bracket():
 
 # The roll-up's hood end plates and its hand chain, on the cw side where the chain wheel is.
 def hood_end():
+    """The plate closing the end of the coil hood; its back edge too, as the hood's (#406)."""
     return [box(-1.75, 15, -9, -1.25, 27, 0, "#plate",
-                faces=("north", "west", "east", "up", "down"))]
+                faces=("north", "south", "west", "east", "up", "down"))]
 
 
 def chain_wheel():
@@ -875,6 +879,10 @@ def rail_obj(length):
     zb = z_far + 1 / 16
     o.quad("plate", [(bx0, by0, zb), (bx1, by0, zb), (bx1, by1, zb), (bx0, by1, zb)], uv,
            (0, 0, 1))
+    # and its back, over the rail's end: on a wall it faces into the wall, unseen, but a rail
+    # that runs its full length to nothing ends in the air, open from beyond (#406)
+    o.quad("plate", [(bx0, by0, z_far), (bx1, by0, z_far), (bx1, by1, z_far), (bx0, by1, z_far)],
+           uv, (0, 0, -1))
     for x, out in ((bx0, -1), (bx1, 1)):
         o.quad("plate", [(x, by0, z_far), (x, by1, z_far), (x, by1, zb), (x, by0, zb)],
                [(0, 0), (1 / 16, 0), (1 / 16, 1), (0, 1)], (out, 0, 0))

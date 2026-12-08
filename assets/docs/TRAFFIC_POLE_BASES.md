@@ -102,12 +102,18 @@ lathes, and the pedestal is a square frustum with a round collar. Fittings scale
 
 They are OBJ rather than JSON elements for the domes and the taper, and because an OBJ may
 leave its block: the thick pole's plates overhang its block by about a pixel a side and its
-pedestal by a pixel and a half, which a JSON element could do only with explicit UVs. Nothing
-has an underside; it lies on the ground.
+pedestal by a pixel and a half, which a JSON element could do only with explicit UVs.
 
-The audit (`audit_obj_models.py`) warns that each base is see-through from below and that the
-collar is open at the top. Both are expected: the ground is under one and the pole's own tube
-fills the other.
+Every base is closed (GitHub #406): the plate and the pedestal have an underside, and the weld
+collar a disc on top. The base is a submodel of the pole block itself, so it is never drawn
+without its pole, but a pole can stand on glass, a fence, a wall or leaves (anything that is not
+air, replaceable or another pole), and from below those an open base showed its inside. The
+underside faces down a tenth of a pixel above the block under it, whose top faces up, so the two
+never z-fight; on a full block it is hidden. It stands that high, rather than a hundredth, to
+clear the impact resistant pole's own bottom ends, which face the same way and are staggered
+from 0 to 0.014 px. The collar's disc sits inside the pole's
+tube but for the hair of slot between the collar's lip and the tube. `audit_model_closure.py
+--mounted` scores all twelve bases 0% from every direction.
 
 ## The impact resistant pole
 

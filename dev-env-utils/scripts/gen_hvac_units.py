@@ -662,7 +662,8 @@ def rtu(X0, X1, Z0, Z1, fans_x, fans_z, doors):
     ze = cz0 + le
 
     # the roof curb under it, and the base rail with its lifting lugs
-    m.box(X0 + 3, 0, cz0 + 2, X1 - 3, 4, cz1 - 2, sw("galv"), SIDES)
+    # its underside too: a unit on a slab, glass or a beam was open underneath (#406)
+    m.box(X0 + 3, 0, cz0 + 2, X1 - 3, 4, cz1 - 2, sw("galv"), SIDES + ("down",))
     m.box(cx0 - 0.5, 4, cz0 - 0.5, cx1 + 0.5, BASE_TOP, cz1 + 0.5, sw("basepan"), ALL)
     for side in (-1, 1):
         x = cx0 - 0.5 if side < 0 else cx1 + 0.5
