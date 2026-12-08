@@ -1,0 +1,64 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "custom": {
+      "flip-v": true,
+      "ambient": false
+    },
+    "textures": {
+      "#paint": "csm:blocks/roadpaint/paint_red"
+    }
+  },
+  "variants": {
+    "shape": {
+      "0": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "1": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "2": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "3": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "4": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "5": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "6": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "7": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "8": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "9": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "10": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "11": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "12": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "13": {
+        "model": "csm:roadpaint/thin_straight_z_p_c0.obj"
+      },
+      "14": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      },
+      "15": {
+        "model": "csm:roadpaint/thin_straight_x_p_c0.obj"
+      }
+    }
+  }
+}

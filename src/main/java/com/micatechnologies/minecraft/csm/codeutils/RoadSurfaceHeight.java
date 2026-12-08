@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -54,6 +55,40 @@ public final class RoadSurfaceHeight {
   private static final double MAX_DROP = 2.0;
 
   /**
+   * How many markings may be painted one over another in a road column.
+   *
+   * <p>Two covers what roads actually carry -- a stop bar or a crosswalk across a lane line --
+   * and keeps a device standing on the stack within {@link #MAX_MARKING_DROP}.</p>
+   *
+   * @since 2026.12
+   */
+  public static final int MAX_MARKING_LAYERS = 2;
+
+  /**
+   * The furthest anything may be pulled down onto a marking, in blocks: a device on the second
+   * layer of paint over a road of the lowest part height is three cells above that road.
+   *
+   * @since 2026.12
+   */
+  public static final double MAX_MARKING_DROP = 1.0 + MAX_MARKING_LAYERS;
+
+  /**
+   * How far each layer of paint is drawn above the one below it (the first above the road), in
+   * blocks. Enough to keep the depth buffer from mixing paint and road a long way off, little
+   * enough that the paint reads as flat from the side.
+   *
+   * @since 2026.12
+   */
+  public static final double MARKING_LIFT = 0.01;
+
+  /**
+   * The tallest a foreign flat overlay may be and still be painted over as a marking, in blocks.
+   *
+   * @since 2026.12
+   */
+  private static final double FOREIGN_MARKING_MAX_HEIGHT = 1.0 / 16.0 + 1.0e-4;
+
+  /**
    * How far a bounding box may fall short of its cell's horizontal extent and still count as a
    * full footprint, in blocks.
    *
@@ -77,6 +112,9 @@ public final class RoadSurfaceHeight {
    * <p>The cases, in the order they are tested:</p>
    * <ol>
    *   <li><b>Air.</b> Nothing to stand on, so nothing to settle onto.</li>
+   *   <li><b>A CSM road marking</b> ({@link ICsmRoadMarking}). The top of its paint, which is
+   *       drawn on the road below it however far down that is: a device stands on a painted
+   *       cell, even over two layers of paint on a part-height road.</li>
    *   <li><b>Another surface-aware block.</b> Devices sit on each other as placed rather than
    *       compounding one another's offsets, which also keeps this from recursing down a
    *       stack.</li>
@@ -106,6 +144,11 @@ public final class RoadSurfaceHeight {
     IBlockState state = world.getBlockState(below);
     if (state.getBlock().isAir(state, world, below)) {
       return NO_OFFSET;
+    }
+    if (state.getBlock() instanceof ICsmRoadMarking) {
+      // Stand on the paint, which is drawn on the road however many cells down that is.
+      double top = ((ICsmRoadMarking) state.getBlock()).getMarkingTop(world, below);
+      return top < 1.0 && top > 1.0 - MAX_MARKING_DROP ? top : NO_OFFSET;
     }
     if (state.getBlock() instanceof ICsmRoadSurfaceAware) {
       return NO_OFFSET;
@@ -182,7 +225,13 @@ public final class RoadSurfaceHeight {
    * @since 1.0
    */
   public static double offsetFor(IBlockAccess world, BlockPos pos) {
-    return offsetForSurface(surfaceBelow(world, pos));
+    double surface = surfaceBelow(world, pos);
+    if (surface >= NO_OFFSET) {
+      return 0.0;
+    }
+    // A generic surface never asks for more than MAX_DROP (surfaceFromBox refuses one that
+    // would); only a marking reports a top far enough down to need the deeper limit.
+    return Math.max(-(NO_OFFSET - surface), -MAX_MARKING_DROP);
   }
 
   /**
@@ -211,6 +260,137 @@ public final class RoadSurfaceHeight {
         || fromPos.getY() >= pos.getY()) {
       return;
     }
-    world.markBlockRangeForRenderUpdate(pos.down(), pos.up());
+    // Up to the device standing on a full stack of markings, which reads its height from a road
+    // that is not its neighbour.
+    world.markBlockRangeForRenderUpdate(pos.down(), pos.up(MAX_MARKING_LAYERS));
+  }
+
+  /**
+   * Gets the lift a marking on the given layer of a stack is drawn at above the road.
+   *
+   * @param layer the layer, {@code 0} for paint on the road itself
+   *
+   * @return the lift, in blocks
+   *
+   * @since 2026.12
+   */
+  public static double markingLift(int layer) {
+    return MARKING_LIFT * (Math.max(0, layer) + 1);
+  }
+
+  /**
+   * Where a marking placed at a position would be painted: the road it lies on and which layer
+   * of the stack it would be.
+   *
+   * @since 2026.12
+   */
+  public static final class MarkingBase {
+
+    /** The road's height in the marking's own frame, at most {@code 0}. */
+    public final double surface;
+
+    /** The layer of the stack, {@code 0} for paint on the road itself. */
+    public final int layer;
+
+    /**
+     * Constructs a {@link MarkingBase}.
+     *
+     * @param surface the road's height in the marking's frame
+     * @param layer   the layer of the stack
+     */
+    public MarkingBase(double surface, int layer) {
+      this.surface = surface;
+      this.layer = layer;
+    }
+  }
+
+  /**
+   * Works out where a marking at the given position is painted, or that it cannot be painted
+   * there at all.
+   *
+   * <p>The cases, in order:</p>
+   * <ol>
+   *   <li><b>Air</b>, or a <b>device</b> ({@link ICsmRoadSurfaceAware}): nothing to paint.</li>
+   *   <li><b>Another CSM marking.</b> The same road, one layer up -- unless that marking is
+   *       already the top layer {@link #MAX_MARKING_LAYERS} allows.</li>
+   *   <li><b>A flat overlay from another mod</b>: a full-footprint box no taller than a
+   *       sixteenth that is itself drawn at an offset, which is how a painted marking that
+   *       settles onto a road describes itself. That overlay counts as the first layer, so
+   *       this one is painted as the second, on the road below it. A carpet does not count: it
+   *       is not drawn at an offset.</li>
+   *   <li><b>A full block</b>: its top, the bottom of this cell.</li>
+   *   <li><b>A part-height surface</b>: its top, as {@link #surfaceFromBox} reads it.</li>
+   *   <li><b>Anything else</b> (a torch, a fence post, a block overfilling its cell): nothing to
+   *       paint.</li>
+   * </ol>
+   *
+   * @param world the block access to read from
+   * @param pos   the position of the marking
+   *
+   * @return where it is painted, or {@code null} if it cannot be
+   *
+   * @since 2026.12
+   */
+  public static MarkingBase markingBaseBelow(IBlockAccess world, BlockPos pos) {
+    if (world == null || pos == null) {
+      return null;
+    }
+    BlockPos below = pos.down();
+    IBlockState state = world.getBlockState(below);
+    if (state.getBlock().isAir(state, world, below)) {
+      return null;
+    }
+    if (state.getBlock() instanceof ICsmRoadMarking) {
+      ICsmRoadMarking marking = (ICsmRoadMarking) state.getBlock();
+      int layer = marking.getMarkingLayer(world, below) + 1;
+      if (layer >= MAX_MARKING_LAYERS) {
+        return null;
+      }
+      return new MarkingBase(marking.getMarkingRoadSurface(world, below) - 1.0, layer);
+    }
+    if (state.getBlock() instanceof ICsmRoadSurfaceAware) {
+      return null;
+    }
+
+    AxisAlignedBB box;
+    try {
+      box = state.getBoundingBox(world, below);
+    } catch (Exception e) {
+      return null;
+    }
+    return markingBaseFromBox(box, state.getBlock().getOffsetType() != Block.EnumOffsetType.NONE);
+  }
+
+  /**
+   * The decision {@link #markingBaseBelow} makes for a block that is not a CSM one, separated
+   * from reading the world so that it can be exercised directly.
+   *
+   * @param box    the bounding box of the block below, in its own cell's frame
+   * @param offset whether that block is drawn at an offset from its cell
+   *
+   * @return where a marking above it is painted, or {@code null} if it cannot be
+   *
+   * @since 2026.12
+   */
+  public static MarkingBase markingBaseFromBox(AxisAlignedBB box, boolean offset) {
+    if (box == null) {
+      return null;
+    }
+    boolean fullFootprint = box.minX <= FOOTPRINT_TOLERANCE
+        && box.maxX >= 1.0 - FOOTPRINT_TOLERANCE
+        && box.minZ <= FOOTPRINT_TOLERANCE
+        && box.maxZ >= 1.0 - FOOTPRINT_TOLERANCE;
+    if (!fullFootprint || box.maxY - box.minY <= 0.0) {
+      return null;
+    }
+    if (offset && box.maxY - box.minY <= FOREIGN_MARKING_MAX_HEIGHT && box.maxY < 1.0
+        && box.minY > -1.0) {
+      return new MarkingBase(box.minY - 1.0, 1);
+    }
+    if (box.maxY >= 1.0) {
+      return box.maxY <= 1.0 + 1.0e-4 ? new MarkingBase(0.0, 0) : null;
+    }
+    double surface = surfaceFromBox(box);
+    return surface >= NO_OFFSET ? null : new MarkingBase(surface - 1.0, 0);
   }
 }

@@ -148,6 +148,10 @@ TABS = {
                        "sleep in, bathrooms and laundry, living room extras, and the backyard."),
     "tabpowergrid": ("power-grid", "Power Grid",
                      "Utility poles, transformers and the Forge Energy that runs through them."),
+    "tabroadmarkings": ("road-markings", "Road Markings",
+                        "Road paint: straight and slanted lane lines, centre lines, stop bars "
+                        "and crosswalk bars in white, yellow and red, for streets at any angle "
+                        "to the grid."),
     "tabroadsigns": ("road-signs", "Road Signs",
                      "The MUTCD sign set, grouped the way the manual groups it."),
     "tabsignage": ("signage", "Signage & Advertising",
@@ -319,7 +323,7 @@ PAGE_ORDER = ["tabbuildingmaterials", "tabcommercialoffice", "tabconstructionsit
               "tabhealthcareclinical", "tabhealthcarepatientcare",
               "tabhvac", "tabinteriorfinishes", "tablifesafety", "tablighting", "tabmarketstore",
               "tabmaterials",
-              "tabnovelties", "tabparks", "tabpowergrid", "tabresidential", "tabroadsigns", "tabsignage", "tabstairsrailings", "tabstreetscape", "tabstructureframing",
+              "tabnovelties", "tabparks", "tabpowergrid", "tabresidential", "tabroadmarkings", "tabroadsigns", "tabsignage", "tabstairsrailings", "tabstreetscape", "tabstructureframing",
               "tabtechnology", "tabtechcomputers", "tabtechnetworking", "tabtrafficaccessories", "tabtrafficpoles", "tabtrafficsignals", "tabtransit",
               "tabtreesplants", "tabutilities", "tabvenuesseating", "tabvenuesarena",
               "tabvenuesconcourse", "tabvenuesballpark", "tabvenuesfootball", "tabvenuesbowling",

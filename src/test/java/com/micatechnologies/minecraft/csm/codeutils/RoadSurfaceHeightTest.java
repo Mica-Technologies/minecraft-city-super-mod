@@ -164,4 +164,57 @@ class RoadSurfaceHeightTest {
           "surface " + surface + " produced a drop beyond the clamp");
     }
   }
+
+  // --- markings --------------------------------------------------------------------------------
+
+  @Test
+  void paintOnAFullBlockLiesAtTheBottomOfItsCell() {
+    RoadSurfaceHeight.MarkingBase base =
+        RoadSurfaceHeight.markingBaseFromBox(surface(0.0, 1.0), false);
+    assertEquals(0.0, base.surface, TOL);
+    assertEquals(0, base.layer);
+  }
+
+  @Test
+  void paintOnEverySixteenthStepLiesOnItsTop() {
+    for (int step = 1; step < 16; step++) {
+      double top = step / 16.0;
+      RoadSurfaceHeight.MarkingBase base =
+          RoadSurfaceHeight.markingBaseFromBox(surface(0.0, top), false);
+      assertEquals(top - 1.0, base.surface, TOL, "step " + step);
+      assertEquals(0, base.layer, "step " + step);
+    }
+  }
+
+  @Test
+  void aFlatOverlayDrawnAtAnOffsetIsPaintedOverAsTheFirstLayer() {
+    // Another mod's marking on a 5/16 road: drawn pulled down, its box a sixteenth thick.
+    AxisAlignedBB overlay = surface(-0.6875, -0.625);
+    RoadSurfaceHeight.MarkingBase base = RoadSurfaceHeight.markingBaseFromBox(overlay, true);
+    assertEquals(-1.6875, base.surface, TOL);
+    assertEquals(1, base.layer);
+  }
+
+  @Test
+  void aCarpetIsNotAMarking() {
+    RoadSurfaceHeight.MarkingBase base =
+        RoadSurfaceHeight.markingBaseFromBox(surface(0.0, 1.0 / 16.0), false);
+    assertEquals(1.0 / 16.0 - 1.0, base.surface, TOL);
+    assertEquals(0, base.layer);
+  }
+
+  @Test
+  void nothingIsPaintedOnAPostOrAnOverfilledCell() {
+    assertEquals(null, RoadSurfaceHeight.markingBaseFromBox(
+        new AxisAlignedBB(0.4, 0.0, 0.4, 0.6, 1.0, 0.6), false));
+    assertEquals(null, RoadSurfaceHeight.markingBaseFromBox(surface(0.0, 1.5), false));
+    assertEquals(null, RoadSurfaceHeight.markingBaseFromBox(null, false));
+  }
+
+  @Test
+  void eachLayerIsLiftedAboveTheOneBelow() {
+    assertTrue(RoadSurfaceHeight.markingLift(0) > 0.0);
+    assertTrue(RoadSurfaceHeight.markingLift(1) > RoadSurfaceHeight.markingLift(0));
+    assertTrue(RoadSurfaceHeight.markingLift(1) < 1.0 / 32.0);
+  }
 }
