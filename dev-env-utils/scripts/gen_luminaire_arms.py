@@ -235,7 +235,10 @@ class Member:
             e1 = (1.0 - k * t[0], -k * t[1], -k * t[2])
             n = math.sqrt(sum(q * q for q in e1))
             e1 = tuple(q / n for q in e1)
-            e2 = (t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0])
+            # e1 x t, not t x e1: the ring must turn the same way round the tangent as the
+            # in-plane ring below (e1 x e2 = -t), because tube_band's winding assumes it. The
+            # other way round wound the Van Nuys outer arms inside out (issue #406).
+            e2 = (e1[1] * t[2] - e1[2] * t[1], e1[2] * t[0] - e1[0] * t[2], e1[0] * t[1] - e1[1] * t[0])
             for i in range(SIDES):
                 a = 2.0 * math.pi * i / SIDES
                 d = tuple(math.cos(a) * e1[q] + math.sin(a) * e2[q] for q in range(3))
@@ -470,8 +473,8 @@ def cap(mesh, rng, outward):
 
 
 def box(mesh, lo, hi, back=False):
-    """An axis-aligned box. The face toward the pole (+z) is left off unless ``back``: it lies on
-    the block behind, or on the plate."""
+    """An axis-aligned box. The face toward the pole (+z) is left off unless ``back``: a bolt
+    head's lies on the plate. The plate itself is drawn with its back (see back_plate)."""
     (x0, y0, z0), (x1, y1, z1) = lo, hi
     faces = [
         ((0, 0, -1), [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)]),
@@ -513,7 +516,11 @@ def back_plate(cells, cuts):
 
     bounds = [y_lo] + [16.0 * k for k in rows if y_lo < 16.0 * k < y_hi and k - 1 in rows] + [y_hi]
     for a, b in zip(bounds, bounds[1:]):
-        box(cells[(0, row_of((a + b) / 2.0), 0)], (8.0 - hw, a, PLATE_Z), (8.0 + hw, b, 16.0))
+        # Closed at the back too (issue #406): only the block behind each joint cell is tested
+        # for being opaque, and the plate's margin reaches past it, above or below, where the
+        # block behind may be air. Facing away from the wall, the back cannot z-fight with it.
+        box(cells[(0, row_of((a + b) / 2.0), 0)], (8.0 - hw, a, PLATE_Z), (8.0 + hw, b, 16.0),
+            back=True)
     for by in (y_lo + BOLT_INSET, y_hi - BOLT_INSET):
         for bx in (8.0 - hw + BOLT_INSET, 8.0 + hw - BOLT_INSET):
             h = BOLT_HEAD / 2.0

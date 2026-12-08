@@ -456,6 +456,15 @@
             8
           ]
         },
+        "south": {
+          "texture": "#stainless",
+          "uv": [
+            3,
+            0,
+            13,
+            8
+          ]
+        },
         "east": {
           "texture": "#stainless",
           "uv": [
@@ -498,6 +507,15 @@
       ],
       "faces": {
         "north": {
+          "texture": "#stainless",
+          "uv": [
+            3,
+            10,
+            13,
+            16
+          ]
+        },
+        "south": {
           "texture": "#stainless",
           "uv": [
             3,

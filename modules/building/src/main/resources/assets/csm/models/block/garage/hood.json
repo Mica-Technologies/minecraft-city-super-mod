@@ -25,6 +25,15 @@
             16
           ]
         },
+        "south": {
+          "texture": "#hood",
+          "uv": [
+            0,
+            6,
+            16,
+            16
+          ]
+        },
         "up": {
           "texture": "#hood",
           "uv": [

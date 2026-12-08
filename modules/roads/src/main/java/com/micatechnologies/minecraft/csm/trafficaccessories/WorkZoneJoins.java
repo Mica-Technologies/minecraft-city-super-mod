@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableHZEight;
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmRoadSurfaceAware;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.IBlockState;
@@ -76,6 +77,16 @@ final class WorkZoneJoins {
   static final PropertyBool CONNECT_EAST = PropertyBool.create("connecteast");
 
   /**
+   * How far apart two settled devices may sit and still count as level with each other, in
+   * blocks: under the sixteenth a part-height road steps by, and over the lift of two layers of
+   * road paint (RoadSurfaceHeight.MARKING_LIFT each), so a wall laid across a lane line is still
+   * one run.
+   *
+   * @since 1.0
+   */
+  static final double LEVEL_TOLERANCE = 0.03;
+
+  /**
    * Utility class; not instantiable.
    *
    * @since 1.0
@@ -87,20 +98,28 @@ final class WorkZoneJoins {
   /**
    * Sets both connection properties on a state from what stands either side of it.
    *
-   * @param self   the block asking, so only its own kind counts as a neighbour
-   * @param state  the block state
-   * @param access the block access
-   * @param pos    the block position
+   * @param self      the block asking, so only its own kind counts as a neighbour
+   * @param state     the block state
+   * @param access    the block access
+   * @param pos       the block position
+   * @param levelOnly whether a neighbour that settled to a different height ends the run. A
+   *                  barrier wall's end is the cap over its open section, and where a run laid
+   *                  on a slope steps down a sixteenth the joint without one showed the open
+   *                  section by the height of the step. A barricade's end is an overhang and an
+   *                  upright that would push into its neighbour's rails at the other height, so
+   *                  it joins across a step
    *
    * @return the state with its connections set
    *
    * @since 1.0
    */
-  static IBlockState resolve(Block self, IBlockState state, IBlockAccess access, BlockPos pos) {
+  static IBlockState resolve(Block self, IBlockState state, IBlockAccess access, BlockPos pos,
+      boolean levelOnly) {
     DirectionEight facing = state.getValue(AbstractBlockRotatableHZEight.FACING);
-    boolean right = joins(self, access, pos, facing, facing.rotateY());
+    boolean right = joins(self, access, pos, facing, facing.rotateY(), levelOnly);
     return state
-        .withProperty(CONNECT_LEFT, joins(self, access, pos, facing, facing.rotateYCCW()))
+        .withProperty(CONNECT_LEFT,
+            joins(self, access, pos, facing, facing.rotateYCCW(), levelOnly))
         .withProperty(CONNECT_RIGHT, right)
         .withProperty(DIAG_FILL, right && facing.isDiagonal());
   }
@@ -126,12 +145,15 @@ final class WorkZoneJoins {
       BlockPos pos) {
     DirectionEight facing = state.getValue(AbstractBlockRotatableHZEight.FACING);
     return state.withProperty(DIAG_FILL,
-        facing.isDiagonal() && joins(self, access, pos, facing, facing.rotateY()));
+        facing.isDiagonal() && joins(self, access, pos, facing, facing.rotateY(), false));
   }
 
   /**
    * Sets all four side properties on a state from what abuts it, for a device laid in a patch
    * rather than a line.
+   *
+   * <p>Only a neighbour level with this one abuts it: a plate's edge is open where it joins, so a
+   * patch laid over a road that climbs in sixteenths closes each step with the edge.</p>
    *
    * @param self   the block asking, so only its own kind counts as a neighbour
    * @param state  the block state
@@ -165,7 +187,55 @@ final class WorkZoneJoins {
    */
   private static boolean abuts(Block self, IBlockAccess access, BlockPos pos,
       EnumFacing direction) {
-    return access.getBlockState(pos.offset(direction)).getBlock() == self;
+    BlockPos neighbourPos = pos.offset(direction);
+    return access.getBlockState(neighbourPos).getBlock() == self
+        && level(access, pos, neighbourPos);
+  }
+
+  /**
+   * Gets whether the devices at two positions are drawn level with each other.
+   *
+   * @param access the block access
+   * @param pos    this device's position
+   * @param other  the neighbour's position, at the same Y
+   *
+   * @return true if both settled to the same height
+   *
+   * @since 1.0
+   */
+  private static boolean level(IBlockAccess access, BlockPos pos, BlockPos other) {
+    return sameHeight(settle(access, pos), settle(access, other));
+  }
+
+  /**
+   * Gets whether two settle offsets put devices at the same height.
+   *
+   * @param a one device's offset, in blocks
+   * @param b the other's
+   *
+   * @return true if they are within {@link #LEVEL_TOLERANCE} of each other
+   *
+   * @since 1.0
+   */
+  static boolean sameHeight(double a, double b) {
+    return Math.abs(a - b) <= LEVEL_TOLERANCE;
+  }
+
+  /**
+   * Gets how far the device at a position has settled onto the surface below it.
+   *
+   * @param access the block access
+   * @param pos    the position
+   *
+   * @return its settle offset, 0 for a block that does not settle
+   *
+   * @since 1.0
+   */
+  private static double settle(IBlockAccess access, BlockPos pos) {
+    Block block = access.getBlockState(pos).getBlock();
+    return block instanceof ICsmRoadSurfaceAware
+        ? ((ICsmRoadSurfaceAware) block).getRoadSurfaceOffset(access, pos)
+        : 0.0;
   }
 
   /**
@@ -186,13 +256,14 @@ final class WorkZoneJoins {
    * @param pos       this device's position
    * @param facing    this device's facing
    * @param direction the direction to look in
+   * @param levelOnly whether the neighbour must also be drawn at this one's height
    *
    * @return true if the neighbour is the same block facing the same way
    *
    * @since 1.0
    */
   private static boolean joins(Block self, IBlockAccess access, BlockPos pos,
-      DirectionEight facing, DirectionEight direction) {
+      DirectionEight facing, DirectionEight direction, boolean levelOnly) {
     // Stepped by the direction's own offsets rather than with BlockPos.offset, because a run
     // laid at forty-five degrees continues into the block diagonally adjacent and EnumFacing
     // cannot name that block at all.
@@ -200,6 +271,7 @@ final class WorkZoneJoins {
     IBlockState neighbour = access.getBlockState(neighbourPos);
     return neighbour.getBlock() == self
         && neighbour.getPropertyKeys().contains(AbstractBlockRotatableHZEight.FACING)
-        && neighbour.getValue(AbstractBlockRotatableHZEight.FACING) == facing;
+        && neighbour.getValue(AbstractBlockRotatableHZEight.FACING) == facing
+        && (!levelOnly || level(access, pos, neighbourPos));
   }
 }

@@ -354,6 +354,41 @@ layer placed on a layer of the same size goes square on top of it, whichever cel
 so a tank is built to any height; breaking a cell takes its layer, and the one below grows its
 roof back.
 
+### Which faces are closed, and which are left open (#406)
+
+`audit_model_closure.py` flags every tile OBJ (`bowl_*`, `spheroid_*`, `tank_*`) as open, up to
+100%: a tile is the tank's drawing clipped at its three-block box, so each file is open where it
+was cut. That is by design and stays so. **A tank is placed and broken whole**:
+`AbstractTankTile.onBlockPlacedBy` checks every cell first and refuses the lot if one is taken,
+`demolishUnit` takes every tile and part (a ground tank, the layer), so no tile is ever seen
+without its neighbours. A ground tank's layers join on a plane where the wall simply carries on;
+the footing and the roof are separate multipart parts drawn only on the lowest and highest layer
+(`below`, `above`). Judge a tank as a whole: rebuilt from its shipped blockstate and tile
+files, every tank measures 0% open from every direction except the small bowl, at 0.4% (a
+sliver where its rim meets the balcony).
+
+What *was* open, and is now closed, all of it geometry that is always present and that lies
+inside the finished structure wherever it meets the next piece, so it costs no state and never
+shows as a seam:
+
+- **The ground tank's floor** (a down-facing disc in `footing`, so on the lowest layer only):
+  a tank over a dip, a slab or a basement showed straight up into it.
+- **The pedestal tank's mouth** (a down-facing disc the column's size) and **the multi-leg
+  tank's leg and riser stubs' feet**: the tank is placed whole wherever it is put, and set on no
+  column it was open underneath. On a column the column draws no cap under a tank, so the disc
+  faces down into the shaft and is never seen.
+- **A water pipe's vertical arms** are capped at the block face as well as inside. A pipe
+  joined to nothing stands upright on both its vertical arms (`BlockWaterPipe.arms`), and its two
+  ends were open tubes; in a vertical run the two caps face into each other's flange, inside the
+  pipe. Horizontal arms stay open at the face: an arm is only drawn where it joins something,
+  and the pipe beside it draws the other half of the flange, a fitting or a pump nozzle its own
+  capped one.
+- **A leg's or the riser's pier** draws its underside: a column started on a slab, on glass or
+  over a drop was open from below. On the ground it faces into the ground.
+- **A tower strut** is capped at both block faces: a strut whose run stopped with no leg there
+  was an open tube. Next to another strut, or where an end part reaches on into a leg, the cap
+  is inside the tube.
+
 ### What was cut, and why
 
 - **A large (21-wide) tank.** Seven by seven by four tiles is 196 states and 49 tiles a layer;
@@ -400,7 +435,9 @@ roof back.
   and collides as a full block, so it is walked on as the ground is. A buried vertical run, an
   elbow below grade and the gas yard's risers against the skid (whose top is solid) all get
   it; a pipe in a trench (an open side) or standing on the ground does not. `BlockWaterPipe.
-  atGrade` holds the rule; the gas pipe shares it.
+  atGrade` holds the rule; the gas pipe shares it. The slab draws its underside as well as its
+  top (#406): the ground round it hides its sides, but a cave or vault under the pipe looked up
+  into it.
 - **The inline fittings** (`BlockPipeFitting`) carry the pipe through along the way the player was
   looking and join it at both ends; their flanges are capped both sides, so one standing alone is
   not an open pipe, and a joining pipe's flange draws no face at the block's face, so nothing is
@@ -548,7 +585,10 @@ valve boxes and the sewer cleanout, and the bollards. So:
   standing leaves and struts are OBJ, cut into one-block slices so their uvs stay in the sprite.
   Two doors of one kind side by side join into one, so leave a block between them. 3,072 states
   for the 24, nothing ticks, no tile entity. The Fabricator prices a door a sheet of metal a
-  cell, with a fastener kit.
+  cell, with a fastener kit. A standing leaf draws its foot and its hinge knuckles' undersides
+  (#406): from the vault under an open door you look up at them, and the knuckles reach past
+  the frame they stand on. The leaf's foot sits on the frame's top, facing the other way, so the
+  two never fight.
 - **The control panel** stands on a two-post unistrut rack: the stainless enclosure with its run
   lights, hand-off-auto switches, hour meters and alarm silence drawn on the door, the alarm
   beacon on its roof and an LED flood light on an arm over the door. **Powered by redstone at its
@@ -618,6 +658,32 @@ its west end, so a three-block inlet has one lid.
 - **The cutaway sections are the back half**, clipped from the same lathes (`gw.clip_box`) with
   the cut faces added on the plane through the axis, so a manhole beside a trench or in a display
   shows its wall, steps, bench and channel from the side. They stack with the whole ones.
+- **The ring files are open at their ends on purpose (#406).** `mh_ring` is only the two walls;
+  `mh_ring_top` (the rim, an annulus) is drawn where nothing of the manhole is above and `mh_base`
+  (bench, channel and the bottom) where nothing is below, both from `BlockStackedSection`'s
+  `top` and `base`. So the audit flags the rim and base files at 100% on their own, while every
+  real stack is closed: a lone ring, two rings, a ring under the cone measure 0% open
+  assembled, the cutaway stacks at most 0.5% (slivers along the cut). The cone counts as a manhole section for the ring below, so no rim
+  is drawn under it; instead **the cone's foot is always closed** (an annulus facing down), which
+  on a ring lies inside the joined wall and on the ground or a slab keeps a lone cone from being
+  open underneath.
+- **The headwall's underside is always drawn** (`hw_back`), as is **the rim of the flap gate's
+  back** where it overhangs the pipe: a headwall set over the channel or on a slab was open from
+  below, and between two stacked walls the face is inside the wall. The headwall's other parts
+  (`hw_front`, `hw_end_*`, `hw_coping`, the pipe's face) are single faces the multipart puts
+  together, closed as a whole; judge them assembled.
+- **Other sewer pieces closed with faces that are always present (#406):** the lift station
+  control panel's enclosure draws its back (the rack is open between its two rails, and from
+  behind it was a hollow box); the curb inlet's end wall draws its outer face where the run
+  stops; the emergency spillway's slab and the outlet riser's walls and floor draw their
+  undersides (a crest or riser set over a drop or on a slab was open from below; in a riser stack
+  the wall feet face the section below's wall tops, back to back).
+- **The access hatch's leaves stay open at the seam, on purpose.** `hatch_leaf` and
+  `hatch_leaf_open` measure 64 to 75% open on their own: a leaf is drawn with its collar, and
+  the seam over the middle is where its pair meets it. `BlockAccessHatch.onBlockPlacedBy` places
+  the second leaf, or takes the first back if the pair's cell is taken, and `breakBlock` takes
+  the pair with it, so a leaf is never seen alone. The pair, shut or open with its grate, is 0%
+  open assembled.
 
 ### What was cut, and why
 
@@ -741,8 +807,11 @@ index, is an animated texture; the fibre cabinet's doors are a stored bit.
   `BlockPumpUnit` take the service too. The gas pipe is smaller (6 px across) and welded: no
   flange at every block, a welded boss where it bends or tees, in the building service meters'
   gas yellow; the regulators' body is the meters' regulator paint. **Nothing sits on a block
-  face twice**: a pipe arm has no face at the block's face, and a fitting's own stub is capped
-  there, so a fitting standing alone is not an open pipe and a joined one has nothing coplanar.
+  face twice**: a horizontal pipe arm has no face at the block's face, and a fitting's own stub
+  is capped there, so a fitting standing alone is not an open pipe and a joined one has nothing
+  coplanar. **The vertical arms are capped at the block face** (#406), as the water pipe's
+  flanges are: a gas pipe joined to nothing stands upright on both (`BlockWaterPipe.arms`) and
+  was an open tube. In a vertical run the two caps face apart, back to back, and never show.
 - **The inline fittings**: the ball valve (inlet and outlet; its lever along the pipe, open), the
   pressure regulator (the diaphragm case and spring case over the body, and the control line from
   downstream), and the turbine meter, whose index counts by an animated texture.

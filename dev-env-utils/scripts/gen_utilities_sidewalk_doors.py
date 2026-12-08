@@ -299,16 +299,19 @@ def standing_leaf(t, height):
     outward, the underside inward with a stiffener rib up the middle and a channel along its
     free edge, and the hinge knuckles at its foot."""
     top = 1 + height
-    polys = obj_box((LEAF_X0, 1, 0), (LEAF_X1, top, 1),
+    # its foot and the knuckles' undersides too: from the vault under an open door you look up
+    # at them, and the knuckles reach past the frame they stand on (#406). The leaf starts a
+    # hair above the block's top so its foot is not on the block face (audit_obj_models.py)
+    polys = obj_box((LEAF_X0, 1 + 0.02 * P, 0), (LEAF_X1, top, 1),
                     {"west": t["plate"], "east": t["under"], "*": t["frame"]},
-                    faces=("west", "east", "up", "north", "south"))
+                    faces=("west", "east", "up", "down", "north", "south"))
     polys += obj_box((LEAF_X1, 1 + 1 * P, 7 * P), (RIB_X1, top - 1 * P, 9 * P),
                      {"*": t["under"]}, faces=("east", "up", "down", "north", "south"))
     polys += obj_box((LEAF_X1, top - 1.5 * P, 0), (RIB_X1, top, 1), {"*": t["under"]},
                      faces=("east", "down", "up"))
     for z0 in (2.5, 12.5):
         polys += obj_box((0, 1 - 0.6 * P, z0 * P), (1.8 * P, 1 + 0.6 * P, (z0 + 1.5) * P),
-                         {"*": W("steel")}, faces=("west", "east", "up", "north", "south"))
+                         {"*": W("steel")}, faces=("west", "east", "up", "down", "north", "south"))
     return polys
 
 

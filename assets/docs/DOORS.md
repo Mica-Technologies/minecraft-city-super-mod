@@ -454,6 +454,15 @@ surround. Every asset comes from `gen_cathedral_doors.py`, which `gen_doors.py` 
 and checks with the rest (no religious symbols: the tympanum's carving is plain blind tracery,
 two lancets and a ring).
 
+- **A cell is open where it meets the next cell of its leaf, on purpose (#406).**
+  `audit_model_closure.py` flags the open latch cells and the arch head and spandrel cells at up
+  to 100%: each is a slice of the leaf, open on the plane it shares with its neighbour. No cell is
+  seen alone: the item places the whole leaf (`ItemCathedralDoor` to `placeFromItem`) and the head
+  as all six of its cells on a leaf (`BlockCathedralDoorArch.placeFromItem`, refused without
+  one), and `breakBlock` takes the whole leaf and its head with any body cell, and the head with
+  any head cell. Assembled, a leaf is 0% open shut or open, and with its head and spandrel at
+  most 8% from a diagonal (not yet pinned to a part; the head alone is open on top, where the
+  wall above it closes it). A leaf filled in by command cell by cell is whole once it is filled.
 - **Placing from the item.** Look in from outside, as for any door. The cell clicked into is the
   leaf's **hinge column** and the leaf grows to the right (**sneak**: hinged on the right, growing
   left), filling the opening upward: three blocks, or four if the fourth is clear. A leaf placed

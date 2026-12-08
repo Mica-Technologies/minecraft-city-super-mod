@@ -79,6 +79,7 @@ POLE_FITS = [("large", "", 6.0), ("thin", "_thin", 4.0), ("pedestal", "_pedestal
 POLE_CENTRE = 1.0       # the pole beside stands in the next cell, centred one block over
 COLLAR_R = 0.42         # wider than the 12-across pole (0.375)
 RING = 16
+STRAP_WALL = 0.006      # a band strap's thickness; less than the two hands' pads differ by
 
 
 # ---- primitives ------------------------------------------------------------------------------
@@ -173,6 +174,30 @@ def cylinder(mesh, cx, cz, r, y0, y1, mat, caps=True, ring=RING):
         _fan(mesh, hi, (0, 1, 0), mat)
 
 
+def band(mesh, cx, cz, r_in, r_out, y0, y1, mat, ring=RING):
+    """A band strap round a pole: a short tube with a wall, so it is closed. A bare open ring
+    (a cylinder with no caps) shows its back faces where you look over its rim into the slot
+    between it and the pole (issue #406): the inside face and the two rims close that."""
+    def at(r, y, j):
+        a = 2 * math.pi * j / ring
+        return (cx + r * math.cos(a), y, cz + r * math.sin(a))
+    for j in range(ring):
+        j2 = (j + 1) % ring
+        u0, u1 = j / ring, (j + 1) / ring
+        uvs = [(u0, 0), (u1, 0), (u1, 1), (u0, 1)]
+        # outer wall, wound away from the axis
+        mesh.quad_out(mat, [at(r_out, y0, j), at(r_out, y0, j2), at(r_out, y1, j2),
+                            at(r_out, y1, j)], uvs, (cx, (y0 + y1) / 2, cz))
+        # inner wall, wound toward the axis: "away from" a point beyond the outer wall
+        far = at(4 * r_out, (y0 + y1) / 2, j + 0.5)
+        mesh.quad_out(mat, [at(r_in, y0, j), at(r_in, y0, j2), at(r_in, y1, j2),
+                            at(r_in, y1, j)], uvs, far)
+        # the two rims
+        for y, below in ((y0, y0 + 1.0), (y1, y1 - 1.0)):
+            mesh.quad_out(mat, [at(r_in, y, j), at(r_out, y, j), at(r_out, y, j2),
+                                at(r_in, y, j2)], uvs, (cx, below, cz))
+
+
 # ---- shared mounting hardware ------------------------------------------------------------------
 def pole_top_mount(mesh, head_top):
     """Slip-fitter collar over the pole top, and the pan/tilt head the housing bolts to."""
@@ -196,8 +221,12 @@ def side_arm_mount(mesh, pole_r16, strap_pad, arm_y0, arm_y1, head_x, head_top):
     plate_hw = min(0.13, r * 0.8)
     box(mesh, skin - 0.03, skin + 0.02, arm_y0 - 0.12, arm_y1 + 0.12, -plate_hw, plate_hw,
         "bracket")
+    # The strap is STRAP_WALL thick, inside its pad: its inside stays off the pole's skin, and
+    # its rims never share a ring with the other hand's strap (see ARMS: the pads differ by more
+    # than the wall), which at the same height would z-fight.
     for yb in (arm_y0 - 0.09, arm_y1 + 0.05):
-        cylinder(mesh, POLE_CENTRE, 0.0, r + strap_pad, yb, yb + 0.04, "bracket", caps=False)
+        band(mesh, POLE_CENTRE, 0.0, r + strap_pad - STRAP_WALL, r + strap_pad, yb, yb + 0.04,
+             "bracket")
 
 
 def mirror_x(mesh):
@@ -239,7 +268,9 @@ def red_light_side(mesh, pole_r16, strap_pad):
     body = chamfered_rect(0.0, 0.62, 0.23, 0.19, 0.07)
     prism_z(mesh, body, -0.42, 0.22, "housing")
     ring = chamfered_rect(0.0, 0.62, 0.24, 0.20, 0.075)
-    prism_z(mesh, ring, -0.47, -0.40, "trim", back_cap=False)
+    # Closed at the back too: that cap is inside the body, all but the thin strip where the
+    # ring stands proud of it, which would otherwise show the inside of the ring from behind.
+    prism_z(mesh, ring, -0.47, -0.40, "trim")
     glass = chamfered_rect(0.0, 0.62, 0.18, 0.14, 0.05)
     _fan(mesh, [(x, y, -0.474) for x, y in glass], (0, 0, -1), "glass")
     box(mesh, -0.25, 0.25, 0.822, 0.845, -0.58, 0.12, "housing")    # sun hood
@@ -393,6 +424,8 @@ def _mtl_text():
 # the pole on the model's +X side. Resolved in Java from which neighbour is a pole.
 # (hand, mirrored, band strap stand-off from the pole)
 ARMS = [("right", False, 0.012), ("left", True, 0.02)]
+# Each hand's strap must lie wholly outside the other's (rims at one height would z-fight).
+assert abs(ARMS[0][2] - ARMS[1][2]) > STRAP_WALL
 FACING_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 # The inventory icon: forge:default-block with the gui entry fitted per model so it sits inside

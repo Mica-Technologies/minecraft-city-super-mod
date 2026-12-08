@@ -760,9 +760,11 @@ def chamfer_outline(o1, o2):
     return dedup
 
 
-def prism_band(inner, outer, y0, y1, mat_in, mat_out, mat_top, top=True, ends=None):
+def prism_band(inner, outer, y0, y1, mat_in, mat_out, mat_top, top=True, ends=None,
+               bottom=None):
     """A band between two plan polylines (same length, inner on the ice side), from y0 to y1:
-    its inner and outer faces and its top, one quad a step. ``ends`` adds end faces."""
+    its inner and outer faces and its top, one quad a step. ``ends`` adds end faces;
+    ``bottom``, a material, its underside."""
     polys = []
     for k in range(len(inner) - 1):
         a, b = inner[k], inner[k + 1]
@@ -777,6 +779,8 @@ def prism_band(inner, outer, y0, y1, mat_in, mat_out, mat_top, top=True, ends=No
             polys.append(vc.ovquad(c, d, y0, y1, mat_out, (-n_in[0], -n_in[1])))
         if top:
             polys.append(vc.ohpoly([a, b, d, c], y1, mat_top))
+        if bottom:
+            polys.append(vc.ohpoly([a, b, d, c], y0, bottom, up=False))
     for e in (ends or ()):
         k = 0 if e == "start" else len(inner) - 1
         a, c = inner[k], outer[k]
@@ -786,10 +790,13 @@ def prism_band(inner, outer, y0, y1, mat_in, mat_out, mat_top, top=True, ends=No
     return polys
 
 
-def poly_prism(outline, y0, y1, mat_side, mat_top, sides):
+def poly_prism(outline, y0, y1, mat_side, mat_top, sides, bottom=None):
     """A prism over a convex plan outline; ``sides`` maps an edge index to its material (None
-    leaves the edge open, where the next piece carries on)."""
+    leaves the edge open, where the next piece carries on); ``bottom``, a material, adds the
+    underside."""
     polys = [vc.ohpoly(outline, y1, mat_top)]
+    if bottom:
+        polys.append(vc.ohpoly(outline, y0, bottom, up=False))
     n = len(outline)
     cx = sum(p[0] for p in outline) / n
     cz = sum(p[1] for p in outline) / n
@@ -825,13 +832,18 @@ def edge_materials(outline, o1, o2, mat_in, mat_out):
 
 
 def corner_board_polys():
+    # The board is closed all round, its ends and underside too, as a straight's box is: placed
+    # alone or at a run cut short it showed its hollow. Where a straight joins it, the straight's
+    # own end lies on the same plane facing the other way, each inside the other's board, so
+    # neither is ever seen and they cannot fight (#406).
     out = chamfer_outline(0.0, BOARD_T)
-    polys = poly_prism(out, 0, 15, "back", "cap", edge_materials(out, 0.0, BOARD_T, "board", "back"))
+    sides = {k: (v or "back") for k, v in edge_materials(out, 0.0, BOARD_T, "board", "back").items()}
+    polys = poly_prism(out, 0, 15, "back", "cap", sides, bottom="back")
     cap = chamfer_outline(-CAP_OVER, BOARD_T + CAP_OVER)
-    polys += poly_prism(cap, 15, 16, "cap", "cap", {k: (None if v is None else "cap") for k, v in
+    polys += poly_prism(cap, 15, 16, "cap", "cap", {k: "cap" for k in
                                                     edge_materials(cap, -CAP_OVER,
                                                                    BOARD_T + CAP_OVER, "cap",
-                                                                   "cap").items()})
+                                                                   "cap")}, bottom="cap")
     return polys
 
 
@@ -945,12 +957,17 @@ def arc(cell, th0, th1, r, step=math.radians(2.0)):
 
 
 def curve_board_polys(cell, th0, th1):
+    # Every cell's stretch is closed at both its ends and underneath, as a straight's box is:
+    # the cells are placed one at a time, so a curve cut short (or a lone cell) showed its
+    # hollow. Between two cells the ends lie on one radial plane facing apart, each inside the
+    # other's board: never seen, and they cannot fight. The glass keeps its open ends, as the
+    # straight glass does: an end there would show through the pane at every joint (#406).
     r_in, r_out = R_CURVE, R_CURVE + BOARD_T / 16.0
     polys = prism_band(arc(cell, th0, th1, r_in), arc(cell, th0, th1, r_out), 0, 15,
-                       "board", "back", "cap", top=False)
+                       "board", "back", "cap", top=False, ends=("start", "end"), bottom="back")
     c_in, c_out = r_in - CAP_OVER / 16.0, r_out + CAP_OVER / 16.0
     polys += prism_band(arc(cell, th0, th1, c_in), arc(cell, th0, th1, c_out), 15, 16,
-                        "cap", "cap", "cap")
+                        "cap", "cap", "cap", ends=("start", "end"), bottom="cap")
     return polys
 
 

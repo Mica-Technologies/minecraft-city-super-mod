@@ -301,6 +301,17 @@ north boards south (0), south boards north (2).
 A click opens or shuts a door; it swings a quarter turn away from the ice. The glass beside the
 cell above a penalty door ends with a post, as a frame's stanchion does.
 
+**Closed boards, open glass (#406).** A straight board's box has always drawn its ends and
+underside. The corner and every curve cell now do too: the curve is laid a cell at a time (its
+cell is metadata, a sneak-click steps it), so a curve cut short, or a lone cell, showed the
+hollow of the board and its cap. Between two cells the two ends lie on one radial plane facing
+apart, and where a straight joins a corner or a curve the straight's end lies on the corner's,
+again facing apart: each is inside the other's board, never seen, and they cannot fight, so no
+state is needed. **The glass keeps its open ends**, straight, corner and curve alike: it is
+0.75 px thick, the open end is that thin strip, and an end face would show through the pane as
+a line at every joint. A run of straight glass ends in a stanchion (`end_l`, `end_r`); a curve
+or corner cut short shows the strip.
+
 ### The curve, and laying a 61 x 26 rink
 
 The corner is a true quarter circle of radius 8 blocks round a centre 8 blocks in from both

@@ -25,6 +25,15 @@
             1
           ]
         },
+        "south": {
+          "texture": "#plate",
+          "uv": [
+            14.25,
+            0.0,
+            14.75,
+            1
+          ]
+        },
         "west": {
           "texture": "#plate",
           "uv": [

@@ -117,7 +117,13 @@ track runs, placed looking at the door. Its rail runs forward over as much air a
 ten blocks) and ends in a bracket on whatever it meets -- the wall over the door. The length is
 actual state (an OBJ per length), so nothing is set up and nothing ticks. Right-click it, or give it
 a redstone signal, and it works the first garage door in the block the rail meets or the three below it: a
-button on the wall wired to the opener is a wall button.
+button on the wall wired to the opener is a wall button. The bracket draws its back over the rail's
+end (#406): on the wall it faces into the wall, but a rail that runs its full ten blocks to nothing
+ends in the air. The rail's other end is inside the motor housing and stays open.
+
+The roll-up door's **coil hood** and its end plates draw their backs as well (#406): against the wall over the opening it
+faces into the wall and is never seen, and with no wall there (a door set in glazing, or in a frame by
+itself) the hood was open from behind.
 
 The **hanger** is perforated angle hung from the ceiling, stacked a block at a time so it reaches
 down from any ceiling height. Placed on a ceiling it goes against the edge of its cell nearest the

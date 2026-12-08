@@ -333,6 +333,11 @@ arc's angle, so the tube leans neither where it leaves the fork nor where it mee
 cells are `{along, up, side}`, and the profile's offsets have three elements, which the block
 already understood for the diagonal truss arms.
 
+The sideways frame has to turn the same way round the tangent as the in-plane one (`e2 = e1 x t`,
+so `e1 x e2 = -t`), because `tube_band` winds its quads for that handedness. It was `t x e1` until
+GitHub #406, which wound the two outer tines inside out: in the world they showed their far inner
+wall, and the inventory icon was see-through from above.
+
 **Double arms.** The second arm is the first turned half round about the pole, so its cells are at
 negative `alongArm` (two blocks behind the root and on), each cell's model the first arm's turned
 about its own block centre. A double arm has no cell files of its own: its first arm is its single
@@ -522,6 +527,42 @@ generator asserts that no cell ends up owning zero geometry.
 keeps texel density roughly constant along a tube of any length and never touches the border,
 where `CUTOUT_MIPPED` mip levels would bleed. The metal swatches are near-flat (std ≤ 8/255), so
 the mirror seam is invisible.
+
+## Closed models: where a cell is open and why that is fine
+
+Every cell file of a multi-block arm is an open slice of a tube, so `audit_model_closure.py` scores
+each one high on its own (GitHub #406 listed the mast arm curves, the truss and New York signal
+arms and the luminaire arms on that count). Capping every joint would draw a seam inside every
+finished arm, so the rule for these four families is the opposite: **the joints between cells
+stay open, and only the arm's true ends are closed.** That is safe because the joints can never
+be exposed:
+
+- **All four families are one block class,** `BlockTrafficPoleMastArmCurve`, driven through
+  `ICurvedArmProfile` (`MastArmCurveProfile`, `LuminaireArmProfile`, `TrussSignalArmProfile`,
+  `NycSignalArmProfile`).
+- **Placement is all or nothing.** `onBlockPlacedBy` tests every cell before placing any and
+  refuses the whole arm if one is blocked (`refuse`), so a partial arm is never built.
+- **Breaking any cell takes the whole arm.** `breakBlock` finds the root from the cell index and
+  facing and clears every sibling, so no break leaves a cut-short run.
+
+(Only a command or an editor that sets blocks directly can cut an arm; that is not a case the
+models answer for.)
+
+The true ends are closed in the generators: the mast arm curve's saddle cap and tip cap
+(`emit_saddle_cap`, `emit_cap`, and the narrow fits' flat cap behind the bracket); every truss,
+New York and luminaire member is capped at both ends (`sweep` in each generator), the pole end
+included, so an arm whose pole has been broken away shows a closed tube. A luminaire arm's
+**wall plate** (`_wall` cells) has its back drawn since #406: the block reads `againstFullBlock`
+for the block behind each joint cell only, and the plate's margin reaches past that block, above
+or below, where the block behind may be air. The back faces away from the wall, so it cannot
+z-fight with it. (With the wall gone the actual state falls back to the saddle-cut fit, which is
+capped.) Only the bolt heads' backs stay off; they lie on the plate.
+
+Judged as whole arms (every cell in the common frame, each pole fit), all of them are closed: no
+open edge on any truss or New York arm on any fit, none on any luminaire arm but the bolt heads'
+backs on the wall fit, and the mast arm curves' only ones are T-junctions where the saddle
+block's strips meet its front face. No ray of the closure audit meets a back face first. The `_inv.obj` inventory models are the whole arm, so the per-file audit
+of those is the one to read for these families.
 
 ## Verifying a change
 
