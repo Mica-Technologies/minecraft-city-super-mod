@@ -716,6 +716,34 @@ owes the full interval) plus yellow and red. It ends a coordinated green, with o
   next barrier's phases would be skipped for a cycle. Wrapping to every committed call looped the
   barrier's phases (issue #275).
 
+**Joining the cycle.** A fresh engine (a cold start, the end of startup flash, or a program
+written to a running controller) joins the coordinated cycle in step rather than dwelling into it.
+This applies only from its first tick until the rings first cross a barrier after a coordinated
+phase has come up (`coordinatedEntry`). In service nothing changes: an out-of-step controller still
+dwells.
+- A **program write** onto a coordinated plan clears to all red as before. The rings then fill from
+  the calls the windows accept at that moment, as a cold start does. They no longer come up on the
+  rest phases wherever the background cycle stands. A ring rested on a non-coordinated phase
+  outside its window sat there for most of a cycle. The coordinated phase then dwelled to get back
+  in step. MAX-recalled phases, the coordinated one included, went without a green for 2 to 3
+  cycles after every write (issue #408). Out of flash still comes up on the main street.
+- A coordinated phase that comes up inside its window too late to finish its delayed green, walk
+  and pedestrian clearance (then yellow and red) by the window end comes up **without the walk**
+  (`coordinatedEntryWalkFits`). The pedestrians get the walk at its next green, which starts at
+  its window start. Started anyway, the walk it still owed put its yield point behind the green's
+  start, so it dwelled round the cycle and skipped the other barrier.
+- A coordinated phase whose open window cannot hold even its minimum green, yellow and red is
+  **not started** while another phase is calling (`holdLateCoordinatedEntry`). The rings hold red
+  until a window they can serve opens, normally the next barrier's at the cycle rollover. With
+  nothing else calling, it comes up and rests as before.
+
+`CoordinatedRestartInStepTest` replays the issue's program over 40 start points at cycles 1500 and
+3000, as both a cold start and a program write. Every phase is green in every cycle that begins
+after the rings start, and the coordinated phase never stays green through the other barrier's
+time. A write that lands within the changeover clearance of the rollover can still miss a lead
+whose permissive period closes during the clearance. That happens in the partial cycle the rings
+start in, and no later.
+
 A non-coordinated phase is served at most **once per window**, so a recall phase that gaps out early
 does not re-register a standing call for the rest of its window.
 

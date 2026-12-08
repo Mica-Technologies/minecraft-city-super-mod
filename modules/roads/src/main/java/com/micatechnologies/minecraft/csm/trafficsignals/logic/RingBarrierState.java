@@ -192,6 +192,18 @@ public class RingBarrierState {
   private boolean initialized = false;
   /** Whether the first tick serves the rest phases; see {@link #beginOnRestPhases()}. */
   private boolean startOnRestPhases = false;
+  /** Whether {@link #beginAfter} handed this engine a phase on display to take over from. */
+  private boolean tookOver = false;
+  /**
+   * Whether the engine is still joining a coordinated cycle it started in (cold start, out of
+   * flash or a program write): from its first tick until the rings first cross a barrier after a
+   * coordinated phase has come up. See {@link #coordinatedEntryWalkFits}.
+   */
+  private boolean coordinatedEntry = false;
+  /** Whether a coordinated phase has gone green since the engine started (for the above). */
+  private boolean coordinatedEntryServed = false;
+  /** This tick: the rings hold red rather than start a coordinated phase too late to yield. */
+  private boolean entryHoldRed = false;
   private TrafficSignalPhase lastApplied = null;
 
   /**
@@ -526,16 +538,29 @@ public class RingBarrierState {
     if (!initialized) {
       currentBarrier = firstBarrier(plan);
       initialized = true;
-      if (startOnRestPhases) {
+      coordinatedEntry = coordinated;
+      // A program written onto a coordinated plan joins the cycle the way a cold start does,
+      // from the calls its windows accept now, not on the rest phases wherever the background
+      // cycle happens to stand. The rest phases came up out of step there, and the coordinated
+      // phase then dwelled most of a cycle to get back: MAX-recalled phases went unserved for
+      // two or three cycles after every write (issue #408). The changeover has already cleared
+      // to all red, so there is no main-street green to keep. Out of flash still comes up on the
+      // main street (MUTCD 4D.31).
+      if (startOnRestPhases && !(tookOver && coordinated)) {
         // Before any ring is filled from the calls: the rest phases come up green, and whoever
         // is calling is served from there, in turn, once their minimum green is up.
         restInGreen(plan, now);
       }
     }
+    holdLateCoordinatedEntry(plan, called);
     reportCoordinationAdvisoriesOnce(plan);
 
     // Preemption overrides normal/coordinated operation while active.
     updatePreempt(plan, now);
+    if (!coordinated || preemptStage != PreemptStage.NONE) {
+      // Joining the cycle is a startup matter only: a preempt exit resyncs its own way (#372).
+      coordinatedEntry = false;
+    }
     if (preemptStage != PreemptStage.NONE) {
       resetRings(); // park normal operation so it resumes cleanly after the preempt clears
       return changedOrNull(enforceOutputClearance(
@@ -1593,8 +1618,12 @@ public class RingBarrierState {
     ring.greenStart = now;
     ring.lastActuation = now;
     ring.resting = false;
-    // Begin a pedestrian service when called or recalled.
-    boolean ped = pedServiceAtStart(phase);
+    // Begin a pedestrian service when called or recalled (on joining a coordinated cycle, only
+    // one that still fits before the yield point; see coordinatedEntryWalkFits).
+    boolean ped = pedServiceAtStart(phase) && coordinatedEntryWalkFits(phase);
+    if (coordinatedEntry && coordPhase[phase.getPhaseNumber()]) {
+      coordinatedEntryServed = true;
+    }
     ring.pedServing = ped;
     ring.pedStart = now;
     long delay = startDelay(phase, ped);
@@ -1682,11 +1711,22 @@ public class RingBarrierState {
     // call; if nothing is called anywhere, rest in green on the coordinated phases.
     int target = nextBarrierWithDemand(plan, called);
     if (target < 0) {
-      restInGreen(plan, now);
+      if (entryHoldRed) {
+        // Holding red to join the cycle: look over the current barrier afresh each tick, so its
+        // phases start as their windows open rather than being passed over as uncalled.
+        ring1.sequencePos = -1;
+        ring2.sequencePos = -1;
+      } else {
+        restInGreen(plan, now);
+      }
       return;
     }
 
-    // Cross to the selected barrier and restart both ring sequences on it.
+    // Cross to the selected barrier and restart both ring sequences on it. Leaving the barrier
+    // the engine joined the coordinated cycle on ends the joining (coordinatedEntryWalkFits).
+    if (coordinatedEntryServed) {
+      coordinatedEntry = false;
+    }
     currentBarrier = target;
     ring1.sequencePos = -1;
     ring2.sequencePos = -1;
@@ -1886,6 +1926,7 @@ public class RingBarrierState {
   public void beginAfter(TrafficSignalPhase shown) {
     if (shown != null) {
       lastApplied = shown;
+      tookOver = true;
       entryClearance = true;
       entryClearanceStart = -1L;
     }
@@ -2701,6 +2742,80 @@ public class RingBarrierState {
       out[n] = calls[n] && startableIn(plan, n, ahead);
     }
     return out;
+  }
+
+  /**
+   * Whether a coordinated phase going green now may start its pedestrian service. Always, except
+   * while the engine is joining a coordinated cycle ({@link #coordinatedEntry}: after a cold
+   * start, out of flash or a program write) and the phase comes up inside its own window too late
+   * for its delayed green, walk and pedestrian clearance, then its yellow and red, to end by the
+   * window end. Started anyway, the walk still owed pushed the yield point behind the green's
+   * start, so the phase dwelled round a whole cycle and the other barrier's MAX-recalled phases,
+   * whose permissive periods it ran through, went unserved for that cycle (issue #408). Without
+   * the walk it yields at its yield point and the cycle runs in step from the next barrier; the
+   * pedestrians get their walk with the phase's next green, which starts at its window start.
+   *
+   * <p>In service a coordinated phase starts at its window start (or early), so this never
+   * applies there, and nothing that has started is cut short: an out-of-step controller in
+   * service still dwells.</p>
+   */
+  private boolean coordinatedEntryWalkFits(TrafficSignalProgrammedPhase phase) {
+    int n = phase.getPhaseNumber();
+    if (!coordinatedEntry || !coordinated || n < 1 || n >= PHASE_SLOTS || !coordPhase[n]) {
+      return true;
+    }
+    long windowLen = windowEnd[n] - windowStart[n];
+    long pos = windowPos(windowStart[n]);
+    if (windowLen <= 0L || pos >= windowLen) {
+      return true; // outside its window it dwells to its yield point, walk and all
+    }
+    long delay = startDelay(phase, true);
+    long pedService = Math.max(phase.getWalk(), delay) + phase.getPedClear()
+        + (delay > 0L ? 0L : redAmberTicks);
+    long clearance = phase.getYellow() + phase.getRedClear() + greenFlashTicks;
+    return pos + pedService + clearance <= windowLen;
+  }
+
+  /**
+   * While the engine is joining a coordinated cycle ({@link #coordinatedEntry}), takes the call
+   * off every coordinated phase whose window is open but has too little left to hold even its
+   * minimum green, yellow and red, as long as some other phase is calling: the rings hold red
+   * until a window they can serve in step opens, instead of starting the coordinated phase now.
+   * Started that late, its minimum green ran past its yield point, so it dwelled round a whole
+   * cycle and every phase on the other barrier went unserved for that cycle (issue #408). With
+   * nothing else calling it comes up as before and simply rests, since no one is kept waiting.
+   * Sets {@link #entryHoldRed}, which also stops the rings resting on it meanwhile.
+   */
+  private void holdLateCoordinatedEntry(TrafficSignalProgrammedPhasePlan plan, boolean[] called) {
+    entryHoldRed = false;
+    if (!coordinatedEntry || !coordinated) {
+      return;
+    }
+    boolean othersCalling = false;
+    for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+      othersCalling |= !coordPhase[n] && tickRawCalled[n];
+    }
+    if (!othersCalling) {
+      return;
+    }
+    for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+      TrafficSignalProgrammedPhase phase = plan.getPhase(n);
+      if (!coordPhase[n] || phase == null || !phase.isActive()
+          || n == ring1.activePhase || n == ring2.activePhase) {
+        continue;
+      }
+      long windowLen = windowEnd[n] - windowStart[n];
+      long pos = windowPos(windowStart[n]);
+      if (windowLen <= 0L || pos >= windowLen) {
+        continue; // outside its window it dwells to its yield point, as in service
+      }
+      long need = redAmberTicks + Math.max(0L, phase.getMinGreen() - greenFlashTicks)
+          + phase.getYellow() + phase.getRedClear() + greenFlashTicks;
+      if (pos + need > windowLen) {
+        called[n] = false;
+        entryHoldRed = true;
+      }
+    }
   }
 
   /**
