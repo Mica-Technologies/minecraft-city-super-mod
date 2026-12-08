@@ -94,6 +94,42 @@ COLOURS = [
     ("red", (196, 44, 40), "Red"),
 ]
 
+#: The other languages' names, built from one vocabulary so all 84 read alike (a machine
+#: translation of each name on its own drifts from one to the next). The colour is its own item
+#: in the list, so no adjective has to agree with the stroke.
+LOCALES = {
+    "de_de": {
+        "tab": "CSM: Fahrbahnmarkierungen",
+        "name": "Fahrbahnmarkierung (%s, %s, %s)",
+        "colour": {"white": "Weiß", "yellow": "Gelb", "red": "Rot"},
+        "width": {"thin": "Dünne Linie", "thick": "Dicke Linie", "double": "Doppellinie",
+                  "bar": "Breiter Balken"},
+        "slope": {"straight": "Gerade", "1x1": "Schräg 1:1", "1x2": "Schräg 1:2",
+                  "1x3": "Schräg 1:3", "1x4": "Schräg 1:4", "1x8_x": "Schräg 1:8 Entlang X",
+                  "1x8_z": "Schräg 1:8 Entlang Z"},
+    },
+    "es_es": {
+        "tab": "CSM: Marcas Viales",
+        "name": "Pintura Vial (%s, %s, %s)",
+        "colour": {"white": "Blanco", "yellow": "Amarillo", "red": "Rojo"},
+        "width": {"thin": "Línea Fina", "thick": "Línea Gruesa", "double": "Línea Doble",
+                  "bar": "Barra Ancha"},
+        "slope": {"straight": "Recta", "1x1": "Diagonal 1:1", "1x2": "Diagonal 1:2",
+                  "1x3": "Diagonal 1:3", "1x4": "Diagonal 1:4",
+                  "1x8_x": "Diagonal 1:8 a lo Largo de X", "1x8_z": "Diagonal 1:8 a lo Largo de Z"},
+    },
+    "sv_se": {
+        "tab": "CSM: Vägmarkeringar",
+        "name": "Vägmarkering (%s, %s, %s)",
+        "colour": {"white": "Vit", "yellow": "Gul", "red": "Röd"},
+        "width": {"thin": "Tunn Linje", "thick": "Tjock Linje", "double": "Dubbellinje",
+                  "bar": "Bred Balk"},
+        "slope": {"straight": "Rak", "1x1": "Lutning 1:1", "1x2": "Lutning 1:2",
+                  "1x3": "Lutning 1:3", "1x4": "Lutning 1:4", "1x8_x": "Lutning 1:8 Längs X",
+                  "1x8_z": "Lutning 1:8 Längs Z"},
+    },
+}
+
 ASPHALT = (58, 58, 60)
 
 _CHECK = {"on": False}
@@ -389,6 +425,12 @@ def main():
         print("# --- lang lines ---")
         for c, w, s, _v, _st, _cells, _rgb, name in blocks:
             print("tile.%s.name=%s" % (registry_name(c, w, s), name))
+        for locale, words in sorted(LOCALES.items()):
+            print("# --- %s.lang ---" % locale)
+            print("itemGroup.tabroadmarkings=%s" % words["tab"])
+            for c, w, s, *_rest in blocks:
+                print("tile.%s.name=%s" % (registry_name(c, w, s), words["name"] % (
+                    words["colour"][c], words["width"][w], words["slope"][s])))
         return 0
 
     _write(os.path.join(MODEL_DIR, MTL_NAME),
