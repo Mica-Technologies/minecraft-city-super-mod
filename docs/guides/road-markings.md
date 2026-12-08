@@ -18,6 +18,18 @@ Every piece comes in **white**, **yellow** and **red**, in four strokes:
 and seven runs: **Straight**, and slants of **1:1** (45°), **1:2**, **1:3**, **1:4** and **1:8**
 (the 1:8 comes as two blocks, one running along X and one along Z).
 
+There are also four white **symbols** for cycling:
+
+| Symbol | Use |
+|---|---|
+| **Shared Lane Marking** | a bicycle under two chevrons ("sharrow"), down the middle of a lane cars and bikes share |
+| **Bike Lane Symbol** | a bicycle and a straight arrow, in a marked bike lane |
+
+each on one block, or as a **Two Blocks** version that reads better on a wide lane. A symbol
+faces the way you look when you place it, so look the way traffic in the lane travels; a
+two-block one paints the block ahead of the one you click as well. Right-click a one-block symbol
+with an empty hand to turn it.
+
 ## Laying a slanted line
 
 A slant of 1:N is laid in **units** of N blocks. Across a unit the line crosses one column of the

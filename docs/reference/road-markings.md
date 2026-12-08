@@ -1,8 +1,8 @@
 # Road Markings
 
-Road paint: straight and slanted lane lines, centre lines, stop bars and crosswalk bars in white, yellow and red, for streets at any angle to the grid.
+Road paint: straight and slanted lane lines, centre lines, stop bars and crosswalk bars in white, yellow and red, for streets at any angle to the grid, and the shared lane and bike lane symbols.
 
-!!! info "84 blocks in this tab"
+!!! info "88 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -11,6 +11,8 @@ Road paint: straight and slanted lane lines, centre lines, stop bars and crosswa
 
 | Block | Registry ID | Hardness | Resistance | Tool | Harvest |
 |---|---|---|---|---|---|
+| Road Paint (Bike Lane Symbol) | `csm:road_paint_white_bike_lane` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bike Lane Symbol, Two Blocks) | `csm:road_paint_white_bike_lane_long` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Red Double Line, 1:1 Slant) | `csm:road_paint_red_double_1x1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Red Double Line, 1:2 Slant) | `csm:road_paint_red_double_1x2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Red Double Line, 1:3 Slant) | `csm:road_paint_red_double_1x3` | 0.3 | 1 | pickaxe | 0 |
@@ -39,6 +41,8 @@ Road paint: straight and slanted lane lines, centre lines, stop bars and crosswa
 | Road Paint (Red Wide Bar, 1:8 Slant, Along X) | `csm:road_paint_red_bar_1x8_x` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Red Wide Bar, 1:8 Slant, Along Z) | `csm:road_paint_red_bar_1x8_z` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Red Wide Bar, Straight) | `csm:road_paint_red_bar_straight` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Shared Lane Marking) | `csm:road_paint_white_sharrow` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Shared Lane Marking, Two Blocks) | `csm:road_paint_white_sharrow_long` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (White Double Line, 1:1 Slant) | `csm:road_paint_white_double_1x1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (White Double Line, 1:2 Slant) | `csm:road_paint_white_double_1x2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (White Double Line, 1:3 Slant) | `csm:road_paint_white_double_1x3` | 0.3 | 1 | pickaxe | 0 |

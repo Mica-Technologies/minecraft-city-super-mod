@@ -1864,3 +1864,7 @@ tile.road_paint_red_bar_1x3.name=Fahrbahnmarkierung (Rot, Breiter Balken, Schrä
 tile.road_paint_red_bar_1x4.name=Fahrbahnmarkierung (Rot, Breiter Balken, Schräg 1:4)
 tile.road_paint_red_bar_1x8_x.name=Fahrbahnmarkierung (Rot, Breiter Balken, Schräg 1:8 Entlang X)
 tile.road_paint_red_bar_1x8_z.name=Fahrbahnmarkierung (Rot, Breiter Balken, Schräg 1:8 Entlang Z)
+tile.road_paint_white_sharrow.name=Fahrbahnmarkierung (Gemeinsame Fahrspur)
+tile.road_paint_white_sharrow_long.name=Fahrbahnmarkierung (Gemeinsame Fahrspur, Zwei Blöcke)
+tile.road_paint_white_bike_lane.name=Fahrbahnmarkierung (Radfahrstreifen-Symbol)
+tile.road_paint_white_bike_lane_long.name=Fahrbahnmarkierung (Radfahrstreifen-Symbol, Zwei Blöcke)

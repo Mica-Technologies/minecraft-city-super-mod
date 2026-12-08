@@ -6,7 +6,12 @@ crosswalk bars, in white, yellow and red.
 One block per colour x stroke x slope, ``road_paint_<colour>_<width>_<slope>``, whose metadata is
 the cell of the line and its direction. The layout is ``RoadPaintShape``'s (a contract with world
 generators, see that class); this script and ``BlockRoadPaint`` must agree on it, and
-``RoadPaintGeneratorAgreementTest`` checks that they do.
+``RoadPaintShapeTest`` pins the values.
+
+The symbols -- a shared lane marking and a bike lane symbol, each on one block or over two --
+are ``road_paint_white_<symbol>`` (``BlockRoadPaintSymbol``): original artwork drawn here from
+circles, strokes and polygons into a white cutout texture on one flat face, turned by the
+blockstate to face the direction of travel.
 
 THE GEOMETRY
 ------------
@@ -107,6 +112,10 @@ LOCALES = {
         "slope": {"straight": "Gerade", "1x1": "Schräg 1:1", "1x2": "Schräg 1:2",
                   "1x3": "Schräg 1:3", "1x4": "Schräg 1:4", "1x8_x": "Schräg 1:8 Entlang X",
                   "1x8_z": "Schräg 1:8 Entlang Z"},
+        "symbols": {"sharrow": "Fahrbahnmarkierung (Gemeinsame Fahrspur)",
+                    "sharrow_long": "Fahrbahnmarkierung (Gemeinsame Fahrspur, Zwei Blöcke)",
+                    "bike_lane": "Fahrbahnmarkierung (Radfahrstreifen-Symbol)",
+                    "bike_lane_long": "Fahrbahnmarkierung (Radfahrstreifen-Symbol, Zwei Blöcke)"},
     },
     "es_es": {
         "tab": "CSM: Marcas Viales",
@@ -117,6 +126,10 @@ LOCALES = {
         "slope": {"straight": "Recta", "1x1": "Diagonal 1:1", "1x2": "Diagonal 1:2",
                   "1x3": "Diagonal 1:3", "1x4": "Diagonal 1:4",
                   "1x8_x": "Diagonal 1:8 a lo Largo de X", "1x8_z": "Diagonal 1:8 a lo Largo de Z"},
+        "symbols": {"sharrow": "Pintura Vial (Carril Compartido)",
+                    "sharrow_long": "Pintura Vial (Carril Compartido, Dos Bloques)",
+                    "bike_lane": "Pintura Vial (Símbolo de Carril Bici)",
+                    "bike_lane_long": "Pintura Vial (Símbolo de Carril Bici, Dos Bloques)"},
     },
     "sv_se": {
         "tab": "CSM: Vägmarkeringar",
@@ -127,6 +140,10 @@ LOCALES = {
         "slope": {"straight": "Rak", "1x1": "Lutning 1:1", "1x2": "Lutning 1:2",
                   "1x3": "Lutning 1:3", "1x4": "Lutning 1:4", "1x8_x": "Lutning 1:8 Längs X",
                   "1x8_z": "Lutning 1:8 Längs Z"},
+        "symbols": {"sharrow": "Vägmarkering (Delat Körfält)",
+                    "sharrow_long": "Vägmarkering (Delat Körfält, Två Block)",
+                    "bike_lane": "Vägmarkering (Cykelfältssymbol)",
+                    "bike_lane_long": "Vägmarkering (Cykelfältssymbol, Två Block)"},
     },
 }
 
@@ -358,6 +375,163 @@ def icon(rgb, strokes, slope_token, cells):
     return image.resize((32, 32), Image.LANCZOS)
 
 
+# --- symbols ----------------------------------------------------------------------------------------
+#: (token, blocks long, English name). RoadPaintSymbol's order.
+SYMBOLS = [
+    ("sharrow", 1, "Shared Lane Marking"),
+    ("sharrow_long", 2, "Shared Lane Marking, Two Blocks"),
+    ("bike_lane", 1, "Bike Lane Symbol"),
+    ("bike_lane_long", 2, "Bike Lane Symbol, Two Blocks"),
+]
+SYMBOL_DIR = "symbols"
+SYMBOL_PX = 64            # texture pixels per block
+SYMBOL_SS = 8             # supersampling while drawing
+SYMBOL_FILL = 0.92        # share of the symbol's blocks its length takes up
+
+# The artwork, drawn as a bicycle in profile with what goes ahead of it, in units of the
+# symbol's width: h runs from the rear (0) to the front, v across the lane (0 to 1). All of it
+# is original, built from circles, strokes and polygons here.
+_WHEEL_R, _RIM = 0.32, 0.07
+_REAR, _FRONT = (0.36, 0.34), (1.42, 0.34)
+_BB, _SEAT, _HEAD = (0.82, 0.30), (0.70, 0.80), (1.24, 0.80)
+_FRAME = 0.07
+
+
+def _bicycle():
+    shapes = []
+    for hub in (_REAR, _FRONT):
+        shapes.append(("ring", hub, _WHEEL_R, _RIM))
+        shapes.append(("disc", hub, 0.05))
+    for a, b in ((_REAR, _BB), (_BB, _SEAT), (_REAR, _SEAT), (_SEAT, _HEAD), (_BB, _HEAD),
+                 (_HEAD, _FRONT)):
+        shapes.append(("line", a, b, _FRAME))
+    shapes.append(("line", (0.57, 0.85), (0.85, 0.85), 0.09))      # saddle
+    shapes.append(("line", _HEAD, (1.20, 0.95), _FRAME))           # stem
+    shapes.append(("line", (1.14, 0.95), (1.34, 0.95), 0.08))      # bars
+    return shapes
+
+
+def symbol_shapes(token):
+    """The profile of a symbol, and how long it is in its own units."""
+    shapes = _bicycle()
+    if token.startswith("sharrow"):
+        for h0 in (1.92, 2.30):
+            shapes.append(("line", (h0, 0.06), (h0 + 0.32, 0.5), 0.16))
+            shapes.append(("line", (h0 + 0.32, 0.5), (h0, 0.94), 0.16))
+            shapes.append(("disc", (h0 + 0.32, 0.5), 0.08))
+        return shapes, 2.70
+    shapes.append(("line", (1.95, 0.5), (2.45, 0.5), 0.14))
+    shapes.append(("poly", [(2.40, 0.22), (2.82, 0.5), (2.40, 0.78)]))
+    return shapes, 2.84
+
+
+def symbol_mask(token, blocks, px_per_block, fill=SYMBOL_FILL, bold=1.0):
+    """An L mask of a symbol over `blocks` blocks, front at the top, centred in its blocks.
+    `bold` thickens every stroke, for a symbol drawn so small its strokes would be a pixel."""
+    shapes, length = symbol_shapes(token)
+    w, h = px_per_block, px_per_block * blocks
+    k = h * fill / length                        # pixels per unit
+    top = (h - length * k) / 2.0
+    mask = Image.new("L", (w, h), 0)
+    draw = ImageDraw.Draw(mask)
+
+    def at(p):
+        return (w / 2.0 + (p[1] - 0.5) * k, top + (length - p[0]) * k)
+
+    for shape in shapes:
+        kind = shape[0]
+        if kind == "line":
+            a, b, width = at(shape[1]), at(shape[2]), shape[3] * k * bold
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            n = math.hypot(dx, dy) or 1.0
+            ox, oy = -dy / n * width / 2.0, dx / n * width / 2.0
+            draw.polygon([(a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy),
+                          (b[0] - ox, b[1] - oy), (a[0] - ox, a[1] - oy)], fill=255)
+            for c in (a, b):
+                r = width / 2.0
+                draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
+        elif kind == "ring":
+            c, r, t = at(shape[1]), shape[2] * k, shape[3] * k * bold
+            draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
+            ri = r - t
+            draw.ellipse([c[0] - ri, c[1] - ri, c[0] + ri, c[1] + ri], fill=0)
+        elif kind == "disc":
+            c, r = at(shape[1]), shape[2] * k * bold
+            draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
+        elif kind == "poly":
+            draw.polygon([at(p) for p in shape[1]], fill=255)
+    return mask
+
+
+def symbol_textures(token, blocks):
+    """The block textures of a symbol, rear first: white paint with a hard edge, for cutout."""
+    ss = SYMBOL_PX * SYMBOL_SS
+    # A one-block symbol is a third of a block wide: its strokes would be single pixels.
+    big = symbol_mask(token, blocks, ss, bold=1.0 if blocks > 1 else 1.5)
+    mask = big.resize((SYMBOL_PX, SYMBOL_PX * blocks), Image.LANCZOS).point(
+        lambda a: 255 if a >= 128 else 0)
+    paint = paint_texture(COLOURS[0][1], 104729)
+    image = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+    for y in range(mask.size[1]):
+        for x in range(mask.size[0]):
+            if mask.getpixel((x, y)):
+                image.putpixel((x, y), paint.getpixel((x % 16, y % 16)) + (255,))
+    # Top of the image is the front; the rear block is the bottom one.
+    return [image.crop((0, SYMBOL_PX * (blocks - 1 - i), SYMBOL_PX, SYMBOL_PX * (blocks - i)))
+            for i in range(blocks)]
+
+
+def symbol_icon(token, blocks):
+    """A 32 x 32 item icon: a strip of asphalt with the symbol on it, front up."""
+    scale = 8
+    size = 32 * scale
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    inset = 2 * scale
+    draw.rectangle([inset, inset, size - inset - 1, size - inset - 1], fill=ASPHALT + (255,))
+    inner = size - 2 * inset
+    mask = symbol_mask(token, 1, inner, fill=0.9, bold=1.3)
+    image.paste(Image.new("RGBA", (inner, inner), COLOURS[0][1] + (255,)), (inset, inset), mask)
+    return image.resize((32, 32), Image.LANCZOS)
+
+
+def symbol_model_names(token, blocks):
+    return [token] if blocks == 1 else [token + "_rear", token + "_front"]
+
+
+def symbol_model(name):
+    texture = "csm:blocks/roadpaint/%s/%s" % (SYMBOL_DIR, name)
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "symbol": texture},
+        "elements": [{
+            "from": [0, 0, 0], "to": [16, 0, 16],
+            "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#symbol"}},
+        }],
+    }
+
+
+#: Direction of travel by EnumFacing horizontal index, and the model's turn to face it (the
+#: drawing's front is north).
+_TRAVEL_Y = {0: 180, 1: 270, 2: 0, 3: 90}
+
+
+def symbol_blockstate(token, blocks):
+    names = symbol_model_names(token, blocks)
+    variants = {}
+    for meta in range(8):
+        name = names[0] if blocks == 1 else names[(meta >> 2) & 1]
+        variant = {"model": "csm:roadpaint/%s/%s" % (SYMBOL_DIR, name)}
+        if _TRAVEL_Y[meta & 3]:
+            variant["y"] = _TRAVEL_Y[meta & 3]
+        variants[str(meta)] = variant
+    return {"forge_marker": 1, "variants": {"shape": variants}}
+
+
+def symbol_registry_name(token):
+    return "road_paint_white_%s" % token
+
+
 # --- the catalogue --------------------------------------------------------------------------------
 def registry_name(colour, width, slope):
     return "road_paint_%s_%s_%s" % (colour, width, slope)
@@ -422,15 +596,21 @@ def main():
         print("// --- tab lines (CsmTabRoadMarkings) ---")
         for c, w, s, *_rest in blocks:
             print('    initTabBlock(new BlockRoadPaint("%s"));' % registry_name(c, w, s))
+        for token, _b, _n in SYMBOLS:
+            print('    initTabBlock(new BlockRoadPaintSymbol("%s"));' % symbol_registry_name(token))
         print("# --- lang lines ---")
         for c, w, s, _v, _st, _cells, _rgb, name in blocks:
             print("tile.%s.name=%s" % (registry_name(c, w, s), name))
+        for token, _b, name in SYMBOLS:
+            print("tile.%s.name=Road Paint (%s)" % (symbol_registry_name(token), name))
         for locale, words in sorted(LOCALES.items()):
             print("# --- %s.lang ---" % locale)
             print("itemGroup.tabroadmarkings=%s" % words["tab"])
             for c, w, s, *_rest in blocks:
                 print("tile.%s.name=%s" % (registry_name(c, w, s), words["name"] % (
                     words["colour"][c], words["width"][w], words["slope"][s])))
+            for token, _b, _n in SYMBOLS:
+                print("tile.%s.name=%s" % (symbol_registry_name(token), words["symbols"][token]))
         return 0
 
     _write(os.path.join(MODEL_DIR, MTL_NAME),
@@ -450,8 +630,29 @@ def main():
             {"parent": "item/generated", "textures": {"layer0": "csm:items/roadpaint/%s" % rn}}))
         _write(os.path.join(ICON_DIR, rn + ".png"), _png(icon(rgb, strokes, s, cells)))
 
+    symbol_models = set()
+    for token, length, _name in SYMBOLS:
+        rn = symbol_registry_name(token)
+        names = symbol_model_names(token, length)
+        for name, image in zip(names, symbol_textures(token, length)):
+            _write(os.path.join(TEXTURE_DIR, SYMBOL_DIR, name + ".png"), _png(image))
+            _write(os.path.join(MODEL_DIR, SYMBOL_DIR, name + ".json"), _json(symbol_model(name)))
+            symbol_models.add(name + ".json")
+        _write(os.path.join(BLOCKSTATE_DIR, rn + ".json"), _json(symbol_blockstate(token, length)))
+        _write(os.path.join(ITEM_MODEL_DIR, rn + ".json"), _json(
+            {"parent": "item/generated", "textures": {"layer0": "csm:items/roadpaint/%s" % rn}}))
+        _write(os.path.join(ICON_DIR, rn + ".png"), _png(symbol_icon(token, length)))
+
     # Models left over from an earlier catalogue are this script's to remove.
-    keep = set(n + ".obj" for n in model_text) | {MTL_NAME}
+    symbol_dir = os.path.join(MODEL_DIR, SYMBOL_DIR)
+    for existing in sorted(os.listdir(symbol_dir)) if os.path.isdir(symbol_dir) else []:
+        if existing not in symbol_models:
+            path = os.path.join(symbol_dir, existing)
+            if _CHECK["on"]:
+                _DRIFT.append(path)
+            else:
+                os.remove(path)
+    keep = set(n + ".obj" for n in model_text) | {MTL_NAME, SYMBOL_DIR}
     for existing in sorted(os.listdir(MODEL_DIR)) if os.path.isdir(MODEL_DIR) else []:
         if existing not in keep:
             path = os.path.join(MODEL_DIR, existing)
@@ -465,7 +666,7 @@ def main():
             print("drift: " + os.path.relpath(path))
         print("%d file(s) drift from %s" % (len(_DRIFT), GENERATOR))
         return 1 if _DRIFT else 0
-    print("%d blocks, %d models" % (len(blocks), len(model_text)))
+    print("%d blocks, %d models, %d symbols" % (len(blocks), len(model_text), len(SYMBOLS)))
     return 0
 
 

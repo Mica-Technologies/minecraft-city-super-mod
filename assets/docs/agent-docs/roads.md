@@ -17,7 +17,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   stroke x slope (straight, 1:1, 1:2, 1:3, 1:4, 1:8 along X and along Z). Each cell is a flat OBJ
   polygon, the stroke's band clipped to the cell's row so cells join with no notch; one model set
   serves all three colours by retexturing `#paint`. Identical cells share a model. Also the paint
-  swatches, a 32 px icon per block and its item model. The metadata layout is `RoadPaintShape`'s
+  swatches, a 32 px icon per block and its item model. Also the four white symbols
+  (`BlockRoadPaintSymbol`: shared lane marking and bike lane symbol, one block or two), drawn here
+  as cutout textures from circles, strokes and polygons, and every name in de/es/sv from one
+  vocabulary per language. The metadata layout is `RoadPaintShape`'s
   contract; see `assets/docs/ROAD_PAINT_SYSTEM.md`; `--check`, `--fragments`
 - `gen_streetscape_covers.py` -- the Streetscape tab's covers (`BlockStreetCover`): manholes,
   utility vault lids, valve boxes, drainage grates and the storm drain marker, each with a

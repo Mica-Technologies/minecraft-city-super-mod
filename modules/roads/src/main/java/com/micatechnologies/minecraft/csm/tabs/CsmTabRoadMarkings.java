@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadPaint;
+import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadPaintSymbol;
 import net.minecraft.block.Block;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -125,5 +126,9 @@ public class CsmTabRoadMarkings extends CsmTab {
     initTabBlock(new BlockRoadPaint("road_paint_red_bar_1x4"));
     initTabBlock(new BlockRoadPaint("road_paint_red_bar_1x8_x"));
     initTabBlock(new BlockRoadPaint("road_paint_red_bar_1x8_z"));
+    initTabBlock(new BlockRoadPaintSymbol("road_paint_white_sharrow"));
+    initTabBlock(new BlockRoadPaintSymbol("road_paint_white_sharrow_long"));
+    initTabBlock(new BlockRoadPaintSymbol("road_paint_white_bike_lane"));
+    initTabBlock(new BlockRoadPaintSymbol("road_paint_white_bike_lane_long"));
   }
 }
