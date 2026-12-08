@@ -127,6 +127,7 @@ nav:
       - Road Signs: guides/road-signs.md
       - Guide & Street Signs: guides/dynamic-signs.md
       - Message & Speed Signs: guides/message-signs.md
+      - Road Markings: guides/road-markings.md
       - Streetscape: guides/streetscape.md
       - Fire Alarm Systems: guides/fire-alarms.md
       - Emergency Services & Fire Protection: guides/emergency-services.md
@@ -168,6 +169,7 @@ nav:
       - Parks: reference/parks.md
       - Power Grid: reference/power-grid.md
       - Residential: reference/residential.md
+      - Road Markings: reference/road-markings.md
       - Road Signs: reference/road-signs.md
       - Signage & Advertising: reference/signage.md
       - Streetscape: reference/streetscape.md

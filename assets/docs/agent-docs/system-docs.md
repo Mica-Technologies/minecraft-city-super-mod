@@ -65,6 +65,10 @@ of the file names by module). Read the doc itself before changing its subsystem.
   outdoor warning sirens (horn baked at rest, drawn only while sounding, volume from the horn's
   bearing), the connectable standpipe (actual-state runs, floor pass-through, corner elbows off
   the set-back axes), and the traps
+- `assets/docs/ROAD_PAINT_SYSTEM.md` -- Road paint in Roads: the 84 blocks, the unit geometry
+  (row clipping, straights joining at mid-unit), the metadata contract generators write, settling
+  onto part-height roads, two-layer stacking, devices standing on paint (`ICsmRoadMarking`) and
+  the ray traces passed up the stack
 - `assets/docs/STREETSCAPE_SYSTEM.md` -- The Streetscape tab in Roads: what is left out and why
   (the external road mod's curbs, bike racks, brands), settling, the utility box multi-block
   (root draws, parts forward, all-or-nothing placing, a break hook every cell asks), covers,

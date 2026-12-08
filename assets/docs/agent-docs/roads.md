@@ -13,6 +13,12 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   road, so each is written for both hands and all three pole fits (the `arm` and `polefit`
   actual-state properties, resolved from whichever neighbour is a pole). Also the per-model
   inventory fits, projected rather than guessed; `--check` fails on drift
+- `gen_road_paint.py` -- the Road Markings tab (`BlockRoadPaint`): 84 road paint blocks, colour x
+  stroke x slope (straight, 1:1, 1:2, 1:3, 1:4, 1:8 along X and along Z). Each cell is a flat OBJ
+  polygon, the stroke's band clipped to the cell's row so cells join with no notch; one model set
+  serves all three colours by retexturing `#paint`. Identical cells share a model. Also the paint
+  swatches, a 32 px icon per block and its item model. The metadata layout is `RoadPaintShape`'s
+  contract; see `assets/docs/ROAD_PAINT_SYSTEM.md`; `--check`, `--fragments`
 - `gen_streetscape_covers.py` -- the Streetscape tab's covers (`BlockStreetCover`): manholes,
   utility vault lids, valve boxes, drainage grates and the storm drain marker, each with a
   "(Rusted)" twin where it is iron. A cover is one upward face with a 64 px cutout texture, so a

@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "csm:items/roadpaint/road_paint_yellow_bar_1x3"
+  }
+}

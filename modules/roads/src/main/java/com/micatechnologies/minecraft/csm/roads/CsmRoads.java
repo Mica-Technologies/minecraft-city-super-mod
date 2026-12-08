@@ -34,6 +34,7 @@ import com.micatechnologies.minecraft.csm.streetscape.ParkingMeterSettingsPacket
 import com.micatechnologies.minecraft.csm.streetscape.ParkingMeterSettingsPacketHandler;
 import com.micatechnologies.minecraft.csm.streetscape.ParkingPaymentSum;
 import com.micatechnologies.minecraft.csm.streetscape.StreetscapeGuiProvider;
+import com.micatechnologies.minecraft.csm.roadpaint.RoadPaintFabricatorRules;
 import com.micatechnologies.minecraft.csm.streetscape.StreetscapeFabricatorRules;
 import com.micatechnologies.minecraft.csm.streetscape.UtilityBoxLabelPacket;
 import com.micatechnologies.minecraft.csm.streetscape.UtilityBoxLabelPacketHandler;
@@ -148,6 +149,8 @@ public class CsmRoads {
         TrafficSignalsFabricatorRules::price);
     CsmFabricatorCosts.registerRule(StreetscapeFabricatorRules.TAB_ID,
         StreetscapeFabricatorRules::price);
+    CsmFabricatorCosts.registerRule(RoadPaintFabricatorRules.TAB_ID,
+        RoadPaintFabricatorRules::price);
 
     // A lambda, not APSSoundPacketHandler::stopAllSounds: that method is @SideOnly(CLIENT), so
     // it is stripped from the class on a dedicated server and a method reference — which

@@ -1,0 +1,60 @@
+# Road Markings
+
+Road paint for lane lines, centre lines, edge lines, stop bars and crosswalk bars, straight or
+slanted, so a street that runs at an angle to the block grid can be painted without stair steps.
+It's the **Road Markings** tab of the **CSM: Roads & Traffic** module.
+
+## What there is
+
+Every piece comes in **white**, **yellow** and **red**, in four strokes:
+
+| Stroke | Use |
+|---|---|
+| **Thin Line** | lane lines and edge lines |
+| **Thick Line** | heavier lane lines, a crosswalk's two transverse lines |
+| **Double Line** | double centre lines |
+| **Wide Bar** | stop bars and the bars of a ladder crosswalk |
+
+and seven runs: **Straight**, and slants of **1:1** (45°), **1:2**, **1:3**, **1:4** and **1:8**
+(the 1:8 comes as two blocks, one running along X and one along Z).
+
+## Laying a slanted line
+
+A slant of 1:N is laid in **units** of N blocks. Across a unit the line crosses one column of the
+grid, from one side to the other; the next unit starts one block over. You don't have to work
+this out yourself:
+
+- **Place a piece next to one of the same kind** and it continues that line: it picks the right
+  piece of the unit and turns the same way.
+- **Start a new line** and it runs the way you are facing: look along the street, turned a little
+  toward the side the line should drift to.
+- **Right-click a piece with an empty hand** to step it to the next piece of the unit;
+  **sneak + right-click** turns it.
+
+A straight line joins a 1:2, 1:4 or 1:8 slant with no jog: end the straight and place the slant
+next to it, and it starts at the middle of a unit, where the slant crosses the middle of the
+block.
+
+A stop bar or a crosswalk bar square to an angled street is a **Wide Bar** laid at the crossing
+slope: across a street running 1:2 one way, lay the bar 1:2 the other way.
+
+## On the road
+
+Paint goes on top of the road and lies on it at whatever height the road is: full blocks, slabs
+and roads that climb in sixteenths alike. It has no collision; you walk and drive over it.
+
+- **Paint stacks**: place paint on paint and it is drawn on the same road just above it, so a
+  stop bar can cross a lane line. Two layers at most.
+- **Bollards, delineators, cones, drums and the other road-standing blocks** can go on a painted
+  block, and stand on the road through the paint.
+
+## Placing by command
+
+Each block's metadata says which piece of a unit it is and which way it runs, so generators can
+write paint directly:
+
+```
+/setblock ~ ~ ~ csm:road_paint_white_thick_1x2 5
+```
+
+The layout is in the developer documentation, `assets/docs/ROAD_PAINT_SYSTEM.md`.
