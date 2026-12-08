@@ -1321,7 +1321,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    * windows, acceptances and commitments all from the old one (issue #318 traced one symptom to
    * it). The new engine takes over from the phase on display ({@link RingBarrierState#beginAfter}):
    * every head clears to red, the green and FYA ones through their yellow, holds all red for the
-   * longest red clearance, and the rings then come up on the rest phases, as out of flash. The
+   * longest red clearance, and the rings then come up on the rest phases, as out of flash (on a
+   * coordinated plan they instead join the cycle in step from the calls its windows accept, as a
+   * cold start does; issue #408). The
    * conflict monitor watches the whole changeover, so nothing goes from green to red unseen.
    * With nothing on display, or out of ADVANCED operation, the engine is simply dropped and
    * cold-starts on its next tick as it always has.
