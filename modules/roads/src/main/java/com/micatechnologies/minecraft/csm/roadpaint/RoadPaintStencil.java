@@ -71,8 +71,28 @@ public enum RoadPaintStencil {
   SPEED_HUMP_B("speed_hump_b", "white", 3, 2),
   /** Speed Hump Chevron (Option C). */
   SPEED_HUMP_C("speed_hump_c", "white", 3, 4),
+  /** Speed Hump Advance Bar (8 ft). */
+  SPEED_HUMP_BAR_8FT("speed_hump_bar_8ft", "white", 3, 1),
+  /** Speed Hump Advance Bar (7 ft). */
+  SPEED_HUMP_BAR_7FT("speed_hump_bar_7ft", "white", 3, 1),
+  /** Speed Hump Advance Bar (6 ft). */
+  SPEED_HUMP_BAR_6FT("speed_hump_bar_6ft", "white", 3, 1),
+  /** Speed Hump Advance Bar (5 ft). */
+  SPEED_HUMP_BAR_5FT("speed_hump_bar_5ft", "white", 3, 1),
+  /** Speed Hump Advance Bar (4 ft). */
+  SPEED_HUMP_BAR_4FT("speed_hump_bar_4ft", "white", 3, 1),
+  /** Speed Hump Advance Bar (3 ft). */
+  SPEED_HUMP_BAR_3FT("speed_hump_bar_3ft", "white", 1, 1),
+  /** Speed Hump Advance Bar (2 ft). */
+  SPEED_HUMP_BAR_2FT("speed_hump_bar_2ft", "white", 1, 1),
+  /** Speed Hump Advance Bar (1 ft). */
+  SPEED_HUMP_BAR_1FT("speed_hump_bar_1ft", "white", 1, 1),
   /** Speed Reduction Mark. */
   SPEED_REDUCTION("speed_reduction", "white", 1, 1),
+  /** Gore Chevron (White). */
+  GORE_CHEVRON("gore_chevron", "white", 5, 2),
+  /** Gore Chevron (Yellow). */
+  YELLOW_GORE_CHEVRON("gore_chevron", "yellow", 5, 2),
   /** Accessible Parking Symbol. */
   ACCESSIBLE_PARKING("accessible_parking", "white", 1, 1),
   /** EV Charging Symbol. */

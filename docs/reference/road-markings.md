@@ -2,7 +2,7 @@
 
 Road paint: straight and slanted lane lines, centre lines, stop bars and crosswalk bars in white, yellow and red, for streets at any angle to the grid, and the shared lane and bike lane symbols.
 
-!!! info "132 blocks in this tab"
+!!! info "142 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -28,6 +28,8 @@ Road paint: straight and slanted lane lines, centre lines, stop bars and crosswa
 | Road Paint (Dotted Extension, Thin) | `csm:road_paint_white_dot_thin` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (EV Charging Symbol) | `csm:road_paint_white_ev_charging` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (EV ONLY) | `csm:road_paint_white_ev_only` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (White)) | `csm:road_paint_white_gore_chevron` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (Yellow)) | `csm:road_paint_yellow_gore_chevron` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (KEEP) | `csm:road_paint_white_word_keep` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right` | 0.3 | 1 | pickaxe | 0 |
@@ -72,6 +74,14 @@ Road paint: straight and slanted lane lines, centre lines, stop bars and crosswa
 | Road Paint (Shared Lane Marking, Two Blocks) | `csm:road_paint_white_sharrow_long` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SIGNAL) | `csm:road_paint_white_word_signal` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SLOW) | `csm:road_paint_white_word_slow` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (1 ft)) | `csm:road_paint_white_speed_hump_bar_1ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (2 ft)) | `csm:road_paint_white_speed_hump_bar_2ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (3 ft)) | `csm:road_paint_white_speed_hump_bar_3ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (4 ft)) | `csm:road_paint_white_speed_hump_bar_4ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (5 ft)) | `csm:road_paint_white_speed_hump_bar_5ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (6 ft)) | `csm:road_paint_white_speed_hump_bar_6ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (7 ft)) | `csm:road_paint_white_speed_hump_bar_7ft` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Advance Bar (8 ft)) | `csm:road_paint_white_speed_hump_bar_8ft` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option A)) | `csm:road_paint_white_speed_hump_a` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option B)) | `csm:road_paint_white_speed_hump_b` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option C)) | `csm:road_paint_white_speed_hump_c` | 0.3 | 1 | pickaxe | 0 |

@@ -162,7 +162,17 @@ public class CsmTabRoadMarkings extends CsmTab {
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_a"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_b"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_c"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_8ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_7ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_6ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_5ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_4ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_3ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_2ft"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_bar_1ft"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_reduction"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_gore_chevron"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_yellow_gore_chevron"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_accessible_parking"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_ev_charging"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_ev_only"));
