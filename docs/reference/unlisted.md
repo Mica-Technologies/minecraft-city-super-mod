@@ -2,7 +2,7 @@
 
 Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves.
 
-!!! info "184 blocks in this tab"
+!!! info "245 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -105,6 +105,67 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Pedestal Water Tank (Medium) | `csm:water_tower_spheroid_medium_band` | 3 | 12 | pickaxe | 1 |
 | Pedestal Water Tank (Small) | `csm:water_tower_spheroid_small_band` | 3 | 12 | pickaxe | 1 |
 | Poster Board | `csm:ad_poster_board_part` | 1.5 | 10 | pickaxe | 0 |
+| Road Paint (AHEAD) | `csm:road_paint_white_word_ahead_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (AHEAD) | `csm:road_paint_white_word_ahead_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS) | `csm:road_paint_white_word_bus_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS) | `csm:road_paint_white_word_bus_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (KEEP) | `csm:road_paint_white_word_keep_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (KEEP) | `csm:road_paint_white_word_keep_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow) | `csm:road_paint_white_arrow_left_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow) | `csm:road_paint_white_arrow_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY) | `csm:road_paint_white_word_only_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY) | `csm:road_paint_white_word_only_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (PED) | `csm:road_paint_white_word_ped_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (PED) | `csm:road_paint_white_word_ped_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Preferential Lane Diamond) | `csm:road_paint_white_hov_diamond_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Preferential Lane Diamond) | `csm:road_paint_white_hov_diamond_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Railroad Crossing (X and RR)) | `csm:road_paint_white_rr_crossing_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Railroad Crossing (X and RR)) | `csm:road_paint_white_rr_crossing_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Railroad Crossing (X and RR)) | `csm:road_paint_white_rr_crossing_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Railroad Crossing (X and RR)) | `csm:road_paint_white_rr_crossing_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow) | `csm:road_paint_white_arrow_right_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow) | `csm:road_paint_white_arrow_right_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SIGNAL) | `csm:road_paint_white_word_signal_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SIGNAL) | `csm:road_paint_white_word_signal_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW) | `csm:road_paint_white_word_slow_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW) | `csm:road_paint_white_word_slow_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Chevron (Option A)) | `csm:road_paint_white_speed_hump_a_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Chevron (Option B)) | `csm:road_paint_white_speed_hump_b_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Chevron (Option C)) | `csm:road_paint_white_speed_hump_c_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Speed Hump Chevron (Option C)) | `csm:road_paint_white_speed_hump_c_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP) | `csm:road_paint_white_word_stop_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP) | `csm:road_paint_white_word_stop_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow) | `csm:road_paint_white_arrow_through_left_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow) | `csm:road_paint_white_arrow_through_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow) | `csm:road_paint_white_arrow_through_right_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow) | `csm:road_paint_white_arrow_through_right_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow) | `csm:road_paint_white_arrow_uturn_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow) | `csm:road_paint_white_arrow_uturn_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Wrong-Way Arrow) | `csm:road_paint_white_arrow_wrong_way_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (XING) | `csm:road_paint_white_word_xing_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (XING) | `csm:road_paint_white_word_xing_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle) | `csm:road_paint_white_yield_ahead_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle) | `csm:road_paint_white_yield_ahead_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part4` | 0.3 | 1 | pickaxe | 0 |
 | Silver Angled Thin Traffic Pole w/ 1 Mount | `csm:trafficpolehorizontalanglemount1silver` |  | 10 | pickaxe | 1 |
 | Silver Angled Thin Traffic Pole w/ 2 Mounts | `csm:trafficpolehorizontalanglemount2silver` |  | 10 | pickaxe | 1 |
 | Silver Angled Thin Traffic Pole w/ 4 Mounts | `csm:trafficpolehorizontalanglemount3silver` |  | 10 | pickaxe | 1 |

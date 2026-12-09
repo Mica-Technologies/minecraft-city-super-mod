@@ -1,0 +1,67 @@
+{
+  "forge_marker": 1,
+  "variants": {
+    "shape": {
+      "0": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c12",
+        "y": 180
+      },
+      "1": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c12",
+        "y": 270
+      },
+      "2": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c12"
+      },
+      "3": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c12",
+        "y": 90
+      },
+      "4": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c13",
+        "y": 180
+      },
+      "5": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c13",
+        "y": 270
+      },
+      "6": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c13"
+      },
+      "7": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_c13",
+        "y": 90
+      },
+      "8": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 180
+      },
+      "9": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 270
+      },
+      "10": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty"
+      },
+      "11": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 90
+      },
+      "12": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 180
+      },
+      "13": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 270
+      },
+      "14": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty"
+      },
+      "15": {
+        "model": "csm:roadpaint/stencils/arrow_lane_reduction_left_empty",
+        "y": 90
+      }
+    }
+  }
+}

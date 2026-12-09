@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
+import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadPaintStencil;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplate;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDouble;
@@ -250,6 +251,70 @@ public class CsmTabRoadsHidden extends CsmTab {
     // The invisible cells of a utility box more than one block in size.
     initTabBlock(com.micatechnologies.minecraft.csm.streetscape.BlockUtilityBoxPart.class,
         fmlPreInitializationEvent);
+
+    // The hidden blocks of the road paint stencils past their first four cells (the item is
+    // the first, on the Road Markings tab; BlockRoadPaintStencil lays the rest).
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_left_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_left_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_right_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_right_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_through_left_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_through_left_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_through_right_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_through_right_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_uturn_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_uturn_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_uturn_left_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_uturn_left_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_uturn_left_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_right_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_right_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_right_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_right_part4"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_left_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_left_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_left_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_lane_reduction_left_part4"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_arrow_wrong_way_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_stop_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_stop_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_ahead_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_ahead_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_only_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_only_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_bus_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_bus_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_xing_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_xing_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_ped_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_ped_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_slow_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_slow_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_keep_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_keep_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_clear_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_clear_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_signal_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_signal_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_school_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_school_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_word_school_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_long_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_long_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_long_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_yield_ahead_long_part4"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_rr_crossing_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_rr_crossing_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_rr_crossing_part3"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_rr_crossing_part4"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_hov_diamond_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_hov_diamond_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_a_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_b_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_c_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_c_part2"));
   }
 
   /**
