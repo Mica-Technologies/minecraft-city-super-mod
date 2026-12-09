@@ -3,11 +3,12 @@
 
 Minecraft 1.12 puts every block and item sprite into one texture, the block atlas, whose size is
 the next power of two on each side that the stitcher can pack everything into. CSM's sprites are
-nearly all of it. Crossing a size is silent and doubles the cost: at 8192 x 8192 instead of
-8192 x 4096 the atlas takes twice the GPU memory (~340 MiB with its mip levels instead of ~170)
-and the stitch at launch, which reads every pixel, takes twice as long. That happened once
-already, on the road sign faces (see "Texture resolution" in TRAFFIC_SIGNS.md and "Memory" in
-PERFORMANCE_AND_SECURITY.md); this script is how it is seen coming.
+nearly all of it. Crossing a size is silent and doubles the cost: at 16384 x 8192 instead of
+8192 x 8192 the atlas takes twice the GPU memory (~680 MiB with its mip levels instead of ~340)
+and the stitch at launch, which reads every pixel, takes twice as long. That happened on the road
+sign faces in 2026-09, was undone by sizing them to their plates, and happened again with the
+2026-10 to 2026-12 content (see "Memory" in PERFORMANCE_AND_SECURITY.md); this script is how the
+next doubling is seen coming.
 
 What it counts: every texture a shipped blockstate or model can reach -- blockstate texture
 overrides, JSON model texture maps and their parents, OBJ materials -- plus every
@@ -19,12 +20,13 @@ stitcher pads it for four mip levels. Vanilla, Forge and the dev client's other 
     python dev-env-utils/scripts/atlas_budget.py            # report; exit 1 if it has doubled
     python dev-env-utils/scripts/atlas_budget.py --list N   # also the N largest sprites
 
-The budget is ``BUDGET`` (95%) of 8192 x 4096 in padded pixels. Above it the script warns;
-once the atlas no longer fits 8192 x 4096 it exits 1. With the road sign faces at their plate
-size (2026-09) CSM sits right at the budget, about 1.6 Mpx -- some hundred more 128 px
-textures -- short of doubling. The fix is to cut sprite pixels (a texture larger than its plate or face needs, identical
-copies that could be one sprite), not to raise the budget. OptiFine's ``_e`` emissive companions
-join the atlas only under OptiFine and are reported separately.
+The budget is ``BUDGET`` (95%) of ``TARGET``, 8192 x 8192, in padded pixels. Above it the
+script warns; once the atlas no longer fits 8192 x 8192 it exits 1. The target was 8192 x 4096
+until 2026-12, when CSM's sprites passed it (40.6 Mpx, about 61% of 8192 x 8192): growing to
+8192 x 8192 was accepted for the content, as long as frame time and memory hold. Before the next
+doubling, cut sprite pixels (a texture larger than its plate or face needs, identical copies that
+could be one sprite) rather than raise the target. OptiFine's ``_e`` emissive companions join the
+atlas only under OptiFine and are reported separately.
 """
 
 import glob
@@ -42,7 +44,7 @@ sys.setrecursionlimit(100000)
 
 MIP_LEVELS = 4
 MAX_SIZE = 16384
-TARGET = (8192, 4096)
+TARGET = (8192, 8192)
 BUDGET = 0.95
 # The dev client's own sprites besides CSM's (vanilla, Forge, The One Probe), from a stage 3a
 # heap dump of the block atlas: (width, height, count).

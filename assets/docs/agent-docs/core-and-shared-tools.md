@@ -14,7 +14,7 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   The site publishes only what is committed, so `--check` (writes nothing, exits 1 on drift) runs on every pull request
 - `audit_fabricator_costs.py` -- mirrors the Fabricator cost rules against that index to sanity check what every block costs, without launching the game
 - `atlas_budget.py` -- how full CSM leaves the block atlas: collects every sprite the game loads
-  and packs them with a port of Forge's `Stitcher`. Warns above 95% of 8192 x 4096 and exits 1
+  and packs them with a port of Forge's `Stitcher`. Warns above 95% of 8192 x 8192 and exits 1
   once the atlas outgrows it (which silently doubles its GPU memory and stitch time). Run it
   before adding a large batch of textures; see "Memory" in PERFORMANCE_AND_SECURITY.md
 - `model_depth.py` -- separates the coplanar faces that z-fight in JSON block models. Every

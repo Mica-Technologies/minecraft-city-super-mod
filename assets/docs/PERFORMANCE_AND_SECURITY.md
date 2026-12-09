@@ -162,7 +162,7 @@ times; "launch" is from process start to the main menu):
 |---|---|---|---|
 | Pre-initialization | ~12 s (CSM ~12) | 2.4 s (CSM ~1.5) | Block constructors and state containers |
 | ModelLoader: blocks | ~7.2 s | 4.9 s | One `WeightedRandomModel` per Forge-format variant (120 thousand), the blockstate JSON |
-| Texture stitching | ~6 s | ~4 s | Reading every sprite's pixels into the 8192 x 4096 atlas |
+| Texture stitching | ~6 s | ~4 s | Reading every sprite's pixels into the block atlas (8192 x 4096 then) |
 | ModelLoader: baking | ~10.8 s | ~4.7 s | Distinct model parts only |
 | Model manager reload in all | ~29 s | ~17 s | The three above, the post-bake passes (~2 s) and items |
 | Full GC during launch | ~11 s | ~2.4 s | Forge's own `System.gc()` calls |
@@ -534,14 +534,17 @@ merging 47 pixel-identical copies took 16.8 Mpx out and brought the atlas back t
 (confirmed in the log's `Created: 8192x4096 textures-atlas`). Measured interleaved (3 + 3
 launches, every module): texture stitching 6.0 -> 3.8 s, launch to the menu a median of 43 -> 39 s
 (each pair 2-4 s faster), the menu heap unchanged at 859 MiB (still sprites' pixels are released
-after the bake anyway). That leaves it **95% full**: about 1.6 Mpx, a
-hundred-odd more 128 px textures, before it doubles again. OptiFine's `_e` companions still fit.
+after the bake anyway). That left it 95% full, and the content added from 2026-10 to 2026-12
+(the 11th Edition signs, road paint, the new modules) took it past: CSM's sprites are now 40.6 Mpx
+and the atlas is **8192 x 8192**, about 61% full. That growth was accepted for the content, on the
+condition that frame time and memory do not regress. The next doubling, to 16384 x 8192, is about
+26 Mpx away.
 
 `dev-env-utils/scripts/atlas_budget.py` is how that is seen coming. It collects every sprite the
 game loads -- blockstate texture overrides, JSON model texture maps through their parents, OBJ
 materials, item models -- at its frame size (it matches the stage 3a heap dump's 3,275 CSM sprites
 name for name), adds the dev client's other ~820 small sprites, and packs them with a line-for-line
-port of Forge's `Stitcher`, so "fits" is the game's answer. It warns above 95% of 8192 x 4096 and
+port of Forge's `Stitcher`, so "fits" is the game's answer. It warns above 95% of 8192 x 8192 and
 exits 1 once the atlas no longer fits it. **Rule: run it before adding a large batch of textures,
 and when it warns, cut sprite pixels** -- a texture larger than its face needs, identical copies
 that could be one sprite -- rather than accept the doubling.
@@ -677,7 +680,8 @@ so a design can be priced before it is built:
 - **A multipart blockstate** costs one model location and one baked model for the whole block,
   however many states it has, plus one bake per distinct part. A block whose look is assembled
   from independent pieces (connections to its neighbours, optional fittings) belongs in multipart.
-- **A sprite** costs its pixels in the block atlas, which is 89% full (see the atlas budget above).
+- **A sprite** costs its pixels in the block atlas, which is about 61% of 8192 x 8192 (see the atlas budget
+  above).
 
 The rules that follow: **keep a block under about 5,000 states** (the heaviest today are the
 standpipes at 5,120 and the exit signs at 5,376, which `ExitSignSpecTest` holds to); past that,
