@@ -84,6 +84,16 @@ def interim_pdf(code, variant=None):
 
 
 MIN_SIGN_STROKE_PT = 0.5  # dimension lines are 0.22 pt; a sign outline drawn as a stroke is 1 pt
+# The 2024 edition draws its dimension and construction lines at 0.5 pt and every part of a
+# sign as a fill, so its pages are read with the stroke threshold above that (sign2024)
+MIN_SIGN_STROKE_PT_2024 = 0.75
+_min_stroke = [MIN_SIGN_STROKE_PT]
+# ... and its extension ticks as 0.5 pt filled bars; no part of a sign is that thin
+MIN_FILL_THICKNESS_PT_2024 = 1.0
+_min_fill_thickness = [0.0]
+# ... and it draws a colon's dots as ~5.7 pt round fills, under MIN_FILL_PT: in 2024 mode a small
+# fill that is round (a square box it fills like a disc) is kept, the arrowheads being triangles
+_keep_dots = [False]
 
 
 def _sign_fills(page):
@@ -97,7 +107,7 @@ def _sign_fills(page):
             continue
         if d.get('fill') is not None:
             out.append(d)
-        elif (d.get('color') is not None and (d.get('width') or 0) >= MIN_SIGN_STROKE_PT
+        elif (d.get('color') is not None and (d.get('width') or 0) >= _min_stroke[0]
               and str(d.get('dashes') or '[] 0') == '[] 0'):   # dashed = construction line
             out.append(d)
     return out
@@ -388,7 +398,12 @@ def _filtered_svg(page, rect, only_inside=True, drop=None, sheet_colour='#ffffff
         fill = attrs.get('fill', '#000000') != 'none'   # SVG's default fill is black, not none
         stroke = attrs.get('stroke', 'none') != 'none'
         if fill:
-            if bbox.width < MIN_FILL_PT and bbox.height < MIN_FILL_PT:
+            if bbox.width < MIN_FILL_PT and bbox.height < MIN_FILL_PT and not (
+                    _keep_dots[0] and min(bbox.width, bbox.height) >= 3.0
+                    and 0.8 < bbox.width / bbox.height < 1.25
+                    and _path_area(attrs.get('d', ''), nums) > 0.7 * bbox.width * bbox.height):
+                continue
+            if min(bbox.width, bbox.height) < _min_fill_thickness[0]:
                 continue
             # a 6-7 pt triangle is a dimension arrowhead; a dash that size fills its box
             if (max(bbox.width, bbox.height) < MAX_ARROWHEAD_PT
@@ -414,7 +429,7 @@ def _filtered_svg(page, rect, only_inside=True, drop=None, sheet_colour='#ffffff
             closed = attrs.get('d', '').rstrip().upper().endswith('Z')
             encloses = (closed and bbox.x0 <= rect.x0 + 1 and bbox.y0 <= rect.y0 + 1
                         and bbox.x1 >= rect.x1 - 1 and bbox.y1 >= rect.y1 - 1)
-            if 'stroke-dasharray' in attrs or (width < MIN_SIGN_STROKE_PT and not encloses):
+            if 'stroke-dasharray' in attrs or (width < _min_stroke[0] and not encloses):
                 continue
             # Every panel is drawn as its fill and then the same outline as a stroke; the
             # stroke adds nothing, and painted white it would fringe the panel's edge
@@ -555,11 +570,24 @@ def book_sign(chapter, page, pick=0, only_inside=True, inner=None, replace=None,
     renders the panel with every legend dropped. ``legend_colour`` sets a re-set legend in the
     page's colour for it (the D4-1's green) instead of the book's black.
     """
-    p = book_page(chapter, page)
+    return _page_sign(book_page(chapter, page), pick, only_inside, inner, replace, mirror_symbols,
+                      rotate_symbols, symbols_only, condense, blank, legend_colour)
+
+
+def _page_sign(p, pick=0, only_inside=True, inner=None, replace=None, mirror_symbols=False,
+               rotate_symbols=0, symbols_only=False, condense=False, blank=False,
+               legend_colour=None, clip_outline=False):
+    """:func:`book_sign` on a page already opened; ``pick=None`` takes the largest sign.
+    ``clip_outline`` cuts the render to the sign's own outermost shape, dropping the
+    reference marks a page draws in the corners of a diamond's bounding square."""
     fills = _sign_fills(p)
     outers = _outer_rects(fills)
     outers.sort(key=lambda r: (round(r.y0 / 40), r.x0))
-    rect = outers[pick]
+    rect = max(outers, key=lambda r: r.width * r.height) if pick is None else outers[pick]
+    if clip_outline:
+        img = _page_sign(p, outers.index(rect), only_inside, inner, replace, mirror_symbols,
+                         rotate_symbols, symbols_only, condense, blank, legend_colour)
+        return _clip_to_outline(p, rect, img, mirror_symbols is True)
     if inner is not None:
         inside = sorted((d['rect'] for d in fills if rect.contains(d['rect']) and d['rect'] != rect),
                         key=lambda r: -(r.width * r.height))
@@ -589,7 +617,7 @@ def book_sign(chapter, page, pick=0, only_inside=True, inner=None, replace=None,
         boxes = [bx for bx in boxes if bx.height >= 0.5 * tallest]
         if not boxes:
             raise SystemExit('%s p%d: no legend run reads %r (have %s)' % (
-                chapter, page, old, [t for t, _o, _b in _legend_spans(p, rect)]))
+                p.parent.name, p.number, old, [t for t, _o, _b in _legend_spans(p, rect)]))
         todo.append((new, boxes, colour, _run_series(p, rect, old)))
     img = _render_svg(p, rect, only_inside, drop=[pair[0] for pair in pairs],
                       sheet_colour=sheet_colour, mirror_symbols=mirror_symbols,
@@ -601,6 +629,62 @@ def book_sign(chapter, page, pick=0, only_inside=True, inner=None, replace=None,
                   (box.x1 - rect.x0) * scale, (box.y1 - rect.y0) * scale)
             _set_legend(img, new, px, condense=condense, colour=colour, series=series)
     return img
+
+
+def _clip_to_outline(page, rect, img, mirrored=False):
+    """``img`` (the render of the sign whose outermost fill spans ``rect``) with everything
+    outside that fill -- or outside the sign's edge outline, where the page draws one --
+    made clear. The mask is the page's own paths replayed, so it is exact."""
+    sheet = _sheet_rect(page, rect)
+    target = sheet if sheet is not None else rect
+    shapes = []
+    for d in page.get_drawings():
+        r = d['rect']
+        if max(abs(r.x0 - target.x0), abs(r.y0 - target.y0),
+               abs(r.x1 - target.x1), abs(r.y1 - target.y1)) > 1.5:
+            continue
+        if sheet is None and d.get('fill') is None:
+            continue
+        shapes.append(d)
+    if not shapes:
+        return img
+    doc = fitz.open()
+    mp = doc.new_page(width=page.rect.width, height=page.rect.height)
+    for d in shapes:
+        sh = mp.new_shape()
+        for it in d['items']:
+            if it[0] == 'l':
+                sh.draw_line(it[1], it[2])
+            elif it[0] == 'c':
+                sh.draw_bezier(it[1], it[2], it[3], it[4])
+            elif it[0] == 're':
+                sh.draw_rect(it[1])
+            elif it[0] == 'qu':
+                sh.draw_quad(it[1])
+        sh.finish(fill=(0, 0, 0), color=None, closePath=True)
+        sh.commit()
+    mask = _render_clip(mp, target).getchannel('A')
+    # the outermost path may be a ring (a border drawn as outer and inner contours wound
+    # opposite ways): everything it encloses is the sign, so the mask is whatever cannot be
+    # reached from outside the render without crossing it
+    w, h = mask.size
+    solid = Image.new('L', (w + 2, h + 2), 0)
+    solid.paste(mask.point(lambda v: 255 if v >= 128 else 0), (1, 1))
+    ImageDraw.floodfill(solid, (0, 0), 128)
+    inside = solid.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255)
+    from PIL import ImageChops
+    mask = ImageChops.lighter(mask, inside)
+    if mask.size != img.size:
+        mask = mask.resize(img.size, Image.LANCZOS)
+    if mirrored:
+        mask = mask.transpose(Image.FLIP_LEFT_RIGHT)
+    # Inside its outline a sign is opaque. Some drawings leave its white to the page (the
+    # release 6 sheets, a guide sign's border band), so what the render left clear there is
+    # the white sheet
+    white = Image.new('RGBA', img.size, (255, 255, 255, 255))
+    out = Image.alpha_composite(white, img)
+    out.putalpha(mask)
+    return out
 
 
 def _run_series(page, rect, text):
@@ -634,6 +718,55 @@ def interim_sign(code, variant=None):
     p = interim_pdf(code, variant)
     rect = _outer_rects(_sign_fills(p))[0]
     return _render_svg(p, rect, only_inside=False)
+
+
+# The 2024 edition of the book, drawn for the 11th Edition MUTCD and published in releases:
+# one PDF per release, one dimensioned drawing a page, every page bookmarked with its sign's
+# designation. A designation is looked for in these in order (the newest release of a sign
+# first: release 6 redrew the R10-3b to R10-3i push button signs); a book is only fetched once
+# the ones before it have been searched. The combined releases 1-4 PDF is ~120 MB and the
+# release 6 guide signs ~65 MB, so a fresh cache fetches what its signs need once.
+SHS2024_URL = 'https://mutcd.fhwa.dot.gov/kno-shs_2024-release-status/pdf/%s.pdf'
+SHS2024_BOOKS = ('2024_SHS_Release_6-Regulatory_Signs',
+                 '2024_SHS_Releases_1-4-Regulatory_Warning_TTC_School_Signs',
+                 '2024_SHS_Release_6-Guide_Signs')
+_shs2024_docs = {}
+
+
+def _shs2024_doc(book):
+    if book not in _shs2024_docs:
+        _shs2024_docs[book] = fitz.open(_fetch(SHS2024_URL % book, book + '.pdf'))
+    return _shs2024_docs[book]
+
+
+def shs2024_page(code, sheet=1):
+    """The page of the 2024 book drawing ``code`` (its bookmark; a sign drawn over several
+    sheets is bookmarked "R10-3b, Sheet 1 of 2" and ``sheet`` picks one)."""
+    for book in SHS2024_BOOKS:
+        doc = _shs2024_doc(book)
+        pages = [page for level, title, page in doc.get_toc()
+                 if level == 1 and code in [t.strip() for t in title.split(',')]]
+        if pages:
+            return doc[pages[min(sheet, len(pages)) - 1] - 1]
+    raise SystemExit('%s: no page in the 2024 SHS releases' % code)
+
+
+def sign2024(code, pick=None, sheet=1, **kw):
+    """A sign from the 2024 edition (the 11th Edition designs), by designation. ``pick``
+    numbers the page's signs as :func:`book_sign` does; by default the largest is taken (a
+    page draws its sign beside a smaller alternative or detail). The other options are
+    :func:`book_sign`'s."""
+    p = shs2024_page(code, sheet)
+    _min_stroke[0] = MIN_SIGN_STROKE_PT_2024
+    _min_fill_thickness[0] = MIN_FILL_THICKNESS_PT_2024
+    _keep_dots[0] = True
+    kw.setdefault('clip_outline', True)
+    try:
+        return _page_sign(p, pick, **kw)
+    finally:
+        _min_stroke[0] = MIN_SIGN_STROKE_PT
+        _min_fill_thickness[0] = 0.0
+        _keep_dots[0] = False
 
 
 def recolour(img, mapping, tol=60):
