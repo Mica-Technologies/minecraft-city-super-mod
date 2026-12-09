@@ -7,12 +7,13 @@ Moved out of the repository `CLAUDE.md`, which links here; read this file when w
 covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run directly.
 
 - `gen_dynamic_street_sign_texture.py` -- inventory/particle texture for the dynamic street sign block
-- `gen_bike_route_shield.py` -- the bicycle route marker (MUTCD M1-8) for the shared sign
-  atlas, which had no bicycle marker. Takes the book's own drawing, paints out its sample
-  number with the oval's green, squares it for the cell, stamps that one cell into the
+- `gen_bike_route_shield.py` -- the bicycle route markers (MUTCD M1-8 and M1-9) for the
+  shared sign atlas, which had no bicycle marker. M1-8 is the 2004 book's drawing; M1-9 is cut
+  from the 11th Edition's Figure 9D-1 (no SHS drawing has the current design). Paints out each
+  sample number, squares each for its cell, stamps cells (5, 10) and (7, 10) into the
   committed atlas (touching no other pixel) and prints the four placement values
-  `GuideSignShieldType.BIKE_ROUTE` carries, measured off the numerals it removed;
-  `--check` fails on drift
+  `GuideSignShieldType.BIKE_ROUTE` and `US_BIKE_ROUTE` carry, measured off the numerals it
+  removed; `--check` fails on drift. Run `gen_route_markers.py` after it
 - `gen_route_markers.py` -- the Dynamic Route Marker Sign's assets: one face texture and one
   gray back per route shield, cut from the guide sign atlas that already ships, plus the three
   shift models and the blockstate whose `shield` variant picks the marker. The shield list and
@@ -51,8 +52,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `mutcd11_signs.py` -- data only: the 11th Edition signs `gen_gap_signs.py` adds. Push-button
   signs (R10-3/R10-4 series, R10-24/25/26) are left out on purpose: the push buttons carry
   their own faces. The bicycle destination guide signs (D1-xb/c, D2-xa) are dynamic guide sign
-  templates instead, and M1-9 has no 2024 drawing (TRAFFIC_SIGNS.md, "The 11th Edition MUTCD
-  Signs")
+  templates instead, and M1-8 / M1-9 are Dynamic Route Marker Sign markers (TRAFFIC_SIGNS.md,
+  "The 11th Edition MUTCD Signs")
 - `gen_guide_sign_symbols.py` -- the legend symbols of the dynamic guide sign
   (`GuideSignSymbolType`): the bicycle, cut white-on-transparent from the 2024 D2-1a drawing
   (everything inside the green field above the legend), written as

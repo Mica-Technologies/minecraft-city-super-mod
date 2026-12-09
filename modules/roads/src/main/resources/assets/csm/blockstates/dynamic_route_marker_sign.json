@@ -556,6 +556,12 @@
           "1": "csm:blocks/trafficsigns/route_marker_bike_route",
           "2": "csm:blocks/trafficsigns/route_marker_bike_route_back"
         }
+      },
+      "us_bike_route": {
+        "textures": {
+          "1": "csm:blocks/trafficsigns/route_marker_us_bike_route",
+          "2": "csm:blocks/trafficsigns/route_marker_us_bike_route_back"
+        }
       }
     },
     "normal": [
