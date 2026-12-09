@@ -998,6 +998,11 @@ with blocks over its wheels stays stuck, and its collision holds it in every dir
   was stuck in, so a truck that fell through a road comes back up onto it. Heading, parts, fuel,
   inventory and riders all stay. A tunnel or a garage is open air, so a vehicle driven into one is
   never touched. With no room within 32 blocks it is left alone and tried again in 30 seconds.
+  Every loaded vehicle of every pack is watched, parked ones too, and the test reads every block
+  its boxes cover (about 30 for the grinder, 150 for a truck, 270 for the bus), so it runs on one
+  tick in ten for each vehicle, spread over the ticks by the vehicle's id; the stuck count goes up
+  ten at a time from the first test that finds it stuck, so the lift comes 3 to 3.5 seconds after it
+  was buried.
 - **The unstick key** (Home by default, under CSM: Vehicles in Controls; `VehicleRescueKey`, any
   seat of any vehicle). It flips the vehicle's `csm_unstick` variable through IV's own toggle
   packet, and a flip acts at once:
@@ -1017,7 +1022,10 @@ with blocks over its wheels stays stuck, and its collision holds it in every dir
 
 Its watch list is kept per world, so each dimension ticking prunes only its own vehicles.
 `BoomAutoDriver` was fixed the same way: one map across worlds was wiped every tick by any second
-loaded dimension, so B could never start a drive on a server with the Nether loaded.
+loaded dimension, so B could never start a drive on a server with the Nether loaded. The stump
+grinder's lowering and grinding state (`StumpGrinderMachines`) is kept per world for the same
+reason: with one map, any second loaded dimension reset a grinder to the start of its lowering
+every 5 ticks, so it never ground.
 
 **Verified 2026-11-24** (Roads + Vehicles dev client, flat world, one bucket truck):
 - A placed truck left alone 6 seconds was not lifted.

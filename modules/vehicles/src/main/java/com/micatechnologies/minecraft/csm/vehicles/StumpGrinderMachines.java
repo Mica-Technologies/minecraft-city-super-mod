@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import mcinterface1122.WrapperWorld;
 import minecrafttransportsimulator.baseclasses.ComputedVariable;
 import minecrafttransportsimulator.baseclasses.Point3D;
@@ -66,7 +67,11 @@ public class StumpGrinderMachines {
     int stumpTicks;
   }
 
-  private final Map<UUID, Working> working = new HashMap<>();
+  /**
+   * Per world: every loaded world ticks on its own and prunes only its own grinders, so a second
+   * dimension cannot wipe a grinder's progress in this one.
+   */
+  private final Map<World, Map<UUID, Working>> worlds = new WeakHashMap<>();
 
   @SubscribeEvent
   public void onWorldTick(TickEvent.WorldTickEvent event) {
@@ -79,6 +84,7 @@ public class StumpGrinderMachines {
     if (wrapper == null) {
       return;
     }
+    Map<UUID, Working> working = worlds.computeIfAbsent(world, x -> new HashMap<>());
     Set<UUID> seen = new HashSet<>();
     for (EntityVehicleF_Physics vehicle : wrapper.getEntitiesOfType(EntityVehicleF_Physics.class)) {
       if (!vehicle.isValid || vehicle.definition == null

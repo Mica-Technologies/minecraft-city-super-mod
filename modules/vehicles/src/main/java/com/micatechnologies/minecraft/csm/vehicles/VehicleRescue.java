@@ -67,6 +67,14 @@ public class VehicleRescue {
   /** How long a box must stay inside a block, in ticks, before the vehicle is lifted. */
   private static final int STUCK_TICKS = 60;
 
+  /**
+   * How often the automatic test runs for each vehicle, in ticks. Every loaded vehicle of every
+   * pack is watched, parked ones included, and the test reads every block its boxes cover, so it
+   * runs on one tick in ten, spread over the ticks by each vehicle's id. A stuck vehicle is still
+   * lifted after {@link #STUCK_TICKS}; the unstick key is answered on the tick it is pressed.
+   */
+  private static final int CHECK_EVERY = 10;
+
   /** How long to wait before trying again when there was no room above, in ticks. */
   private static final int RETRY_TICKS = 600;
 
@@ -124,9 +132,11 @@ public class VehicleRescue {
       }
       if (watch.stuck < 0) {
         watch.stuck++;
+      } else if ((world.getTotalWorldTime() + vehicle.uniqueUUID.hashCode()) % CHECK_EVERY != 0) {
+        continue;
       } else if (!inBlocks(world, vehicle, 0, AUTO_MARGIN)) {
         watch.stuck = 0;
-      } else if (++watch.stuck >= STUCK_TICKS) {
+      } else if ((watch.stuck += CHECK_EVERY) > STUCK_TICKS) {
         rescue(world, vehicle, watch, false);
       }
     }
@@ -201,10 +211,11 @@ public class VehicleRescue {
 
   /** IV's block test ({@code WrapperWorld.checkForCollisions}) without its liquids. */
   private static boolean collides(World world, AxisAlignedBB aabb, List<AxisAlignedBB> hits) {
+    BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     for (int x = MathHelper.floor(aabb.minX); x < Math.ceil(aabb.maxX); x++) {
       for (int y = MathHelper.floor(aabb.minY); y < Math.ceil(aabb.maxY); y++) {
         for (int z = MathHelper.floor(aabb.minZ); z < Math.ceil(aabb.maxZ); z++) {
-          BlockPos pos = new BlockPos(x, y, z);
+          pos.setPos(x, y, z);
           if (!world.isBlockLoaded(pos)) {
             continue;
           }
