@@ -1379,7 +1379,7 @@ def DIAGONAL_ARROW(tip_left):
 
 def BIKE_PANEL(lines, bike_box, layout):
     """A white panel with the W11-1 bicycle lifted off its page and ``layout`` lines, for the bike
-    plaques the 2004 book does not draw (BIKE LANE plaque, R4-11 BICYCLES MAY USE FULL LANE)."""
+    plaques the 2004 book does not draw (BIKE LANE plaque, R4-11 BICYCLES MAY USE FULL LANE, now R9-20)."""
     def make(aspect):
         import gen_gap_signs as gg
         H = 1024
@@ -1814,7 +1814,7 @@ CATALOGUE = [
     ('signnoleftturn', SHS(R, 24), 'R3-2'),
     ('signnoturns', SHS(R, 26), 'R3-3'),
     ('signnouturn', SHS(R, 27), 'R3-4'),
-    ('signbuslane', SHS(R, 30, pick=3), 'R3-5b'),
+    ('signbuslane', SHS(R, 30, pick=3), 'R3-5gP'),
     ('signleftmustturnleft', SHS(R, 31), 'R3-7L'),
     ('buslaneahead', SHS(R, 44), 'R3-10a'),
     ('signhovlaneends', SHS(R, 51), 'R3-14'),   # portrait plate: the R3-14 is 24 x 30
@@ -1825,7 +1825,7 @@ CATALOGUE = [
     ('signpasswithcare', SHS(R, 63), 'R4-2'),
     ('signslowertraffickeepright', SHS(R, 64), 'R4-3'),
     ('signtrucksuserightlanes', SHS(R, 66), 'R4-5'),
-    ('signtrucklane500ft', SHS(R, 67), 'R4-6'),
+    ('signtrucklane500ft', SHS(R, 67), 'R4-6 (not in the 11th Ed.: truck lanes are D17 guide signs)'),
     ('signpostkeepright', SHS(R, 68), 'R4-7'),
     ('signdonotenter', SHS(R, 74), 'R5-1'),
     ('signwrongway', SHS(R, 75), 'R5-1a'),
@@ -1834,11 +1834,11 @@ CATALOGUE = [
     ('signcommercialexclude', SHS(R, 80), 'R5-4'),   # portrait plate (2026-09-13)
     ('signvehiclelugsprohibit', SHS(R, 81), 'R5-5'),   # portrait plate (2026-09-13)
     ('signmotorcycleprohibit', SHS(R, 84), 'R5-8'),
-    ('signpedestrianprohibit', SHS(R, 86, pick=1), 'R5-10b'),
+    ('signpedestrianprohibit', SHS(R, 86, pick=1), 'R5-10c'),
     ('signloadzonenoparking', SHS(R, 93, pick=1), 'R7-6'),
     ('signbusstopnoparking', SHS(R, 93, pick=2), 'R7-7'),
     ('signnoparkingbikelane', SHS(R, 95), 'R7-9'),
-    ('signtowawayzone', SHS(R, 100), 'R7-201'),
+    ('signtowawayzone', SHS(R, 100), 'R7-201 (11th Ed.: the R7-201P plaque)'),
     ('signnoparkingonpave', SHS(R, 102), 'R8-1'),
     ('signnoparkingexceptshoulder', SHS(R, 103), 'R8-2'),
     ('signnoparkingtext', SHS(R, 104), 'R8-3'),
@@ -1894,11 +1894,11 @@ CATALOGUE = [
     ('signpedestrian', SHS(W, 91, palette=FYG_FACE), 'W11-2'),
     ('signdeer', SHS(W, 92), 'W11-3'),
     ('signexit25', SHS(W, 109), 'W13-2'),
-    ('signcurve25', SHS(W, 113), 'W13-5'),
+    ('signcurve25', SHS(W, 113), 'W13-5 (2004 code, not in the 11th Ed.)'),
     ('signdeadend', SHS(W, 115), 'W14-1'),
     ('signnooutlet', SHS(W, 117), 'W14-2'),
     ('signplayground', SHS(W, 119), 'W15-1'),
-    ('signshareroad', SHS(W, 120), 'W16-1'),
+    ('signshareroad', SHS(W, 120), 'W16-1 (discontinued in the 11th Ed.)'),
     ('signnosigns', SHS(W, 133), 'W18-1'),
     ('signoncominghasextendedgreen', SHS(W, 134), 'W25-1'),
     ('signoncomingmayextendedgreen', SHS(W, 135), 'W25-2'),
@@ -1977,7 +1977,7 @@ CATALOGUE = [
     ('signhov2ormorepervehicle', SHS(R, 53), 'R3-13'),
     ('signr105', SHS(R, 135), 'R10-5'),
     ('noparkingsundayholiday', SHS(R, 92), 'R7-3'),
-    ('signnotrucksover7000', SHS(R, 161), 'R12-3'),
+    ('signnotrucksover7000', SHS(R, 161), 'R12-3 (discontinued in the 11th Ed.)'),
     ('signweightlimit2peraxle', SHS(R, 161, pick=1), 'R12-4'),
     ('signnonmotorprohibit', SHS(R, 83), 'R5-7'),
     ('signonewayright', SHS(R, 88), 'R6-2R'),
@@ -2001,7 +2001,7 @@ CATALOGUE = [
     ('rwrkflagger', SHS(W, 149), 'W20-7'),
     ('signworkdetourright', SHS(W, 172), 'M4-9R'),
     ('signworkdetouerleft', SHS(W, 172, mirror_symbols=True), 'M4-9L'),
-    ('signturnoff2way', SHS(W, 160), 'W22-2'),
+    ('signturnoff2way', SHS(W, 160), 'W22-2 (11th Ed.: R22-2)'),
     ('signparkingarearight', SHS(G, 40), 'D5-4'),
     ('signrestarearight', SHS(G, 37, pick=1), 'D5-2a'),
     # --- Remaining-signs batch 1 (tab order from the top). Custom, left as drawn:
@@ -2050,7 +2050,7 @@ CATALOGUE = [
     ('signleft', SHS(G, 20, pick=4, mirror=True), 'M6-1L'),
     ('signnobikes', SHS(R, 82), 'R5-6'),
     ('signnopedestrians', SHS(R, 118), 'R9-3a'),
-    ('signnohitchhiker', SHS(R, 121), 'R9-4a'),
+    ('signnohitchhiker', SHS(R, 121), 'R9-4'),
     ('signhm', SHS(R, 168), 'R14-2'),
     ('signnohm', SHS(R, 169), 'R14-3'),
     ('noparking830530', SHS(R, 91, pick=1, mirror_symbols='both'), 'R7-2 (both ways)'),
@@ -2082,7 +2082,7 @@ CATALOGUE = [
     # shouldertravelongreenarrowsign, signturnflashred, utilityvehiclesonlysign.
     ('signto', SHS(G, 16, pick=2), 'M4-5'),
     ('signtruckhalf', SHS(G, 16), 'M4-4'),
-    ('signposttruck40', SHS(R, 13), 'R2-2'),
+    ('signposttruck40', SHS(R, 13), 'R2-2 (11th Ed.: the R2-2P plaque)'),
     ('signturnsonly', SHS(R, 36), 'R3-9a'),
     ('signupleftdownright', SHS(G, 21, pick=4, rotate_symbols=35), 'M6-4 (turned)'),
     ('signdownleftupright', SHS(G, 21, pick=4, rotate_symbols=-35), 'M6-4 (turned)'),
@@ -2388,7 +2388,7 @@ CATALOGUE = [
              ('SLOWLY', 0.77, 0.125, 0.78, 0.5, 'C')]), 'yellow panel'),
     ('calaneendsignleft', DIAGONAL_ARROW(tip_left=True), 'W8-1 diamond + arrow'),
     ('calaneendsignright', DIAGONAL_ARROW(tip_left=False), 'W8-1 diamond + arrow'),
-    ('signnarrowbridgeimg', SVG_SIGN('mutcd_w5_2a.svg'), 'W5-2a (MUTCD SVG)'),
+    ('signnarrowbridgeimg', SVG_SIGN('mutcd_w5_2a.svg'), 'narrow bridge, MUTCD SVG (W5-2a is NARROW UNDERPASS in the 11th Ed.)'),
     ('notmaintainedroadsign', PANEL(['THIS ROAD IS'], 'yellow',
      layout=[('THIS ROAD IS', 0.2, 0.06, 0.86, 0.5, 'C'), ('NOT MAINTAINED', 0.3, 0.06, 0.86, 0.5, 'C'),
              ('ANY UIA AREA COUNTY IS', 0.4, 0.06, 0.86, 0.5, 'B'), ('NOT RESPONSIBLE', 0.5, 0.06, 0.86, 0.5, 'C'),
@@ -2406,7 +2406,7 @@ CATALOGUE = [
      'W11-1 bicycle + LANE'),
     ('signbikesallowedusefulllane', BIKE_PANEL(['ALLOWED'], (0.22, 0.07, 0.78, 0.36),
      [('ALLOWED', 0.48, 0.12, 0.84, 0.5, 'C'), ('USE OF', 0.66, 0.12, 0.84, 0.5, 'C'),
-      ('FULL LANE', 0.84, 0.12, 0.84, 0.5, 'C')]), 'W11-1 bicycle + legend'),
+      ('FULL LANE', 0.84, 0.12, 0.84, 0.5, 'C')]), 'R9-20 (W11-1 bicycle + legend)'),
     # --- Second pass, batch F. Kept (clean MUTCD-style art; FYG and red recoloured once):
     # signbusstopahead, hikersaheadsign, signslowschool, the six turning-vehicles-yield signs,
     # mivehiclessharecenterlanesign; 99onlypricesignold kept as drawn. signbikesallowedusefulllanelarge
