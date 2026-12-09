@@ -3389,7 +3389,8 @@ FLEET = {
         wheels=[(0.42, 0.55, True), (0.42, -0.55, False)],
         seats=[(0.0, 0.45, -1.05, True)],
         engine_pos=(0.0, 0.4, -0.2), boxes=[-0.6, 0.6], box_width=1.2, box_height=1.07,
-        box_y=0.265, switches=['GRIND'], animated=grinder_animations,
+        box_y=0.265, switches=['GRIND'], keybinds=[('Grind', 1, 'GRIND')],
+        animated=grinder_animations,
         sounds=[('csm:stump_grinder_grind', 'GRIND')]),
 }
 
@@ -3489,6 +3490,14 @@ def vehicle_json(name, v):
     if animated:
         definition['rendering']['animatedObjects'] = animated
     definition['collisionGroups'] += door_groups
+    # IV 25's custom keybinds: a switch the driver can throw from the keyboard (IV's
+    # "Custom 1".. keys) as well as from the panel, listed on its HUD. keyIndex counts from 1
+    # (Custom 1): IV's HUD looks the key up at keyIndex - 1, and a 0 crashes it.
+    if spec.get('keybinds'):
+        definition['customKeybinds'] = [
+            {'name': label, 'keyIndex': index,
+             'action': {'action': 'toggle', 'variable': variable, 'value': 1}}
+            for label, index, variable in spec['keybinds']]
     # the panel's FOG and WIPERS buttons show only on a vehicle that has fog lamps or wipers
     constants = dict(spec.get('constants', {}))     # e.g. which of the panel's buttons show
     if any(light['objectName'].startswith('&Fog') for light in v.lights):
