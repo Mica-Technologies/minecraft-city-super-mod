@@ -5,7 +5,9 @@ import java.util.List;
 
 public class GuideSignRow {
 
-  private static final int MAX_ELEMENTS = 5;
+  // Six: a bike destination row is arrow, bicycle, destination, fill, distance and room for a
+  // travel time or for the arrow on the right.
+  private static final int MAX_ELEMENTS = 6;
 
   private List<GuideSignElement> elements = new ArrayList<>();
   private int verticalSpacing = 0;

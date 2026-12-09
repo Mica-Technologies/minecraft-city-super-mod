@@ -7,8 +7,13 @@ public class GuideSignElement {
   public static final int TYPE_ARROW = 2;
   public static final int TYPE_DIVIDER = 3;
   public static final int TYPE_SPACING = 4;
-  public static final int TYPE_COUNT = 5;
-  private static final String[] TYPE_NAMES = {"Text", "Shield", "Arrow", "Divider", "Spacing"};
+  // A legend symbol (GuideSignSymbolType): the bicycle of the bike destination signs. Types are
+  // serialized by number, so a new one takes the next number; a sign saved by a later version
+  // with a type this one does not know draws nothing for it and takes no width.
+  public static final int TYPE_SYMBOL = 5;
+  public static final int TYPE_COUNT = 6;
+  private static final String[] TYPE_NAMES = {"Text", "Shield", "Arrow", "Divider", "Spacing",
+      "Symbol"};
 
   private int type = TYPE_TEXT;
 
@@ -27,6 +32,17 @@ public class GuideSignElement {
   private int arrowType = 0;
 
   private int spacingWidth = 4;
+  // A fill space takes whatever width its row leaves over, shared with the row's other fill
+  // spaces, so a destination stays at the left and its distance lines up at the right (the
+  // MUTCD D1-xc and D2 layouts). The row then spans the sign and its alignment is moot.
+  // Absent in older sign JSON → null, a plain fixed space. Boxed and left null unless set, so
+  // Gson writes nothing for it and an existing sign's JSON (8 KB cap on the update packet)
+  // does not grow when it is saved again.
+  private Boolean fill;
+
+  // GuideSignSymbolType ordinal; only read for TYPE_SYMBOL. Null (not written) on every other
+  // element, for the same reason as fill.
+  private Integer symbolType;
 
   public GuideSignElement() {
   }
@@ -66,6 +82,21 @@ public class GuideSignElement {
     GuideSignElement e = new GuideSignElement();
     e.type = TYPE_SPACING;
     e.spacingWidth = width;
+    return e;
+  }
+
+  /** A space that takes the row's leftover width (see {@link #isFill()}). */
+  public static GuideSignElement createFill() {
+    GuideSignElement e = createSpacing(4);
+    e.fill = true;
+    return e;
+  }
+
+  public static GuideSignElement createSymbol(GuideSignSymbolType symbol, float scale) {
+    GuideSignElement e = new GuideSignElement();
+    e.type = TYPE_SYMBOL;
+    e.symbolType = symbol.ordinal();
+    e.textScale = scale;
     return e;
   }
 
@@ -167,6 +198,27 @@ public class GuideSignElement {
     this.spacingWidth = Math.max(1, Math.min(32, spacingWidth));
   }
 
+  /** Whether a SPACING element stretches to take its row's leftover width. */
+  public boolean isFill() {
+    return type == TYPE_SPACING && Boolean.TRUE.equals(fill);
+  }
+
+  public void setFill(boolean fill) {
+    this.fill = fill ? Boolean.TRUE : null;
+  }
+
+  public int getSymbolType() {
+    return symbolType != null ? symbolType : 0;
+  }
+
+  public void setSymbolType(int symbolType) {
+    this.symbolType = symbolType;
+  }
+
+  public GuideSignSymbolType getGuideSignSymbolType() {
+    return GuideSignSymbolType.fromOrdinal(getSymbolType());
+  }
+
   public String getSummary() {
     switch (type) {
       case TYPE_TEXT:
@@ -187,7 +239,9 @@ public class GuideSignElement {
       case TYPE_DIVIDER:
         return "---";
       case TYPE_SPACING:
-        return "Space(" + spacingWidth + ")";
+        return isFill() ? "Space(fill)" : "Space(" + spacingWidth + ")";
+      case TYPE_SYMBOL:
+        return getGuideSignSymbolType().getFriendlyName() + " Symbol";
       default:
         return "?";
     }
@@ -205,6 +259,8 @@ public class GuideSignElement {
     e.shieldBack = shieldBack;
     e.arrowType = arrowType;
     e.spacingWidth = spacingWidth;
+    e.fill = fill;
+    e.symbolType = symbolType;
     return e;
   }
 }

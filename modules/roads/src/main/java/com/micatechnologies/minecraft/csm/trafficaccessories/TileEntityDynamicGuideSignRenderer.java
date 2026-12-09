@@ -15,6 +15,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSign
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignPanel;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignRow;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignShieldType;
+import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignSymbolType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.PostType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.RowAlignment;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightMode;
@@ -74,6 +75,12 @@ public class TileEntityDynamicGuideSignRenderer
   // text's cap height (MC font caps at TEXT_BASE_SCALE are ~5.6px).
   private static final float SHIELD_SIZE = 12.0f;
   private static final float ARROW_SIZE = 12.0f;
+  // A legend symbol's height at scale 1.0: 1.5 x the legend's cap height, the bicycle's
+  // proportion to the destination on the MUTCD D1-1b. Its width is that times the symbol's
+  // aspect, plus SYMBOL_MARGIN of clear space each side (the figure keeps about a cap height
+  // between the symbol and the arrow or legend beside it; ELEMENT_SPACING adds the rest).
+  private static final float SYMBOL_SIZE = 8.4f;
+  private static final float SYMBOL_MARGIN = 1.5f;
   // Extra horizontal room reserved around a banner word so adjacent shields' banners
   // don't visually collide.
   private static final float BANNER_CELL_PADDING = 2.0f;
@@ -674,6 +681,12 @@ public class TileEntityDynamicGuideSignRenderer
         float rowHeight = computeRowHeight(row);
         float rowWidth = computeRowWidth(row, data);
         float rowX = computeRowX(row, contentLeft, contentRight, rowWidth);
+        // A row with fill spaces spans the content: its leftover width is shared among them,
+        // so it starts at the left whatever its alignment.
+        float fillExtra = rowFillExtra(row, contentRight - contentLeft - rowWidth);
+        if (fillExtra >= 0) {
+          rowX = contentLeft;
+        }
 
         if (row.isYellowPatch()) {
           // MUTCD "EXIT ONLY"-style patch: a yellow band across the sign behind this
@@ -689,7 +702,7 @@ public class TileEntityDynamicGuideSignRenderer
               borderInset);
         }
         renderRow(row, rowX, panelY, rowHeight, faceZ, legendTextColor,
-            legendR, legendG, legendB, row.isYellowPatch());
+            legendR, legendG, legendB, row.isYellowPatch(), Math.max(0, fillExtra));
 
         panelY -= rowHeight + ROW_SPACING;
       }
@@ -932,7 +945,7 @@ public class TileEntityDynamicGuideSignRenderer
 
   private void renderRow(GuideSignRow row, float startX, float topY, float rowHeight,
       float faceZ, int legendTextColor, float legendR, float legendG, float legendB,
-      boolean onYellowPatch) {
+      boolean onYellowPatch, float fillExtra) {
     float curX = startX;
 
     // On a yellow patch the legend flips dark regardless of the sign color, and arrows
@@ -964,10 +977,29 @@ public class TileEntityDynamicGuideSignRenderer
           curX += (DIVIDER_ELEMENT_WIDTH + ELEMENT_SPACING) * contentScale;
           break;
         case GuideSignElement.TYPE_SPACING:
-          curX += elem.getSpacingWidth() * contentScale;
+          curX += elem.getSpacingWidth() * contentScale + (elem.isFill() ? fillExtra : 0);
+          break;
+        case GuideSignElement.TYPE_SYMBOL:
+          renderSymbolElement(elem, curX, topY, rowHeight, faceZ, arrowTint);
+          curX += getSymbolWidth(elem) + ELEMENT_SPACING * contentScale;
           break;
       }
     }
+  }
+
+  /**
+   * The width each of a row's fill spaces takes beyond its own, given the room the row leaves
+   * in the content ({@code slack}, which may be negative on a sign narrower than the row); -1 for
+   * a row with no fill space, which keeps its alignment.
+   */
+  private static float rowFillExtra(GuideSignRow row, float slack) {
+    int fills = 0;
+    for (GuideSignElement elem : row.getElements()) {
+      if (elem.isFill()) {
+        fills++;
+      }
+    }
+    return fills == 0 ? -1 : Math.max(0, slack) / fills;
   }
 
   private void renderYellowPatch(float signLeft, float topY, float patchBottom,
@@ -1247,6 +1279,35 @@ public class TileEntityDynamicGuideSignRenderer
     LEGEND_LISTS.draw(tess);
   }
 
+  // A legend symbol: its atlas cell holds it stretched square, so the quad is drawn at the
+  // symbol's own aspect, inset by its clear space. White in the atlas and tinted like an arrow.
+  private void renderSymbolElement(GuideSignElement elem, float x, float topY,
+      float rowHeight, float faceZ, float tint) {
+    GuideSignSymbolType symbol = elem.getGuideSignSymbolType();
+    float[] uv = GuideSignAtlas.getSymbolUV(symbol);
+    float s = elem.getTextScale() * contentScale;
+    float h = SYMBOL_SIZE * s;
+    float w = h * symbol.getAspect();
+    float left = x + SYMBOL_MARGIN * s;
+    float centerY = topY - rowHeight / 2.0f;
+
+    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
+    Tessellator tess = Tessellator.getInstance();
+    BufferBuilder buf = tess.getBuffer();
+    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+    float qZ = faceZ - 0.3f;
+    atlasVertex(buf, left + w, centerY + h / 2, qZ, uv[2], uv[1], tint);
+    atlasVertex(buf, left, centerY + h / 2, qZ, uv[0], uv[1], tint);
+    atlasVertex(buf, left, centerY - h / 2, qZ, uv[0], uv[3], tint);
+    atlasVertex(buf, left + w, centerY - h / 2, qZ, uv[2], uv[3], tint);
+    LEGEND_LISTS.draw(tess);
+  }
+
+  private float getSymbolWidth(GuideSignElement elem) {
+    float s = elem.getTextScale() * contentScale;
+    return (SYMBOL_SIZE * elem.getGuideSignSymbolType().getAspect() + 2 * SYMBOL_MARGIN) * s;
+  }
+
   private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v) {
     atlasVertex(buf, x, y, z, u, v, 1.0f);
   }
@@ -1513,6 +1574,9 @@ public class TileEntityDynamicGuideSignRenderer
         case GuideSignElement.TYPE_ARROW:
           h = Math.max(h, ARROW_SIZE * es);
           break;
+        case GuideSignElement.TYPE_SYMBOL:
+          h = Math.max(h, SYMBOL_SIZE * es);
+          break;
         default:
           break;
       }
@@ -1682,7 +1746,12 @@ public class TileEntityDynamicGuideSignRenderer
           w += DIVIDER_ELEMENT_WIDTH * contentScale;
           break;
         case GuideSignElement.TYPE_SPACING:
+          // a fill space counts at its own width here; what it takes beyond that is the
+          // room the sign has left over (rowFillExtra), never a reason to widen the sign
           w += elem.getSpacingWidth() * contentScale;
+          break;
+        case GuideSignElement.TYPE_SYMBOL:
+          w += getSymbolWidth(elem);
           break;
       }
     }

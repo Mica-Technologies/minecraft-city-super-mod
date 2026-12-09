@@ -29,16 +29,17 @@ Hierarchy:
 GuideSignData                 (root: color, post, border, corner style, min width, panels)
 └── GuideSignPanel  (×1–4)    (a stacked section; optional exit tab; up to 6 rows)
     ├── ExitTabData           (optional: position, text, color, toll flag)
-    └── GuideSignRow  (×0–6)  (alignment, vertical spacing; up to 5 elements)
-        └── GuideSignElement  (×0–5, polymorphic: TEXT / SHIELD / ARROW / DIVIDER / SPACING)
+    └── GuideSignRow  (×0–6)  (alignment, vertical spacing; up to 6 elements)
+        └── GuideSignElement  (×0–6, polymorphic: TEXT / SHIELD / ARROW / DIVIDER / SPACING / SYMBOL)
 ```
 
 | Class | Role | Key facts |
 |---|---|---|
 | `GuideSignData` | Root document | `VERSION = 1`, `MAX_PANELS = 4`. Defaults: GREEN, OVERHEAD post, border 1, ROUND corners, `minWidth = 32`, `minHeight = 16`. Sizes are sign pixels (16 px = 1 block); `minWidth` clamps to `MAX_MIN_WIDTH = 480` (30 blocks) and `minHeight` to `MAX_MIN_HEIGHT = 240` (15 blocks) — min-height surplus centers the content vertically. `toJson()` / `fromJson()` via Gson; `fromJson` is defensive (null/empty → fresh default, repairs null lists, never throws). `copy()` = round-trip through JSON. The element `textScale` (0.5–6.0) also sizes shields and arrows, and the APL band scales with lane pitch, never past the panel's largest text scale (so arrows keep their 1.0 proportion to the legend over real lanes, #266), so gigantic signs stay proportionate. The exit tab scales with the top panel's largest text scale too (never below 1), keeping its 0.8 cap ratio to the legend. `autoFit` (default false) uniformly scales ALL content — text, shields, arrows, spacing, dividers, and the exit tab — to fill the min box (renderer `computeContentScale`, capped 8x; every content metric multiplies `contentScale` in compute AND render). The TE render bbox covers ±15 blocks; keep it in sync with these maxima. |
 | `GuideSignPanel` | One stacked sign section | `MAX_ROWS = 6`. Holds an optional `ExitTabData`; `enableExitTab()` / `disableExitTab()`. `aplLanes` (0 = off, clamped 0–`MAX_APL_LANES = 8`) turns on an arrow-per-lane band under the panel's rows; `aplExitLanes` (clamped 0–`aplLanes`) marks the rightmost lanes EXIT ONLY. Both absent in older JSON → 0, so existing signs gain no band; lowering `aplLanes` re-clamps `aplExitLanes`. |
-| `GuideSignRow` | A horizontal line of elements | `MAX_ELEMENTS = 5`. `verticalSpacing` clamped 0–16. `alignment` is a `RowAlignment` ordinal (default CENTER). `yellowPatch` (default false) renders the row on a MUTCD "EXIT ONLY"-style yellow band spanning the sign, with dark text and dark-tinted arrows. Element reorder via `moveElementUp/Down`. |
-| `GuideSignElement` | Polymorphic cell | Type constants `TYPE_TEXT=0`, `TYPE_SHIELD=1`, `TYPE_ARROW=2`, `TYPE_DIVIDER=3`, `TYPE_SPACING=4`. Factory methods `createText/createShield/createArrow/createDivider/createSpacing`. `textScale` clamped 0.5–2.0, `spacingWidth` clamped 1–32. Shields also carry `shieldBack` (white backing plate behind the shield, `SHIELD_BACK_MARGIN = 0.75` past the graphic; absent in old JSON → off). |
+| `GuideSignRow` | A horizontal line of elements | `MAX_ELEMENTS = 6` (5 until the bike destination signs, whose rows run arrow, bicycle, destination, fill, distance and one more). `verticalSpacing` clamped 0–16. `alignment` is a `RowAlignment` ordinal (default CENTER). `yellowPatch` (default false) renders the row on a MUTCD "EXIT ONLY"-style yellow band spanning the sign, with dark text and dark-tinted arrows. Element reorder via `moveElementUp/Down`. |
+| `GuideSignElement` | Polymorphic cell | Type constants `TYPE_TEXT=0`, `TYPE_SHIELD=1`, `TYPE_ARROW=2`, `TYPE_DIVIDER=3`, `TYPE_SPACING=4`, `TYPE_SYMBOL=5` (types are stored by number: a new one takes the next; a type this version does not know loads, draws nothing and takes no width). Factory methods `createText/createShield/createArrow/createDivider/createSpacing/createFill/createSymbol`. `textScale` clamped 0.5–6.0 (it also sizes shields, arrows and symbols), `spacingWidth` clamped 1–32. Shields also carry `shieldBack` (white backing plate behind the shield, `SHIELD_BACK_MARGIN = 0.75` past the graphic; absent in old JSON → off). A SPACING element with `fill` set takes its row's leftover width (see Fill spaces); a SYMBOL carries `symbolType`. Both are boxed and left `null` unless set, so Gson writes nothing for them and an existing sign's JSON is byte for byte what it was (the update packet caps it at 8 KB). |
+| `GuideSignSymbolType` | Legend symbol | 1 value, BICYCLE (the MUTCD bicycle symbol of the D1/D2 bike destination signs) — **append-only: ordinals are serialized**. Carries its `(atlasCol, atlasRow)` and its `aspect` (width / height): the cell holds the symbol stretched square and the renderer draws it back at its own proportions. Written by `gen_guide_sign_symbols.py`, whose `--check` compares the aspect with the drawing's. |
 | `GuideSignColor` | FHWA sign colors | 11 values with normalized RGB floats: GREEN, BLUE, BROWN, YELLOW, WHITE, BLACK, PURPLE, then RED, ORANGE, FLUORESCENT_YELLOW_GREEN, CORAL (appended for #291) — **append-only: ordinals are serialized** (`signColor`, an exit tab's `color`). An out-of-range index reads as GREEN (`GuideSignColor.DEFAULT`), is repaired in the document by `fromJson` and the setters (`sanitize`), and is logged once. `isLight()` (dark legend) is YELLOW, WHITE, ORANGE, FLUORESCENT_YELLOW_GREEN and CORAL, as the MUTCD letters them; `getShortName()` is what a narrow GUI button shows. |
 | `GuideSignShieldType` | Route shield marker | 67 values: 8 generic (INTERSTATE, INTERSTATE_BUSINESS, US_ROUTE, STATE_SQUARE, STATE_CIRCLE, COUNTY_ROUTE, TOLL, BLANK_CUSTOM), the 50 states, DC, 6 Canadian provinces (ON, QC, NB, NS, NL, PE) and the two Alto markers — **append-only: ordinals are serialized**. Each carries its `(atlasCol, atlasRow)` and where its route number goes: colour, cap height, maximum width and centre (see Rendering Proportions). |
 | `GuideSignBannerType` | Shield banner word | 27 values (original 14: NONE, NORTH, SOUTH, EAST, WEST, TO, LOOP, SPUR, BUSINESS, TOLL, ALTERNATE, BYPASS, CONNECTOR, TRUCK; appended 13: JCT, BEGIN, END, TRUNK, EXPRESS, LOCAL, INNER, OUTER, FUTURE, CITY, OLD, HISTORIC, ARTERIAL — **append-only: ordinals are serialized**). `getBannerText()` returns "" for NONE, otherwise the upper-cased name. |
@@ -50,7 +51,7 @@ GuideSignData                 (root: color, post, border, corner style, min widt
 | `SignLightType` | How the sign is illuminated | NONE (retroreflective only), BOTTOM (luminaires on a bracket below, aimed up), TOP (brackets above, aimed down), INTERNAL (no fixtures; the face itself is lit). `hasFixtures()` is true for BOTTOM/TOP. **Append-only: ordinals are serialized.** |
 | `SignLightMode` | When the lighting is energized | OFF, ON, REDSTONE (follows power at the block), NIGHT (photocell). **Append-only: ordinals are serialized.** |
 | `RowAlignment` | Per-row horizontal alignment | LEFT, CENTER (default), RIGHT. |
-| `SignTemplates` | Preset sign configurations | 4 cycling presets: Blank Green, Blank Blue, Brown Recreation, Standard Exit. Each `get(index)` returns a fresh instance. |
+| `SignTemplates` | Preset sign configurations | 15 presets: Blank Green, Blank Blue, Brown Recreation, Standard Exit, Exit Only, Junction Split, then the nine bicycle destination signs (D1-1b, D1-1c, D1-2b, D1-2c, D1-3b, D1-3c, D2-1a, D2-2a, D2-3a; see Bicycle Destination Signs). Each `get(index)` returns a fresh instance. |
 | `GuideSignAtlas` | UV lookup for the shared texture atlas | Maps shield/arrow types to atlas cell UVs (see below). |
 
 All enums expose `next()` (for GUI cycling) and a clamping `fromOrdinal` / `fromNBT` that returns a
@@ -88,8 +89,14 @@ A single combined texture holds every shield background and arrow:
 - **Rows 4–5, cols 0–4:** directional arrows (white on transparent).
 - **Row 6:** LA, MD, MI, MN, MS, MO, MT, NE. **Row 7:** NV, NJ, NM, NC, ND, OH, OK, OR.
   **Row 8:** PA, SC, SD, TN, UT, VA, WA, WV. **Row 9:** WI, WY, DC, ON, QC, NB, NS, NL.
-- **Row 10:** PE, then the Alto markers (2- and 3-digit variants) in cols 1–4.
+- **Row 10:** PE, then the Alto markers (2- and 3-digit variants) in cols 1–4, the bicycle route
+  marker (M1-8) in col 5 and the bicycle symbol (`GuideSignSymbolType.BICYCLE`) in col 6.
 - **Rows 11–12:** the dynamic street sign's civic logos.
+
+The symbol cells hold a white symbol on transparency, stretched to fill the padded cell like any
+PNG the tool draws; `gen_guide_sign_symbols.py` cuts it from the 2024 Standard Highway Signs
+drawing of the D2-1a and stamps that one cell into the committed atlas (`--check` fails on
+drift), and the tool lists the same PNG so a full regeneration reproduces it.
 
 Shield backgrounds carry **no baked text** — the TESR sets the route number over the shield, so one
 background serves every route number.
@@ -168,6 +175,7 @@ drawing must follow the same rules.
 | `ROW_SPACING` | `1.5` | Gap between consecutive rows (between only — not after a panel's last row). |
 | `ELEMENT_SPACING` | `2.0` | Gap between elements within a row. |
 | `SHIELD_SIZE` / `ARROW_SIZE` | `12.0` / `12.0` | Rendered size of shields and arrows. Sized to SignMaker/MUTCD ratios: ~2.4× the destination text's cap height. |
+| `SYMBOL_SIZE` / `SYMBOL_MARGIN` | `8.4` / `1.5` | A legend symbol's height at scale 1.0 (1.5× `TEXT_CAP_HEIGHT`, the bicycle's proportion to the destination on the D1-1b), and the clear space drawn each side of it; its width is the height times `GuideSignSymbolType.getAspect()` plus both margins. |
 | `DIVIDER_ELEMENT_WIDTH` | `0.8` | Width of the vertical bar drawn for a DIVIDER element. |
 | `EXIT_TAB_HEIGHT` | `8.0` | Height of the exit tab. |
 | `EXIT_TAB_PADDING` | `3.0` | Horizontal text padding inside the exit tab (used in tab width). |
@@ -282,6 +290,14 @@ floor of `data.getMinWidth()` (user-settable 16–96). `computeTotalSignHeight` 
 `ROW_HEIGHT + ROW_SPACING + verticalSpacing` (plus `BANNER_AREA_HEIGHT` for banner rows), adds top
 / bottom padding, panel gaps, and `2 × borderInset`, then clamps to a floor of 16.
 
+**Fill spaces.** A row holding a SPACING element with `fill` set spans the content: it starts at
+the content's left edge whatever its alignment, and the room it leaves over
+(`contentWidth − computeRowWidth`) is shared among its fill spaces (`rowFillExtra`) on top of
+their own width. `computeRowWidth` counts a fill space at its own width only, so a fill never
+widens the sign; it takes what the widest row and the min width leave. That is how a
+destination sits at the left with its distance at the right edge, and how every row's figures
+line up on a D1-xc or D2 sign.
+
 **Arrow-per-lane (APL) band.** A panel with `aplLanes > 0` gets a band under its rows, drawn by
 `renderAplBand` before the next panel's divider: one atlas `GuideSignArrowType.UP` arrow per lane,
 `APL_ARROW_WIDTH = 9` wide by `APL_HEIGHT − 2` tall, centered in each lane slot at a pitch of
@@ -328,14 +344,15 @@ when content overflows.
 
 - **Properties** (`TAB_PROPERTIES`): sign color cycle, post type cycle, border +/−, min-width,
   min-height, corner style, auto-fit, lighting type and light mode (two full-width cycles —
-  the friendly names do not fit a half-width button), panel count, template cycle, and
-  copy/paste. Cycling the lighting type off parks the mode at OFF; cycling it on from OFF
+  the friendly names do not fit a half-width button), panel count, the template picker
+  (`<` / `>` choose, the middle button applies the template it names), and copy/paste. Cycling the lighting type off parks the mode at OFF; cycling it on from OFF
   moves the mode to NIGHT, so fitting lights to a sign visibly does something.
 - **Panel** (`TAB_PANEL`): panel prev/next, exit-tab toggle/position/color/toll/text, APL lane and
   exit-lane steppers, scrollable row list with add/remove, and "edit row" which jumps to the Row tab.
 - **Row** (`TAB_ROW`): row prev/next, vertical-spacing +/−, row-alignment cycle, element list with
   add/remove/up/down, and a contextual editor per element type (text field + scale; shield type +
-  route field + banner; arrow type; spacing width).
+  route field + banner; arrow type + scale; spacing width + the Fill Row toggle; symbol type +
+  scale).
 - **Preview** (`TAB_PREVIEW`): a live WYSIWYG render of the sign at the top — drawn by the
   TESR's own code path (`renderForGui`, fullbright, scaled to fit, scissor-clipped to its box;
   the GUI transform flips Y because sign pixel space is +Y-up, and flips Z because GUI ortho
@@ -365,6 +382,37 @@ Save sends a `DynamicGuideSignUpdatePacket(pos, data.toJson())`; Cancel closes w
    propagates to clients.
 
 ---
+
+## Bicycle Destination Signs
+
+The MUTCD 11th Edition bicycle destination guide signs (Figure 9D-1; drawn in the 2024 Standard
+Highway Signs) are modes of this sign rather than fixed faces, since every one carries the
+player's own destinations, arrows and distances. Two things in the data model make them:
+
+- the **SYMBOL** element, the bicycle (`GuideSignSymbolType.BICYCLE`), white like the arrows and
+  tinted the same way, so it goes dark on a yellow patch;
+- the **fill space**, which pushes a row's distance (and a right arrow) to the sign's right edge.
+
+The templates lay them out as the figure does:
+
+| Template | Layout |
+|---|---|
+| D1-1b / D1-1c | one row: `← bicycle Campus`, or `bicycle Stadium [fill] 6 →` with the mileage |
+| D1-2b / D1-2c | two panels, one destination each; the panel divider is the white rule between them |
+| D1-3b / D1-3c | three panels (up, left, right) |
+| D2-1a / D2-2a / D2-3a | one panel: the bicycle at 1.75× over one to three `Destination [fill] miles` rows |
+
+A left or up arrow leads its row with the bicycle to its right; a right arrow ends its row and
+the bicycle leads it (MUTCD 9D.01, paragraphs 15 and 16). Rows are left-aligned, the arrows set
+at 0.85 (about a capital tall and half again as long, as drawn), destinations in mixed case at
+1.0. The sign is green on a single centre post; every value is the player's to change.
+
+**Making one.** Open the sign, Properties tab, step the template picker to a `Bike ...` entry
+with `<` / `>`, and press Apply. Then on the Row tab edit each destination's text, the distance
+text, or the arrow's direction; add a row (or a panel, up to four) for more destinations. A
+travel time is one more text element after the distance (a row holds six), though the MUTCD
+advises against travel times on bicycle destination signs (9D.01 paragraph 19). Any other
+sign can use the bicycle too: Type cycles to Symbol on any element.
 
 ## Overhead Sign Trusses
 
@@ -436,7 +484,7 @@ modifying the renderer.
 ### Add a new state shield
 
 1. **Append** an enum entry to `GuideSignShieldType` (never insert: ordinals are serialized) with a
-   free `(atlasCol, atlasRow)` cell — row 10 cols 5–7 and rows 13–15 are unused.
+   free `(atlasCol, atlasRow)` cell — row 10 col 7 and rows 13–15 are unused.
 2. Find the marker's public-domain blank on Wikimedia Commons, simplify it (strip editor metadata,
    empty text placeholders and any numeral; keep a `viewBox`), save it as
    `guidesign/shields/<constant_lower>.svg` and add its row to `SOURCES.md`.

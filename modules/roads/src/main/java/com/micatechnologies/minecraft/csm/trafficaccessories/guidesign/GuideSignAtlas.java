@@ -30,6 +30,11 @@ public class GuideSignAtlas {
     return getCellUV(col, row);
   }
 
+  /** UVs for a legend symbol's cell (stretched to fill it: see GuideSignSymbolType#getAspect). */
+  public static float[] getSymbolUV(GuideSignSymbolType type) {
+    return getCellUV(type.getAtlasCol(), type.getAtlasRow());
+  }
+
   /**
    * UVs for an arbitrary atlas cell. Public because the atlas is shared: the dynamic street
    * sign addresses its civic-logo cells (rows 11-12) by coordinate rather than through a
