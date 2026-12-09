@@ -70,7 +70,7 @@ never the other way round, and never a module it does not declare.
 **Another mod as a dependency.** CSM: Vehicles also requires Immersive Vehicles
 (`required-after:mts`), the only module that needs another mod at all. Its `modules.gradle` entry
 carries `external: true`, which puts the configuration named after it (`vehiclesExternal`, in
-`dependencies.gradle`: Immersive Vehicles 24.0.0 from Modrinth's Maven, deobfuscated) on the
+`dependencies.gradle`: Immersive Vehicles 25.0.0 from CurseForge through Curse Maven, deobfuscated) on the
 module's compile, test and reobfuscation classpaths, and on the dev run classpath only when the
 module itself runs. Nothing of that mod is shipped in the module jar. A module like this is for a
 mod the module cannot work without; an optional integration (the SUM economy, used by Roads'

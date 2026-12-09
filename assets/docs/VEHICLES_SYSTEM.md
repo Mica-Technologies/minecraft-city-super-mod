@@ -1038,12 +1038,35 @@ loaded dimension, so B could never start a drive on a server with the Nether loa
 
 `csm_vehicles` is the module system's one module that depends on another mod. Its `modules.gradle`
 entry has `external: true`, which puts the `vehiclesExternal` configuration on the module's
-compile, test and reobfuscation classpaths. That configuration is IV 24.0.0 from Modrinth's Maven
-(`maven.modrinth:BCzBuhJ5:KyR21IJF`), deobfuscated. It goes on the dev run classpath only when the
-module runs (`MODULE_SYSTEM.md`, "Another mod as a dependency").
+compile, test and reobfuscation classpaths. That configuration is IV 25.0.0 from CurseForge
+through Curse Maven (`curse.maven:immersive-vehicles-286703:10155435`), deobfuscated: Modrinth had
+no 25.0.0 when it came out. It goes on the dev run classpath only when the module runs
+(`MODULE_SYSTEM.md`, "Another mod as a dependency").
 
-**Version.** 24.0.0 is the version the Alto packs run. The LDMTS fork is 25.0.0, with no API change
-the module uses. Compile against what the packs ship.
+**Version.** Compile against what the Alto packs ship: 25.0.0 since 2026-12-09 (24.0.0 before).
+
+**IV 25.0.0 (2026-12-09).** No source change was needed. Between 24.0.0 and 25.0.0 IV removed
+one built-in variable the module never read (`part_isSpare`, now a computed variable), changed
+`JSONParticle.scale` to accept an `[x, y, z]` array as well as a number (the pack has no
+particles), and added fields elsewhere; every class, field, method and `ControlsKeyboard` constant
+the module touches is unchanged. Checked in a dev client with every module, IV 25, Official
+Content Pack V30, UNU Civilian and Parts 6.8.0 and Craftspeed 1.7.5, on a copy of the demo world
+saved under IV 24:
+
+- all 83 saved vehicles loaded and rendered, doors and booms as saved, and the pack loaded with
+  no `csmvehicles` error;
+- a fire engine with `EMERLTS` on, coming down Main St, preempted the junction (its approach went
+  green against Transit Ave's recall); removed, the controller ran yellow 4 s and all red 2 s
+  and went back to normal service;
+- in the bucket truck's cab, held W drove it (IV auto-started the engine), S braked, B
+  (`BoomAutoDriver`) stowed and deployed the boom, a held arrow key swung it 90 to 150 degrees;
+- the bucket's standing place took a rider by a click, and U there opened IV's panel;
+- encased in stone, the truck was lifted onto it by `VehicleRescue` after 3 s.
+
+Not checked in game: the stump grinder's grinding (MCMCP could not land a click on its seat,
+which sits almost wholly inside the rear body box) and the chipper. UNU Parts 6.8.0 drops two
+items, `unuparts_connection_unu_pallet_carrier` and `_pallet_mover`; a world that held them asks
+about the missing entries on load. Nothing of CSM's uses them.
 
 ---
 
