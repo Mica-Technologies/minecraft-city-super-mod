@@ -497,7 +497,7 @@ def stencil_registry_name(stencil, part=0):
 
 
 def stencil_cell_name(stencil, cell):
-    return "%s_c%d" % (stencil.token, cell)
+    return "%s_c%d" % (stencil.key, cell)
 
 
 def stencil_model(texture_name):
@@ -556,7 +556,7 @@ def stencil_java(catalogue):
     for i, s in enumerate(catalogue):
         end = "," if i < len(catalogue) - 1 else ";"
         lines.append("  /** %s. */" % s.name)
-        lines.append('  %s("%s", "%s", %d, %d)%s' % (java_constant(s.token), s.token, s.colour,
+        lines.append('  %s("%s", "%s", %d, %d)%s' % (java_constant(s.key), s.token, s.colour,
                                                     s.width, s.length, end))
     lines += [
         "",
@@ -613,7 +613,7 @@ def write_stencils(catalogue):
     models, textures = set(), set()
     for s in catalogue:
         model_of_cell = {}
-        empty = "%s_empty" % s.token
+        empty = "%s_empty" % s.key
         for cell, mask in enumerate(stencils.cell_masks(s, s.px)):
             if mask.getbbox() is None:
                 model_of_cell[cell] = empty
@@ -747,7 +747,7 @@ def main():
             for s in catalogue:
                 for part in range(s.parts):
                     print("tile.%s.name=%s" % (stencil_registry_name(s, part), words["stencil"]
-                                               % stencils.NAMES_I18N[s.token][col]))
+                                               % stencils.NAMES_I18N[s.key][col]))
         return 0
 
     _write(os.path.join(MODEL_DIR, MTL_NAME),

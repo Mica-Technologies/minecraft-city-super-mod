@@ -2,7 +2,7 @@
 
 Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves.
 
-!!! info "245 blocks in this tab"
+!!! info "249 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -111,6 +111,10 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Road Paint (BUS) | `csm:road_paint_white_word_bus_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (White)) | `csm:road_paint_white_gore_chevron_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (White)) | `csm:road_paint_white_gore_chevron_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (Yellow)) | `csm:road_paint_yellow_gore_chevron_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Gore Chevron (Yellow)) | `csm:road_paint_yellow_gore_chevron_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (KEEP) | `csm:road_paint_white_word_keep_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (KEEP) | `csm:road_paint_white_word_keep_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part1` | 0.3 | 1 | pickaxe | 0 |

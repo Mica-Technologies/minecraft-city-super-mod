@@ -39,8 +39,9 @@ class Stencil(object):
     """One marking: ``token`` names its blocks (``road_paint_<colour>_<token>``)."""
 
     def __init__(self, token, colour, width, length, name, art, turnable=None, px=64,
-                 bold=0):
-        self.px = px            # texture pixels a block
+                 bold=0, exact=False):
+        self.px = px
+        self.exact = exact      # drawn to the footprint's own grid: never fitted down            # texture pixels a block
         self.bold = bold        # pixels to thicken strokes by, for art drawn small
         self.token = token
         self.colour = colour
@@ -50,6 +51,12 @@ class Stencil(object):
         self.art = art
         # A one-block marking turns a quarter on an empty-hand click, like a one-block symbol.
         self.turnable = (width * length == 1) if turnable is None else turnable
+
+    @property
+    def key(self):
+        """Names the stencil's enum constant, cell files and translations: the token, with the
+        colour in front for any paint but white (a white stencil's names predate colours)."""
+        return self.token if self.colour == 'white' else '%s_%s' % (self.colour, self.token)
 
     @property
     def cells(self):
@@ -188,6 +195,32 @@ def _square(draw, k):
     s = 18 * IN
     o = (1.0 - s) / 2.0
     draw.rectangle([o * k, o * k, (o + s) * k - 1, (o + s) * k - 1], fill=255)
+
+
+def _advance_bar(width_ft, blocks):
+    # MUTCD Figure 3B-28: the advance warning markings for a speed hump are 12 in white bars
+    # across the lane centre, 8 ft wide nearest the hump down to 1 ft wide 100 ft before it.
+    def fn(draw, k):
+        w, along = width_ft * FT, 12 * IN
+        x0, y0 = (blocks - w) / 2.0, (1.0 - along) / 2.0
+        draw.rectangle([x0 * k, y0 * k, (x0 + w) * k - 1, (y0 + along) * k - 1], fill=255)
+    return fn
+
+
+#: The stroke of a gore chevron: the Wide Bar's, 8/16 of a block (20 in; MUTCD 3J.03 asks for
+#: 12-24 in), so the 1:1 Wide Bar slants carry its arms on with no change of width.
+CHEVRON_STROKE = 0.5
+
+
+def _gore_chevron(draw, k):
+    # MUTCD 3J.03 and Figure 3J-2: a chevron in a gore or flush island points at the traffic
+    # approaching it. On a 5 x 2 footprint, its arms leave the front edge at the grid corners
+    # (1, 2) and (4, 2) at 45 degrees -- where a 1:1 slant's centre line starts -- so a Wide Bar
+    # 1:1 slant laid on from each corner continues the arm seamlessly. Block coordinates: x
+    # across from the left, y along from the rear; the image's top is the front (y = 2).
+    d = CHEVRON_STROKE / 2.0 * 2 ** 0.5     # half the stroke, measured along a row
+    pts = [(1 - d, 2), (2.5, 0.5 - d), (4 + d, 2), (4 - d, 2), (2.5, 0.5 + d), (1 + d, 2)]
+    draw.polygon([(x * k, (2 - y) * k) for x, y in pts], fill=255)
 
 
 def _speed_reduction(draw, k):
@@ -363,8 +396,30 @@ def catalogue(ev_dir):
                 drawn(hump('b'), length_m=6 * FT, width_m=6 * FT, turn=2)),
         Stencil('speed_hump_c', 'white', 3, 4, 'Speed Hump Chevron (Option C)',
                 drawn(hump('c'), length_m=12 * FT, width_m=9.5 * FT, turn=2)),
+        # Figure 3B-28's advance warning bars, one stencil a width (the spacing is in
+        # ROAD_PAINT_SYSTEM.md).
+        Stencil('speed_hump_bar_8ft', 'white', 3, 1, 'Speed Hump Advance Bar (8 ft)',
+                geometry(3.0, 1.0, _advance_bar(8, 3)), exact=True),
+        Stencil('speed_hump_bar_7ft', 'white', 3, 1, 'Speed Hump Advance Bar (7 ft)',
+                geometry(3.0, 1.0, _advance_bar(7, 3)), exact=True),
+        Stencil('speed_hump_bar_6ft', 'white', 3, 1, 'Speed Hump Advance Bar (6 ft)',
+                geometry(3.0, 1.0, _advance_bar(6, 3)), exact=True),
+        Stencil('speed_hump_bar_5ft', 'white', 3, 1, 'Speed Hump Advance Bar (5 ft)',
+                geometry(3.0, 1.0, _advance_bar(5, 3)), exact=True),
+        Stencil('speed_hump_bar_4ft', 'white', 3, 1, 'Speed Hump Advance Bar (4 ft)',
+                geometry(3.0, 1.0, _advance_bar(4, 3)), exact=True),
+        Stencil('speed_hump_bar_3ft', 'white', 1, 1, 'Speed Hump Advance Bar (3 ft)',
+                geometry(1.0, 1.0, _advance_bar(3, 1)), exact=True),
+        Stencil('speed_hump_bar_2ft', 'white', 1, 1, 'Speed Hump Advance Bar (2 ft)',
+                geometry(1.0, 1.0, _advance_bar(2, 1)), exact=True),
+        Stencil('speed_hump_bar_1ft', 'white', 1, 1, 'Speed Hump Advance Bar (1 ft)',
+                geometry(1.0, 1.0, _advance_bar(1, 1)), exact=True),
         Stencil('speed_reduction', 'white', 1, 1, 'Speed Reduction Mark',
                 geometry(1.0, 1.0, _speed_reduction)),
+        Stencil('gore_chevron', 'white', 5, 2, 'Gore Chevron (White)',
+                geometry(5.0, 2.0, _gore_chevron), exact=True),
+        Stencil('gore_chevron', 'yellow', 5, 2, 'Gore Chevron (Yellow)',
+                geometry(5.0, 2.0, _gore_chevron), exact=True),
         Stencil('accessible_parking', 'white', 1, 1, 'Accessible Parking Symbol', _isa(),
                 px=128),
         Stencil('ev_charging', 'white', 1, 1, 'EV Charging Symbol',
@@ -397,7 +452,7 @@ def footprint_mask(stencil, px_per_block):
     up, and the scale it was drawn at (1.0 = full size)."""
     image, (w, l) = stencil.art(px_per_block)
     fw, fl = stencil.width, stencil.length
-    scale = min(1.0, 0.98 * fw / w, 0.98 * fl / l)
+    scale = 1.0 if stencil.exact else min(1.0, 0.98 * fw / w, 0.98 * fl / l)
     full = (fw * px_per_block * SS, fl * px_per_block * SS)
     if scale < 1.0:
         image = image.resize((max(1, int(image.size[0] * scale)),
@@ -492,6 +547,26 @@ NAMES_I18N = {
                      'Farthindersvinkel (Alternativ B)'),
     'speed_hump_c': ('Bodenschwellen-Winkel (Variante C)', 'Cheurón de Reductor (Opción C)',
                      'Farthindersvinkel (Alternativ C)'),
+    'speed_hump_bar_8ft': ('Schwellen-Vorwarnbalken (8 ft)', 'Barra de Aviso de Reductor (8 ft)',
+                          'Förvarningsstreck för Farthinder (8 ft)'),
+    'speed_hump_bar_7ft': ('Schwellen-Vorwarnbalken (7 ft)', 'Barra de Aviso de Reductor (7 ft)',
+                          'Förvarningsstreck för Farthinder (7 ft)'),
+    'speed_hump_bar_6ft': ('Schwellen-Vorwarnbalken (6 ft)', 'Barra de Aviso de Reductor (6 ft)',
+                          'Förvarningsstreck för Farthinder (6 ft)'),
+    'speed_hump_bar_5ft': ('Schwellen-Vorwarnbalken (5 ft)', 'Barra de Aviso de Reductor (5 ft)',
+                          'Förvarningsstreck för Farthinder (5 ft)'),
+    'speed_hump_bar_4ft': ('Schwellen-Vorwarnbalken (4 ft)', 'Barra de Aviso de Reductor (4 ft)',
+                          'Förvarningsstreck för Farthinder (4 ft)'),
+    'speed_hump_bar_3ft': ('Schwellen-Vorwarnbalken (3 ft)', 'Barra de Aviso de Reductor (3 ft)',
+                          'Förvarningsstreck för Farthinder (3 ft)'),
+    'speed_hump_bar_2ft': ('Schwellen-Vorwarnbalken (2 ft)', 'Barra de Aviso de Reductor (2 ft)',
+                          'Förvarningsstreck för Farthinder (2 ft)'),
+    'speed_hump_bar_1ft': ('Schwellen-Vorwarnbalken (1 ft)', 'Barra de Aviso de Reductor (1 ft)',
+                          'Förvarningsstreck för Farthinder (1 ft)'),
+    'gore_chevron': ('Sperrflächen-Winkel (Weiß)', 'Cheurón de Isleta (Blanco)',
+                     'Spärrområdesvinkel (Vit)'),
+    'yellow_gore_chevron': ('Sperrflächen-Winkel (Gelb)', 'Cheurón de Isleta (Amarillo)',
+                            'Spärrområdesvinkel (Gul)'),
     'speed_reduction': ('Geschwindigkeitsreduzierungs-Markierung', 'Marca de Reducción de Velocidad',
                         'Hastighetsdämpande Markering'),
     'accessible_parking': ('Behindertenparkplatz-Symbol', 'Símbolo de Estacionamiento Accesible',

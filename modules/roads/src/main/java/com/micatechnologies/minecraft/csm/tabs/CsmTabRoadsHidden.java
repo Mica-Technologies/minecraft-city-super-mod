@@ -315,6 +315,10 @@ public class CsmTabRoadsHidden extends CsmTab {
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_b_part1"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_c_part1"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_speed_hump_c_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_gore_chevron_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_white_gore_chevron_part2"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_yellow_gore_chevron_part1"));
+    initTabBlock(new BlockRoadPaintStencil("road_paint_yellow_gore_chevron_part2"));
   }
 
   /**
