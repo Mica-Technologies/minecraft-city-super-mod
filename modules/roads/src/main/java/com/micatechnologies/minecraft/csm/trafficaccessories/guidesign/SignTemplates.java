@@ -20,7 +20,10 @@ public final class SignTemplates {
       "Bike 3 Dest + Miles (D1-3c)",
       "Bike Distance (D2-1a)",
       "Bike 2 Distances (D2-2a)",
-      "Bike 3 Distances (D2-3a)"
+      "Bike 3 Distances (D2-3a)",
+      "Distance (D2-1)",
+      "2 Distances (D2-2)",
+      "3 Distances (D2-3)"
   };
 
   public static int count() {
@@ -63,13 +66,21 @@ public final class SignTemplates {
         return bikeDestinations(true, UP_LEFT_RIGHT,
             new String[]{"Library", "Beach", "Kingston"}, new String[]{"3", "15", "10"});
       case 12:
-        return bikeDistances(new String[]{"Downtown"}, new String[]{"2"});
+        return distances(true, new String[]{"Downtown"}, new String[]{"2"});
       case 13:
-        return bikeDistances(new String[]{"Center City", "Medford"},
+        return distances(true, new String[]{"Center City", "Medford"},
             new String[]{"2", "5"});
       case 14:
-        return bikeDistances(new String[]{"Downtown", "Bellington", "City Hall"},
+        return distances(true, new String[]{"Downtown", "Bellington", "City Hall"},
             new String[]{"2", "5", "7"});
+      case 15:
+        return distances(false, new String[]{"Edsall"}, new String[]{"3"});
+      case 16:
+        return distances(false, new String[]{"Caverns", "Hanover"},
+            new String[]{"5", "10"});
+      case 17:
+        return distances(false, new String[]{"Lakeview", "Mason", "Paradise Cove"},
+            new String[]{"3", "10", "15"});
       default:
         return new GuideSignData();
     }
@@ -212,16 +223,20 @@ public final class SignTemplates {
   }
 
   /**
-   * A bicycle distance sign (D2-1a to D2-3a): the oversized bicycle over the list, each row a
-   * destination at the left and its distance at the right.
+   * A distance sign (D2-1 to D2-3), each row a destination at the left and its distance at the
+   * right; with {@code bicycle} the D2-1a to D2-3a, the oversized bicycle over the list.
    */
-  private static GuideSignData bikeDistances(String[] destinations, String[] miles) {
+  private static GuideSignData distances(boolean bicycle, String[] destinations,
+      String[] miles) {
     GuideSignData d = baseData(GuideSignColor.GREEN, PostType.CENTER);
     d.getPanels().clear();
     GuideSignPanel p = new GuideSignPanel();
-    GuideSignRow header = new GuideSignRow();
-    header.addElement(GuideSignElement.createSymbol(GuideSignSymbolType.BICYCLE, BIKE_HEADER_SCALE));
-    p.addRow(header);
+    if (bicycle) {
+      GuideSignRow header = new GuideSignRow();
+      header.addElement(
+          GuideSignElement.createSymbol(GuideSignSymbolType.BICYCLE, BIKE_HEADER_SCALE));
+      p.addRow(header);
+    }
     for (int i = 0; i < destinations.length; i++) {
       GuideSignRow r = new GuideSignRow();
       r.setAlignment(RowAlignment.LEFT.ordinal());

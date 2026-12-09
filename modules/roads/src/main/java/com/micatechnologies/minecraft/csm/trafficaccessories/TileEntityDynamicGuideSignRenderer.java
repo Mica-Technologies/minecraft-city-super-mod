@@ -991,15 +991,29 @@ public class TileEntityDynamicGuideSignRenderer
    * The width each of a row's fill spaces takes beyond its own, given the room the row leaves
    * in the content ({@code slack}, which may be negative on a sign narrower than the row); -1 for
    * a row with no fill space, which keeps its alignment.
+   *
+   * <p>{@code computeRowWidth} puts an {@code ELEMENT_SPACING} gap before every element after
+   * the first, but {@code renderRow} advances a space by its width alone: each space that is not
+   * the row's last is measured one gap wider than it draws. That is given back to the fills here,
+   * or a fill row would stop a gap short of the right edge.
    */
-  private static float rowFillExtra(GuideSignRow row, float slack) {
+  private float rowFillExtra(GuideSignRow row, float slack) {
+    List<GuideSignElement> elems = row.getElements();
     int fills = 0;
-    for (GuideSignElement elem : row.getElements()) {
+    int innerSpaces = 0;
+    for (int i = 0; i < elems.size(); i++) {
+      GuideSignElement elem = elems.get(i);
       if (elem.isFill()) {
         fills++;
       }
+      if (elem.getType() == GuideSignElement.TYPE_SPACING && i < elems.size() - 1) {
+        innerSpaces++;
+      }
     }
-    return fills == 0 ? -1 : Math.max(0, slack) / fills;
+    if (fills == 0) {
+      return -1;
+    }
+    return Math.max(0, slack + innerSpaces * ELEMENT_SPACING * contentScale) / fills;
   }
 
   private void renderYellowPatch(float signLeft, float topY, float patchBottom,

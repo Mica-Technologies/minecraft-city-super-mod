@@ -51,7 +51,7 @@ GuideSignData                 (root: color, post, border, corner style, min widt
 | `SignLightType` | How the sign is illuminated | NONE (retroreflective only), BOTTOM (luminaires on a bracket below, aimed up), TOP (brackets above, aimed down), INTERNAL (no fixtures; the face itself is lit). `hasFixtures()` is true for BOTTOM/TOP. **Append-only: ordinals are serialized.** |
 | `SignLightMode` | When the lighting is energized | OFF, ON, REDSTONE (follows power at the block), NIGHT (photocell). **Append-only: ordinals are serialized.** |
 | `RowAlignment` | Per-row horizontal alignment | LEFT, CENTER (default), RIGHT. |
-| `SignTemplates` | Preset sign configurations | 15 presets: Blank Green, Blank Blue, Brown Recreation, Standard Exit, Exit Only, Junction Split, then the nine bicycle destination signs (D1-1b, D1-1c, D1-2b, D1-2c, D1-3b, D1-3c, D2-1a, D2-2a, D2-3a; see Bicycle Destination Signs). Each `get(index)` returns a fresh instance. |
+| `SignTemplates` | Preset sign configurations | 18 presets: Blank Green, Blank Blue, Brown Recreation, Standard Exit, Exit Only, Junction Split, the nine bicycle destination signs (D1-1b, D1-1c, D1-2b, D1-2c, D1-3b, D1-3c, D2-1a, D2-2a, D2-3a; see Bicycle Destination Signs), then the D2-1, D2-2 and D2-3 distance signs. Each `get(index)` returns a fresh instance. |
 | `GuideSignAtlas` | UV lookup for the shared texture atlas | Maps shield/arrow types to atlas cell UVs (see below). |
 
 All enums expose `next()` (for GUI cycling) and a clamping `fromOrdinal` / `fromNBT` that returns a
@@ -401,6 +401,7 @@ The templates lay them out as the figure does:
 | D1-2b / D1-2c | two panels, one destination each; the panel divider is the white rule between them |
 | D1-3b / D1-3c | three panels (up, left, right) |
 | D2-1a / D2-2a / D2-3a | one panel: the bicycle at 1.75× over one to three `Destination [fill] miles` rows |
+| D2-1 / D2-2 / D2-3 | the same distance list without the bicycle (the general distance signs the D2-a ones derive from) |
 
 A left or up arrow leads its row with the bicycle to its right; a right arrow ends its row and
 the bicycle leads it (MUTCD 9D.01, paragraphs 15 and 16). Rows are left-aligned, the arrows set
