@@ -28,7 +28,9 @@ public enum ItemSignalConfigurationToolMode {
   CYCLE_CONTROLLER_RAMP_METER_NIGHT_MODE("Cycle Controller Ramp Meter Night Mode"),
   CLEAR_CONTROLLER_FAULTS("Clear Controller Faults"),
   CREATE_SIGNAL_OVERLAPS("Create Signal Overlaps"),
-  CHANGE_APS_ARROW_DIRECTION("Change APS Arrow Direction");
+  CHANGE_APS_ARROW_DIRECTION("Change APS Arrow Direction"),
+  // The tool saves its mode by ordinal: add modes at the end only
+  CHANGE_APS_SIGN_PLATE("Change Push Button Sign Plate");
 
   /**
    * The friendly name for the {@link ItemSignalConfigurationToolMode} enum value.

@@ -13,7 +13,7 @@ face for the other hand. The 2024 drawings set their words as outlines, not text
 of the face an arrow has to itself.
 
 Push-button signs (the R10-3 and R10-4 series, R10-24, R10-25, R10-26) are left out on purpose:
-the mod's push buttons carry their own sign faces. The S5-1 speed is drawn at the book's 20 only,
+they are plates a push button carries, drawn by gen_push_button_plates.py. The S5-1 speed is drawn at the book's 20 only,
 since the 2024 numerals are outlines that ``replace`` cannot re-set.
 
 Where the mod already had a sign that the 11th Edition changed (SPEED BUMP, the 2-way radio
