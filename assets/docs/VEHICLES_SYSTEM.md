@@ -1061,10 +1061,20 @@ saved under IV 24:
 - in the bucket truck's cab, held W drove it (IV auto-started the engine), S braked, B
   (`BoomAutoDriver`) stowed and deployed the boom, a held arrow key swung it 90 to 150 degrees;
 - the bucket's standing place took a rider by a click, and U there opened IV's panel;
-- encased in stone, the truck was lifted onto it by `VehicleRescue` after 3 s.
+- encased in stone, the truck was lifted onto it by `VehicleRescue` after 3 s;
+- a chipper trailer placed from its item came with its chip box, intake and crafters; its start
+  lever turned `CHIPPER` on, and logs, sticks and leaves dropped at the feed table came out as
+  Mulch (2 a log, 1 for 8 sticks, 1 for 4 leaves);
+- the stump grinder, its cutter on an oak stump standing in dirt, ground it away and left Mulch
+  once GRIND was on.
 
-Not checked in game: the stump grinder's grinding (MCMCP could not land a click on its seat,
-which sits almost wholly inside the rear body box) and the chipper. UNU Parts 6.8.0 drops two
+**Custom keybinds.** IV 25 lets a vehicle bind its custom variables to IV's Custom 1 to 10 keys
+(`customKeybinds`, each a name, a `keyIndex` and an action), listed on the HUD. The grinder binds
+GRIND to Custom 1 (numpad 0 by default), so it no longer needs the panel. `keyIndex` counts from
+1: IV's HUD reads the key at `keyIndex - 1`, and a 0 crashes the client the moment someone sits
+in the vehicle.
+
+UNU Parts 6.8.0 drops two
 items, `unuparts_connection_unu_pallet_carrier` and `_pallet_mover`; a world that held them asks
 about the missing entries on load. Nothing of CSM's uses them.
 

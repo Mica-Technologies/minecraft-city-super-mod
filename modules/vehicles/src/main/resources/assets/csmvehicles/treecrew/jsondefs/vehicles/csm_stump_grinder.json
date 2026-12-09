@@ -314,6 +314,17 @@
       "scale": 0.0
     }
   ],
+  "customKeybinds": [
+    {
+      "name": "Grind",
+      "keyIndex": 1,
+      "action": {
+        "action": "toggle",
+        "variable": "GRIND",
+        "value": 1
+      }
+    }
+  ],
   "connectionGroups": [
     {
       "groupName": "Towing",
