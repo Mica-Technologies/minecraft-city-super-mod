@@ -1,13 +1,15 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import com.micatechnologies.minecraft.csm.trafficsignals.ItemSensorZoneTool;
 import com.micatechnologies.minecraft.csm.trafficsignals.ItemSignalLinkTool;
 import com.micatechnologies.minecraft.csm.trafficsignals.ItemSignalConfigurationTool;
+import com.micatechnologies.minecraft.csm.trafficsignals.PushButtonPlate;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalAPS;
 import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -20,6 +22,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
@@ -28,6 +32,33 @@ public abstract class AbstractBlockTrafficSignalAPS extends
     AbstractBlockTrafficSignalTickableRequester {
 
   private static final Logger LOGGER = LogManager.getLogger(AbstractBlockTrafficSignalAPS.class);
+
+  /**
+   * The sign plate over the button: not a block state, so the plates add no baked variants;
+   * {@code PushButtonPlateModels} reads it to swap the plate's face.
+   */
+  public static final IUnlistedProperty<PushButtonPlate> PLATE =
+      new IUnlistedProperty<PushButtonPlate>() {
+        @Override
+        public String getName() {
+          return "plate";
+        }
+
+        @Override
+        public boolean isValid(PushButtonPlate value) {
+          return value != null;
+        }
+
+        @Override
+        public Class<PushButtonPlate> getType() {
+          return PushButtonPlate.class;
+        }
+
+        @Override
+        public String valueToString(PushButtonPlate value) {
+          return value.name();
+        }
+      };
 
   public static final PropertyInteger ARROW_ORIENTATION =
       PropertyInteger.create("arrowdir",
@@ -153,7 +184,33 @@ public abstract class AbstractBlockTrafficSignalAPS extends
 
   @Override
   protected @NotNull BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, FACING, COLOR, ARROW_ORIENTATION);
+    return new CsmExtendedBlockState(this, new IProperty[]{FACING, COLOR, ARROW_ORIENTATION},
+        new IUnlistedProperty[]{PLATE});
+  }
+
+  /**
+   * Hands the button's sign plate to its model. A subclass whose state has no plate (the
+   * European buttons, which draw no MUTCD plate) is passed through.
+   */
+  @Override
+  public @NotNull IBlockState getExtendedState(@NotNull IBlockState state, IBlockAccess world,
+      BlockPos pos) {
+    if (!(state instanceof IExtendedBlockState)
+        || !((IExtendedBlockState) state).getUnlistedNames().contains(PLATE)) {
+      return state;
+    }
+    TileEntity tileEntity = BlockUtils.getTileEntitySafe(world, pos);
+    PushButtonPlate plate = tileEntity instanceof TileEntityTrafficSignalAPS
+        ? ((TileEntityTrafficSignalAPS) tileEntity).getPlate() : PushButtonPlate.ORIGINAL;
+    return ((IExtendedBlockState) state).withProperty(PLATE, plate);
+  }
+
+  /** Cycles the button's sign plate; returns the new one, or {@code null} with no tile entity. */
+  @Nullable
+  public static PushButtonPlate cyclePlate(IBlockAccess source, BlockPos pos, IBlockState state) {
+    TileEntity rawTileEntity = source.getTileEntity(pos);
+    return rawTileEntity instanceof TileEntityTrafficSignalAPS tileEntity
+        ? tileEntity.cyclePlate(state) : null;
   }
 
   @Override

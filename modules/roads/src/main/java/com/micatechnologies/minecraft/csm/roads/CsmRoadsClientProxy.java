@@ -20,6 +20,8 @@ public class CsmRoadsClientProxy extends CsmRoadsCommonProxy {
     com.micatechnologies.minecraft.csm.trafficsigns.MileMarkerModels.register();
     // The concrete poles' ends, unlisted, drawn from the blockstate's variants for them
     com.micatechnologies.minecraft.csm.trafficaccessories.ConcretePoleModels.register();
+    // The push buttons' sign plates, swapped onto the plate's quads by the chosen design
+    com.micatechnologies.minecraft.csm.trafficsignals.PushButtonPlateModels.register();
   }
 
   @Override

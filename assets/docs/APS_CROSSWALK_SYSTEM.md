@@ -91,6 +91,42 @@ inserting one earlier would silently change the sound of every button already pl
 The Automated Walk Signal is on both lists with the same voice, but each list keeps its own
 brand's locate tone, so a Campbell button never chirps like a Polara one.
 
+### Sign plates (`PushButtonPlate`)
+
+The US buttons (Campbell Guardian, Polara iN2 and the PedSafety housing) draw a sign plate above
+the button. It used to be fixed, the hand-drawn R10-3e face, with the arrow picked by the
+button's arrow orientation. The Signal Configuration Tool's **Change Push Button Sign Plate**
+mode now cycles it, one click a design, with a chat line naming it:
+
+| Plate | Legend |
+|---|---|
+| Original | the hand-drawn R10-3e (countdown) face every button had, the default |
+| R10-3 | PUSH BUTTON FOR (walking person) |
+| R10-3a | PUSH BUTTON TO CROSS STREET WAIT FOR (walking person) |
+| R10-3b, R10-3c, R10-3d | the walk interval legends: symbols, WALK / DONT WALK words, to median |
+| R10-3e | the countdown legend as the 2024 drawing has it |
+| R10-4, R10-4a | PUSH BUTTON FOR GREEN; PUSH BUTTON TO CROSS STREET WAIT FOR GREEN |
+| R10-24, R10-26 | the bicycle PUSH BUTTON FOR GREEN LIGHT, without and with an arrow |
+| R10-25 | PUSH BUTTON FOR WARNING LIGHTS, WAIT FOR GAP IN TRAFFIC (RRFB, beacon) |
+
+The arrow mode still sets the arrow, on the button and on any plate drawn with one: left, right,
+both or none. A short arrow beside a word (R10-3a's and R10-4a's STREET) has no two-way form, so
+"both" leaves it as drawn. R10-3f to R10-3i are left out: their drawings carry a sample street
+name, and a plate a player can name is another feature.
+
+**How.** The plate is not a block state, which would multiply every button's baked variants by
+twelve for a texture swap. The tile entity keeps it (`cwPl`, the ordinal, written only when not
+the original), the block hands it to the model as an unlisted property (`PLATE`, on a
+`CsmExtendedBlockState`), and `PushButtonPlateModels` wraps every baked variant of every US
+button (through `CsmBakedModelWrappers`, so VintageFix's dynamic baking is covered): for any
+plate but the original it moves the quads on an `mutcd_r10-3e*` sprite onto the chosen face with
+`BakedQuadRetextured`, cached per (side, plate, arrow). The faces are on the atlas by
+`TextureStitchEvent.Pre`, since no model names them. Faces come from the 2024 Standard Highway
+Signs drawings through `dev-env-utils/scripts/gen_push_button_plates.py`: each keeps its true
+proportions on the 7 x 9 plate face, centred, with the housing showing at its sides. A new plate
+goes at the end of the enum and of the generator's list (the ordinal is saved, and so is the
+tool's mode). The European buttons draw no MUTCD plate and keep theirs.
+
 ### Tweeters
 
 | Block | Sound | Tick Rate |

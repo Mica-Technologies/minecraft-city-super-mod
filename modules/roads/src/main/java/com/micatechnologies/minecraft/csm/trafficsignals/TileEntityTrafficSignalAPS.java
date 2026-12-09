@@ -64,6 +64,9 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
   private static final String LEGACY_CROSSWALK_ARROW_ORIENTATION_NBT_KEY =
       "CrosswalkArrowOrientation";
 
+  /** The NBT key of the sign plate the button carries ({@link PushButtonPlate#ordinal()}). */
+  private static final String PLATE_NBT_KEY = "cwPl";
+
   /**
    * The minimum value for the crosswalk arrow orientation.
    *
@@ -92,6 +95,9 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
    * @since 1.0
    */
   private int crosswalkSoundIndex = 0;
+
+  /** The sign plate the button carries. */
+  private PushButtonPlate plate = PushButtonPlate.ORIGINAL;
 
   /**
    * The current crosswalk sound last played time.
@@ -170,6 +176,11 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
     // Write crosswalk arrow orientation to NBT
     compound.setInteger(CROSSWALK_ARROW_ORIENTATION_NBT_KEY, crosswalkArrowOrientation);
 
+    // The sign plate; a button that still has the original one writes nothing
+    if (plate != PushButtonPlate.ORIGINAL) {
+      compound.setByte(PLATE_NBT_KEY, (byte) plate.ordinal());
+    }
+
     // Return the NBT tag compound
     return compound;
   }
@@ -245,6 +256,9 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       }
     }
 
+    // The sign plate; a button saved before plates could be changed keeps the original one
+    plate = PushButtonPlate.byIndex(compound.getByte(PLATE_NBT_KEY));
+
     // Strip legacy long-form keys so the next save produces only short-form output
     compound.removeTag(LEGACY_CROSSWALK_SOUND_INDEX_NBT_KEY);
     compound.removeTag(LEGACY_CROSSWALK_SOUND_LAST_PLAY_TIME_NBT_KEY);
@@ -317,6 +331,21 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
    */
   public int getCrosswalkArrowOrientation() {
     return crosswalkArrowOrientation;
+  }
+
+  /** The sign plate the button carries. */
+  public PushButtonPlate getPlate() {
+    return plate;
+  }
+
+  /**
+   * Moves the button on to its next sign plate, after the last back to the original, and returns
+   * the new one.
+   */
+  public PushButtonPlate cyclePlate(IBlockState state) {
+    plate = plate.next();
+    markDirtySync(world, pos, state, true);
+    return plate;
   }
 
   /**

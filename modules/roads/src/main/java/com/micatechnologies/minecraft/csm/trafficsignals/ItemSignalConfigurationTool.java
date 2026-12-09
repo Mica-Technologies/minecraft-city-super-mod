@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPSEuro;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
 import java.util.HashMap;
 import java.util.List;
@@ -138,6 +139,19 @@ public class ItemSignalConfigurationTool extends AbstractItem {
               oldDirection + " to " + direction + "!"));
 
           // Mark result as success
+          result = EnumActionResult.PASS;
+        }
+      }
+      // In sign plate mode, move a US push button on to its next sign plate
+      else if (mode == ItemSignalConfigurationToolMode.CHANGE_APS_SIGN_PLATE) {
+        if (clickedBlock instanceof AbstractBlockTrafficSignalAPS
+            && !(clickedBlock instanceof AbstractBlockTrafficSignalAPSEuro)) {
+          PushButtonPlate plate =
+              AbstractBlockTrafficSignalAPS.cyclePlate(worldIn, pos, state);
+          if (plate != null) {
+            player.sendMessage(new TextComponentString(
+                "Push button sign plate: " + plate.getFriendlyName()));
+          }
           result = EnumActionResult.PASS;
         }
       }
