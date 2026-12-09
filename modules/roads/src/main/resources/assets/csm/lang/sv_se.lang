@@ -470,6 +470,7 @@ tile.signnoparkingbusstopsymbol.name=Parkering Förbjuden Busshållplats-Vägmä
 tile.signnoparkingbusstoplogo.name=Parkering Förbjuden Busshållplats-Vägmärke (Plats för Logotyp)
 tile.signnoparkingexceptev.name=Parkering Förbjuden Utom Elfordon-Vägmärke
 tile.signnoparkingexceptwhilecharging.name=Parkering Förbjuden Utom vid Laddning-Vägmärke
+tile.signnopedestrianstext.name=Förbjudet för Gående-Vägmärke (Text)
 tile.signnorightturntimes.name=Förbjuden Högersväng 16-18 Mån-Fre-Vägmärke
 tile.signnorightturnexceptbuses.name=Förbjuden Högersväng Utom Bussar-Vägmärke
 tile.signnorightturnexceptbusestaxis.name=Förbjuden Högersväng Utom Bussar och Taxi-Vägmärke

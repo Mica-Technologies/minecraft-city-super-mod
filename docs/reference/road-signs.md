@@ -2,7 +2,7 @@
 
 The MUTCD sign set, grouped the way the manual groups it.
 
-!!! info "873 blocks in this tab"
+!!! info "874 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -471,6 +471,7 @@ The MUTCD sign set, grouped the way the manual groups it.
 | No Parkway Access | `csm:nopkwyaccesssign` | 2 | 10 | pickaxe | 1 |
 | No Passing Zone Sign | `csm:signnopassingzone` | 2 | 10 | pickaxe | 1 |
 | No Pedestrians Sign | `csm:signnopedestrians` | 2 | 10 | pickaxe | 1 |
+| No Pedestrians Sign (Text) | `csm:signnopedestrianstext` | 2 | 10 | pickaxe | 1 |
 | No Right on Red Sign | `csm:signnorightred` | 2 | 10 | pickaxe | 1 |
 | No Right Turn 4PM-6PM Mon-Fri Sign | `csm:signnorightturntimes` | 2 | 10 | pickaxe | 1 |
 | No Right Turn Except Buses Sign | `csm:signnorightturnexceptbuses` | 2 | 10 | pickaxe | 1 |

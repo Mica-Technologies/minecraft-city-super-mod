@@ -1834,7 +1834,7 @@ CATALOGUE = [
     ('signcommercialexclude', SHS(R, 80), 'R5-4'),   # portrait plate (2026-09-13)
     ('signvehiclelugsprohibit', SHS(R, 81), 'R5-5'),   # portrait plate (2026-09-13)
     ('signmotorcycleprohibit', SHS(R, 84), 'R5-8'),
-    ('signpedestrianprohibit', SHS(R, 86, pick=1), 'R5-10c'),
+    ('signpedestrianprohibit', SHS(R, 86, pick=1), 'R5-10c (2004 legend; the 11th Ed. reads NO PEDESTRIANS)'),
     ('signloadzonenoparking', SHS(R, 93, pick=1), 'R7-6'),
     ('signbusstopnoparking', SHS(R, 93, pick=2), 'R7-7'),
     ('signnoparkingbikelane', SHS(R, 95), 'R7-9'),
@@ -2049,7 +2049,7 @@ CATALOGUE = [
     # noparkingonbridgesign (custom text on R8-style panels), signnoleftred.
     ('signleft', SHS(G, 20, pick=4, mirror=True), 'M6-1L'),
     ('signnobikes', SHS(R, 82), 'R5-6'),
-    ('signnopedestrians', SHS(R, 118), 'R9-3a'),
+    ('signnopedestrians', SHS(R, 118), 'R9-3'),
     ('signnohitchhiker', SHS(R, 121), 'R9-4'),
     ('signhm', SHS(R, 168), 'R14-2'),
     ('signnohm', SHS(R, 169), 'R14-3'),

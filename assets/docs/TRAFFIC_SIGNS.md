@@ -760,8 +760,9 @@ a base still above it is reduced first), so re-run the script whenever a base fa
 ## The 11th Edition MUTCD Signs
 
 The 11th Edition of the MUTCD (2023) added signs and redesigned some the mod already had. The
-missing ones were added from the 2024 Standard Highway Signs drawings, each row listed in
-`dev-env-utils/scripts/mutcd11_signs.py` and built by `gen_gap_signs.py`, 173 in all:
+missing ones were added from the 2024 Standard Highway Signs drawings and built by
+`gen_gap_signs.py`, 174 in all: 173 rows in `dev-env-utils/scripts/mutcd11_signs.py`, plus I1-1,
+which `gen_gap_signs.py` lists itself because it comes from the 2004 book:
 
 - **School (Part 7):** W17-1 SPEED HUMP, S5-1 school speed limit WHEN FLASHING, the S4-1P to
   S4-6P plaques, S4-5 / S4-5a reduced school speed ahead, S5-3 END SCHOOL SPEED LIMIT, and the
@@ -774,7 +775,7 @@ missing ones were added from the 2024 Standard Highway Signs drawings, each row 
   parking (R7-1, R7-2, R7-2a, R7-20, R7-21, R7-21aP, R7-22, R7-107a / R7-107b, the R7-111 to R7-113bP
   electric vehicle signs, R7-202P, R7-203), the R2-5P / R2-6P plaques and R2-10 / R2-11 / R2-12,
   turn and lane signs (R3-1e/f/g, R3-5bP/dP/fP, R3-6a/b, R3-19/a/b, R3-20, R3-27, R4-9),
-  R5-2aP, R5-2b, R5-11, R5-12, R6-5P, R6-6, R6-7, R9-9, R9-10, R9-11, R9-13, R10-10, R10-18,
+  R5-2aP, R5-2b, R5-10c, R5-11, R5-12, R6-5P, R6-6, R6-7, R9-9, R9-10, R9-11, R9-13, R10-10, R10-18,
   R10-23, R10-31P, R11-3 / R11-3a, R14-1, R15-4a/b/c, R15-6 / R15-6a, R15-8, R16-15 / R16-15a,
   the W16 plaques (W16-1P IN ROAD, W16-1aP, W16-3P/3aP, W16-5P, W16-6P, W16-7P, W16-9P,
   W16-8P / W16-8aP, W16-10P/10aP, W16-13P, W16-15P), W4-5, W8-12, W8-18, W8-24, W8-26a, W11-9,
@@ -803,13 +804,14 @@ world built with the old one does not change under its builder. Pairs so far:
 | Bike Lane Sign (Plaque) (bicycle + LANE) | R3-5hP BIKE LANE word plaque (`signbikelaneplaquemutcd`) |
 | Bike Lane Ends Sign | W9-5 Bicycle Lane Ends (`signbicyclelaneends`) |
 | Bike Signal Sign | the R10-40 / R10-41 series |
+| Pedestrians Prohibited Sign (`signpedestrianprohibit`, the 2004 R5-10c legend) | R5-10c NO PEDESTRIANS (`signnopedestrianstext`) |
 | State Law Stop For Pedestrians In Crosswalk (`signstatelawstopforpeds`, the interim R1-6c: WITHIN CROSSWALK) | R1-6c ... IN CROSSWALK (`signinstreetschoolstop`) |
 
 Signs the 11th Edition dropped with no replacement (Share the Road, the 4-WAY plaque, R6-4,
 R12-3, R4-6, W13-5) are kept and not paired; where `gen_official_faces.py` captions the face
 with a designation (W16-1, R12-3, R4-6, W13-5), the caption says it is gone. The designations
-written beside a face there were also corrected where they were wrong (R5-10c, R9-4 / R9-4a,
-R3-5gP, R9-20).
+written beside a face there were also corrected where they were wrong (R5-10c, R9-3,
+R9-4 / R9-4a, R3-5gP, R9-20).
 
 Where the 11th Edition drawing has only one hand of an arrow, the other is made by mirroring
 just the arrow's band of the face (`S24(..., flip_band=(top, bottom))`); the words are outlines

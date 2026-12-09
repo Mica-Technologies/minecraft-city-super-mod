@@ -470,6 +470,7 @@ tile.signnoparkingbusstopsymbol.name=Señal de Prohibido Estacionar Parada de Au
 tile.signnoparkingbusstoplogo.name=Señal de Prohibido Estacionar Parada de Autobús (Espacio para Logotipo)
 tile.signnoparkingexceptev.name=Señal de Prohibido Estacionar Excepto Vehículos Eléctricos
 tile.signnoparkingexceptwhilecharging.name=Señal de Prohibido Estacionar Excepto Mientras se Carga
+tile.signnopedestrianstext.name=Señal de Prohibido el Paso de Peatones (Texto)
 tile.signnorightturntimes.name=Señal de Prohibido Girar a la Derecha 4PM-6PM Lun-Vie
 tile.signnorightturnexceptbuses.name=Señal de Prohibido Girar a la Derecha Excepto Autobuses
 tile.signnorightturnexceptbusestaxis.name=Señal de Prohibido Girar a la Derecha Excepto Autobuses y Taxis
