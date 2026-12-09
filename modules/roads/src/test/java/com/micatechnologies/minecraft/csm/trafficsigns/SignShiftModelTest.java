@@ -90,6 +90,10 @@ class SignShiftModelTest {
         "the R1-6 in-street paddle: painted on both sides, standing in the roadway on a flexible "
             + "base rather than on a post, so there is no plate to move and no post to share");
     NOT_APPLICABLE.put("signstatelawstopforpedsflashingled", "as signstatelawstopforpeds");
+    NOT_APPLICABLE.put("signinstreetpedyield", "as signstatelawstopforpeds (R1-6)");
+    NOT_APPLICABLE.put("signinstreetpedstop", "as signstatelawstopforpeds (R1-6a)");
+    NOT_APPLICABLE.put("signinstreetschoolyield", "as signstatelawstopforpeds (R1-6b)");
+    NOT_APPLICABLE.put("signinstreetschoolstop", "as signstatelawstopforpeds (R1-6c)");
     NOT_APPLICABLE.put("signdoubleoneway",
         "the double one-way blades already read from both sides, and they run 26 units along the "
             + "very axis the shift moves: a copy a block back would have to reach z 43.5, past "

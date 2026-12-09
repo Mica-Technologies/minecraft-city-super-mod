@@ -77,7 +77,34 @@ SHAPES = {
     'landscape': ('signrdclosed', 32 / 24),   # the 48 x 36 rectangles (ROAD CLOSED)
     'ultratall': ('signpost50min30', 20 / 40),
     'banner': ('buslanesign', 26 / 11),       # the NYC bus lane banner (end_road_work_sign model)  # the 24 x 48 speed / minimum signs (metal_sign_ultratall_wide)
+    # the narrow tall plates the kept-artwork signs brought (12.6 x 21 and 10.5 x 21, one
+    # block tall) and the 16 x 40 ultratall, for the 11th Edition signs drawn at those shapes
+    'narrow': ('ladotsignalsync', 12.6 / 21),
+    'extranarrow': ('verizondig', 10.5 / 21),
+    'ultratallnarrow': ('thicklysettledspeedlimit25mphsign', 16 / 40),
 }
+# Plates gen_sign_plates.py cuts for the 11th Edition signs no plate above fits: a sibling's
+# blockstate is cloned and its three shift models swapped for the plate's own
+_PLATE_MODELS = {
+    'bikes_use_ped_signal_sign': 'metal_sign_%s',
+    'metal_signpostback_tall_sign_setback': 'metal_signpostback_%s_sign_setback',
+    'metal_signpostback_tall_sign_back_to_back': 'metal_signpostback_%s_sign_back_to_back',
+    'ahead_sign': 'metal_sign_%s',
+    'metal_signpostback_half_sign_setback': 'metal_signpostback_%s_sign_setback',
+    'metal_signpostback_half_sign_back_to_back': 'metal_signpostback_%s_sign_back_to_back',
+    'ahead_straight_arrow_sign': 'metal_sign_%s',
+    'metal_signpostback_sign_setback': 'metal_signpostback_%s_sign_setback',
+    'metal_signpostback_sign_back_to_back': 'metal_signpostback_%s_sign_back_to_back',
+}
+NEW_PLATES = {   # shape: (sibling, aspect, plate in gen_sign_plates.PLATES)
+    'tallr7': ('signspeed65', 14 / 21, 'tall_r7'),
+    'strip3': ('signaheadplaque', 3.0, 'strip_third'),
+    'strip4': ('signaheadplaque', 4.0, 'strip_quarter'),
+    'lanewide': ('signnouturn', 22 / 13.75, 'lane_wide'),
+    'squat': ('signnouturn', 7 / 6, 'squat'),
+}
+for _shape, (_sib, _aspect, _plate) in NEW_PLATES.items():
+    SHAPES[_shape] = (_sib, _aspect)
 LANGS = ('en_us', 'es_es', 'de_de', 'sv_se')
 
 
@@ -178,6 +205,32 @@ def SHS(shape, chapter, page, pick=0, mirror=False, palette=None, replace=None,
                                                    mirror_symbols=mirror_symbols),
                                      SHAPES[shape][1], mirror, palette, size=_size(shape),
                                      stretch_tol=_stretch(shape))
+
+
+# The 2024 drawings print their green and orange a little off the 2004 book's; mapped exactly
+# here rather than in shs_signs.SHS_PALETTE, so no existing face's edge pixels move
+SHS2024_PALETTE = {(0, 111, 84): GREEN, (247, 146, 29): shs.MOD_COLOURS['orange']}
+
+
+def S24(shape, code, sheet=1, pick=None, mirror=False, palette=None, flip_band=None, **kw):
+    """A face from the 2024 edition of the book, the 11th Edition design, by its designation
+    (shs_signs.sign2024). ``mirror`` flips the whole face (a symbol sign's other hand). The
+    2024 pages set their words as outlines, so ``mirror_symbols`` would flip the words too: for
+    the other hand of an arrow that has a band of the sign to itself, ``flip_band=(top,
+    bottom)`` (fractions of the face's height) mirrors just that band. Drawn at 256 and stored
+    at the plate's size by sign_texture_size.fit, as every face is."""
+    pal = dict(SHS2024_PALETTE)
+    pal.update(palette or {})
+
+    def draw():
+        face = shs.official_face(shs.sign2024(code, pick, sheet, **kw), SHAPES[shape][1],
+                                 mirror, pal, size=256, stretch_tol=_stretch(shape))
+        if flip_band:
+            box = (0, int(round(flip_band[0] * face.height)), face.width,
+                   int(round(flip_band[1] * face.height)))
+            face.paste(face.crop(box).transpose(Image.FLIP_LEFT_RIGHT), box[:2])
+        return face
+    return draw
 
 
 def SHSI(shape, code, variant=None):
@@ -871,6 +924,20 @@ CATALOGUE = [
                             'Endast Laddning av Elfordon-Vägmärke'),
      'portrait', EV_ONLY('portrait', ['EV CHARGING', 'ONLY']), 'signemergencyparkingonly'),
 ]
+
+# The 11th Edition signs, drawn from the 2024 book by designation (mutcd11_signs.py holds the
+# list); each is placed by its English name in its tab section
+import mutcd11_signs  # noqa: E402
+for _reg, _code, _shape, _section, _names, _opt in mutcd11_signs.ROWS:
+    _opt = dict(_opt)
+    CATALOGUE.append((_reg, _names, _shape, S24(_shape, _code, mirror=_opt.pop('mirror', False), **_opt),
+                      '@' + _section))
+# I1-1 is not among the 2024 releases; the 2004 book draws it
+CATALOGUE.append(('signsignalssetfor25', ('Signals Set for 25 MPH Sign',
+                                          'Señal de Semáforos Sincronizados a 25 MPH',
+                                          'Ampeln auf 25 MPH Abgestimmt Schild',
+                                          'Signaler Inställda för 25 MPH-Vägmärke'),
+                  'tallr7', SHS('tallr7', 'Guide', 94), '@guide'))
 for _mph, _after in ((10, 'signaddright'), (15, 'signadvisoryspeed10'), (20, 'signadvisoryspeed15'),
                      (25, 'signadvisoryspeed20'), (30, 'signadvisoryspeed25'), (35, 'signadvisoryspeed30'),
                      (40, 'signadvisoryspeed35'), (45, 'signadvisoryspeed40')):
@@ -895,6 +962,15 @@ def write_blockstate(registry, shape, has_back):
     new_tex = 'csm:blocks/trafficsigns/' + registry
     assert old_tex in text, (sibling, old_tex)
     out = text.replace('"%s"' % old_tex, '"%s"' % new_tex)
+    if shape in NEW_PLATES:
+        plate = NEW_PLATES[shape][2]
+        swapped = 0
+        for old, new in _PLATE_MODELS.items():
+            needle = '"csm:trafficsigns/%s"' % old
+            if needle in out:
+                out = out.replace(needle, '"csm:trafficsigns/%s"' % (new % plate))
+                swapped += 1
+        assert swapped == 3, (registry, shape, swapped)
     if has_back:
         # the yield model reads the back from slot "2"; give this sign its own
         eol = '\r\n' if '\r\n' in text else '\n'
@@ -923,17 +999,94 @@ def insert_after(path, needle_line_pred, new_line, exists_pred):
     return True
 
 
+# A sibling written '@<section>' places the sign by its English name among that section of
+# the tab, each of which runs in display-name order; the marker is the section's comment
+SECTIONS = {
+    'regulatory': '// --- Regulatory signs',
+    'warning': '// --- Warning signs',
+    'pedbike': '// --- Pedestrian and bicycle signs',
+    'school': '// --- School zone signs',
+    'ttc': '// --- Temporary traffic control',
+    'guide': '// --- Guide and route signs',
+    'services': '// --- Motorist services',
+}
+
+
+def _en_names():
+    names = {}
+    with open(os.path.join(LANG_DIR, 'en_us.lang'), encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('tile.') and '.name=' in line:
+                key, _, val = line.rstrip('\r\n').partition('=')
+                names[key[5:-5]] = val
+    for registry, display, _s, _d, _a in CATALOGUE:
+        names.setdefault(registry, display[0])
+    return names
+
+
+def resolve_after(after, registry):
+    """The tab line a sign goes after: ``after`` itself, or for '@<section>' the last sign of
+    that section whose English name sorts before this one's (the section's first sign when
+    none does, so it goes after the section's marker comment instead -- returned as None)."""
+    if not after.startswith('@'):
+        return after
+    import re
+    names = _en_names()
+    me = names[registry].lower()
+    with open(TAB, encoding='utf-8') as fh:
+        lines = fh.read().splitlines()
+    start = next(i for i, l in enumerate(lines) if SECTIONS[after[1:]] in l)
+    end = next((i for i in range(start + 1, len(lines)) if '// ---' in lines[i]), len(lines))
+    best = None
+    for l in lines[start:end]:
+        m = re.search(r'new Block(?:TrafficSign|InStreetSign)\("([a-z0-9_]+)"\)', l)
+        if m and m.group(1) != registry and m.group(1) in names \
+                and names[m.group(1)].lower() <= me:
+            best = m.group(1)
+    if best is None:
+        # before the section's first sign: straight after the section's marker comment
+        return '//' + after[1:]
+    return best
+
+
+def _block_class(registry):
+    """The block class a sign registers with: the in-street paddle settles onto the road below
+    it (BlockInStreetSign, TRAFFIC_SIGNS.md "The In-Street Pedestrian Sign"); every other sign
+    is a BlockTrafficSign."""
+    shape = next(c[2] for c in CATALOGUE if c[0] == registry)
+    return 'BlockInStreetSign' if shape == 'paddle' else 'BlockTrafficSign'
+
+
+def _section_first(section):
+    """The first sign registered in a tab section (a lang line to put a new one beside)."""
+    import re
+    with open(TAB, encoding='utf-8') as fh:
+        lines = fh.read().splitlines()
+    start = next(i for i, l in enumerate(lines) if SECTIONS[section] in l)
+    for l in lines[start:]:
+        m = re.search(r'new Block(?:TrafficSign|InStreetSign)\("([a-z0-9_]+)"\)', l)
+        if m:
+            return m.group(1)
+
+
 def main():
     apply = '--apply' in sys.argv
     check = '--check' in sys.argv
     drift = []
     lang_lines, tab_lines = [], []
-    for registry, names, shape, draw, after in CATALOGUE:
-        png = os.path.join(TEX_DIR, registry + '.png')
-        if not check:
-            # sts.fit finds the plate through the blockstates that paint the texture, so a new
-            # sign's blockstate has to exist first, or its first face is stored at the drawn size
+    only = None
+    if '--only' in sys.argv:   # a comma-separated list of registries: just those signs
+        only = set(sys.argv[sys.argv.index('--only') + 1].split(','))
+    todo = [c for c in CATALOGUE if only is None or c[0] in only]
+    if not check:
+        # sts.fit finds the plate through the blockstates that paint the texture, and measures
+        # them all once: every new sign's blockstate has to exist before the first face is
+        # fitted, or the new faces are stored at the drawn size
+        for registry, names, shape, draw, after in todo:
             write_blockstate(registry, shape, shape == 'silhouette')
+        sts._SPANS = None
+    for registry, names, shape, draw, after in todo:
+        png = os.path.join(TEX_DIR, registry + '.png')
         face = sts.fit(draw(), png)   # at its plate's size, before it is compared or saved
         if check:
             if not os.path.exists(png):
@@ -974,15 +1127,27 @@ def main():
                 print('tile.%s.name=%s' % (registry, name))
         print('\n# tab:')
         for registry, after in tab_lines:
-            print('    initTabBlock(new BlockTrafficSign("%s"));  // after %s' % (registry, after))
+            print('    initTabBlock(new %s("%s"));  // after %s' % (_block_class(registry), registry, after))
         print('\n(--apply inserts these into the lang files and the tab)')
         return
 
     # Tab lines: in catalogue order, so a sign that names an earlier catalogue entry as its
     # sibling finds it already inserted.
+    resolved = {}
     for registry, after in tab_lines:
-        needle = 'new BlockTrafficSign("%s")' % after
-        line = '    initTabBlock(new BlockTrafficSign("%s"));' % registry
+        after = resolved[registry] = resolve_after(after, registry)
+        needle = '("%s"));' % after
+        if after.startswith('//'):
+            needle = SECTIONS[after[2:]]
+            # the section's marker comment may run over two lines: insert after the last
+            with open(TAB, encoding='utf-8') as fh:
+                tl = fh.read().splitlines()
+            i = next(k for k, l in enumerate(tl) if needle in l)
+            while tl[i + 1].strip().startswith('//'):
+                i += 1
+            needle = tl[i].strip()
+            resolved[registry] = _section_first(after[2:])
+        line = '    initTabBlock(new %s("%s"));' % (_block_class(registry), registry)
         added = insert_after(TAB, lambda l: needle in l, line,
                              lambda l: '("%s")' % registry in l)   # any Block subclass
         print('tab: %s %s' % (registry, 'inserted after ' + after if added else 'already present'))
@@ -993,7 +1158,7 @@ def main():
             if lcode != code:
                 continue
             # after the sibling's lang line when it has one, else at the end of the sign block
-            _r, _n, _s, _d, after = next(e for e in CATALOGUE if e[0] == registry)
+            after = resolved[registry]
             key = 'tile.%s.name=' % registry
             n += insert_after(path, lambda l, a=after: l.startswith('tile.%s.name=' % a),
                               key + name, lambda l, k=key: l.startswith(k))

@@ -41,7 +41,19 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   blockstate cloned from a same-shape sibling, `--apply` inserts the lang lines and tab lines
   after each sign's sibling; `--check` fails on drift (faces and `_back`s, each stored at its
   plate's size through `sign_texture_size.fit`). Silhouettes that are none of the eight
-  shapes use the `yield_sign` model with a gray `_back` texture on slot `2`
+  shapes use the `yield_sign` model with a gray `_back` texture on slot `2`. The 11th Edition
+  MUTCD signs are rows in `mutcd11_signs.py` (registry, designation, shape, tab section, four
+  names), drawn by `S24` from the 2024 book; their sibling is `'@<section>'`, which places the
+  sign by English name in that section of `CsmTabRoadSigns` (each section runs in name order).
+  `--only a,b` limits a run to those registries. A `paddle` registers as `BlockInStreetSign`.
+  Every new blockstate is written before the first face is fitted (`sign_texture_size` measures
+  the plates once), so a run that adds many signs stores each at its plate's size
+- `mutcd11_signs.py` -- data only: the 11th Edition signs `gen_gap_signs.py` adds. Push-button
+  signs (R10-3/R10-4 series, R10-24/25/26) are left out on purpose: the push buttons carry
+  their own faces
+- `gen_sign_plates.py` -- the plate families cut from existing templates by moving the plate's
+  edges (2:3 `tall_r7`, 3:1 `strip_third`, 4:1 `strip_quarter`, 1.6 `lane_wide`, 7:6
+  `squat`), each with its `setback` and `back_to_back` twins; `--check` fails on drift
 - `shs_signs.py` -- accurate sign faces from the FHWA Standard Highway Signs drawings (public
   domain): fetches the 2004 book chapters and the interim per-sign ZIPs into the gitignored
   `_shs_cache/` on first use (~8 MB a chapter, so a fresh clone's `--check` needs the network
@@ -49,7 +61,15 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   heavier than a dimension line and the glyphs set in a Highway Gothic font -- and renders it
   with alpha. `recolour` maps the drawings' print colours onto the mod's palette, `fit_plate`
   squishes a face to the square texture its plate stretches back out. `find` locates a sign's
-  page by legend; the page map lives in `gen_gap_signs.py`'s catalogue
+  page by legend; the page map lives in `gen_gap_signs.py`'s catalogue. `sign2024(code)` reads
+  the 2024 edition (the 11th Edition designs) by designation off the bookmarks of three books
+  (Release 6 Regulatory, Releases 1-4 Regulatory/Warning/TTC/School, Release 6 Guide: ~190 MB,
+  fetched into `_shs_cache/` on first use). Those pages draw dimension lines at 0.5 pt and
+  ticks as 0.5 pt fills, so 2024 mode raises the stroke threshold to 0.75 pt, drops fills under
+  1 pt thick, keeps round colon dots under `MIN_FILL_PT`, and clips the render to the sign's
+  outline (`_clip_to_outline`) with white under it. Words there are outlines, not text:
+  `replace` and `mirror_symbols` cannot work on them (`S24(..., flip_band=...)` mirrors only an
+  arrow's band of the face for the other hand)
 - `gen_official_faces.py` -- swaps an EXISTING road sign's face for its SHS drawing: reads the
   sign's own blockstate for the plate model and the texture it paints (slot `1`, often not
   named after the registry), measures the plate's aspect off the model's `#1` faces, and
