@@ -2,7 +2,7 @@
 
 The MUTCD sign set, grouped the way the manual groups it.
 
-!!! info "874 blocks in this tab"
+!!! info "895 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -94,6 +94,7 @@ The MUTCD sign set, grouped the way the manual groups it.
 | ATV Sign | `csm:signatv` | 2 | 10 | pickaxe | 1 |
 | Authorized Vehicles Only Sign | `csm:signauthorizedvehiclesonly` | 2 | 10 | pickaxe | 1 |
 | Axle Weight Limit 5 Tons Sign | `csm:signaxle5tonlimit` | 2 | 10 | pickaxe | 1 |
+| Back-In Parking Only Sign | `csm:signbackinparkingonly` | 2 | 10 | pickaxe | 1 |
 | Base Station Radios Only | `csm:basestationradiosign` | 2 | 10 | pickaxe | 1 |
 | Be Prepared To Stop Sign | `csm:signbepreparedtostop` | 2 | 10 | pickaxe | 1 |
 | Beach Closed Sign | `csm:beachclosedsign` | 2 | 10 | pickaxe | 1 |
@@ -109,6 +110,8 @@ The MUTCD sign set, grouped the way the manual groups it.
 | Begin Sign (Bike Route) | `csm:signbeginbikeroute` | 2 | 10 | pickaxe | 1 |
 | Begin Sign (Plaque) | `csm:signbeginplaque` | 2 | 10 | pickaxe | 1 |
 | Bicycle All Turns From Bike Lane Sign | `csm:signbikeallturnsfromlane` | 2 | 10 | pickaxe | 1 |
+| Bicycle All Turns Sign (Diagonal Arrow) | `csm:signbikeallturnsdiagonal` | 2 | 10 | pickaxe | 1 |
+| Bicycle All Turns Sign (Right Arrow) | `csm:signbikeallturnsright` | 2 | 10 | pickaxe | 1 |
 | Bicycle Detector Sign | `csm:signbikedetector` | 2 | 10 | pickaxe | 1 |
 | Bicycle Lane Ends Sign | `csm:signbicyclelaneends` | 2 | 10 | pickaxe | 1 |
 | Bicycle Left Turn Box Sign (Left Arrow) | `csm:signbikeleftturnboxleft` | 2 | 10 | pickaxe | 1 |
@@ -117,6 +120,9 @@ The MUTCD sign set, grouped the way the manual groups it.
 | Bicycle Left Turn May Use Turn Box Sign | `csm:signbikeleftturnmayuseturnbox` | 2 | 10 | pickaxe | 1 |
 | Bicycle Left Turn Must Use Turn Box Sign | `csm:signbikeleftturnmustuseturnbox` | 2 | 10 | pickaxe | 1 |
 | Bicycle Left Turn Must Use Turn Box Sign (Arrow) | `csm:signbikeleftturnmustuseturnboxarrow` | 2 | 10 | pickaxe | 1 |
+| Bicycle Left Turn Sign (Ahead Arrow) | `csm:signbikeleftturnahead` | 2 | 10 | pickaxe | 1 |
+| Bicycle Left Turn Sign (Diagonal Arrow) | `csm:signbikeleftturndiagonal` | 2 | 10 | pickaxe | 1 |
+| Bicycle Left Turn Sign (Right Arrow) | `csm:signbikeleftturnright` | 2 | 10 | pickaxe | 1 |
 | Bicycle Parking Sign | `csm:signbikeparkingarea` | 2 | 10 | pickaxe | 1 |
 | Bicycle Sign | `csm:signbicycle` | 2 | 10 | pickaxe | 1 |
 | Bicycle Signal All Directions Sign | `csm:signbikesignalall` | 2 | 10 | pickaxe | 1 |
@@ -125,8 +131,18 @@ The MUTCD sign set, grouped the way the manual groups it.
 | Bicycle Signal Left Only Sign | `csm:signbikesignalleftonly` | 2 | 10 | pickaxe | 1 |
 | Bicycle Signal Through and Right Sign | `csm:signbikesignalthruright` | 2 | 10 | pickaxe | 1 |
 | Bicycle Signal Through Only Sign | `csm:signbikesignalthruonly` | 2 | 10 | pickaxe | 1 |
+| Bicycle Surface Condition Sign | `csm:signbikesurfacecondition` | 2 | 10 | pickaxe | 1 |
+| Bicycle Surface Condition Sign (Slippery When Wet) (Plaque) | `csm:signbikesurfaceconditionplaque` | 2 | 10 | pickaxe | 1 |
+| Bicycle U and Left Turns Sign (Ahead Arrow) | `csm:signbikeuleftturnsahead` | 2 | 10 | pickaxe | 1 |
+| Bicycle U and Left Turns Sign (Diagonal Arrow) | `csm:signbikeuleftturnsdiagonal` | 2 | 10 | pickaxe | 1 |
+| Bicycle U and Left Turns Sign (Right Arrow) | `csm:signbikeuleftturnsright` | 2 | 10 | pickaxe | 1 |
+| Bicycle U-Turn Sign (Ahead Arrow) | `csm:signbikeuturnahead` | 2 | 10 | pickaxe | 1 |
+| Bicycle U-Turn Sign (Diagonal Arrow) | `csm:signbikeuturndiagonal` | 2 | 10 | pickaxe | 1 |
+| Bicycle U-Turn Sign (Right Arrow) | `csm:signbikeuturnright` | 2 | 10 | pickaxe | 1 |
 | Bicycle Wrong Way Sign | `csm:signbicyclewrongway` | 2 | 10 | pickaxe | 1 |
 | Bicycles Merging Sign | `csm:signbicyclesmerging` | 2 | 10 | pickaxe | 1 |
+| Bicycles Must Exit Sign | `csm:signbikesmustexit` | 2 | 10 | pickaxe | 1 |
+| Bicycles Use Shoulder Only Sign | `csm:signbikesuseshoulderonly` | 2 | 10 | pickaxe | 1 |
 | Bike Lane Ahead Sign | `csm:signbikelaneahead` | 2 | 10 | pickaxe | 1 |
 | Bike Lane Closed Ahead Sign | `csm:signbikelaneclosedahead` | 2 | 10 | pickaxe | 1 |
 | Bike Lane Closed Sign | `csm:signbikelaneclosed` | 2 | 10 | pickaxe | 1 |
@@ -334,6 +350,8 @@ The MUTCD sign set, grouped the way the manual groups it.
 | In-Street Pedestrian Crossing Yield Sign | `csm:signinstreetpedyield` | 2 | 10 | pickaxe | 1 |
 | In-Street School Crossing Stop Sign | `csm:signinstreetschoolstop` | 2 | 10 | pickaxe | 1 |
 | In-Street School Crossing Yield Sign | `csm:signinstreetschoolyield` | 2 | 10 | pickaxe | 1 |
+| In-Street Trail Crossing Stop Sign | `csm:signinstreettrailstop` | 2 | 10 | pickaxe | 1 |
+| In-Street Trail Crossing Yield Sign | `csm:signinstreettrailyield` | 2 | 10 | pickaxe | 1 |
 | Information/Help Sign | `csm:signinformation` | 2 | 10 | pickaxe | 1 |
 | Intersection Tracks on Left Sign | `csm:signtrainleft` | 2 | 10 | pickaxe | 1 |
 | Intersection Tracks on Right Sign | `csm:signtrainright` | 2 | 10 | pickaxe | 1 |
@@ -455,6 +473,7 @@ The MUTCD sign set, grouped the way the manual groups it.
 | No Parking Any Time Sign (Right Arrow) | `csm:signnoparkinganytimeright` | 2 | 10 | pickaxe | 1 |
 | No Parking Anytime Sign | `csm:signnoparkinganytime` | 2 | 10 | pickaxe | 1 |
 | No Parking Bike Lane Sign | `csm:signnoparkingbikelane` | 2 | 10 | pickaxe | 1 |
+| No Parking Bike Lane Sign (Symbol) | `csm:signnoparkingbikelanesymbol` | 2 | 10 | pickaxe | 1 |
 | No Parking Bus Stop Sign | `csm:signbusstopnoparking` | 2 | 10 | pickaxe | 1 |
 | No Parking Bus Stop Sign (Bus Symbol) | `csm:signnoparkingbusstopsymbol` | 2 | 10 | pickaxe | 1 |
 | No Parking Bus Stop Sign (Transit Logo Space) | `csm:signnoparkingbusstoplogo` | 2 | 10 | pickaxe | 1 |
@@ -511,6 +530,8 @@ The MUTCD sign set, grouped the way the manual groups it.
 | One Way Right Sign | `csm:signonewayright` | 2 | 10 | pickaxe | 1 |
 | One-Way Sign (Left) | `csm:signpostonewayleft` | 2 | 10 | pickaxe | 1 |
 | One-Way Sign (Right) | `csm:signpostonewayright` | 2 | 10 | pickaxe | 1 |
+| Overhead Trail Crossing Stop Sign | `csm:signoverheadtrailstop` | 2 | 10 | pickaxe | 1 |
+| Overhead Trail Crossing Yield Sign | `csm:signoverheadtrailyield` | 2 | 10 | pickaxe | 1 |
 | Park and Ride Sign | `csm:signparkandride` | 2 | 10 | pickaxe | 1 |
 | Parking Ahead Sign | `csm:signparkingahead` | 2 | 10 | pickaxe | 1 |
 | Parking Area 1 Mile Sign | `csm:signparkingarea1mile` | 2 | 10 | pickaxe | 1 |

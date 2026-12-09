@@ -94,6 +94,8 @@ class SignShiftModelTest {
     NOT_APPLICABLE.put("signinstreetpedstop", "as signstatelawstopforpeds (R1-6a)");
     NOT_APPLICABLE.put("signinstreetschoolyield", "as signstatelawstopforpeds (R1-6b)");
     NOT_APPLICABLE.put("signinstreetschoolstop", "as signstatelawstopforpeds (R1-6c)");
+    NOT_APPLICABLE.put("signinstreettrailyield", "as signstatelawstopforpeds (R1-6d)");
+    NOT_APPLICABLE.put("signinstreettrailstop", "as signstatelawstopforpeds (R1-6e)");
     NOT_APPLICABLE.put("signdoubleoneway",
         "the double one-way blades already read from both sides, and they run 26 units along the "
             + "very axis the shift moves: a copy a block back would have to reach z 43.5, past "

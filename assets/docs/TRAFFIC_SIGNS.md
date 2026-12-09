@@ -761,7 +761,7 @@ a base still above it is reduced first), so re-run the script whenever a base fa
 
 The 11th Edition of the MUTCD (2023) added signs and redesigned some the mod already had. The
 missing ones were added from the 2024 Standard Highway Signs drawings and built by
-`gen_gap_signs.py`, 174 in all: 173 rows in `dev-env-utils/scripts/mutcd11_signs.py`, plus I1-1,
+`gen_gap_signs.py`, 195 in all: 194 rows in `dev-env-utils/scripts/mutcd11_signs.py`, plus I1-1,
 which `gen_gap_signs.py` lists itself because it comes from the 2004 book:
 
 - **School (Part 7):** W17-1 SPEED HUMP, S5-1 school speed limit WHEN FLASHING, the S4-1P to
@@ -770,9 +770,16 @@ which `gen_gap_signs.py` lists itself because it comes from the 2004 book:
 - **Pedestrian and bicycle (Part 9):** R3-5hP BIKE LANE, the R3-8xa/xb/xc lane control signs
   with a bike lane, W9-5 / W9-5a, R9-23 to R9-23c, W16-21P, R10-12b, R10-22, W11-15 / W11-15a /
   W11-15P, R4-19, W16-20P, R5-1b, R9-3cP, R9-7, R9-8, R9-12, W20-5b, the R10-40 / R10-41 BICYCLE
-  SIGNAL series, D4-3, D4-4 / D4-4a, D11-1bP, D11-1c, D11-20 and D11-20aL.
+  SIGNAL series, D4-3, D4-4 / D4-4a, D11-1bP, D11-1c, D11-20 and D11-20aL; and the trail and
+  path signs: the R1-6d / R1-6e in-street trail crossing signs (`BlockInStreetSign`, like the
+  other paddles), R1-9d / R1-9e overhead trail crossing signs, R9-21 USE SHOULDER ONLY, R9-22
+  BICYCLES MUST EXIT, the bicycle turn signs R9-24 / R9-24a (ALL TURNS), R9-25 / R9-25a /
+  R9-25b (U AND LEFT TURNS), R9-26 / R9-26a / R9-26b (U TURN) and R9-27 / R9-27a / R9-27b
+  (LEFT TURN), with an oblique, a horizontal and a through arrow as the book draws them, and
+  W8-10 bicycle surface condition with its W8-10P SLIPPERY WHEN WET plaque.
 - **Regulatory, warning, work zone and guide:** the R3-8 / R3-8a / R3-8b lane control signs,
-  parking (R7-1, R7-2, R7-2a, R7-20, R7-21, R7-21aP, R7-22, R7-107a / R7-107b, the R7-111 to R7-113bP
+  parking (R7-1, R7-2, R7-2a, R7-9a NO PARKING BIKE LANE (symbol, beside the mod's R7-9),
+  R7-10 BACK-IN PARKING ONLY, R7-20, R7-21, R7-21aP, R7-22, R7-107a / R7-107b, the R7-111 to R7-113bP
   electric vehicle signs, R7-202P, R7-203), the R2-5P / R2-6P plaques and R2-10 / R2-11 / R2-12,
   turn and lane signs (R3-1e/f/g, R3-5bP/dP/fP, R3-6a/b, R3-19/a/b, R3-20, R3-27, R4-9),
   R5-2aP, R5-2b, R5-10c, R5-11, R5-12, R6-5P, R6-6, R6-7, R9-9, R9-10, R9-11, R9-13, R10-10, R10-18,
@@ -788,6 +795,21 @@ example names and numbers; the R7-107b keeps its blank space for a transit agenc
 
 Left out on purpose: the push-button signs (R10-3 to R10-3i, R10-4, R10-4a, R10-24, R10-25,
 R10-26), since the mod's push buttons carry their own sign faces.
+
+Not fixed faces, by design:
+
+- **The bicycle destination guide signs** (D1-1b / D1-1c, D1-2b / D1-2c, D1-3b / D1-3c, D2-1a,
+  D2-2a, D2-3a) carry the player's own destinations, arrows and distances, so they are
+  templates of the [dynamic guide sign](DYNAMIC_GUIDE_SIGN_SYSTEM.md#bicycle-destination-signs),
+  with the bicycle as a legend symbol cut from the 2024 D2-1a drawing.
+- **M1-8**, the State or Local Bicycle Route marker, carries a route number: it is the
+  `BIKE_ROUTE` marker of the Dynamic Route Marker Sign (below), drawn from the 2004 book's
+  M1-8, whose design the 11th Edition keeps.
+- **M1-9**, the U.S. Bicycle Route marker, is not built. Neither M1-8 nor M1-9 is in the 2024
+  Standard Highway Signs releases, and the 2004 book's M1-9 is the superseded black "Bicycle
+  Interstate" design (number over the bicycle); the 11th Edition's (Figure 9D-1, Section 9D.07)
+  is green on white with US and the bicycle in the shield and the number below. It waits for
+  an FHWA drawing of that design.
 
 ### A redesigned sign is added beside the old one
 

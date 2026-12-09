@@ -13,7 +13,11 @@ face for the other hand. The 2024 drawings set their words as outlines, not text
 of the face an arrow has to itself.
 
 Push-button signs (the R10-3 and R10-4 series, R10-24, R10-25, R10-26) are left out on purpose:
-they are plates a push button carries, drawn by gen_push_button_plates.py. The S5-1 speed is drawn at the book's 20 only,
+they are plates a push button carries, drawn by gen_push_button_plates.py. The bicycle
+destination guide signs (D1-1b to D1-3c, D2-1a to D2-3a) are templates of the dynamic guide
+sign, since they carry the player's own destinations; M1-8 is the Dynamic Route Marker Sign's
+BIKE_ROUTE marker; M1-9 is not in the 2024 releases (the 2004 book draws the superseded black
+design), so it is not built. The S5-1 speed is drawn at the book's 20 only,
 since the 2024 numerals are outlines that ``replace`` cannot re-set.
 
 Where the mod already had a sign that the 11th Edition changed (SPEED BUMP, the 2-way radio
@@ -566,4 +570,67 @@ ROWS = [
      ('Bicycle Left Turn Box Sign (Right Arrow)', 'Señal de Caja de Giro a la Izquierda para Bicicletas (Flecha Derecha)',
       'Radfahrer Aufstellfläche Linksabbiegen Schild (Pfeil Rechts)', 'Cykel Svängruta Vänster-Vägmärke (Högerpil)'),
      {'flip_band': (0.755, 0.955)}),
+
+    # ------------------------------------------------------------------ trail crossings and path users
+    ('signinstreettrailyield', 'R1-6d', 'paddle', 'pedbike',
+     ('In-Street Trail Crossing Yield Sign', 'Señal de Ceda el Paso en Cruce de Sendero en la Calle',
+      'Wegquerung Vorfahrt Gewähren Schild (Fahrbahn)', 'Ledkorsning Lämna Företräde-Vägmärke (Gatan)'), {}),
+    ('signinstreettrailstop', 'R1-6e', 'paddle', 'pedbike',
+     ('In-Street Trail Crossing Stop Sign', 'Señal de Alto en Cruce de Sendero en la Calle',
+      'Wegquerung Anhalten Schild (Fahrbahn)', 'Ledkorsning Stopp-Vägmärke (Gatan)'), {}),
+    ('signoverheadtrailyield', 'R1-9d', 'strip3', 'pedbike',
+     ('Overhead Trail Crossing Yield Sign', 'Señal Elevada de Ceda el Paso en Cruce de Sendero',
+      'Wegquerung Vorfahrt Gewähren Schild (Überkopf)', 'Ledkorsning Lämna Företräde-Vägmärke (Portal)'), {}),
+    ('signoverheadtrailstop', 'R1-9e', 'strip3', 'pedbike',
+     ('Overhead Trail Crossing Stop Sign', 'Señal Elevada de Alto en Cruce de Sendero',
+      'Wegquerung Anhalten Schild (Überkopf)', 'Ledkorsning Stopp-Vägmärke (Portal)'), {}),
+    ('signbikesuseshoulderonly', 'R9-21', 'portrait', 'pedbike',
+     ('Bicycles Use Shoulder Only Sign', 'Señal de Bicicletas Usen Solo el Arcén',
+      'Radfahrer Nur Seitenstreifen Benutzen Schild', 'Cyklar Använd Endast Vägrenen-Vägmärke'), {}),
+    ('signbikesmustexit', 'R9-22', 'portrait', 'pedbike',
+     ('Bicycles Must Exit Sign', 'Señal de Bicicletas Deben Salir', 'Radfahrer Müssen Ausfahren Schild',
+      'Cyklar Måste Köra Av-Vägmärke'), {}),
+    ('signbikesurfacecondition', 'W8-10', 'diamond', 'pedbike',
+     ('Bicycle Surface Condition Sign', 'Señal de Estado del Pavimento para Bicicletas',
+      'Fahrbahnzustand für Radfahrer Schild', 'Vägytans Skick för Cyklister-Vägmärke'), {}),
+    # named after the W8-10 it hangs under, so the two sit together in the tab
+    ('signbikesurfaceconditionplaque', 'W8-10P', 'wide', 'pedbike',
+     ('Bicycle Surface Condition Sign (Slippery When Wet) (Plaque)',
+      'Señal de Estado del Pavimento para Bicicletas (Resbaladizo con Lluvia) (Placa)',
+      'Fahrbahnzustand für Radfahrer Schild (Rutschig bei Nässe) (Zusatzschild)',
+      'Vägytans Skick för Cyklister-Vägmärke (Halt vid Väta) (Tilläggsskylt)'), {}),
+
+    # ------------------------------------------------------------------ parking
+    ('signnoparkingbikelanesymbol', 'R7-9a', 'tallr7', 'regulatory',
+     ('No Parking Bike Lane Sign (Symbol)', 'Señal de Prohibido Aparcar en Carril Bici (Símbolo)',
+      'Parkverbot Radweg Schild (Symbol)', 'Parkering Förbjuden Cykelbana-Vägmärke (Symbol)'), {}),
+    ('signbackinparkingonly', 'R7-10', 'tallr7', 'regulatory',
+     ('Back-In Parking Only Sign', 'Señal de Solo Estacionamiento en Reversa', 'Nur Rückwärts Einparken Schild',
+      'Endast Backparkering-Vägmärke'), {}),
 ]
+
+# The bicycle turn signs R9-24 to R9-27 (ALL TURNS, U AND LEFT TURNS, U TURN, LEFT TURN), each drawn
+# with an oblique arrow, a horizontal one (the 'a') and a through arrow on the left (the 'b'). The
+# book draws the right-hand arrows only; the R9-24 has no through version. R9-25 is two lines, at
+# 8:3 on the 3:1 plate; the others are one line at 4:1.
+_TURNS = (
+    ('R9-24', 'signbikeallturns', 'strip4', ('Bicycle All Turns', 'Bicicletas Todos los Giros',
+                                             'Radfahrer Alle Abbiegevorgänge', 'Cyklar Alla Svängar'), 'a'),
+    ('R9-25', 'signbikeuleftturns', 'strip3', ('Bicycle U and Left Turns', 'Bicicletas Cambio de Sentido y Giro a la Izquierda',
+                                               'Radfahrer Wenden und Linksabbiegen', 'Cyklar U-sväng och Vänstersväng'), 'ab'),
+    ('R9-26', 'signbikeuturn', 'strip4', ('Bicycle U-Turn', 'Bicicletas Cambio de Sentido', 'Radfahrer Wenden',
+                                          'Cyklar U-sväng'), 'ab'),
+    ('R9-27', 'signbikeleftturn', 'strip4', ('Bicycle Left Turn', 'Bicicletas Giro a la Izquierda',
+                                             'Radfahrer Linksabbiegen', 'Cyklar Vänstersväng'), 'ab'),
+)
+_ARROWS = {   # suffix: (registry suffix, en, es, de, sv)
+    '': ('diagonal', 'Diagonal Arrow', 'Flecha Diagonal', 'Pfeil Schräg', 'Diagonal Pil'),
+    'a': ('right', 'Right Arrow', 'Flecha Derecha', 'Pfeil Rechts', 'Högerpil'),
+    'b': ('ahead', 'Ahead Arrow', 'Flecha Recto', 'Pfeil Geradeaus', 'Rakt Fram-Pil'),
+}
+for _code, _reg, _shape, (_en, _es, _de, _sv), _variants in _TURNS:
+    for _suffix in ('',) + tuple(_variants):
+        _r, _aen, _aes, _ade, _asv = _ARROWS[_suffix]
+        ROWS.append((_reg + _r, _code + _suffix, _shape, 'pedbike',
+                     ('%s Sign (%s)' % (_en, _aen), 'Señal de %s (%s)' % (_es, _aes),
+                      '%s Schild (%s)' % (_de, _ade), '%s-Vägmärke (%s)' % (_sv, _asv)), {}))
