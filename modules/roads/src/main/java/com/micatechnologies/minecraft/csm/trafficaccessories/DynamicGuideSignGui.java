@@ -291,7 +291,7 @@ public class DynamicGuideSignGui extends GuiScreen {
     removePanel.enabled = data.getPanels().size() > 1;
     addContentBtn(removePanel);
     y += BTN_HEIGHT + 6;
-    // Fifteen templates: pick with the arrows, then apply the one named on the button.
+    // Eighteen templates: pick with the arrows, then apply the one named on the button.
     addContentBtn(new GuiButton(BTN_TEMPLATE_PREV, left, y, 20, BTN_HEIGHT, "<"));
     addContentBtn(new GuiButton(BTN_TEMPLATE, left + 22, y, FIELD_WIDTH - 44, BTN_HEIGHT,
         "Apply Template"));

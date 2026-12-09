@@ -103,7 +103,7 @@ class GuideSignBikeStylesTest {
   @Test
   void everyBikeTemplateBuildsWithNoRowCutShort() {
     // a row silently drops an element past its limit, so count what each template asked for
-    assertEquals(15, SignTemplates.count());
+    assertEquals(18, SignTemplates.count());
     for (int i = 6; i < SignTemplates.count(); i++) {
       GuideSignData data = SignTemplates.get(i);
       assertNotNull(data, SignTemplates.getName(i));
@@ -127,6 +127,10 @@ class GuideSignBikeStylesTest {
     assertEquals(GuideSignElement.TYPE_SYMBOL,
         d23a.getRows().get(0).getElements().get(0).getType());
     assertEquals(3, d23a.getRows().get(3).getElements().size());
+    // D2-3: the same list with no bicycle
+    GuideSignPanel d23 = SignTemplates.get(17).getPanels().get(0);
+    assertEquals(3, d23.getRows().size());
+    assertTrue(d23.getRows().get(0).getElements().get(1).isFill());
   }
 
   private static GuideSignRow firstRow(int template, int panel) {
