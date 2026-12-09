@@ -470,6 +470,7 @@ tile.signnoparkingbusstopsymbol.name=No Parking Bus Stop Sign (Bus Symbol)
 tile.signnoparkingbusstoplogo.name=No Parking Bus Stop Sign (Transit Logo Space)
 tile.signnoparkingexceptev.name=No Parking Except Electric Vehicles Sign
 tile.signnoparkingexceptwhilecharging.name=No Parking Except While Charging Sign
+tile.signnopedestrianstext.name=No Pedestrians Sign (Text)
 tile.signnorightturntimes.name=No Right Turn 4PM-6PM Mon-Fri Sign
 tile.signnorightturnexceptbuses.name=No Right Turn Except Buses Sign
 tile.signnorightturnexceptbusestaxis.name=No Right Turn Except Buses Taxis Sign

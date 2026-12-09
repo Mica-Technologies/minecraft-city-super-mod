@@ -470,6 +470,7 @@ tile.signnoparkingbusstopsymbol.name=Parkverbot Bushaltestelle Schild (Bus-Symbo
 tile.signnoparkingbusstoplogo.name=Parkverbot Bushaltestelle Schild (Feld für Verkehrsbetrieb-Logo)
 tile.signnoparkingexceptev.name=Parkverbot Außer Elektrofahrzeuge Schild
 tile.signnoparkingexceptwhilecharging.name=Parkverbot Außer Während des Ladens Schild
+tile.signnopedestrianstext.name=Fußgänger Verboten Schild (Text)
 tile.signnorightturntimes.name=Rechtsabbiegen Verboten 16-18 Uhr Mo-Fr Schild
 tile.signnorightturnexceptbuses.name=Rechtsabbiegen Verboten Außer Busse Schild
 tile.signnorightturnexceptbusestaxis.name=Rechtsabbiegen Verboten Außer Busse und Taxis Schild

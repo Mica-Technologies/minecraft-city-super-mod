@@ -353,6 +353,7 @@ public class CsmTabRoadSigns extends CsmTab {
     initTabBlock(new BlockTrafficSign("signnoparkingbusstoplogo"));
     initTabBlock(new BlockTrafficSign("signnoparkingexceptev"));
     initTabBlock(new BlockTrafficSign("signnoparkingexceptwhilecharging"));
+    initTabBlock(new BlockTrafficSign("signnopedestrianstext"));
     initTabBlock(new BlockTrafficSign("signnorightturntimes"));
     initTabBlock(new BlockTrafficSign("signnorightturnexceptbuses"));
     initTabBlock(new BlockTrafficSign("signnorightturnexceptbusestaxis"));

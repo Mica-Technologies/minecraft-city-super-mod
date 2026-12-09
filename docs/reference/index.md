@@ -30,7 +30,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Power Grid](power-grid.md) | 46 | Utility poles, transformers and the Forge Energy that runs through them. |
 | [Residential](residential.md) | 391 | The furniture of homes: dining and living room furniture and sofas that join into runs, kitchens with working appliances, beds you can sleep in, bathrooms and laundry, living room extras, and the backyard. |
 | [Road Markings](road-markings.md) | 132 | Road paint: straight and slanted lane lines, centre lines, stop bars and crosswalk bars in white, yellow and red, for streets at any angle to the grid, and the shared lane and bike lane symbols. |
-| [Road Signs](road-signs.md) | 873 | The MUTCD sign set, grouped the way the manual groups it. |
+| [Road Signs](road-signs.md) | 874 | The MUTCD sign set, grouped the way the manual groups it. |
 | [Signage & Advertising](signage.md) | 6 | Street ad kiosks, wall poster boards and billboards built to size. |
 | [Stairs & Railings](stairs-and-railings.md) | 33 | Stairs, and the railings, guards and wall handrails that follow a flight up and level off across its landings. |
 | [Streetscape](streetscape.md) | 112 | Street fixtures between the curb and the building line: fire hydrants, bollards, delineators, manhole covers, utility lids, drainage grates, pad-mount transformers, utility pedestals, news racks, mailboxes and parking meters. |
@@ -55,7 +55,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Sports & Venues - Skate Park](venues-skate.md) | 6 | Skate park basics in smooth concrete: quarter pipes of 1 m and 2 m, a bowl corner that turns two quarter pipes round an inside corner, a kicker, a bank and a box top for a funbox, a grind rail and a ledge that join into runs. The curves are drawn true; the collision is a staircase under them that a player can walk up. |
 | [Work Zone & Roadside Safety](work-zone.md) | 59 | Work zone channelizing devices, barricades and arrow boards, and roadside safety: guardrails with their ends and transitions, box beam, cable barrier and crash cushions, with the Guardrail Tool. |
 | [Unlisted](unlisted.md) | 245 | Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves. |
-| **Total** | **5482** | |
+| **Total** | **5483** | |
 
 ## How to read the table
 
