@@ -197,6 +197,9 @@ public class GuideSignAtlasTool {
     // (GuideSignSymbolType.BICYCLE), cut from the 2024 D2-1a drawing by
     // dev-env-utils/scripts/gen_guide_sign_symbols.py, which also stamps this cell.
     drawPngShield(g, 6, 10, "symbol_bicycle.png");
+    // The U.S. Bicycle Route marker (M1-9), from the book's drawing in the 11th Edition's
+    // green by gen_bike_route_shield.py, which stamps this cell too.
+    drawPngShield(g, 7, 10, "usbikeroute.png");
   }
 
   private static void drawPngShield(Graphics2D g, int col, int row, String pngFile) {

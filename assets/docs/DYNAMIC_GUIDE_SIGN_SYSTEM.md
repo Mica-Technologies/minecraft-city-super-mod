@@ -90,7 +90,8 @@ A single combined texture holds every shield background and arrow:
 - **Row 6:** LA, MD, MI, MN, MS, MO, MT, NE. **Row 7:** NV, NJ, NM, NC, ND, OH, OK, OR.
   **Row 8:** PA, SC, SD, TN, UT, VA, WA, WV. **Row 9:** WI, WY, DC, ON, QC, NB, NS, NL.
 - **Row 10:** PE, then the Alto markers (2- and 3-digit variants) in cols 1–4, the bicycle route
-  marker (M1-8) in col 5 and the bicycle symbol (`GuideSignSymbolType.BICYCLE`) in col 6.
+  marker (M1-8) in col 5, the bicycle symbol (`GuideSignSymbolType.BICYCLE`) in col 6 and the
+  U.S. Bicycle Route marker (M1-9) in col 7.
 - **Rows 11–12:** the dynamic street sign's civic logos.
 
 The symbol cells hold a white symbol on transparency, stretched to fill the padded cell like any

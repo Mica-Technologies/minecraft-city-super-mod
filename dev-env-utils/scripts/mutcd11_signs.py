@@ -15,9 +15,9 @@ of the face an arrow has to itself.
 Push-button signs (the R10-3 and R10-4 series, R10-24, R10-25, R10-26) are left out on purpose:
 they are plates a push button carries, drawn by gen_push_button_plates.py. The bicycle
 destination guide signs (D1-1b to D1-3c, D2-1a to D2-3a) are templates of the dynamic guide
-sign, since they carry the player's own destinations; M1-8 is the Dynamic Route Marker Sign's
-BIKE_ROUTE marker; M1-9 is not in the 2024 releases (the 2004 book draws the superseded black
-design), so it is not built. The S5-1 speed is drawn at the book's 20 only,
+sign, since they carry the player's own destinations; M1-8 and M1-9 are the Dynamic Route Marker Sign's BIKE_ROUTE and
+US_BIKE_ROUTE markers (gen_bike_route_shield.py), since they carry a route number. The S5-1
+speed is drawn at the book's 20 only,
 since the 2024 numerals are outlines that ``replace`` cannot re-set.
 
 Where the mod already had a sign that the 11th Edition changed (SPEED BUMP, the 2-way radio

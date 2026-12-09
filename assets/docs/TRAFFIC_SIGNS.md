@@ -485,7 +485,7 @@ a tidy simplification and would bring the blur straight back.
 
 `dynamic_route_marker_sign` is the route marker a route is posted under: an Interstate, US,
 county, state, provincial or bicycle route marker with the route number typed in rather than
-baked into the texture. All 68 markers the
+baked into the texture. All 69 markers the
 [dynamic guide sign](DYNAMIC_GUIDE_SIGN_SYSTEM.md) offers are available on it, and it is the
 same artwork -- the block's textures are cut from that system's `sign_atlas.png` by
 `dev-env-utils/scripts/gen_route_markers.py`, so a route drawn on a guide sign and the same
@@ -498,6 +498,12 @@ drawing by `gen_bike_route_shield.py`, which paints out its sample "13" with the
 committed atlas, and measures the four placement values the enum carries off the numerals it
 removed. It is not one of `measure_shield_legends.py`'s markers; that script covers the state,
 DC and province ones.
+
+The 69th is the **U.S. Bicycle Route marker** (MUTCD M1-9), built by the same script. It has no
+2024 drawing, and the 2004 book's is the superseded black design, so it is cut from the 11th
+Edition's own vector figure (Figure 9D-1, sheet 3): US and the bicycle in a white shield, the
+number in green on a white panel below. The script measures the placement off the figure's
+sample "23" and paints it out with the panel's white.
 
 It is an **ordinary `AbstractBlockSign`**, which is the whole point of building it this way: it
 takes the eight facings, the extension post onto a slab or through a guardrail, the setback in
@@ -805,11 +811,11 @@ Not fixed faces, by design:
 - **M1-8**, the State or Local Bicycle Route marker, carries a route number: it is the
   `BIKE_ROUTE` marker of the Dynamic Route Marker Sign (below), drawn from the 2004 book's
   M1-8, whose design the 11th Edition keeps.
-- **M1-9**, the U.S. Bicycle Route marker, is not built. Neither M1-8 nor M1-9 is in the 2024
-  Standard Highway Signs releases, and the 2004 book's M1-9 is the superseded black "Bicycle
-  Interstate" design (number over the bicycle); the 11th Edition's (Figure 9D-1, Section 9D.07)
-  is green on white with US and the bicycle in the shield and the number below. It waits for
-  an FHWA drawing of that design.
+- **M1-9**, the U.S. Bicycle Route marker, also carries a route number: it is the
+  `US_BIKE_ROUTE` marker of the Dynamic Route Marker Sign. Neither M1-8 nor M1-9 is in the 2024
+  Standard Highway Signs releases, and the 2004 book's M1-9 is the superseded black design
+  (number over the bicycle), so this one is cut from the 11th Edition's Figure 9D-1 (Section
+  9D.07): green, with US and the bicycle in the shield and the number below.
 
 ### A redesigned sign is added beside the old one
 

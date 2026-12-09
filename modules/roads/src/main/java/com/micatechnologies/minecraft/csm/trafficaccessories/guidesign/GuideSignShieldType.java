@@ -96,7 +96,13 @@ public enum GuideSignShieldType implements IStringSerializable {
   // book's own drawing by dev-env-utils/scripts/gen_bike_route_shield.py, which also
   // builds the atlas cell -- it is not one of measure_shield_legends.py's MARKERS,
   // which cover the state, DC and province markers. Appended, like everything here.
-  BIKE_ROUTE(5, 10, "Bike Route", 0xFFFFFF, 0.29f, 0.27f, 0.497f, 0.693f);
+  BIKE_ROUTE(5, 10, "Bike Route", 0xFFFFFF, 0.29f, 0.27f, 0.497f, 0.693f),
+
+  // The U.S. Bicycle Route marker (MUTCD M1-9), the 11th Edition's design: US and the
+  // bicycle in a white shield, the number in green on a white panel below. Cut from the
+  // MUTCD's Figure 9D-1 by gen_bike_route_shield.py, which measures these four values off
+  // the figure's sample number.
+  US_BIKE_ROUTE(7, 10, "U.S. Bike Route", 0x03705F, 0.59f, 0.24f, 0.5f, 0.772f);
 
   /**
    * Route number cap height over a generic shield, as a fraction of the shield's size (MUTCD-ish:
