@@ -401,6 +401,11 @@ signs can share one post, where this one has no post, already carries its legend
 and would have its base dragged out of the block a player put it in. So both entries are empty
 on purpose.
 
+The four 11th Edition in-street signs, R1-6 / R1-6a (`signinstreetpedyield`,
+`signinstreetpedstop`) and the school R1-6b / R1-6c (`signinstreetschoolyield`,
+`signinstreetschoolstop`), are the same block: `gen_gap_signs.py` registers every `paddle`
+shape as a `BlockInStreetSign`, and `SignShiftModelTest` lists them beside this one.
+
 Its face is written at 256 px: a 1:3 face squished into a square texture has only 5 px per
 plate unit down its long side at 128, and it blurred a few blocks away.
 
@@ -752,6 +757,64 @@ its base face's size, which is the size its plate is given ([Texture resolution]
 a base still above it is reduced first), so re-run the script whenever a base face changes:
 `--check` fails if a strip, companion, `.mcmeta` or blockstate no longer matches its base.
 
+## The 11th Edition MUTCD Signs
+
+The 11th Edition of the MUTCD (2023) added signs and redesigned some the mod already had. The
+missing ones were added from the 2024 Standard Highway Signs drawings, each row listed in
+`dev-env-utils/scripts/mutcd11_signs.py` and built by `gen_gap_signs.py`, 173 in all:
+
+- **School (Part 7):** W17-1 SPEED HUMP, S5-1 school speed limit WHEN FLASHING, the S4-1P to
+  S4-6P plaques, S4-5 / S4-5a reduced school speed ahead, S5-3 END SCHOOL SPEED LIMIT, and the
+  R1-6 / R1-6a / R1-6b / R1-6c in-street crossing signs.
+- **Pedestrian and bicycle (Part 9):** R3-5hP BIKE LANE, the R3-8xa/xb/xc lane control signs
+  with a bike lane, W9-5 / W9-5a, R9-23 to R9-23c, W16-21P, R10-12b, R10-22, W11-15 / W11-15a /
+  W11-15P, R4-19, W16-20P, R5-1b, R9-3cP, R9-7, R9-8, R9-12, W20-5b, the R10-40 / R10-41 BICYCLE
+  SIGNAL series, D4-3, D4-4 / D4-4a, D11-1bP, D11-1c, D11-20 and D11-20aL.
+- **Regulatory, warning, work zone and guide:** the R3-8 / R3-8a / R3-8b lane control signs,
+  parking (R7-1, R7-2, R7-2a, R7-20, R7-21, R7-21aP, R7-22, R7-107a / R7-107b, the R7-111 to R7-113bP
+  electric vehicle signs, R7-202P, R7-203), the R2-5P / R2-6P plaques and R2-10 / R2-11 / R2-12,
+  turn and lane signs (R3-1e/f/g, R3-5bP/dP/fP, R3-6a/b, R3-19/a/b, R3-20, R3-27, R4-9),
+  R5-2aP, R5-2b, R5-11, R5-12, R6-5P, R6-6, R6-7, R9-9, R9-10, R9-11, R9-13, R10-10, R10-18,
+  R10-23, R10-31P, R11-3 / R11-3a, R14-1, R15-4a/b/c, R15-6 / R15-6a, R15-8, R16-15 / R16-15a,
+  the W16 plaques (W16-1P IN ROAD, W16-1aP, W16-3P/3aP, W16-5P, W16-6P, W16-7P, W16-9P,
+  W16-8P / W16-8aP, W16-10P/10aP, W16-13P, W16-15P), W4-5, W8-12, W8-18, W8-24, W8-26a, W11-9,
+  W23-2a, the W20 / W21 work zone diamonds, G20-1, G20-5aP, the M4-8 detour set, M4-10, D3-2,
+  D4-2 PARK & RIDE, and I1-1 SIGNALS SET FOR 25 M.P.H. (from the 2004 book: it is not among the
+  2024 releases).
+
+The W16-8P / W16-8aP / D3-2 street-name signs and the R7-21aP payment plaque carry the book's
+example names and numbers; the R7-107b keeps its blank space for a transit agency's logo.
+
+Left out on purpose: the push-button signs (R10-3 to R10-3i, R10-4, R10-4a, R10-24, R10-25,
+R10-26), since the mod's push buttons carry their own sign faces.
+
+### A redesigned sign is added beside the old one
+
+Where the 11th Edition changed a sign the mod already had, the old block stays exactly as it
+was (its registry id, face and name) and the compliant version is a new block beside it, so a
+world built with the old one does not change under its builder. Pairs so far:
+
+| Kept as it was | 11th Edition version beside it |
+|---|---|
+| Speed Bump Sign (`signspeedhump`) | Speed Hump Sign, W17-1 (`signspeedhumpmutcd`) |
+| Turn Off 2-Way Radio (`signturnoff2way`, old W22-2) | R22-2 ... AND CELL PHONE (`signturnoffradioandcellphone`) |
+| Truck Speed 40 / Minimum Speed 40 (full signs) | the R2-2P / R2-4P plaques |
+| Tow-Away Zone Sign | the R7-201P (symbol) and R7-201aP plaques |
+| Bike Lane Sign (Plaque) (bicycle + LANE) | R3-5hP BIKE LANE word plaque (`signbikelaneplaquemutcd`) |
+| Bike Lane Ends Sign | W9-5 Bicycle Lane Ends (`signbicyclelaneends`) |
+| Bike Signal Sign | the R10-40 / R10-41 series |
+| State Law Stop For Pedestrians In Crosswalk (`signstatelawstopforpeds`, the interim R1-6c: WITHIN CROSSWALK) | R1-6c ... IN CROSSWALK (`signinstreetschoolstop`) |
+
+Signs the 11th Edition dropped with no replacement (Share the Road, the 4-WAY plaque, R6-4,
+R12-3, R4-6, W13-5) are kept and not paired; where `gen_official_faces.py` captions the face
+with a designation (W16-1, R12-3, R4-6, W13-5), the caption says it is gone. The designations
+written beside a face there were also corrected where they were wrong (R5-10c, R9-4 / R9-4a,
+R3-5gP, R9-20).
+
+Where the 11th Edition drawing has only one hand of an arrow, the other is made by mirroring
+just the arrow's band of the face (`S24(..., flip_band=(top, bottom))`); the words are outlines
+on those pages, so flipping the symbols alone, as the 2004 pages allow, is not possible.
+
 ## Where Sign Faces Come From
 
 Almost every road sign's face texture is generated, not hand-painted. Two generators own them,
@@ -761,8 +824,9 @@ and both have a `--check` that fails when a texture no longer matches the script
   touches registration, lang or blockstates: it reads the sign's blockstate for the plate model and
   the texture on slot `1` (often not named after the registry), measures the plate's aspect off the
   model's `#1` faces, and writes that one texture.
-- `dev-env-utils/scripts/gen_gap_signs.py` -- signs added by the 2026-09 catalogue review; it also
-  owns their blockstates, lang lines and tab registration (`--apply`).
+- `dev-env-utils/scripts/gen_gap_signs.py` -- signs added by the 2026-09 catalogue review and the
+  11th Edition MUTCD signs (listed in `mutcd11_signs.py`); it also owns their blockstates, lang
+  lines and tab registration (`--apply`).
 
 ### Preference order
 
@@ -773,12 +837,19 @@ and both have a `--check` that fails when a texture no longer matches the script
    several signs), `mirror` / `mirror_symbols` / `rotate_symbols` (left-hand and turned arrows),
    `replace=` (re-set a numeral or word: `('50', '35')`, pairs may carry a colour), `blank=True`
    (panel only, every legend dropped).
+
+   For a sign the 11th Edition MUTCD (2023) added or redesigned, the drawing comes from the
+   **2024 edition** of the book instead (`sign2024(code)`, by designation; `S24(...)` in
+   `gen_gap_signs.py`). Its words are outlines rather than text, so neither `replace=` nor
+   `mirror_symbols` works on a 2024 page: a sign is added at the numeral the book draws, and an
+   arrow's other hand by mirroring only its band of the face (`flip_band`).
 2. **A book panel with the mod's own legend.** `BOOK_LINES`, `TEXT_PANEL`, `TEXT_DIAMOND` (the W8-1
    diamond, lines fitted to its width band by band), `TWO_PANEL` (the W13-3 RAMP layout),
    `SHS_PANEL_COLOUR` (a book sign on another panel colour when its symbol shares the panel's
    yellow).
 3. **A public-domain MUTCD SVG** in `dev-env-utils/scripts/artwork/` (`SVG_SIGN`, `_svg_ink`), for a
-   symbol the 2004 book does not draw (W5-2a narrow bridge, California W82 streetcar, and the
+   symbol the 2004 book does not draw (a pictorial narrow bridge, from an SVG of the old W5-2a
+   -- the 11th Edition gives W5-2a to NARROW UNDERPASS; California W82 streetcar, and the
    D9-11b EV charging pump of #315, which `gen_gap_signs.py` uses whole (`EV_SYMBOL`), as the
    white pump alone on its own panel with an arrow (`EV_ARROW`, the EV wayfinding arrows) and
    above an R7-style green EV CHARGING ONLY legend (`EV_ONLY`); its D9-11bP plaque is the interim
@@ -805,6 +876,17 @@ its `setback` / `back_to_back` twins:
 |---|---|---|
 | `metal_sign_tall_narrow` | 12.6 x 21 (0.6) | `ladotsignalsync` (an 18 x 30 in sign) |
 | `metal_sign_tall_extra_narrow` | 10.5 x 21 (0.5) | `verizondig` |
+
+The 11th Edition signs brought five more, cut from existing templates by
+`dev-env-utils/scripts/gen_sign_plates.py` (each with its two shift twins, `--check` for drift):
+
+| Model | Face | For |
+|---|---|---|
+| `metal_sign_tall_r7` | 14 x 21 (2:3) | the 12 x 18 regulatory signs: parking, R9-23, D4-4, R10-22 |
+| `metal_sign_strip_third` | 16 x 5.33 (3:1) | S4-3P SCHOOL, D11-1bP BIKE ROUTE |
+| `metal_sign_strip_quarter` | 16 x 4 (4:1) | the R2-5aP/bP/cP CITYWIDE / NEIGHBORHOOD / RESIDENTIAL plaques |
+| `metal_sign_lane_wide` | 22 x 13.75 (1.6) | the three-lane advance lane control signs (R3-8a/b, R3-8xc) |
+| `metal_sign_squat` | 16 x 13.7 (7:6) | R22-2 TURN OFF 2-WAY RADIO AND CELL PHONE |
 
 Their textures were cropped to the drawn sign and stretched back out to the square (then 256 px,
 so the stretch lost nothing; both are 128 now, by the texture resolution rule). Before giving a sign a new plate, measure the opaque bounds of its face
