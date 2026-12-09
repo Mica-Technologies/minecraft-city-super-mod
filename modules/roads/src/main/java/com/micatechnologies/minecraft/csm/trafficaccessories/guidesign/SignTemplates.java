@@ -11,7 +11,16 @@ public final class SignTemplates {
       "Brown Recreation",
       "Standard Exit",
       "Exit Only",
-      "Junction Split"
+      "Junction Split",
+      "Bike Dest (D1-1b)",
+      "Bike Dest + Miles (D1-1c)",
+      "Bike 2 Dest (D1-2b)",
+      "Bike 2 Dest + Miles (D1-2c)",
+      "Bike 3 Dest (D1-3b)",
+      "Bike 3 Dest + Miles (D1-3c)",
+      "Bike Distance (D2-1a)",
+      "Bike 2 Distances (D2-2a)",
+      "Bike 3 Distances (D2-3a)"
   };
 
   public static int count() {
@@ -36,6 +45,31 @@ public final class SignTemplates {
         return exitOnly();
       case 5:
         return junctionSplit();
+      case 6:
+        return bikeDestinations(false, new GuideSignArrowType[]{GuideSignArrowType.LEFT},
+            new String[]{"Campus"}, null);
+      case 7:
+        return bikeDestinations(false, new GuideSignArrowType[]{GuideSignArrowType.RIGHT},
+            new String[]{"Stadium"}, new String[]{"6"});
+      case 8:
+        return bikeDestinations(true, LEFT_RIGHT, new String[]{"Gardens", "Waterfront"}, null);
+      case 9:
+        return bikeDestinations(true, LEFT_RIGHT, new String[]{"University", "Downtown"},
+            new String[]{"5", "10"});
+      case 10:
+        return bikeDestinations(true, UP_LEFT_RIGHT,
+            new String[]{"Oak Park", "Quincy", "Museum"}, null);
+      case 11:
+        return bikeDestinations(true, UP_LEFT_RIGHT,
+            new String[]{"Library", "Beach", "Kingston"}, new String[]{"3", "15", "10"});
+      case 12:
+        return bikeDistances(new String[]{"Downtown"}, new String[]{"2"});
+      case 13:
+        return bikeDistances(new String[]{"Center City", "Medford"},
+            new String[]{"2", "5"});
+      case 14:
+        return bikeDistances(new String[]{"Downtown", "Bellington", "City Hall"},
+            new String[]{"2", "5", "7"});
       default:
         return new GuideSignData();
     }
@@ -117,6 +151,93 @@ public final class SignTemplates {
     bottom.addRow(arrowRow(GuideSignArrowType.UP_RIGHT));
     d.getPanels().add(bottom);
     return d;
+  }
+
+  private static final GuideSignArrowType[] LEFT_RIGHT =
+      {GuideSignArrowType.LEFT, GuideSignArrowType.RIGHT};
+  private static final GuideSignArrowType[] UP_LEFT_RIGHT =
+      {GuideSignArrowType.UP, GuideSignArrowType.LEFT, GuideSignArrowType.RIGHT};
+  // The bike destination signs' proportions (MUTCD 11th Edition Figure 9D-1, drawn in the 2024
+  // Standard Highway Signs): an arrow about a capital tall and half again as long, the bicycle
+  // half again a capital tall (the symbol's own scale 1.0), and on the D2-a signs one bicycle
+  // about two and a half capitals tall over the list.
+  private static final float BIKE_ARROW_SCALE = 0.85f;
+  private static final float BIKE_SYMBOL_SCALE = 1.0f;
+  private static final float BIKE_HEADER_SCALE = 1.75f;
+
+  /**
+   * A bicycle destination sign (D1-1b to D1-3c): one destination a row, each on its own panel
+   * when there are several, so the rule between them is the panels' divider. A left or up
+   * arrow leads its row with the bicycle to its right; a right arrow ends its row with the
+   * bicycle leading (MUTCD 9D.01: the symbol goes on the side away from an arrow at the
+   * extreme left). {@code miles} (may be null) adds each row's distance, pushed to the
+   * right by a fill space so the figures line up.
+   */
+  private static GuideSignData bikeDestinations(boolean panels, GuideSignArrowType[] arrows,
+      String[] destinations, String[] miles) {
+    GuideSignData d = baseData(GuideSignColor.GREEN, PostType.CENTER);
+    d.getPanels().clear();
+    GuideSignPanel single = new GuideSignPanel();
+    for (int i = 0; i < destinations.length; i++) {
+      GuideSignArrowType arrow = arrows[i];
+      boolean arrowRight = arrow == GuideSignArrowType.RIGHT;
+      GuideSignRow r = new GuideSignRow();
+      r.setAlignment(RowAlignment.LEFT.ordinal());
+      if (!arrowRight) {
+        r.addElement(bikeArrow(arrow));
+      }
+      r.addElement(GuideSignElement.createSymbol(GuideSignSymbolType.BICYCLE, BIKE_SYMBOL_SCALE));
+      r.addElement(GuideSignElement.createText(destinations[i], 1.0f));
+      if (miles != null || arrowRight) {
+        r.addElement(GuideSignElement.createFill());
+      }
+      if (miles != null) {
+        r.addElement(GuideSignElement.createText(miles[i], 1.0f));
+      }
+      if (arrowRight) {
+        r.addElement(bikeArrow(arrow));
+      }
+      if (panels) {
+        GuideSignPanel p = new GuideSignPanel();
+        p.addRow(r);
+        d.getPanels().add(p);
+      } else {
+        single.addRow(r);
+      }
+    }
+    if (!panels) {
+      d.getPanels().add(single);
+    }
+    return d;
+  }
+
+  /**
+   * A bicycle distance sign (D2-1a to D2-3a): the oversized bicycle over the list, each row a
+   * destination at the left and its distance at the right.
+   */
+  private static GuideSignData bikeDistances(String[] destinations, String[] miles) {
+    GuideSignData d = baseData(GuideSignColor.GREEN, PostType.CENTER);
+    d.getPanels().clear();
+    GuideSignPanel p = new GuideSignPanel();
+    GuideSignRow header = new GuideSignRow();
+    header.addElement(GuideSignElement.createSymbol(GuideSignSymbolType.BICYCLE, BIKE_HEADER_SCALE));
+    p.addRow(header);
+    for (int i = 0; i < destinations.length; i++) {
+      GuideSignRow r = new GuideSignRow();
+      r.setAlignment(RowAlignment.LEFT.ordinal());
+      r.addElement(GuideSignElement.createText(destinations[i], 1.0f));
+      r.addElement(GuideSignElement.createFill());
+      r.addElement(GuideSignElement.createText(miles[i], 1.0f));
+      p.addRow(r);
+    }
+    d.getPanels().add(p);
+    return d;
+  }
+
+  private static GuideSignElement bikeArrow(GuideSignArrowType arrow) {
+    GuideSignElement e = GuideSignElement.createArrow(arrow);
+    e.setTextScale(BIKE_ARROW_SCALE);
+    return e;
   }
 
   private static GuideSignData baseData(GuideSignColor color, PostType post) {

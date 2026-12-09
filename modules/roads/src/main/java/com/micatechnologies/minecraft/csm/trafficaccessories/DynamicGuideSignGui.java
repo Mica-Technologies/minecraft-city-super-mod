@@ -100,6 +100,10 @@ public class DynamicGuideSignGui extends GuiScreen {
   private static final int BTN_VSPACING_UP = 49;
   private static final int BTN_ROW_ALIGN = 50;
   private static final int BTN_ROW_PATCH = 54;
+  private static final int BTN_SPACING_FILL = 36;
+  private static final int BTN_SYMBOL_TYPE = 37;
+  private static final int BTN_TEMPLATE_PREV = 38;
+  private static final int BTN_TEMPLATE_NEXT = 39;
 
   private static final int FIELD_WIDTH = 240;
   private static final int BTN_HEIGHT = 18;
@@ -287,8 +291,12 @@ public class DynamicGuideSignGui extends GuiScreen {
     removePanel.enabled = data.getPanels().size() > 1;
     addContentBtn(removePanel);
     y += BTN_HEIGHT + 6;
-    addContentBtn(new GuiButton(BTN_TEMPLATE, left, y, FIELD_WIDTH, BTN_HEIGHT,
-        "Apply Template (cycle)"));
+    // Fifteen templates: pick with the arrows, then apply the one named on the button.
+    addContentBtn(new GuiButton(BTN_TEMPLATE_PREV, left, y, 20, BTN_HEIGHT, "<"));
+    addContentBtn(new GuiButton(BTN_TEMPLATE, left + 22, y, FIELD_WIDTH - 44, BTN_HEIGHT,
+        "Apply Template"));
+    addContentBtn(new GuiButton(BTN_TEMPLATE_NEXT, left + FIELD_WIDTH - 20, y, 20,
+        BTN_HEIGHT, ">"));
     y += BTN_HEIGHT + 3;
     addContentBtn(new GuiButton(BTN_COPY, left, y, halfW, BTN_HEIGHT, "Copy Sign"));
     GuiButton pasteBtn = new GuiButton(BTN_PASTE, left + halfW + 4, y, halfW, BTN_HEIGHT,
@@ -505,6 +513,19 @@ public class DynamicGuideSignGui extends GuiScreen {
             new GuiButton(BTN_SPACING_DOWN, left, y, 30, BTN_HEIGHT, "-"));
         addContentBtn(
             new GuiButton(BTN_SPACING_UP, left + FIELD_WIDTH - 30, y, 30, BTN_HEIGHT, "+"));
+        y += BTN_HEIGHT + 2;
+        addContentBtn(
+            new GuiButton(BTN_SPACING_FILL, left, y, FIELD_WIDTH, BTN_HEIGHT, ""));
+        break;
+
+      case GuideSignElement.TYPE_SYMBOL:
+        addContentBtn(
+            new GuiButton(BTN_SYMBOL_TYPE, left, y, FIELD_WIDTH, BTN_HEIGHT, ""));
+        y += BTN_HEIGHT + 2;
+        addContentBtn(
+            new GuiButton(BTN_TEXT_SCALE_DOWN, left, y, 30, BTN_HEIGHT, "-"));
+        addContentBtn(
+            new GuiButton(BTN_TEXT_SCALE_UP, left + FIELD_WIDTH - 30, y, 30, BTN_HEIGHT, "+"));
         break;
 
       default:
@@ -772,7 +793,8 @@ public class DynamicGuideSignGui extends GuiScreen {
       } else if (btn.id == BTN_LIGHT_MODE) {
         btn.displayString = "Lights: " + data.getLightMode().getFriendlyName();
       } else if (btn.id == BTN_TEMPLATE) {
-        btn.displayString = "Apply Template: " + SignTemplates.getName(templateIndex);
+        btn.displayString = fontRenderer.trimStringToWidth(
+            "Apply: " + SignTemplates.getName(templateIndex), btn.width - 6);
       }
     }
     drawScrolledCenteredString("Border: " + data.getBorderWidth(), centerX,
@@ -885,11 +907,17 @@ public class DynamicGuideSignGui extends GuiScreen {
           btn.displayString = "Back: " + (elem.hasShieldBack() ? "ON" : "OFF");
         } else if (btn.id == BTN_ARROW_TYPE) {
           btn.displayString = "Arrow: " + elem.getGuideSignArrowType().getFriendlyName();
+        } else if (btn.id == BTN_SYMBOL_TYPE) {
+          btn.displayString = "Symbol: " + elem.getGuideSignSymbolType().getFriendlyName();
+        } else if (btn.id == BTN_SPACING_FILL) {
+          btn.displayString = elem.isFill() ? "Fill Row: ON (takes the spare width)"
+              : "Fill Row: OFF";
         }
       }
 
       if (elem.getType() == GuideSignElement.TYPE_TEXT
-          || elem.getType() == GuideSignElement.TYPE_ARROW) {
+          || elem.getType() == GuideSignElement.TYPE_ARROW
+          || elem.getType() == GuideSignElement.TYPE_SYMBOL) {
         drawScrolledCenteredString("Scale: " + String.format("%.2f", elem.getTextScale()),
             left + FIELD_WIDTH / 2,
             y + (BTN_HEIGHT + 2) * 2 + 5, 0xFFFFFF);
@@ -898,7 +926,8 @@ public class DynamicGuideSignGui extends GuiScreen {
             left + FIELD_WIDTH / 2,
             y + (BTN_HEIGHT + 2) * 4 + 5, 0xFFFFFF);
       } else if (elem.getType() == GuideSignElement.TYPE_SPACING) {
-        drawScrolledCenteredString("Width: " + elem.getSpacingWidth(),
+        drawScrolledCenteredString((elem.isFill() ? "Min Width: " : "Width: ")
+                + elem.getSpacingWidth(),
             left + FIELD_WIDTH / 2, y + BTN_HEIGHT + 3 + 5, 0xFFFFFF);
       }
     }
@@ -1072,9 +1101,14 @@ public class DynamicGuideSignGui extends GuiScreen {
         clampPanelSelection();
         initGui();
         break;
+      case BTN_TEMPLATE_PREV:
+        templateIndex = Math.floorMod(templateIndex - 1, SignTemplates.count());
+        break;
+      case BTN_TEMPLATE_NEXT:
+        templateIndex = Math.floorMod(templateIndex + 1, SignTemplates.count());
+        break;
       case BTN_TEMPLATE:
         data = SignTemplates.get(templateIndex);
-        templateIndex = (templateIndex + 1) % SignTemplates.count();
         selectedPanel = 0;
         selectedRow = 0;
         selectedElement = 0;
@@ -1368,6 +1402,20 @@ public class DynamicGuideSignGui extends GuiScreen {
         GuideSignElement elem = getSelectedElement();
         if (elem != null) {
           elem.setArrowType(elem.getGuideSignArrowType().next().ordinal());
+        }
+        break;
+      }
+      case BTN_SPACING_FILL: {
+        GuideSignElement elem = getSelectedElement();
+        if (elem != null) {
+          elem.setFill(!elem.isFill());
+        }
+        break;
+      }
+      case BTN_SYMBOL_TYPE: {
+        GuideSignElement elem = getSelectedElement();
+        if (elem != null) {
+          elem.setSymbolType(elem.getGuideSignSymbolType().next().ordinal());
         }
         break;
       }

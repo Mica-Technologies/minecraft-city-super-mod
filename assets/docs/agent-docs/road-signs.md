@@ -50,7 +50,15 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   the plates once), so a run that adds many signs stores each at its plate's size
 - `mutcd11_signs.py` -- data only: the 11th Edition signs `gen_gap_signs.py` adds. Push-button
   signs (R10-3/R10-4 series, R10-24/25/26) are left out on purpose: the push buttons carry
-  their own faces
+  their own faces. The bicycle destination guide signs (D1-xb/c, D2-xa) are dynamic guide sign
+  templates instead, and M1-9 has no 2024 drawing (TRAFFIC_SIGNS.md, "The 11th Edition MUTCD
+  Signs")
+- `gen_guide_sign_symbols.py` -- the legend symbols of the dynamic guide sign
+  (`GuideSignSymbolType`): the bicycle, cut white-on-transparent from the 2024 D2-1a drawing
+  (everything inside the green field above the legend), written as
+  `guidesign/shields/symbol_bicycle.png` for `GuideSignAtlasTool` and stamped into atlas cell
+  (6, 10) of the committed `sign_atlas.png`, touching no other pixel. `--check` fails on drift
+  in either file and when the enum's aspect is not the drawing's
 - `gen_sign_plates.py` -- the plate families cut from existing templates by moving the plate's
   edges (2:3 `tall_r7`, 3:1 `strip_third`, 4:1 `strip_quarter`, 1.6 `lane_wide`, 7:6
   `squat`), each with its `setback` and `back_to_back` twins; `--check` fails on drift

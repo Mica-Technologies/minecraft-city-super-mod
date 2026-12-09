@@ -193,6 +193,10 @@ public class GuideSignAtlasTool {
     // Built from the book's own M1-8 by dev-env-utils/scripts/gen_bike_route_shield.py,
     // which also stamps this cell into the committed atlas so the two stay in step.
     drawPngShield(g, 5, 10, "bikeroute.png");
+    // Not a shield: the bicycle symbol a guide sign row sets beside a destination
+    // (GuideSignSymbolType.BICYCLE), cut from the 2024 D2-1a drawing by
+    // dev-env-utils/scripts/gen_guide_sign_symbols.py, which also stamps this cell.
+    drawPngShield(g, 6, 10, "symbol_bicycle.png");
   }
 
   private static void drawPngShield(Graphics2D g, int col, int row, String pngFile) {
