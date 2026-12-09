@@ -1,0 +1,7 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "csm:blocks/roadpaint/paint_white"
+  },
+  "elements": []
+}

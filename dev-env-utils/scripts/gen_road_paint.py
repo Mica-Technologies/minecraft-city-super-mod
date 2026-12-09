@@ -46,10 +46,11 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+import road_paint_stencils as stencils  # noqa: E402
 
 GENERATOR = os.path.basename(__file__)
 OWNER = "roads"
@@ -105,6 +106,7 @@ COLOURS = [
 LOCALES = {
     "de_de": {
         "tab": "CSM: Fahrbahnmarkierungen",
+        "stencil": "Fahrbahnmarkierung (%s)",
         "name": "Fahrbahnmarkierung (%s, %s, %s)",
         "colour": {"white": "Weiß", "yellow": "Gelb", "red": "Rot"},
         "width": {"thin": "Dünne Linie", "thick": "Dicke Linie", "double": "Doppellinie",
@@ -119,6 +121,7 @@ LOCALES = {
     },
     "es_es": {
         "tab": "CSM: Marcas Viales",
+        "stencil": "Pintura Vial (%s)",
         "name": "Pintura Vial (%s, %s, %s)",
         "colour": {"white": "Blanco", "yellow": "Amarillo", "red": "Rojo"},
         "width": {"thin": "Línea Fina", "thick": "Línea Gruesa", "double": "Línea Doble",
@@ -133,6 +136,7 @@ LOCALES = {
     },
     "sv_se": {
         "tab": "CSM: Vägmarkeringar",
+        "stencil": "Vägmarkering (%s)",
         "name": "Vägmarkering (%s, %s, %s)",
         "colour": {"white": "Vit", "yellow": "Gul", "red": "Röd"},
         "width": {"thin": "Tunn Linje", "thick": "Tjock Linje", "double": "Dubbellinje",
@@ -384,115 +388,69 @@ SYMBOLS = [
     ("bike_lane_long", 2, "Bike Lane Symbol, Two Blocks"),
 ]
 SYMBOL_DIR = "symbols"
-SYMBOL_PX = 64            # texture pixels per block
-SYMBOL_SS = 8             # supersampling while drawing
-SYMBOL_FILL = 0.92        # share of the symbol's blocks its length takes up
-
-# The artwork, drawn as a bicycle in profile with what goes ahead of it, in units of the
-# symbol's width: h runs from the rear (0) to the front, v across the lane (0 to 1). All of it
-# is original, built from circles, strokes and polygons here.
-_WHEEL_R, _RIM = 0.32, 0.07
-_REAR, _FRONT = (0.36, 0.34), (1.42, 0.34)
-_BB, _SEAT, _HEAD = (0.82, 0.30), (0.70, 0.80), (1.24, 0.80)
-_FRAME = 0.07
+STENCIL_DIR = "stencils"
+EV_TEXTURE_DIR = layout.asset_dir_for_write(OWNER, "textures/blocks/streetscape/ev_charging")
+JAVA_STENCIL = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
+    __file__)))), "modules", "roads", "src", "main", "java", "com", "micatechnologies",
+    "minecraft", "csm", "roadpaint", "RoadPaintStencil.java")
 
 
-def _bicycle():
-    shapes = []
-    for hub in (_REAR, _FRONT):
-        shapes.append(("ring", hub, _WHEEL_R, _RIM))
-        shapes.append(("disc", hub, 0.05))
-    for a, b in ((_REAR, _BB), (_BB, _SEAT), (_REAR, _SEAT), (_SEAT, _HEAD), (_BB, _HEAD),
-                 (_HEAD, _FRONT)):
-        shapes.append(("line", a, b, _FRAME))
-    shapes.append(("line", (0.57, 0.85), (0.85, 0.85), 0.09))      # saddle
-    shapes.append(("line", _HEAD, (1.20, 0.95), _FRAME))           # stem
-    shapes.append(("line", (1.14, 0.95), (1.34, 0.95), 0.08))      # bars
-    return shapes
-
-
-def symbol_shapes(token):
-    """The profile of a symbol, and how long it is in its own units."""
-    shapes = _bicycle()
-    if token.startswith("sharrow"):
-        for h0 in (1.92, 2.30):
-            shapes.append(("line", (h0, 0.06), (h0 + 0.32, 0.5), 0.16))
-            shapes.append(("line", (h0 + 0.32, 0.5), (h0, 0.94), 0.16))
-            shapes.append(("disc", (h0 + 0.32, 0.5), 0.08))
-        return shapes, 2.70
-    shapes.append(("line", (1.95, 0.5), (2.45, 0.5), 0.14))
-    shapes.append(("poly", [(2.40, 0.22), (2.82, 0.5), (2.40, 0.78)]))
-    return shapes, 2.84
-
-
-def symbol_mask(token, blocks, px_per_block, fill=SYMBOL_FILL, bold=1.0):
-    """An L mask of a symbol over `blocks` blocks, front at the top, centred in its blocks.
-    `bold` thickens every stroke, for a symbol drawn so small its strokes would be a pixel."""
-    shapes, length = symbol_shapes(token)
-    w, h = px_per_block, px_per_block * blocks
-    k = h * fill / length                        # pixels per unit
-    top = (h - length * k) / 2.0
-    mask = Image.new("L", (w, h), 0)
-    draw = ImageDraw.Draw(mask)
-
-    def at(p):
-        return (w / 2.0 + (p[1] - 0.5) * k, top + (length - p[0]) * k)
-
-    for shape in shapes:
-        kind = shape[0]
-        if kind == "line":
-            a, b, width = at(shape[1]), at(shape[2]), shape[3] * k * bold
-            dx, dy = b[0] - a[0], b[1] - a[1]
-            n = math.hypot(dx, dy) or 1.0
-            ox, oy = -dy / n * width / 2.0, dx / n * width / 2.0
-            draw.polygon([(a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy),
-                          (b[0] - ox, b[1] - oy), (a[0] - ox, a[1] - oy)], fill=255)
-            for c in (a, b):
-                r = width / 2.0
-                draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
-        elif kind == "ring":
-            c, r, t = at(shape[1]), shape[2] * k, shape[3] * k * bold
-            draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
-            ri = r - t
-            draw.ellipse([c[0] - ri, c[1] - ri, c[0] + ri, c[1] + ri], fill=0)
-        elif kind == "disc":
-            c, r = at(shape[1]), shape[2] * k * bold
-            draw.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
-        elif kind == "poly":
-            draw.polygon([at(p) for p in shape[1]], fill=255)
-    return mask
-
-
-def symbol_textures(token, blocks):
-    """The block textures of a symbol, rear first: white paint with a hard edge, for cutout."""
-    ss = SYMBOL_PX * SYMBOL_SS
-    # A one-block symbol is a third of a block wide: its strokes would be single pixels.
-    big = symbol_mask(token, blocks, ss, bold=1.0 if blocks > 1 else 1.5)
-    mask = big.resize((SYMBOL_PX, SYMBOL_PX * blocks), Image.LANCZOS).point(
-        lambda a: 255 if a >= 128 else 0)
-    paint = paint_texture(COLOURS[0][1], 104729)
+def _painted(mask, seed=104729):
+    """White paint, with the swatch's grain, wherever ``mask`` is set; clear elsewhere."""
+    paint = paint_texture(COLOURS[0][1], seed)
     image = Image.new("RGBA", mask.size, (0, 0, 0, 0))
     for y in range(mask.size[1]):
         for x in range(mask.size[0]):
             if mask.getpixel((x, y)):
                 image.putpixel((x, y), paint.getpixel((x % 16, y % 16)) + (255,))
-    # Top of the image is the front; the rear block is the bottom one.
-    return [image.crop((0, SYMBOL_PX * (blocks - 1 - i), SYMBOL_PX, SYMBOL_PX * (blocks - i)))
-            for i in range(blocks)]
+    return image
+
+
+def _painted_colour(mask, colour):
+    rgb = dict((c[0], c[1]) for c in COLOURS)[colour]
+    paint = paint_texture(rgb, 104729)
+    image = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+    for y in range(mask.size[1]):
+        for x in range(mask.size[0]):
+            if mask.getpixel((x, y)):
+                image.putpixel((x, y), paint.getpixel((x % 16, y % 16)) + (255,))
+    return image
+
+
+def symbol_textures(token, blocks):
+    """The block textures of a symbol, rear first: white paint with a hard edge, for cutout."""
+    stencil = stencils.legacy_symbols()[token]
+    return [_painted(m) for m in stencils.cell_masks(stencil, stencil.px)]
+
+
+def footprint_icon(stencil):
+    """A 32 x 32 item icon: a square of asphalt with the marking on it, front up."""
+    scale = 8
+    size = 32 * scale
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    inset = 2 * scale
+    ImageDraw.Draw(image).rectangle([inset, inset, size - inset - 1, size - inset - 1],
+                                    fill=ASPHALT + (255,))
+    inner = size - 2 * inset
+    mask, _scale = stencils.footprint_mask(stencil, max(8, inner // max(stencil.width,
+                                                                         stencil.length)))
+    # The marking alone, cropped to its paint, filling the square.
+    box = mask.getbbox() or (0, 0, mask.size[0], mask.size[1])
+    mask = mask.crop(box)
+    k = 0.9 * inner / max(mask.size)
+    mask = mask.resize((max(1, int(mask.size[0] * k)), max(1, int(mask.size[1] * k))),
+                       Image.LANCZOS)
+    if stencil.bold or max(mask.size) < inner * 0.5:
+        mask = mask.filter(ImageFilter.MaxFilter(3))
+    rgb = dict((c[0], c[1]) for c in COLOURS)[stencil.colour]
+    image.paste(Image.new("RGBA", mask.size, rgb + (255,)),
+                (inset + (inner - mask.size[0]) // 2, inset + (inner - mask.size[1]) // 2), mask)
+    return image.resize((32, 32), Image.LANCZOS)
 
 
 def symbol_icon(token, blocks):
     """A 32 x 32 item icon: a strip of asphalt with the symbol on it, front up."""
-    scale = 8
-    size = 32 * scale
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    inset = 2 * scale
-    draw.rectangle([inset, inset, size - inset - 1, size - inset - 1], fill=ASPHALT + (255,))
-    inner = size - 2 * inset
-    mask = symbol_mask(token, 1, inner, fill=0.9, bold=1.3)
-    image.paste(Image.new("RGBA", (inner, inner), COLOURS[0][1] + (255,)), (inset, inset), mask)
-    return image.resize((32, 32), Image.LANCZOS)
+    return footprint_icon(stencils.legacy_symbols()[token])
 
 
 def symbol_model_names(token, blocks):
@@ -530,6 +488,169 @@ def symbol_blockstate(token, blocks):
 
 def symbol_registry_name(token):
     return "road_paint_white_%s" % token
+
+
+# --- stencils ----------------------------------------------------------------------------------------
+def stencil_registry_name(stencil, part=0):
+    base = "road_paint_%s_%s" % (stencil.colour, stencil.token)
+    return base if part == 0 else "%s_part%d" % (base, part)
+
+
+def stencil_cell_name(stencil, cell):
+    return "%s_c%d" % (stencil.token, cell)
+
+
+def stencil_model(texture_name):
+    if texture_name is None:
+        # An empty cell of the footprint: nothing to draw, but a block all the same.
+        return {"ambientocclusion": False,
+                "textures": {"particle": "csm:blocks/roadpaint/paint_white"}, "elements": []}
+    return symbol_model_at(STENCIL_DIR, texture_name)
+
+
+def symbol_model_at(folder, name):
+    texture = "csm:blocks/roadpaint/%s/%s" % (folder, name)
+    return {
+        "ambientocclusion": False,
+        "textures": {"particle": texture, "symbol": texture},
+        "elements": [{
+            "from": [0, 0, 0], "to": [16, 0, 16],
+            "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#symbol"}},
+        }],
+    }
+
+
+def stencil_blockstate(stencil, part, model_of_cell):
+    """``model_of_cell`` maps a cell to its model name. Metadata: bits 0-1 the direction of
+    travel, bits 2-3 the cell among this block's four (BlockRoadPaintStencil)."""
+    variants = {}
+    for meta in range(16):
+        cell = part * 4 + (meta >> 2)
+        if cell >= stencil.cells:
+            cell = part * 4
+        variant = {"model": "csm:roadpaint/%s/%s" % (STENCIL_DIR, model_of_cell[cell])}
+        if _TRAVEL_Y[meta & 3]:
+            variant["y"] = _TRAVEL_Y[meta & 3]
+        variants[str(meta)] = variant
+    return {"forge_marker": 1, "variants": {"shape": variants}}
+
+
+def java_constant(token):
+    return token.upper()
+
+
+def stencil_java(catalogue):
+    lines = [
+        "package com.micatechnologies.minecraft.csm.roadpaint;",
+        "",
+        "/**",
+        " * The stencilled road markings and their footprints, W blocks across the lane by L along",
+        " * it. Generated by {@code dev-env-utils/scripts/%s} from its catalogue" % GENERATOR,
+        " * ({@code road_paint_stencils.py}), which draws them: change it there, not here.",
+        " *",
+        " * @version 1.0",
+        " * @since 2026.12",
+        " */",
+        "public enum RoadPaintStencil {",
+    ]
+    for i, s in enumerate(catalogue):
+        end = "," if i < len(catalogue) - 1 else ";"
+        lines.append("  /** %s. */" % s.name)
+        lines.append('  %s("%s", "%s", %d, %d)%s' % (java_constant(s.token), s.token, s.colour,
+                                                    s.width, s.length, end))
+    lines += [
+        "",
+        "  private final String token;",
+        "  private final String colour;",
+        "  private final int width;",
+        "  private final int length;",
+        "",
+        "  RoadPaintStencil(String token, String colour, int width, int length) {",
+        "    this.token = token;",
+        "    this.colour = colour;",
+        "    this.width = width;",
+        "    this.length = length;",
+        "  }",
+        "",
+        "  /** @return the token that names the marking in its registry names */",
+        "  public String getToken() {",
+        "    return token;",
+        "  }",
+        "",
+        "  /** @return the paint colour's token */",
+        "  public String getColour() {",
+        "    return colour;",
+        "  }",
+        "",
+        "  /** @return how many blocks across the lane the footprint is (odd) */",
+        "  public int getWidth() {",
+        "    return width;",
+        "  }",
+        "",
+        "  /** @return how many blocks along the lane the footprint is */",
+        "  public int getLength() {",
+        "    return length;",
+        "  }",
+        "",
+        "  /** @return how many blocks the footprint covers */",
+        "  public int getCells() {",
+        "    return width * length;",
+        "  }",
+        "",
+        "  /** @return how many block ids hold it, four cells each */",
+        "  public int getParts() {",
+        "    return (getCells() + BlockRoadPaintStencil.CELLS_PER_PART - 1)",
+        "        / BlockRoadPaintStencil.CELLS_PER_PART;",
+        "  }",
+        "}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def write_stencils(catalogue):
+    """Writes every stencil's textures, models, blockstates, item models and icons; returns the
+    model and texture file names written (for clearing out stale ones)."""
+    models, textures = set(), set()
+    for s in catalogue:
+        model_of_cell = {}
+        empty = "%s_empty" % s.token
+        for cell, mask in enumerate(stencils.cell_masks(s, s.px)):
+            if mask.getbbox() is None:
+                model_of_cell[cell] = empty
+                continue
+            name = stencil_cell_name(s, cell)
+            model_of_cell[cell] = name
+            _write(os.path.join(TEXTURE_DIR, STENCIL_DIR, name + ".png"),
+                   _png(_painted_colour(mask, s.colour)))
+            textures.add(name + ".png")
+            _write(os.path.join(MODEL_DIR, STENCIL_DIR, name + ".json"),
+                   _json(stencil_model(name)))
+            models.add(name + ".json")
+        if empty in model_of_cell.values():
+            _write(os.path.join(MODEL_DIR, STENCIL_DIR, empty + ".json"),
+                   _json(stencil_model(None)))
+            models.add(empty + ".json")
+        icon_name = stencil_registry_name(s)
+        _write(os.path.join(ICON_DIR, icon_name + ".png"), _png(footprint_icon(s)))
+        for part in range(s.parts):
+            rn = stencil_registry_name(s, part)
+            _write(os.path.join(BLOCKSTATE_DIR, rn + ".json"),
+                   _json(stencil_blockstate(s, part, model_of_cell)))
+            _write(os.path.join(ITEM_MODEL_DIR, rn + ".json"), _json(
+                {"parent": "item/generated",
+                 "textures": {"layer0": "csm:items/roadpaint/%s" % icon_name}}))
+    _write(JAVA_STENCIL, stencil_java(catalogue))
+    return models, textures
+
+
+def _clear_stale(folder, keep):
+    for existing in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if existing not in keep:
+            path = os.path.join(folder, existing)
+            if _CHECK["on"]:
+                _DRIFT.append(path)
+            else:
+                os.remove(path)
 
 
 # --- the catalogue --------------------------------------------------------------------------------
@@ -587,6 +708,7 @@ def main():
     _CHECK["on"] = args.check
 
     model_text, blocks = generate()
+    catalogue = stencils.catalogue(EV_TEXTURE_DIR)
 
     if args.fragments:
         # Creative order: by colour, then stroke, then slope.
@@ -598,11 +720,21 @@ def main():
             print('    initTabBlock(new BlockRoadPaint("%s"));' % registry_name(c, w, s))
         for token, _b, _n in SYMBOLS:
             print('    initTabBlock(new BlockRoadPaintSymbol("%s"));' % symbol_registry_name(token))
+        for s in catalogue:
+            print('    initTabBlock(new BlockRoadPaintStencil("%s"));' % stencil_registry_name(s))
+        print("// --- hidden tab lines (CsmTabRoadsHidden) ---")
+        for s in catalogue:
+            for part in range(1, s.parts):
+                print('    initTabBlock(new BlockRoadPaintStencil("%s"));'
+                      % stencil_registry_name(s, part))
         print("# --- lang lines ---")
         for c, w, s, _v, _st, _cells, _rgb, name in blocks:
             print("tile.%s.name=%s" % (registry_name(c, w, s), name))
         for token, _b, name in SYMBOLS:
             print("tile.%s.name=Road Paint (%s)" % (symbol_registry_name(token), name))
+        for s in catalogue:
+            for part in range(s.parts):
+                print("tile.%s.name=Road Paint (%s)" % (stencil_registry_name(s, part), s.name))
         for locale, words in sorted(LOCALES.items()):
             print("# --- %s.lang ---" % locale)
             print("itemGroup.tabroadmarkings=%s" % words["tab"])
@@ -611,6 +743,11 @@ def main():
                     words["colour"][c], words["width"][w], words["slope"][s])))
             for token, _b, _n in SYMBOLS:
                 print("tile.%s.name=%s" % (symbol_registry_name(token), words["symbols"][token]))
+            col = sorted(LOCALES).index(locale)
+            for s in catalogue:
+                for part in range(s.parts):
+                    print("tile.%s.name=%s" % (stencil_registry_name(s, part), words["stencil"]
+                                               % stencils.NAMES_I18N[s.token][col]))
         return 0
 
     _write(os.path.join(MODEL_DIR, MTL_NAME),
@@ -643,6 +780,10 @@ def main():
             {"parent": "item/generated", "textures": {"layer0": "csm:items/roadpaint/%s" % rn}}))
         _write(os.path.join(ICON_DIR, rn + ".png"), _png(symbol_icon(token, length)))
 
+    stencil_models, stencil_textures = write_stencils(catalogue)
+    _clear_stale(os.path.join(MODEL_DIR, STENCIL_DIR), stencil_models)
+    _clear_stale(os.path.join(TEXTURE_DIR, STENCIL_DIR), stencil_textures)
+
     # Models left over from an earlier catalogue are this script's to remove.
     symbol_dir = os.path.join(MODEL_DIR, SYMBOL_DIR)
     for existing in sorted(os.listdir(symbol_dir)) if os.path.isdir(symbol_dir) else []:
@@ -652,7 +793,7 @@ def main():
                 _DRIFT.append(path)
             else:
                 os.remove(path)
-    keep = set(n + ".obj" for n in model_text) | {MTL_NAME, SYMBOL_DIR}
+    keep = set(n + ".obj" for n in model_text) | {MTL_NAME, SYMBOL_DIR, STENCIL_DIR}
     for existing in sorted(os.listdir(MODEL_DIR)) if os.path.isdir(MODEL_DIR) else []:
         if existing not in keep:
             path = os.path.join(MODEL_DIR, existing)
@@ -666,7 +807,9 @@ def main():
             print("drift: " + os.path.relpath(path))
         print("%d file(s) drift from %s" % (len(_DRIFT), GENERATOR))
         return 1 if _DRIFT else 0
-    print("%d blocks, %d models, %d symbols" % (len(blocks), len(model_text), len(SYMBOLS)))
+    print("%d blocks, %d models, %d symbols, %d stencils (%d blocks)" % (
+        len(blocks), len(model_text), len(SYMBOLS), len(catalogue),
+        sum(s.parts for s in catalogue)))
     return 0
 
 

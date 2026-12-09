@@ -18,9 +18,12 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   polygon, the stroke's band clipped to the cell's row so cells join with no notch; one model set
   serves all three colours by retexturing `#paint`. Identical cells share a model. Also the paint
   swatches, a 32 px icon per block and its item model. Also the four white symbols
-  (`BlockRoadPaintSymbol`: shared lane marking and bike lane symbol, one block or two), drawn here
-  as cutout textures from circles, strokes and polygons, and every name in de/es/sv from one
-  vocabulary per language. The metadata layout is `RoadPaintShape`'s
+  (`BlockRoadPaintSymbol`: shared lane marking and bike lane symbol, one block or two) and the 44
+  stencils (`BlockRoadPaintStencil`: arrows, words, yield lines, rail crossing, bicycle markings,
+  over footprints of whole blocks, 105 block ids), whose art and catalogue are
+  `road_paint_stencils.py` and whose source drawings `shs_pavement.py` reads from the FHWA SHS
+  Pavement chapter and the MUTCD Part 3/9 PDFs (fetched into `_shs_cache/`). It also writes
+  `RoadPaintStencil.java`. Every name in de/es/sv comes from one vocabulary per language. The metadata layout is `RoadPaintShape`'s
   contract; see `assets/docs/ROAD_PAINT_SYSTEM.md`; `--check`, `--fragments`
 - `gen_streetscape_covers.py` -- the Streetscape tab's covers (`BlockStreetCover`): manholes,
   utility vault lids, valve boxes, drainage grates and the storm drain marker, each with a
