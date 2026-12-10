@@ -588,6 +588,13 @@ bakes once per block, not once per state.
 
 **Signal heads** keep their own facing and tilt; a head under a 1:2 arm faces the nearest of its
 16 headings, 4° off square. Tilts at the paint's slopes need the backplates rebuilt (#416).
+Heads are ignored by every arm (`ICsmTrafficPoleIgnored`), so a head right beside or under a cell
+gets no hardware grown from the arm; it draws its own. Its `PLUMBIZER` mount (face-mounted beside
+the arm) and `OVERHEAD` mount (hung under it) look the tube up through `getWorldRails` and stop
+on it wherever it runs (`SignalHeadArmTube`; TRAFFIC_SIGNAL_SYSTEM.md § Signal Head Mount
+Hardware). The plumbizer mount was added for these arms: on the separate plumbizer block the head
+stands a whole block further out, past a side stub that is up to a block long itself where the
+tube runs along the far side of its cell.
 
 ## Geometry details worth not rediscovering
 

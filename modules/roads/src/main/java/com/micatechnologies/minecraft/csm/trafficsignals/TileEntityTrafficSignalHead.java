@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmSignalPoleTopMount;
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalHeadArmTube;
 import com.micatechnologies.minecraft.csm.trafficaccessories.SignalMountEpoch;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalClusterPedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficLightCover;
@@ -28,6 +29,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBoun
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVertexData;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVisorType;
 import java.util.Random;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -528,6 +530,50 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     invalidateMountSuppression();
     poleTop = null;
     clusterPedestalTick = Long.MIN_VALUE;
+    armTubeTick = Long.MIN_VALUE;
+  }
+
+  /** No tube found; see {@link #getArmTube}. */
+  private static final float[] NO_ARM_TUBE = new float[0];
+
+  /** How often, in ticks, the tube a mount reaches for is looked up again. */
+  private static final int ARM_TUBE_REFRESH_TICKS = 20;
+
+  private transient float[] armTube;
+  private transient long armTubeTick = Long.MIN_VALUE;
+  private transient int armTubeKey;
+
+  /**
+   * The tube this head's built-in mount reaches for, from {@link SignalHeadArmTube}: the arm
+   * behind it for a {@link SignalHeadMountType#PLUMBIZER} mount, the one over it for an
+   * {@link SignalHeadMountType#OVERHEAD} one. Kept for a second and dropped with the render
+   * layout, since an arm can be extended or broken a few blocks away without a neighbour change
+   * reaching this head.
+   *
+   * @param overhead whether to look above rather than behind
+   * @param firstDy  for {@code overhead}, the first block up the head's body does not reach into
+   * @param facing   the head's facing
+   *
+   * @return {@code {x, y, z, radius}} relative to this block's corner, in sixteenths and world
+   *     axes, or {@code null} if there is nothing to reach
+   */
+  @Nullable
+  public float[] getArmTube(boolean overhead, int firstDy, EnumFacing facing) {
+    World world = getWorld();
+    if (world == null) {
+      return null;
+    }
+    long now = world.getTotalWorldTime();
+    int key = (overhead ? 1 : 0) | (firstDy << 1) | (facing.getHorizontalIndex() << 8);
+    if (armTube == null || key != armTubeKey || now - armTubeTick >= ARM_TUBE_REFRESH_TICKS
+        || now < armTubeTick) {
+      float[] found = overhead ? SignalHeadArmTube.above(world, pos, firstDy)
+          : SignalHeadArmTube.behind(world, pos, facing);
+      armTube = found == null ? NO_ARM_TUBE : found;
+      armTubeKey = key;
+      armTubeTick = now;
+    }
+    return armTube.length == 0 ? null : armTube;
   }
 
   /** How many heads a column may hold above or below a head, for {@link #columnTop}. */
@@ -1773,7 +1819,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     return mountType;
   }
 
-  /** Cycles to the next mount style (NONE → REAR → LEFT → RIGHT → NONE) and returns it. */
+  /** Cycles to the next mount style ({@link SignalHeadMountType#getNext}) and returns it. */
   public SignalHeadMountType getNextMountType() {
     mountType = mountType.getNext();
     markDirtySync(world, pos, true);

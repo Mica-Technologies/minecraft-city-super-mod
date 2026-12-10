@@ -27,6 +27,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalViso
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.Vec3d;
@@ -2071,10 +2072,21 @@ public class TileEntityTrafficSignalHeadRenderer extends
       // the arm — the pair shares a hanger, the same way the other types share a bracket.
       // A head on a signal cluster hanger is met by the hanger's own drop instead.
       if (!suppressHighEnd && !te.isOnClusterHanger()) {
+        EnumFacing facing = blockState.getValue(AbstractBlockControllableSignalHead.FACING);
+        int firstDy = (int) Math.floor(topY / 16.0f) + 1;
+        float[] tube = toModel(te.getArmTube(true, firstDy, facing), facing, mountTiltAngle);
         renderOverheadHanger(topY, color, zPushBack, skyLight, blockLight,
             mountAnchorZFor(styles, sectionSizes, topSection, bodyRearAnchorZ), highInset,
-            mountScaleFor(sectionSizes, topSection));
+            mountScaleFor(sectionSizes, topSection), tube);
       }
+      return;
+    }
+
+    if (mountType == SignalHeadMountType.PLUMBIZER) {
+      EnumFacing facing = blockState.getValue(AbstractBlockControllableSignalHead.FACING);
+      float[] tube = toModel(te.getArmTube(false, 0, facing), facing, mountTiltAngle);
+      renderPlumbizer(tube, bottomY, topY, color, zPushBack, skyLight, blockLight,
+          bodyRearAnchorZ, mountScaleFor(sectionSizes, topSection));
       return;
     }
 
@@ -2187,11 +2199,108 @@ public class TileEntityTrafficSignalHeadRenderer extends
    * @param topY   top of the signal body in model space
    * @param color  mount hardware colour
    */
+  /**
+   * A tube found by {@link TileEntityTrafficSignalHead#getArmTube}, from world axes into this
+   * head's model space: the inverse of the facing-plus-tilt rotation the renderer applies about
+   * the block's centre. Height and radius are unchanged.
+   *
+   * @return {@code {x, y, z, radius}} in model units, or {@code null} for {@code null}
+   */
+  @Nullable
+  private static float[] toModel(@Nullable float[] world, EnumFacing facing, float tiltDegrees) {
+    if (world == null) {
+      return null;
+    }
+    double rad = Math.toRadians(getBaseFacingAngle(facing) + tiltDegrees);
+    float c = (float) Math.cos(rad);
+    float s = (float) Math.sin(rad);
+    float dx = world[0] - BLOCK_CENTRE;
+    float dz = world[2] - BLOCK_CENTRE;
+    return new float[]{BLOCK_CENTRE + dx * c - dz * s, world[1], BLOCK_CENTRE + dx * s + dz * c,
+        world[3]};
+  }
+
+  /** Cross-section of the built-in plumbizer's stem, in model units at 12-inch scale. */
+  private static final float PLUMBIZER_STEM_SIZE = 2.5f;
+  /** Width of its clamp along the tube, in model units at 12-inch scale. */
+  private static final float PLUMBIZER_CLAMP_WIDTH = 3.5f;
+  /** How far its clamp stands proud of the tube, in model units at 12-inch scale. */
+  private static final float PLUMBIZER_CLAMP_PROUD = 0.8f;
+
+  /**
+   * Draws a {@link SignalHeadMountType#PLUMBIZER} mount: a stem straight back from the housing's
+   * rear to the arm behind, and a clamp around the arm's tube where the stem meets it.
+   *
+   * <p>The stem runs at the tube's height when the tube is beside the body, and otherwise at the
+   * nearest height still on the body, with a riser up or down to the tube. With nothing behind
+   * the head it reaches the middle of the block behind and stops, as a rear bracket would.</p>
+   *
+   * @param tube   the tube behind, in model space ({@link #toModel}), or {@code null}
+   * @param bottomY the bottom of the body, in model units
+   * @param topY   the top of the body, in model units
+   */
+  private void renderPlumbizer(@Nullable float[] tube, float bottomY, float topY,
+      TrafficSignalBodyColor color, float zPushBack, int skyLight, int blockLight,
+      float bodyRearAnchorZ, float scale) {
+    float tubeY = tube != null ? tube[1] : BLOCK_CENTRE;
+    // The tube is fixed in the world; the body, and so everything drawn here, is pushed back by
+    // zPushBack, so the tube's z is authored back by the same amount to cancel it out.
+    float tubeZ = (tube != null ? tube[2] : BLOCK_CENTRE + 16.0f) - zPushBack;
+    float radius = tube != null ? tube[3] : 0.0f;
+    float half = PLUMBIZER_STEM_SIZE * scale / 2.0f;
+    float margin = half + 1.0f * scale;
+    float stemY = topY - bottomY > 2.0f * margin
+        ? Math.max(bottomY + margin, Math.min(topY - margin, tubeY)) : (bottomY + topY) / 2.0f;
+    float stemEnd = Math.max(bodyRearAnchorZ, tubeZ);
+
+    List<RenderHelper.Box> boxes = new ArrayList<>();
+    // Stem: from inside the housing's rear back to the tube's axis (its far half is hidden in
+    // the tube and the clamp).
+    boxes.add(new RenderHelper.Box(
+        new float[]{BLOCK_CENTRE - half, stemY - half, bodyRearAnchorZ - half},
+        new float[]{BLOCK_CENTRE + half, stemY + half, stemEnd}));
+    if (Math.abs(stemY - tubeY) > 0.01f) {
+      // Riser at the tube's face, from the stem's height to the tube's axis.
+      float riserZ = Math.max(bodyRearAnchorZ, tubeZ - radius - half);
+      boxes.add(new RenderHelper.Box(
+          new float[]{BLOCK_CENTRE - half, Math.min(stemY, tubeY) - half, riserZ - half},
+          new float[]{BLOCK_CENTRE + half, Math.max(stemY, tubeY) + half, riserZ + half}));
+    }
+    if (tube != null) {
+      // Clamp: a band around the tube, proud of it on every side so no face is shared with it.
+      float band = radius + PLUMBIZER_CLAMP_PROUD * scale;
+      float width = PLUMBIZER_CLAMP_WIDTH * scale / 2.0f;
+      boxes.add(new RenderHelper.Box(
+          new float[]{BLOCK_CENTRE - width, tubeY - band, tubeZ - band},
+          new float[]{BLOCK_CENTRE + width, tubeY + band, tubeZ + band}));
+    }
+
+    Tessellator tessellator = Tessellator.getInstance();
+    BufferBuilder buffer = tessellator.getBuffer();
+    Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
+    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+    RenderHelper.addBoxesToBufferLit(boxes, buffer,
+        color.getRed(), color.getGreen(), color.getBlue(), 1.0f, 0, 0, zPushBack,
+        skyLight, blockLight);
+    tessellator.draw();
+  }
+
   private void renderOverheadHanger(float topY, TrafficSignalBodyColor color, float zPushBack,
-      int skyLight, int blockLight, float bodyRearAnchorZ, float stubInset, float scale) {
+      int skyLight, int blockLight, float bodyRearAnchorZ, float stubInset, float scale,
+      @Nullable float[] tube) {
     // First block boundary strictly above the body. Math.floor rather than Math.ceil so a body
     // that happens to end exactly on a boundary still gets a post rather than a zero-length one.
     float reachY = ((float) Math.floor(topY / 16.0f) + 1.0f) * 16.0f + HANGER_OVERSHOOT;
+    // An arm that describes its tube (an angled arm, a curve, a truss) is met where its tube
+    // really is: an angled arm's runs up to half a block off the block's middle, and its
+    // underside is above the boundary rather than on it. The post stops inside the tube.
+    float postX = BLOCK_CENTRE;
+    float tubeZ = Float.NaN;
+    if (tube != null && tube[1] > topY) {
+      postX = tube[0];
+      tubeZ = tube[2];
+      reachY = tube[1];
+    }
 
     // Sized to the top section, like the brackets: a small head hangs from a small hanger.
     float half = HANGER_SIZE * scale / 2.0f;
@@ -2206,7 +2315,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // keeps the cap sitting on the housing when a small-lens head is pushed back. The POST must
     // not move with it though — it has to stand on the block's true centre axis to be under the
     // arm — so its own z is authored back by the same amount, cancelling the offset out.
-    float postZ = BLOCK_CENTRE - zPushBack;
+    float postZ = (Float.isNaN(tubeZ) ? BLOCK_CENTRE : tubeZ) - zPushBack;
 
     List<RenderHelper.Box> boxes = new ArrayList<>();
     // Cap: along the housing's depth, from its rear shell forward to the centre axis. The mount
@@ -2214,13 +2323,16 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // centre line, so something has to carry the load forward to meet it.
     // The cap sinks into the housing by the stub inset for the same reason the brackets do: a
     // bubbled seam has fallen away to almost nothing where the cap's rear half would rest.
+    // Under a tube off the middle the cap also runs across to the post, wherever it stands.
     boxes.add(new RenderHelper.Box(
-        new float[]{BLOCK_CENTRE - capHalf, topY - 0.6f * scale - stubInset, postZ - capHalf},
-        new float[]{BLOCK_CENTRE + capHalf, capTop, bodyRearAnchorZ + capHalf}));
-    // Post: up the centre axis from inside the cap to the boundary above.
+        new float[]{Math.min(BLOCK_CENTRE, postX) - capHalf, topY - 0.6f * scale - stubInset,
+            Math.min(postZ, bodyRearAnchorZ) - capHalf},
+        new float[]{Math.max(BLOCK_CENTRE, postX) + capHalf, capTop,
+            Math.max(postZ, bodyRearAnchorZ) + capHalf}));
+    // Post: up from inside the cap to the boundary above, or into the tube.
     boxes.add(new RenderHelper.Box(
-        new float[]{BLOCK_CENTRE - half, postBottom, postZ - half},
-        new float[]{BLOCK_CENTRE + half, reachY, postZ + half}));
+        new float[]{postX - half, postBottom, postZ - half},
+        new float[]{postX + half, reachY, postZ + half}));
 
     Tessellator tessellator = Tessellator.getInstance();
     BufferBuilder buffer = tessellator.getBuffer();
