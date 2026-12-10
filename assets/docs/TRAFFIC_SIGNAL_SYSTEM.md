@@ -811,7 +811,7 @@ Mount types:
   consistent regardless of body orientation).
 - `OVERHEAD` — a cap and a post up to the arm the head hangs under (`renderOverheadHanger`).
 - `PLUMBIZER` — a built-in plumbizer for a head face-mounted on a mast arm: a stem straight back
-  from the housing to the arm's tube and a clamp around the tube (`renderPlumbizer`). It sits the
+  from the housing to the arm's tube and a saddle on its near face, buried in the tube past its axis so nothing shows from behind (`renderPlumbizer`). It sits the
   head in the block beside the arm, where the separate `plumbizer_signal_mount` block puts a whole
   block between them. The stem runs at the tube's height while that is on the body, otherwise at
   the nearest height that is, with a riser to the tube. With nothing behind, it stops at the
