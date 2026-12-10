@@ -133,7 +133,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   from each side carrying Plumbizer Mount heads over the lanes, a gallery arm with every way of
   mounting to it (Plumbizer Mount on both sides, the separate plumbizer block, Overhead Mount
   heads under it, a beacon and a preemption detector on top), the same mounts on a straight arm,
-  and all twenty blocks in a grid. Arms are laid by clicks (`server_use_item_on_blocks`), never
+  all twenty blocks in a grid, and every US push button sign plate (#412) on each US button, with
+  a row of the arrowed plates at each arrow (`cwPl`/`cwAo` set in the placed NBT). Arms are laid by clicks
+  (`server_use_item_on_blocks`), never
   set: each cell keeps its index in a tile entity. Heads get their mount type by `/blockdata {mT:N}`.
   MAST_ARM_CURVE_SYSTEM.md, "Angled mast arms"
 - `gen_luminaire_arms.py` -- the luminaire arms (GitHub #99): Hapco-style truss arms 8/10/12/15 ft
