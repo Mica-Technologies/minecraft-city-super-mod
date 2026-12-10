@@ -126,7 +126,7 @@ Signal heads mount to it two ways:
 
 - **Face mounted**, beside the arm: place the head in the block next to the arm, facing away from
   it, and set its mount type to **Plumbizer Mount** with the signal head configuration tool. The
-  head draws a short stem back to the arm and a clamp around the tube, wherever the tube runs
+  head draws a short stem back to the arm and a saddle on the tube's near side, wherever the tube runs
   through that block. The separate Plumbizer Signal Mount block still works, a block further out.
 - **Hung under** it: place the head so its top is just under the arm and set its mount type to
   **Overhead Mount**. The post stands on the tube.

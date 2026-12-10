@@ -2222,14 +2222,17 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
   /** Cross-section of the built-in plumbizer's stem, in model units at 12-inch scale. */
   private static final float PLUMBIZER_STEM_SIZE = 2.5f;
-  /** Width of its clamp along the tube, in model units at 12-inch scale. */
-  private static final float PLUMBIZER_CLAMP_WIDTH = 3.5f;
-  /** How far its clamp stands proud of the tube, in model units at 12-inch scale. */
-  private static final float PLUMBIZER_CLAMP_PROUD = 0.8f;
+  /** Width of its saddle along the tube, in model units at 12-inch scale. */
+  private static final float PLUMBIZER_SADDLE_WIDTH = 3.5f;
+  /** How far its saddle stands proud of the tube's near face, in model units at 12-inch scale. */
+  private static final float PLUMBIZER_SADDLE_PROUD = 0.6f;
+  /** Half the saddle's height, as a fraction of the tube's radius. */
+  private static final float PLUMBIZER_SADDLE_HEIGHT = 0.7f;
 
   /**
    * Draws a {@link SignalHeadMountType#PLUMBIZER} mount: a stem straight back from the housing's
-   * rear to the arm behind, and a clamp around the arm's tube where the stem meets it.
+   * rear to the arm behind, and a saddle on the near face of the arm's tube where the stem meets
+   * it. The saddle stops at the tube's axis, so it never shows from the far side of the arm.
    *
    * <p>The stem runs at the tube's height when the tube is beside the body, and otherwise at the
    * nearest height still on the body, with a riser up or down to the tube. With nothing behind
@@ -2255,7 +2258,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
     List<RenderHelper.Box> boxes = new ArrayList<>();
     // Stem: from inside the housing's rear back to the tube's axis (its far half is hidden in
-    // the tube and the clamp).
+    // the tube).
     boxes.add(new RenderHelper.Box(
         new float[]{BLOCK_CENTRE - half, stemY - half, bodyRearAnchorZ - half},
         new float[]{BLOCK_CENTRE + half, stemY + half, stemEnd}));
@@ -2267,12 +2270,14 @@ public class TileEntityTrafficSignalHeadRenderer extends
           new float[]{BLOCK_CENTRE + half, Math.max(stemY, tubeY) + half, riserZ + half}));
     }
     if (tube != null) {
-      // Clamp: a band around the tube, proud of it on every side so no face is shared with it.
-      float band = radius + PLUMBIZER_CLAMP_PROUD * scale;
-      float width = PLUMBIZER_CLAMP_WIDTH * scale / 2.0f;
+      // Saddle: a shoe against the tube's near face, from just proud of it back to the axis,
+      // shorter than the tube is tall, so its back half is buried in the tube.
+      float front = tubeZ - radius - PLUMBIZER_SADDLE_PROUD * scale;
+      float height = radius * PLUMBIZER_SADDLE_HEIGHT;
+      float width = PLUMBIZER_SADDLE_WIDTH * scale / 2.0f;
       boxes.add(new RenderHelper.Box(
-          new float[]{BLOCK_CENTRE - width, tubeY - band, tubeZ - band},
-          new float[]{BLOCK_CENTRE + width, tubeY + band, tubeZ + band}));
+          new float[]{BLOCK_CENTRE - width, tubeY - height, front},
+          new float[]{BLOCK_CENTRE + width, tubeY + height, tubeZ}));
     }
 
     Tessellator tessellator = Tessellator.getInstance();
