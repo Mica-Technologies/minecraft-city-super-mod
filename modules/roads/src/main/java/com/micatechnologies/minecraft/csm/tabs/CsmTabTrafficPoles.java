@@ -14,6 +14,8 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLar
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeTan;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeUnpainted;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeWhite;
+import com.micatechnologies.minecraft.csm.trafficaccessories.AngledMastArmProfile;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmAngled;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmCurve;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleFinial;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleImpact;
@@ -273,6 +275,28 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficPoleMastArmCurve("trafficpolemastarmcurve10x2tan", MastArmCurveProfile.P10X2));
     initTabBlock(new BlockTrafficPoleMastArmCurve("trafficpolemastarmcurve10x2white", MastArmCurveProfile.P10X2));
     initTabBlock(new BlockTrafficPoleMastArmCurve("trafficpolemastarmcurve10x2unpainted", MastArmCurveProfile.P10X2));
+
+    // --- Angled mast arms at the road paint slopes (#415): gen_mast_arm_angled.py ---
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x2silver", AngledMastArmProfile.S1X2));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x2black", AngledMastArmProfile.S1X2));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x2tan", AngledMastArmProfile.S1X2));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x2white", AngledMastArmProfile.S1X2));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x2unpainted", AngledMastArmProfile.S1X2));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x3silver", AngledMastArmProfile.S1X3));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x3black", AngledMastArmProfile.S1X3));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x3tan", AngledMastArmProfile.S1X3));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x3white", AngledMastArmProfile.S1X3));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x3unpainted", AngledMastArmProfile.S1X3));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x4silver", AngledMastArmProfile.S1X4));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x4black", AngledMastArmProfile.S1X4));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x4tan", AngledMastArmProfile.S1X4));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x4white", AngledMastArmProfile.S1X4));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x4unpainted", AngledMastArmProfile.S1X4));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x8silver", AngledMastArmProfile.S1X8));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x8black", AngledMastArmProfile.S1X8));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x8tan", AngledMastArmProfile.S1X8));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x8white", AngledMastArmProfile.S1X8));
+    initTabBlock(new BlockTrafficPoleMastArmAngled("trafficpolemastarmangled1x8unpainted", AngledMastArmProfile.S1X8));
 
     // --- Truss signal mast arms (level top, sloped, diagonal): gen_truss_signal_arms.py ---
     initTabBlock(new BlockTrafficPoleMastArmCurve("trusssignalarmlevel6galvanized", TrussSignalArmProfile.LEVEL6));

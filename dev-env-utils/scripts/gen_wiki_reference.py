@@ -280,8 +280,8 @@ TABS = {
     "tabtrafficpoles": ("traffic-poles", "Traffic Poles & Arms",
                         "Traffic poles and every pole part: painted, concrete, pedestal, "
                         "impact and decorative street light poles, their bases, connectors, "
-                        "mounts and finials, and the mast arm curves, truss and NYC signal "
-                        "arms and luminaire arms."),
+                        "mounts and finials, and the mast arm curves, angled mast arms, truss "
+                        "and NYC signal arms and luminaire arms."),
     "tabtrafficaccessories": ("traffic-accessories", "Traffic Accessories",
                               "Signal hardware: control boxes, backplates, covers and mount "
                               "kits, span wire and bridge cables, cameras, message and speed "

@@ -150,6 +150,18 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     this(registryName, profile, null);
   }
 
+  /**
+   * Constructs an arm whose cells and placement a subclass defines: the angled mast arms
+   * ({@link BlockTrafficPoleMastArmAngled}), which are laid a cell at a time rather than all at
+   * once. The profile sizes the {@code shape} property.
+   *
+   * @param registryName the block's registry name
+   * @param profile      the arm's shapes
+   */
+  protected BlockTrafficPoleMastArmCurve(String registryName, ICurvedArmProfile profile) {
+    this(registryName, profile, null);
+  }
+
   private BlockTrafficPoleMastArmCurve(String registryName, ICurvedArmProfile profile,
       @Nullable MastArmCurveProfile mastArmProfile) {
     super(stash(registryName, profile), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
@@ -280,7 +292,7 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    * A point of the unrotated (north) model turned about the block's centre to a facing, the way
    * the blockstate's {@code y} rotation turns the model.
    */
-  private static float[] turned(float x, float z, EnumFacing facing) {
+  protected static float[] turned(float x, float z, EnumFacing facing) {
     float dx = x - 8.0F;
     float dz = z - 8.0F;
     switch (facing) {
@@ -295,9 +307,28 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     }
   }
 
-  private static synchronized PropertyInteger shapeProperty(int shapeCount) {
+  protected static synchronized PropertyInteger shapeProperty(int shapeCount) {
     return SHAPE_PROPERTIES.computeIfAbsent(shapeCount,
         count -> PropertyInteger.create("shape", 0, count - 1));
+  }
+
+  /**
+   * The profile handed to the constructor, while the superclass constructor is still running
+   * ({@link #createBlockState()} is called from it, before any field of this class is set).
+   *
+   * @return the pending profile
+   */
+  protected static ICurvedArmProfile pendingProfile() {
+    return (ICurvedArmProfile) PENDING.get()[1];
+  }
+
+  /**
+   * The {@code shape} property this block's blockstate keys its models off.
+   *
+   * @return the shape property
+   */
+  protected PropertyInteger getShapeProperty() {
+    return shapeProperty;
   }
 
   @Override
@@ -401,7 +432,20 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     if (world.isRemote) {
       return;
     }
+    layOutArm(world, pos, state, placer);
+  }
 
+  /**
+   * Lays out the arm from the block just placed, on the server. The whole arm at once, or none
+   * of it; a subclass that is laid a cell at a time overrides this.
+   *
+   * @param world  the world
+   * @param pos    the block just placed
+   * @param state  its state
+   * @param placer who placed it
+   */
+  protected void layOutArm(World world, BlockPos pos, IBlockState state,
+      EntityLivingBase placer) {
     EnumFacing facing = state.getValue(FACING);
     boolean rootHere = rootIsPlacedCell();
     for (int i = rootHere ? 1 : 0; i < profile.getCellCount(); i++) {
@@ -450,7 +494,7 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     }
   }
 
-  private void setCellIndex(World world, BlockPos pos, int index) {
+  protected void setCellIndex(World world, BlockPos pos, int index) {
     TileEntity tileEntity = world.getTileEntity(pos);
     if (tileEntity instanceof TileEntityMastArmCurve) {
       ((TileEntityMastArmCurve) tileEntity).setCellIndex(index);
@@ -468,25 +512,38 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
   @Override
   public void breakBlock(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state) {
     if (!world.isRemote && !DEMOLISHING.get()) {
-      int index = cellIndexAt(world, pos);
-      EnumFacing facing = state.getValue(FACING);
-      BlockPos root = rootPos(pos, facing, index);
       DEMOLISHING.set(true);
       try {
-        for (int i = 0; i < profile.getCellCount(); i++) {
-          if (i == index) {
-            continue;
-          }
-          BlockPos cell = cellPos(root, facing, i);
-          if (world.getBlockState(cell).getBlock() == this) {
-            world.setBlockToAir(cell);
-          }
-        }
+        demolishArm(world, pos, state);
       } finally {
         DEMOLISHING.set(false);
       }
     }
     super.breakBlock(world, pos, state);
+  }
+
+  /**
+   * Removes the cells that go with the one being broken, without drops. Called on the server
+   * with removal of further cells already guarded, so a removed sibling does not start a
+   * demolition of its own.
+   *
+   * @param world the world
+   * @param pos   the cell being broken
+   * @param state its state
+   */
+  protected void demolishArm(World world, BlockPos pos, IBlockState state) {
+    int index = cellIndexAt(world, pos);
+    EnumFacing facing = state.getValue(FACING);
+    BlockPos root = rootPos(pos, facing, index);
+    for (int i = 0; i < profile.getCellCount(); i++) {
+      if (i == index) {
+        continue;
+      }
+      BlockPos cell = cellPos(root, facing, i);
+      if (world.getBlockState(cell).getBlock() == this) {
+        world.setBlockToAir(cell);
+      }
+    }
   }
 
   /**
@@ -568,7 +625,7 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    * (its world model is empty either way), so its span is read from the tile entity instead,
    * through the thread-safe lookup: this runs on the chunk-building threads.
    */
-  private static boolean isHangingWireMount(IBlockAccess world, BlockPos pos) {
+  protected static boolean isHangingWireMount(IBlockAccess world, BlockPos pos) {
     IBlockState below = world.getBlockState(pos);
     if (below.getBlock() instanceof BlockSignalClusterHanger) {
       TileEntity te = BlockUtils.getTileEntitySafe(world, pos);

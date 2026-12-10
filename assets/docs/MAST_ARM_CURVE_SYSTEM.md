@@ -506,6 +506,89 @@ The brown finish is `metal_brown`, which the generator tints from `metal_silver`
 
 **Not done:** the newer straight arm with no guy rods; the M-2 pole itself.
 
+## Angled mast arms
+
+A plain monotube signal arm that runs at one of the road paint's slants, for a street that crosses
+the block grid at a skew (GitHub #415): `trafficpolemastarmangled<slope><colour>`, slopes `1x2`
+(26.6°), `1x3` (18.4°), `1x4` (14.0°) and `1x8` (7.1°), in silver, black, tan, white and
+unpainted, 20 blocks. 1:1 is the existing 45° `trafficpolehorizontalangle*`. Because the slopes
+are the paint's, an arm is square to a road whose stop bar and lane lines are painted at the same
+slope. The case that prompted it was a T junction turned 24.3° off the grid, where a 1:2 arm is
+2.3° off square to both roads.
+
+Built by `gen_mast_arm_angled.py`, placed by `BlockTrafficPoleMastArmAngled` (a subclass of the
+curve's block, so the cluster hanger, the street name sign hangers and the signs that look for a
+curve find it too), measured by the generated `AngledMastArmProfile`.
+
+**Any length, a cell at a time.** A curve or a truss arm is a fixed preset laid out all at once.
+An angled arm is laid one cell at a time, because real arms come in every length and a preset per
+length per slope per drift per colour would be hundreds of blocks:
+
+- **Place** it against a pole to start an arm. It reaches away from the face you clicked, as every
+  pole accessory does, and slants toward the half of that face you clicked (`MIRROR`, metadata
+  bit 2, is set from the hit position).
+- **Right-click** any cell with the same item to add a cell at the tip
+  (`onBlockActivated`). The next cell is often a diagonal neighbour, which a player could not
+  click, so the arm walks to its own tip and places it. Sneak to place a separate arm beside one.
+- **Break** a cell and every cell beyond it goes too, each dropping its item where it stood
+  (`demolishArm`), or nothing when a creative player broke it (`CREATIVE_BREAK`, set in
+  `removedByPlayer`). Paying them back through the broken cell's own drops does not work: a
+  player's break removes the block before harvesting it, but `World.destroyBlock` (explosions,
+  `/setblock ... destroy`) drops it first, before the demolition has counted anything.
+- **Placing against a pole's side** takes the clicked face as the facing outright; the base
+  class's rule would point the arm at the player when they stand on the far side of the pole.
+
+A cell stores its index in the curve's tile entity. Its column, its root and its slot of geometry
+follow from that, the facing and `MIRROR`, so nothing stores a position.
+
+**The line goes through the pole's axis, not the road paint's phase.** The paint lays a 1:N line
+so that it crosses its column from edge to edge over N rows (ROAD_PAINT_SYSTEM.md). At 1:2, 1:4 and
+1:8 such a line never passes through a cell's centre, so an arm drawn in it would miss the pole's
+axis by 4, 2 or 1 units. At 1:2 it would poke 2 units out of the side of a 12-across pole. So in
+row `r` from the pole (the root is row 1), the centreline at mid-row sits `r/N` blocks along the
+drift from the pole's axis. The cell is the nearest column, with ties going to the column the arm
+came from:
+
+```
+column(r) = ceil(r/N - 1/2)        offset(r) = r/N - column(r)   in (-1/2, 1/2]
+```
+
+A row's tube can reach into the next column (1:2's odd rows have it centred on the column edge).
+That overhang is drawn by the row's own cell, the way a curve cell's is. The road paint's stop bar
+under an arm is offset from it by at most half a block, which nobody can see from the road.
+
+**Slots.** 1:N repeats every N rows, so a cell's geometry depends only on `r mod N`, plus whether
+it is the root, the tip, both or neither: `2N + 2` slots per drift, packed with the mount mask into
+`shape` as the curves pack theirs (`slot * 16 + mask`). The drift is its own property (`mirror`),
+so the multipart rules key each part on facing, mirror and shape together.
+
+- The **root**'s tube runs on into the pole and ends at the pole's axis, capped square, inside the
+  pole. A 12-across pole hides it, and an 8-across one just does. A 6-across pedestal pole shows a sliver, and a
+  pedestal pole is not a mast arm's pole. There is no per-fit joint as the curve has: the tube is
+  no wider than `trafficpolehorizontal`, the arm a pole already carries.
+- The **tip** is capped square 4 px short of its row's far face.
+- Each **interior** row is cut at its two row boundaries. Both cuts are oblique ellipses, the same
+  points as the neighbouring row's, which `check_continuity` asserts in world space for three
+  periods both ways.
+- The tip is read off the next cell's block and stored state alone, not its tile entity. A cell
+  just added draws before its index reaches the client, so the old tip drops its cap at once.
+
+**Mount hardware**: band, bracket and plate, as the curve's (down, up, model east, model west).
+The band sits at the point of the tube nearest the face centre, and stubs are pooled across
+slopes, so identical ones are one file (`mastarmangled_stub_<n>.obj`). A head hung beside the arm
+on a `plumbizer_signal_mount`, or under it on a wire mount, gets a plate on the face it meets,
+whichever column the tube is actually in. Model east is `facing.rotateY()` whichever way the arm
+drifts: the mirrored cells are their own meshes (drifting toward -X), not reflections, so their
+stubs keep the same direction bits.
+
+**Block states.** facing 4 × mirror 2 × shape `(2N + 2) × 16`: 768 for 1:2 up to 2,304 for 1:8,
+26,880 across the 20 blocks. They are written as multipart (`forge_multipart.obj_multipart`, from
+a parts table built directly rather than from a Forge form), so each cell model and each stub
+bakes once per block, not once per state.
+
+**Signal heads** keep their own facing and tilt; a head under a 1:2 arm faces the nearest of its
+16 headings, 4° off square. Tilts at the paint's slopes need the backplates rebuilt (#416).
+
 ## Geometry details worth not rediscovering
 
 **Boundary crossings get one sample, not a straddling pair.** The sweep injects a sample wherever

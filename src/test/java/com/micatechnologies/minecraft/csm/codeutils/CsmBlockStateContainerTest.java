@@ -18,8 +18,10 @@ import com.micatechnologies.minecraft.csm.parks.trees.BlockTreeLog;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeLeafType;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeLogWidth;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeWood;
+import com.micatechnologies.minecraft.csm.trafficaccessories.AngledMastArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleConcrete;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleBlack;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmAngled;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmCurve;
 import com.micatechnologies.minecraft.csm.trafficaccessories.MastArmCurveProfile;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockDynamicRouteMarkerSign;
@@ -109,6 +111,8 @@ class CsmBlockStateContainerTest {
     add(out, "bus_stop_flag_cityline", () -> new BlockBusStopFlag("bus_stop_flag_cityline"));
     add(out, "trafficpolemastarmcurve10x2concrete", () -> new BlockTrafficPoleMastArmCurve(
         "trafficpolemastarmcurve10x2concrete", MastArmCurveProfile.P10X2));
+    add(out, "trafficpolemastarmangled1x8silver", () -> new BlockTrafficPoleMastArmAngled(
+        "trafficpolemastarmangled1x8silver", AngledMastArmProfile.S1X8));
     add(out, "scaffold_frame", BlockScaffoldFrame::new);
     add(out, "pcc (NSEWUD)", BlockPCC::new);
     add(out, "trafficpolehorizontalangleblack (diagonal)",

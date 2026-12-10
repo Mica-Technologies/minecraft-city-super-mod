@@ -120,6 +120,14 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   cell plus all 30 blockstates AND the Java enum holding the cell layout, so the placement code
   cannot disagree with the geometry it was split on. It has no `--check`: running it rewrites
   the tree, so `git status` afterwards is the check
+- `gen_mast_arm_angled.py` -- the angled monotube signal arms (GitHub #415) at the road paint's
+  slopes 1:2/1:3/1:4/1:8 in the five pole colours (`trafficpolemastarmangled<slope><colour>`, 20
+  blocks), laid a cell at a time by `BlockTrafficPoleMastArmAngled`. Writes one OBJ per slot (row
+  mod N, tip, root, one-cell arm; each drift its own mesh), the pooled mount stubs
+  (`mastarmangled_stub_<n>.obj`), the inventory icons, the multipart blockstates and
+  `AngledMastArmProfile.java` (slot packing, hitboxes, rails). Asserts that each row meets the
+  next and that the line passes through the pole's axis. `--check`, `--fragments`.
+  MAST_ARM_CURVE_SYSTEM.md, "Angled mast arms"
 - `gen_luminaire_arms.py` -- the luminaire arms (GitHub #99): Hapco-style truss arms 8/10/12/15 ft
   and Caltrans arms 6/8/10/12/15 ft (the truss arm's upsweep without its lower member), single and
   double, curved or straight (`upsweep`), in the six pole colours (`POLE_FINISHES`): 216 blocks; the
