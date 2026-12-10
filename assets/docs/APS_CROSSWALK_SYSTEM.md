@@ -122,8 +122,10 @@ button (through `CsmBakedModelWrappers`, so VintageFix's dynamic baking is cover
 plate but the original it moves the quads on an `mutcd_r10-3e*` sprite onto the chosen face with
 `BakedQuadRetextured`, cached per (side, plate, arrow). The faces are on the atlas by
 `TextureStitchEvent.Pre`, since no model names them. Faces come from the 2024 Standard Highway
-Signs drawings through `dev-env-utils/scripts/gen_push_button_plates.py`: each keeps its true
-proportions on the 7 x 9 plate face, centred, with the housing showing at its sides. A new plate
+Signs drawings through `dev-env-utils/scripts/gen_push_button_plates.py`: each is cropped to the
+sign's edge and stretched over the whole 7 x 9 plate face, as the hand-drawn one is. The housing
+textures have the original sign painted under the plate, so a face left transparent at the sides
+of a narrower sign shows the old one through it. A new plate
 goes at the end of the enum and of the generator's list (the ordinal is saved, and so is the
 tool's mode). The European buttons draw no MUTCD plate and keep theirs.
 
