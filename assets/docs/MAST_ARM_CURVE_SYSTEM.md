@@ -562,10 +562,14 @@ it is the root, the tip, both or neither: `2N + 2` slots per drift, packed with 
 `shape` as the curves pack theirs (`slot * 16 + mask`). The drift is its own property (`mirror`),
 so the multipart rules key each part on facing, mirror and shape together.
 
-- The **root**'s tube runs on into the pole and ends at the pole's axis, capped square, inside the
-  pole. A 12-across pole hides it, and an 8-across one just does. A 6-across pedestal pole shows a sliver, and a
-  pedestal pole is not a mast arm's pole. There is no per-fit joint as the curve has: the tube is
-  no wider than `trafficpolehorizontal`, the arm a pole already carries.
+- The **root** joins the pole by the pole's width (`CsmPoleFit`, read from the block behind it,
+  as the curve's root does). On the large pole its tube runs on to the pole's axis and is capped
+  square there, hidden. The thin pole (8 across) and the pedestal pole (6 across) are no wider
+  than the tube, and a slanted tube's flanks and cap show past them, so there the root draws the
+  curve's narrow-pole bracket ("Narrow poles: the bracket" above, the same constants): the tube
+  cut flat inside a plate standing off the pole, the plate sized off that cut, a saddle block
+  hugging the pole and two straps round it. Each fit is its own pair of root slots (root, and
+  root that is also the tip), so `AngledMastArmProfile.slot` takes the fit.
 - The **tip** is capped square 4 px short of its row's far face.
 - Each **interior** row is cut at its two row boundaries. Both cuts are oblique ellipses, the same
   points as the neighbouring row's, which `check_continuity` asserts in world space for three
@@ -581,8 +585,8 @@ whichever column the tube is actually in. Model east is `facing.rotateY()` which
 drifts: the mirrored cells are their own meshes (drifting toward -X), not reflections, so their
 stubs keep the same direction bits.
 
-**Block states.** facing 4 × mirror 2 × shape `(2N + 2) × 16`: 768 for 1:2 up to 2,304 for 1:8,
-26,880 across the 20 blocks. They are written as multipart (`forge_multipart.obj_multipart`, from
+**Block states.** facing 4 × mirror 2 × shape `(2N + 6) × 16`: 1,280 for 1:2 up to 2,816 for
+1:8, 37,120 across the 20 blocks. They are written as multipart (`forge_multipart.obj_multipart`, from
 a parts table built directly rather than from a Forge form), so each cell model and each stub
 bakes once per block, not once per state.
 

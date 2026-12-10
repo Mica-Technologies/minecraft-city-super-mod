@@ -24,6 +24,7 @@ geometry depend only on
 
   * k, its row along the arm modulo N (row r = cell index + 1, counted from the pole's row);
   * whether it is the root (against the pole), the tip (capped), both, or neither;
+  * for the root, how wide the pole behind it is (see NARROW POLES);
   * which way the arm drifts (toward model east, or mirrored toward model west).
 
 THE LINE PASSES THROUGH THE POLE'S AXIS
@@ -39,6 +40,16 @@ from its own centre is in (-0.5, 0.5] and a row's cell is
     column c(r) = ceil(r/N - 1/2)        o(r) = r/N - c(r)
 
 A row's tube may reach into the next column, where the line really is; the hardware reaches it.
+
+NARROW POLES
+------------
+On the large pole (12 across) the root runs the tube into the pole to its axis and caps it there,
+hidden. The thin traffic pole (8 across) and the pedestal pole (6 across) are no wider than the
+tube, so a slanted tube's flanks and its cap would show past them. There the root ends the tube
+flat inside a bolted bracket, as the mast arm curves do (MAST_ARM_CURVE_SYSTEM.md, "Narrow poles:
+the bracket"): a plate standing off the pole's front skin, sized off the tube's own cut, a saddle
+block behind it hugging the pole, and two straps round the pole. The block reads the pole behind
+the root through CsmPoleFit and picks the root slot for it.
 
 FRAME
 -----
@@ -108,6 +119,23 @@ DIRECTIONS = [
     ("east", (16.0, 8.0, 8.0), (1.0, 0.0, 0.0)),
     ("west", (0.0, 8.0, 8.0), (-1.0, 0.0, 0.0)),
 ]
+# The pole widths a root can stand against, in CsmPoleFit's order (LARGE, THIN, PEDESTAL): its
+# ordinal picks the root slot. (label, pole radius).
+POLE_FITS = [
+    ("large", 6.0),
+    ("thin", 4.0),        # trafficpolehorizontal* standing (8 across)
+    ("pedestal", 3.0),    # trafficpolepedestal* (gen_pedestal_pole.py's R_SHAFT)
+]
+# The narrow-pole bracket, the mast arm curves' (gen_mast_arm_curves.py) to the unit.
+PLATE_T = 1.2          # bracket plate thickness
+PLATE_GAP = 0.3        # the plate stands this far off the pole's front skin
+PLATE_MARGIN = 0.9     # the plate extends this far past the tube's cut end all round
+TUBE_INTO_PLATE = 0.4  # the tube's flat end sits this far inside the plate's front face
+SADDLE_INSET = 1.0     # the saddle block stops this far short of the plate's top and bottom
+SADDLE_BITE = 0.3      # how far the saddle block's concave back reaches inside the pole skin
+STRAP_STANDOFF = 0.45  # band strap radius beyond the pole's
+STRAP_H = 1.4
+STRAP_INSET = 0.9      # straps sit this far in from the plate's top and bottom edges
 BAND_MARGIN = 0.9
 BAND_LEN = 3.0
 BRACKET_R = 1.6
@@ -326,25 +354,96 @@ def emit_cap(mesh, rng, centre_pt, normal):
 # --------------------------------------------------------------------------------------------
 
 def slot_count(n):
-    return 2 * n + 2
+    return 2 * n + 2 * len(POLE_FITS)
 
 
 def slot_spec(slot, n):
-    """(k, root, tip) of a slot: N interior rows, N tips, the root, and the root that is also
-    the tip (an arm of one cell)."""
+    """(k, root, tip, fit) of a slot: N interior rows, N tips, then per pole fit the root and the
+    root that is also the tip (an arm of one cell). fit indexes POLE_FITS (0 for a non-root)."""
     if slot < n:
-        return slot, False, False
+        return slot, False, False, 0
     if slot < 2 * n:
-        return slot - n, False, True
-    return 1 % n, True, slot == 2 * n + 1
+        return slot - n, False, True, 0
+    fit, tip = divmod(slot - 2 * n, 2)
+    return 1 % n, True, tip == 1, fit
+
+
+def bracket_planes(pole_r):
+    """The z planes of the narrow-pole bracket in the root cell's frame: the pole's front skin,
+    the plate's back and front, and where the tube is cut."""
+    z_front = POLE_Z - pole_r
+    z_plate_back = z_front - PLATE_GAP
+    z_plate_front = z_plate_back - PLATE_T
+    return z_front, z_plate_back, z_plate_front, z_plate_front + TUBE_INTO_PLATE
+
+
+def emit_box(mesh, lo, hi):
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    faces = [
+        ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (0.0, 0.0, -1.0)),
+        ((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), (0.0, 0.0, 1.0)),
+        ((x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0), (-1.0, 0.0, 0.0)),
+        ((x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0), (1.0, 0.0, 0.0)),
+        ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (0.0, -1.0, 0.0)),
+        ((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), (0.0, 1.0, 0.0)),
+    ]
+    for a, b, c, d, n in faces:
+        mesh.quad((a, uv(0.0, 0.0), n), (b, uv(0.3, 0.0), n), (c, uv(0.3, 0.3), n),
+                  (d, uv(0.0, 0.3), n))
+
+
+def emit_saddle_block(mesh, pole_r, y0, y1, z_front, segments=8):
+    """Between the bracket plate and the pole: flat against the plate, its back an arc just
+    inside the pole's skin, so it hugs the pole all the way across (gen_mast_arm_curves')."""
+    half = 0.85 * pole_r
+    r_arc = pole_r - SADDLE_BITE
+    xs = [8.0 - half + 2.0 * half * k / segments for k in range(segments + 1)]
+    back = [POLE_Z - math.sqrt(max(0.0, r_arc * r_arc - (x - 8.0) ** 2)) for x in xs]
+    for k in range(segments):
+        xa, xb, za, zb = xs[k], xs[k + 1], back[k], back[k + 1]
+        for y, ny in ((y1, 1.0), (y0, -1.0)):
+            n = (0.0, ny, 0.0)
+            mesh.quad(((xa, y, z_front), uv(0.0, 0.0), n), ((xb, y, z_front), uv(0.1, 0.0), n),
+                      ((xb, y, zb), uv(0.1, 0.1), n), ((xa, y, za), uv(0.0, 0.1), n))
+        n = vnorm((8.0 - (xa + xb) / 2.0, 0.0, POLE_Z - (za + zb) / 2.0))
+        mesh.quad(((xa, y0, za), uv(0.0, 0.0), n), ((xb, y0, zb), uv(0.1, 0.0), n),
+                  ((xb, y1, zb), uv(0.1, 0.1), n), ((xa, y1, za), uv(0.0, 0.1), n))
+    for x, z, n in ((xs[0], back[0], (-1.0, 0.0, 0.0)), (xs[-1], back[-1], (1.0, 0.0, 0.0))):
+        mesh.quad(((x, y0, z_front), uv(0.0, 0.0), n), ((x, y0, z), uv(0.1, 0.0), n),
+                  ((x, y1, z), uv(0.1, 0.1), n), ((x, y1, z_front), uv(0.0, 0.1), n))
+    n = (0.0, 0.0, -1.0)
+    mesh.quad(((xs[0], y0, z_front), uv(0.0, 0.0), n), ((xs[-1], y0, z_front), uv(0.1, 0.0), n),
+              ((xs[-1], y1, z_front), uv(0.1, 0.1), n), ((xs[0], y1, z_front), uv(0.0, 0.1), n))
+
+
+def emit_bracket(mesh, cut_ring, pole_r):
+    """Plate, saddle block and straps for a root on a narrow pole. The plate is sized off the
+    tube's own cut, PLATE_MARGIN past it all round, and centred on the pole."""
+    _z_front, z_back, z_plate, _z_cut = bracket_planes(pole_r)
+    half_w = round(max(abs(p[0][0] - 8.0) for p in cut_ring) + PLATE_MARGIN, 1)
+    y0 = round(min(p[0][1] for p in cut_ring) - PLATE_MARGIN, 1)
+    y1 = round(max(p[0][1] for p in cut_ring) + PLATE_MARGIN, 1)
+    emit_box(mesh, (8.0 - half_w, y0, z_plate), (8.0 + half_w, y1, z_back))
+    # The saddle block starts a fifth of a unit inside the plate so the two share no face.
+    emit_saddle_block(mesh, pole_r, y0 + SADDLE_INSET, y1 - SADDLE_INSET, z_back - 0.2)
+    for yc in (y0 + STRAP_INSET + STRAP_H / 2.0, y1 - STRAP_INSET - STRAP_H / 2.0):
+        emit_cylinder(mesh, (8.0, yc - STRAP_H / 2.0, POLE_Z), (8.0, yc + STRAP_H / 2.0, POLE_Z),
+                      pole_r + STRAP_STANDOFF, sides=16)
 
 
 def cell_tube(slot, n, sgn):
     """One slot's tube mesh, and the stretch of centreline it draws as (z_start, z_end)."""
-    k, root, tip = slot_spec(slot, n)
+    k, root, tip, fit = slot_spec(slot, n)
     m = Mesh()
     u = direction(n, sgn)
-    if root:
+    if root and fit > 0:
+        # A narrow pole: the tube ends flat inside the bracket plate, which hides the cut.
+        pole_r = POLE_FITS[fit][1]
+        z_start = bracket_planes(pole_r)[3]
+        ra = ring_on_plane(z_start, k, n, sgn)
+        emit_bracket(m, ra, pole_r)
+    elif root:
         ra, ca = ring_square(POLE_Z, k, n, sgn)
         emit_cap(m, ra, ca, vmul(u, -1.0))
         z_start = POLE_Z
@@ -366,7 +465,7 @@ def emit_stub(mesh, slot, n, sgn, face_centre, face_normal):
     """One direction's mount hardware: a band at the point of the tube nearest the face's
     centre (the tube is rarely under the cell's middle), a bracket to the face and a plate lying
     flat on it. As the mast arm curves' (gen_mast_arm_curves.emit_stub)."""
-    k, _root, _tip = slot_spec(slot, n)
+    k = slot_spec(slot, n)[0]
     _m, (z_start, z_end) = cell_tube(slot, n, sgn)
     z_hi, z_lo = min(z_start, 16.0), max(z_end, 0.0)
     best = None
@@ -536,6 +635,8 @@ def java_enum(entries):
                term))
     return '''package com.micatechnologies.minecraft.csm.trafficaccessories;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
+
 /**
  * The slopes of the angled signal mast arms, and each cell's measured hitbox and tube.
  *
@@ -545,7 +646,8 @@ def java_enum(entries):
  *
  * <p>A slope of 1:N repeats every N rows. Row {@code r} of an arm (its cell index plus one: the
  * pole stands in row 0) is in column {@link #column(int)} along the drift, and its geometry is
- * slot {@code r mod N}, or a tip, root or one-cell slot (see {@link #slot}). The line passes
+ * slot {@code r mod N}, or a tip, root or one-cell slot (see {@link #slot}); a root's slot also
+ * depends on the width of the pole behind it ({@link CsmPoleFit}). The line passes
  * through the pole's axis, not the road paint's phase: at 1:2, 1:4 and 1:8 the paint's line
  * cannot pass through a cell's centre, and an arm in it would poke out of the pole's side.
  *
@@ -576,13 +678,13 @@ public enum AngledMastArmProfile {
   }
 
   /**
-   * How many geometry slots one drift direction has: N interior rows, N tips, the root, and a
-   * root that is also its tip.
+   * How many geometry slots one drift direction has: N interior rows, N tips, and for each
+   * {@link CsmPoleFit} the root and a root that is also its tip.
    *
    * @return the slot count
    */
   public int getSlotCount() {
-    return 2 * n + 2;
+    return 2 * n + 2 * CsmPoleFit.values().length;
   }
 
   /**
@@ -613,12 +715,14 @@ public enum AngledMastArmProfile {
    *
    * @param cell the cell index, 0 being the root beside the pole
    * @param tip  whether no cell follows it
+   * @param fit  the pole behind the root, which picks how it joins the pole (ignored for any
+   *             other cell): the large pole hides the tube's end, a narrower one gets a bracket
    *
    * @return the slot
    */
-  public int slot(int cell, boolean tip) {
+  public int slot(int cell, boolean tip, CsmPoleFit fit) {
     if (cell == 0) {
-      return tip ? 2 * n + 1 : 2 * n;
+      return 2 * n + 2 * fit.ordinal() + (tip ? 1 : 0);
     }
     int k = (cell + 1) %% n;
     return tip ? n + k : k;
@@ -665,11 +769,11 @@ def outputs():
         built = build(slope_id, n, pool)
         for mirrored, slots in built.items():
             for slot, (model_file, mesh, _box, _rail, _stubs) in enumerate(slots):
-                k, root, tip = slot_spec(slot, n)
+                k, root, tip, fit = slot_spec(slot, n)
                 files[("asset", MODEL_REL + "/" + model_file)] = mesh.text(
                     model_file[:-4], "1:%d, row %d mod %d%s%s%s" % (
-                        n, k, n, ", root" if root else "", ", tip" if tip else "",
-                        ", mirrored" if mirrored else ""))
+                        n, k, n, ", root on a %s pole" % POLE_FITS[fit][0] if root else "",
+                        ", tip" if tip else "", ", mirrored" if mirrored else ""))
         files[("asset", MODEL_REL + "/%s_%s_inv.obj" % (PREFIX, slope_id))] = inventory_text(
             slope_id, n)
         for color_id, texture, _clabel in COLORS:
