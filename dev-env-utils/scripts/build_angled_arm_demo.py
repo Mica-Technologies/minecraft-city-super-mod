@@ -2,7 +2,8 @@
 """
 build_angled_arm_demo.py -- builds the Angled Mast Arm demo world, over the MCMCP orchestrator:
 the straight mast arms at the road paint's slopes (#415) and the signal head mounts that meet
-them (the built-in Plumbizer Mount, and the Overhead Mount landing on an off-centre tube).
+them (the built-in Plumbizer Mount, and the Overhead Mount landing on an off-centre tube), and
+the push button sign plates the Signal Configuration Tool can swap (#412).
 
 Create a fresh FLAT creative world named "Angled Mast Arm Demo" in the dev client (Roads is all it
 needs; --create does it for you), and run this with the client's instance id. It sets creative,
@@ -20,6 +21,10 @@ relative to the site origin, which is the player's position unless --x/--z say o
   straight (x 60)   the same mounts on a straight horizontal arm, for comparison
   slopes   (x 80)   all twenty blocks: a row per slope (1:2, 1:3, 1:4, 1:8), a column per colour,
                     the drift alternating from arm to arm
+  plates   (x 150)  the US push buttons' sign plates (#412): a row per button (Campbell Guardian
+                    yellow and black, Polara iN2, PedSafety), a column per plate, each on a thin
+                    pole facing south with a sign naming it; behind them a row of the arrowed
+                    plates with each arrow (left, right, both, none)
 
 Each arm is placed the way a player places one: the first block against the pole's side (the arm
 reaches away from that face and slants toward the half clicked), then right-clicks on the arm
@@ -31,7 +36,7 @@ it refuses any world not named "Angled Mast Arm Demo".
 
 Usage:
     py -3 build_angled_arm_demo.py --instance run-f2eb58 [--create] [--x X --z Z]
-                                   [--only street,gallery,straight,slopes]
+                                   [--only street,gallery,straight,slopes,plates]
 """
 import argparse
 import json
@@ -42,7 +47,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcmcp_orchestrator import Orchestrator  # noqa: E402
 
-PARTS = ('street', 'gallery', 'straight', 'slopes')
+PARTS = ('street', 'gallery', 'straight', 'slopes', 'plates')
 ap = argparse.ArgumentParser(description='Build the Angled Mast Arm demo world.')
 ap.add_argument('--instance', required=True, help="the dev game's id, e.g. run-f2eb58")
 ap.add_argument('--create', action='store_true', help='create and load the flat world first')
@@ -290,11 +295,56 @@ def slopes():
         flush()
 
 
+# The plates in PushButtonPlate order (the ordinal is the tile entity's cwPl), and whether each
+# is drawn with an arrow.
+PLATES = (('Original', 'R10-3e', True), ('R10-3', '', True), ('R10-3a', '', True),
+          ('R10-3b', '', True), ('R10-3c', '', True), ('R10-3d', '', True),
+          ('R10-3e', '2024', True), ('R10-4', '', True), ('R10-4a', '', True),
+          ('R10-24', 'bicycle', False), ('R10-25', 'warning', False),
+          ('R10-26', 'bicycle', True))
+BUTTONS = (('controllablecrosswalkbuttonaudible', 'Campbell', 'yellow'),
+           ('controllablecrosswalkbuttonfemale', 'Campbell', 'black'),
+           ('controllablecrosswalkbuttonmale', 'Polara iN2', ''),
+           ('controllablecrosswalkbuttonpsgray', 'PedSafety', 'gray'))
+ARROWS = ('left', 'right', 'both', 'none')
+
+
+def button(x, z, block, plate, arrow):
+    """A button facing south on the south face of a thin pole, at chest height."""
+    for y in range(Y, Y + 3):
+        put(x, y, z - 1, 'trafficpolehorizontal', UP)       # a thin pole, standing
+    put(x, Y + 1, z, block, S * 4, '{cwPl:%db,cwAo:%d}' % (plate, arrow))
+
+
+def plates():
+    """Every plate on every US button, then each arrow on the arrowed plates."""
+    px = 150
+    for r, (block, name, colour) in enumerate(BUTTONS):
+        z = 20 - 6 * r
+        for i, (code, note, _) in enumerate(PLATES):
+            x = px + 3 * i
+            button(x, z, block, i, 0)
+            sign(x + 1, z, [code, note], 0)
+        sign(px - 2, z, [name, colour, 'every plate', 'arrow left'], 0)
+        flush()
+    arrowed = [i for i, p in enumerate(PLATES) if p[2]]
+    z = -10
+    for k, i in enumerate(arrowed):
+        for a in range(4):
+            x = px + 13 * (k % 3) + 3 * a
+            zz = z - 6 * (k // 3)
+            button(x, zz, BUTTONS[0][0], i, a)
+            sign(x + 1, zz, [PLATES[i][0], ARROWS[a]], 0)
+    sign(px - 2, z, ['Arrowed plates', 'each arrow', 'Campbell yellow'], 0)
+    flush()
+
+
 # ------------------------------------------------------------------------------------------
 cmds('gamemode 1 %s' % PLAYER, 'difficulty peaceful', 'gamerule doMobSpawning false',
      'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'weather clear 1000000',
      'time set 6000', 'gamerule doTileDrops false')
-BUILD = {'street': street, 'gallery': gallery, 'straight': straight, 'slopes': slopes}
+BUILD = {'street': street, 'gallery': gallery, 'straight': straight, 'slopes': slopes,
+         'plates': plates}
 for name in PARTS:
     if name in ONLY:
         print('building', name)
