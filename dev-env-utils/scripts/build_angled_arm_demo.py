@@ -25,6 +25,12 @@ relative to the site origin, which is the player's position unless --x/--z say o
                     yellow and black, Polara iN2, PedSafety), a column per plate, each on a thin
                     pole facing south with a sign naming it; behind them a row of the arrowed
                     plates with each arrow (left, right, both, none)
+  roots    (x 200)  an arm at every slope running east, from a large, a thin and a pedestal pole
+                    (a column per pole, a row per slope), the drift alternating; a radar sensor
+                    beside the fourth cell of each
+  junction (x 310)  the skewed T junction that prompted #415: two 1:2 arms of 18 and 21 blocks
+                    reaching across the main road from either side, and a 25-block one over the
+                    side road, square to them
 
 Each arm is placed the way a player places one: the first block against the pole's side (the arm
 reaches away from that face and slants toward the half clicked), then right-clicks on the arm
@@ -36,10 +42,12 @@ it refuses any world not named "Angled Mast Arm Demo".
 
 Usage:
     py -3 build_angled_arm_demo.py --instance run-f2eb58 [--create] [--x X --z Z]
-                                   [--only street,gallery,straight,slopes,plates]
+                                   [--only street,gallery,straight,slopes,plates,roots,
+                                           junction]
 """
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -47,7 +55,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcmcp_orchestrator import Orchestrator  # noqa: E402
 
-PARTS = ('street', 'gallery', 'straight', 'slopes', 'plates')
+PARTS = ('street', 'gallery', 'straight', 'slopes', 'plates', 'roots', 'junction')
 ap = argparse.ArgumentParser(description='Build the Angled Mast Arm demo world.')
 ap.add_argument('--instance', required=True, help="the dev game's id, e.g. run-f2eb58")
 ap.add_argument('--create', action='store_true', help='create and load the flat world first')
@@ -110,11 +118,18 @@ def flush():
         O.call('server_set_blocks', instance=SERVER, mode='list', blocks=blocks[i:i + 800],
                load=True)
     blocks = []
+    if uses:
+        # A click the player makes far from where it stands is refused as unloaded, even with
+        # load: true and the chunks held, so the player goes to the clicks first.
+        O.call('server_teleport_player', instance=SERVER, player=PLAYER, fly=True,
+               x=sum(u['x'] for u in uses) / len(uses), y=ARM + 12,
+               z=sum(u['z'] for u in uses) / len(uses))
     for i in range(0, len(uses), 900):
         r = O.call('server_use_item_on_blocks', instance=SERVER, player=PLAYER,
                    uses=uses[i:i + 900], load=True)
         if r.get('failed') or r.get('refused'):
-            print('  some clicks failed:', r.get('failed'), r.get('refused'))
+            print('  some clicks failed:', r.get('failed'), r.get('refused'),
+                  json.dumps(r)[:600])
     uses = []
     if mounts:
         cmds(*['blockdata %d %d %d {mT:%d}' % (X0 + x, y, Z0 + z, t) for x, y, z, t in mounts])
@@ -151,9 +166,9 @@ def column(n, cell):
     return (2 * (cell + 1) - n + 2 * n - 1) // (2 * n)
 
 
-def pole(px, pz, top=ARM):
+def pole(px, pz, top=ARM, block='trafficpolevertical'):
     for y in range(Y, top + 1):
-        put(px, y, pz, 'trafficpolevertical', UP)
+        put(px, y, pz, block, UP)
 
 
 def arm(px, pz, facing, drift, n, colour, cells):
@@ -339,12 +354,71 @@ def plates():
     flush()
 
 
+ROOT_POLES = (('trafficpolevertical', 'large pole'), ('trafficpolehorizontal', 'thin pole'),
+              ('trafficpolepedestalsilver', 'pedestal pole'))
+
+
+def roots():
+    """The arm's root on each pole width, on the east-west axis, at every slope."""
+    rx = 200
+    for c, (block, label) in enumerate(ROOT_POLES):
+        for r, n in enumerate(SLOPES):
+            px, pz = rx + 14 * r, -30 + 15 * c
+            pole(px, pz, block=block)
+            drift = N if (r + c) % 2 == 0 else S
+            cells = arm(px, pz, E, drift, n, 'silver', 10)
+            cx, cz = cells[3]
+            sz = cz + (1 if drift == N else -1)
+            put(cx, ARM, sz, 'trafficlightsensortrafiradar', 0)
+            sign(px - 1, pz + 1, ['1:%d running east' % n, label, 'radar sensor', 'beside cell 4'], 0)
+        flush()
+
+
+def junction():
+    """The T junction #415 was filed for, at 1:2: a main road running north and drifting east,
+    its two arms reaching across it from either side (18 and 21 blocks), and the side road's arm
+    (25 blocks) running with the main road, over the side road leaving east."""
+    jx = 310
+
+    def centre(z):                              # the main road's centre line at row z
+        return jx + (z + 30) // 2 - 15
+    for z in range(-30, 31):
+        for x in range(centre(z) - 6, centre(z) + 7):
+            put(x, G, z, *ASPHALT)
+    flush()
+    # The side road leaves east, square to the main road: its centre line runs two east for one
+    # north from the main road's centre at z 0, and it is as wide as the main road.
+    x0 = centre(0)
+    for x in range(x0, x0 + 46):
+        for z in range(-30, 12):
+            across = abs((x - x0) + 2 * z) / math.sqrt(5.0)
+            along = (2 * (x - x0) - z) / math.sqrt(5.0)
+            if across <= 6.0 and along >= 0.0:
+                put(x, G, z, *ASPHALT)
+    flush()
+    a = arm(centre(-14) - 8, -14, E, N, 2, 'silver', 18)
+    pole(centre(-14) - 8, -14)
+    b = arm(centre(18) + 8, 18, W, S, 2, 'silver', 21)
+    pole(centre(18) + 8, 18)
+    pole(centre(-14) + 13, -14 - 2 * 6)
+    c = arm(centre(-14) + 13, -14 - 2 * 6, S, E, 2, 'silver', 25)
+    for cells in (a, b):
+        for i in (8, 11, 14):
+            hx, hz = cells[i]
+            head(hx, ARM, hz + (1 if cells is a else -1), S if cells is a else N, MT_PLUMBIZER)
+    for i in (12, 16, 20):
+        hx, hz = c[i]
+        head(hx + 1, ARM, hz, E, MT_PLUMBIZER)
+    sign(jx - 12, 0, ['The #415 T junction', 'at 1:2: arms of', '18, 21 and 25', 'blocks'], 4)
+    flush()
+
+
 # ------------------------------------------------------------------------------------------
 cmds('gamemode 1 %s' % PLAYER, 'difficulty peaceful', 'gamerule doMobSpawning false',
      'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'weather clear 1000000',
      'time set 6000', 'gamerule doTileDrops false')
 BUILD = {'street': street, 'gallery': gallery, 'straight': straight, 'slopes': slopes,
-         'plates': plates}
+         'plates': plates, 'roots': roots, 'junction': junction}
 for name in PARTS:
     if name in ONLY:
         print('building', name)
