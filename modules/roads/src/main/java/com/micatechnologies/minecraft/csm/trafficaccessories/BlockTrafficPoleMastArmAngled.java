@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -350,7 +351,8 @@ public class BlockTrafficPoleMastArmAngled extends BlockTrafficPoleMastArmCurve 
       @NotNull IBlockAccess worldIn, @NotNull BlockPos pos) {
     EnumFacing facing = state.getValue(FACING);
     int cell = cellIndex(worldIn, pos);
-    int slot = angled.slot(cell, isTip(worldIn, pos, state, cell));
+    int slot = angled.slot(cell, isTip(worldIn, pos, state, cell),
+        rootFit(worldIn, pos, state, cell));
     Class<?>[] ignore = AbstractBlockTrafficPole.IGNORE_BLOCK;
     int mask = 0;
     BlockPos down = pos.down();
@@ -375,7 +377,23 @@ public class BlockTrafficPoleMastArmAngled extends BlockTrafficPoleMastArmCurve 
 
   private int slotAt(IBlockAccess world, BlockPos pos, IBlockState state) {
     int cell = cellIndex(world, pos);
-    return angled.slot(cell, isTip(world, pos, state, cell));
+    return angled.slot(cell, isTip(world, pos, state, cell), rootFit(world, pos, state, cell));
+  }
+
+  /**
+   * How the root joins the pole behind it: a large pole hides the tube's end inside it, a thin or
+   * pedestal pole gets a bolted bracket (as the mast arm curves' roots do). Anything else, and any
+   * cell but the root, reads as large.
+   */
+  private static CsmPoleFit rootFit(IBlockAccess world, BlockPos pos, IBlockState state,
+      int cell) {
+    if (cell != 0) {
+      return CsmPoleFit.LARGE;
+    }
+    Block pole = world.getBlockState(pos.offset(state.getValue(FACING).getOpposite())).getBlock();
+    return pole instanceof AbstractBlockTrafficPole
+        ? CsmPoleFit.forPoleRadius(((AbstractBlockTrafficPole) pole).getPoleRadius())
+        : CsmPoleFit.LARGE;
   }
 
   /**

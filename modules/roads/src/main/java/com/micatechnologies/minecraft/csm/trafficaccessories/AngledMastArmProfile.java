@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
+
 /**
  * The slopes of the angled signal mast arms, and each cell's measured hitbox and tube.
  *
@@ -9,7 +11,8 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
  *
  * <p>A slope of 1:N repeats every N rows. Row {@code r} of an arm (its cell index plus one: the
  * pole stands in row 0) is in column {@link #column(int)} along the drift, and its geometry is
- * slot {@code r mod N}, or a tip, root or one-cell slot (see {@link #slot}). The line passes
+ * slot {@code r mod N}, or a tip, root or one-cell slot (see {@link #slot}); a root's slot also
+ * depends on the width of the pole behind it ({@link CsmPoleFit}). The line passes
  * through the pole's axis, not the road paint's phase: at 1:2, 1:4 and 1:8 the paint's line
  * cannot pass through a cell's centre, and an arm in it would poke out of the pole's side.
  *
@@ -27,10 +30,18 @@ public enum AngledMastArmProfile {
           {0.00000D, 0.25000D, 0.13820D, 0.84861D, 0.75000D, 1.00000D},
           {0.47049D, 0.25000D, 0.13820D, 1.00000D, 0.75000D, 1.00000D},
           {0.27639D, 0.25000D, 0.00000D, 1.00000D, 0.75000D, 1.00000D},
-          {0.27639D, 0.25000D, 0.13820D, 1.00000D, 0.75000D, 1.00000D}},
+          {0.27639D, 0.25000D, 0.13820D, 1.00000D, 0.75000D, 1.00000D},
+          {0.00625D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.00625D, 0.19375D, 0.13820D, 1.00000D, 0.80625D, 1.00000D},
+          {0.03750D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.03750D, 0.19375D, 0.13820D, 1.00000D, 0.80625D, 1.00000D}},
       new float[][]{{4.0000F, 8.0000F, 16.0000F, 12.0000F, 8.0000F, 0.0000F, 4.0000F},
           {12.0000F, 8.0000F, 16.0000F, 20.0000F, 8.0000F, 0.0000F, 4.0000F},
           {4.0000F, 8.0000F, 16.0000F, 10.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {12.0000F, 8.0000F, 16.0000F, 18.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {12.0000F, 8.0000F, 16.0000F, 20.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {12.0000F, 8.0000F, 16.0000F, 18.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {12.0000F, 8.0000F, 16.0000F, 20.0000F, 8.0000F, 0.0000F, 4.0000F},
           {12.0000F, 8.0000F, 16.0000F, 18.0000F, 8.0000F, 4.0000F, 4.0000F},
           {12.0000F, 8.0000F, 16.0000F, 20.0000F, 8.0000F, 0.0000F, 4.0000F},
           {12.0000F, 8.0000F, 16.0000F, 18.0000F, 8.0000F, 4.0000F, 4.0000F}}),
@@ -45,13 +56,21 @@ public enum AngledMastArmProfile {
           {0.40314D, 0.25000D, 0.17094D, 1.00000D, 0.75000D, 1.00000D},
           {0.00000D, 0.25000D, 0.17094D, 0.48717D, 0.75000D, 1.00000D},
           {0.26283D, 0.25000D, 0.00000D, 1.00000D, 0.75000D, 1.00000D},
-          {0.26283D, 0.25000D, 0.17094D, 1.00000D, 0.75000D, 1.00000D}},
+          {0.26283D, 0.25000D, 0.17094D, 1.00000D, 0.75000D, 1.00000D},
+          {0.07500D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.07500D, 0.19375D, 0.17094D, 1.00000D, 0.80625D, 1.00000D},
+          {0.09375D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.09375D, 0.19375D, 0.17094D, 1.00000D, 0.80625D, 1.00000D}},
       new float[][]{{5.3333F, 8.0000F, 16.0000F, 10.6667F, 8.0000F, 0.0000F, 4.0000F},
           {10.6667F, 8.0000F, 16.0000F, 16.0000F, 8.0000F, 0.0000F, 4.0000F},
           {0.0000F, 8.0000F, 16.0000F, 5.3333F, 8.0000F, 0.0000F, 4.0000F},
           {5.3333F, 8.0000F, 16.0000F, 9.3333F, 8.0000F, 4.0000F, 4.0000F},
           {10.6667F, 8.0000F, 16.0000F, 14.6667F, 8.0000F, 4.0000F, 4.0000F},
           {0.0000F, 8.0000F, 16.0000F, 4.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {10.6667F, 8.0000F, 16.0000F, 16.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {10.6667F, 8.0000F, 16.0000F, 14.6667F, 8.0000F, 4.0000F, 4.0000F},
+          {10.6667F, 8.0000F, 16.0000F, 16.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {10.6667F, 8.0000F, 16.0000F, 14.6667F, 8.0000F, 4.0000F, 4.0000F},
           {10.6667F, 8.0000F, 16.0000F, 16.0000F, 8.0000F, 0.0000F, 4.0000F},
           {10.6667F, 8.0000F, 16.0000F, 14.6667F, 8.0000F, 4.0000F, 4.0000F}}),
   /**
@@ -67,7 +86,11 @@ public enum AngledMastArmProfile {
           {0.61731D, 0.25000D, 0.18937D, 1.00000D, 0.75000D, 1.00000D},
           {0.00000D, 0.25000D, 0.18937D, 0.55504D, 0.75000D, 1.00000D},
           {0.25746D, 0.25000D, 0.00000D, 1.00000D, 0.75000D, 1.00000D},
-          {0.25746D, 0.25000D, 0.18937D, 1.00000D, 0.75000D, 1.00000D}},
+          {0.25746D, 0.25000D, 0.18937D, 1.00000D, 0.75000D, 1.00000D},
+          {0.10625D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.10625D, 0.19375D, 0.18937D, 1.00000D, 0.80625D, 1.00000D},
+          {0.12500D, 0.19375D, 0.00000D, 1.00000D, 0.80625D, 1.00000D},
+          {0.12500D, 0.19375D, 0.18937D, 1.00000D, 0.80625D, 1.00000D}},
       new float[][]{{6.0000F, 8.0000F, 16.0000F, 10.0000F, 8.0000F, 0.0000F, 4.0000F},
           {10.0000F, 8.0000F, 16.0000F, 14.0000F, 8.0000F, 0.0000F, 4.0000F},
           {14.0000F, 8.0000F, 16.0000F, 18.0000F, 8.0000F, 0.0000F, 4.0000F},
@@ -76,6 +99,10 @@ public enum AngledMastArmProfile {
           {10.0000F, 8.0000F, 16.0000F, 13.0000F, 8.0000F, 4.0000F, 4.0000F},
           {14.0000F, 8.0000F, 16.0000F, 17.0000F, 8.0000F, 4.0000F, 4.0000F},
           {2.0000F, 8.0000F, 16.0000F, 5.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {10.0000F, 8.0000F, 16.0000F, 14.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {10.0000F, 8.0000F, 16.0000F, 13.0000F, 8.0000F, 4.0000F, 4.0000F},
+          {10.0000F, 8.0000F, 16.0000F, 14.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {10.0000F, 8.0000F, 16.0000F, 13.0000F, 8.0000F, 4.0000F, 4.0000F},
           {10.0000F, 8.0000F, 16.0000F, 14.0000F, 8.0000F, 0.0000F, 4.0000F},
           {10.0000F, 8.0000F, 16.0000F, 13.0000F, 8.0000F, 4.0000F, 4.0000F}}),
   /**
@@ -99,7 +126,11 @@ public enum AngledMastArmProfile {
           {0.00000D, 0.25000D, 0.21899D, 0.52932D, 0.75000D, 1.00000D},
           {0.06055D, 0.25000D, 0.21899D, 0.65432D, 0.75000D, 1.00000D},
           {0.25193D, 0.25000D, 0.00000D, 0.93945D, 0.75000D, 1.00000D},
-          {0.25193D, 0.25000D, 0.21899D, 0.90432D, 0.75000D, 1.00000D}},
+          {0.25193D, 0.25000D, 0.21899D, 0.90432D, 0.75000D, 1.00000D},
+          {0.15000D, 0.19375D, 0.00000D, 0.93945D, 0.80625D, 1.00000D},
+          {0.15000D, 0.19375D, 0.21899D, 0.90432D, 0.80625D, 1.00000D},
+          {0.16250D, 0.19375D, 0.00000D, 0.93945D, 0.80625D, 1.00000D},
+          {0.16250D, 0.19375D, 0.21899D, 0.90432D, 0.80625D, 1.00000D}},
       new float[][]{{7.0000F, 8.0000F, 16.0000F, 9.0000F, 8.0000F, 0.0000F, 4.0000F},
           {9.0000F, 8.0000F, 16.0000F, 11.0000F, 8.0000F, 0.0000F, 4.0000F},
           {11.0000F, 8.0000F, 16.0000F, 13.0000F, 8.0000F, 0.0000F, 4.0000F},
@@ -116,6 +147,10 @@ public enum AngledMastArmProfile {
           {1.0000F, 8.0000F, 16.0000F, 2.5000F, 8.0000F, 4.0000F, 4.0000F},
           {3.0000F, 8.0000F, 16.0000F, 4.5000F, 8.0000F, 4.0000F, 4.0000F},
           {5.0000F, 8.0000F, 16.0000F, 6.5000F, 8.0000F, 4.0000F, 4.0000F},
+          {9.0000F, 8.0000F, 16.0000F, 11.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {9.0000F, 8.0000F, 16.0000F, 10.5000F, 8.0000F, 4.0000F, 4.0000F},
+          {9.0000F, 8.0000F, 16.0000F, 11.0000F, 8.0000F, 0.0000F, 4.0000F},
+          {9.0000F, 8.0000F, 16.0000F, 10.5000F, 8.0000F, 4.0000F, 4.0000F},
           {9.0000F, 8.0000F, 16.0000F, 11.0000F, 8.0000F, 0.0000F, 4.0000F},
           {9.0000F, 8.0000F, 16.0000F, 10.5000F, 8.0000F, 4.0000F, 4.0000F}});
 
@@ -139,13 +174,13 @@ public enum AngledMastArmProfile {
   }
 
   /**
-   * How many geometry slots one drift direction has: N interior rows, N tips, the root, and a
-   * root that is also its tip.
+   * How many geometry slots one drift direction has: N interior rows, N tips, and for each
+   * {@link CsmPoleFit} the root and a root that is also its tip.
    *
    * @return the slot count
    */
   public int getSlotCount() {
-    return 2 * n + 2;
+    return 2 * n + 2 * CsmPoleFit.values().length;
   }
 
   /**
@@ -176,12 +211,14 @@ public enum AngledMastArmProfile {
    *
    * @param cell the cell index, 0 being the root beside the pole
    * @param tip  whether no cell follows it
+   * @param fit  the pole behind the root, which picks how it joins the pole (ignored for any
+   *             other cell): the large pole hides the tube's end, a narrower one gets a bracket
    *
    * @return the slot
    */
-  public int slot(int cell, boolean tip) {
+  public int slot(int cell, boolean tip, CsmPoleFit fit) {
     if (cell == 0) {
-      return tip ? 2 * n + 1 : 2 * n;
+      return 2 * n + 2 * fit.ordinal() + (tip ? 1 : 0);
     }
     int k = (cell + 1) % n;
     return tip ? n + k : k;

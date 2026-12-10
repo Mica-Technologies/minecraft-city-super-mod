@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -38,11 +39,15 @@ class AngledMastArmProfileTest {
   void slotsAreDistinctAndInRange(AngledMastArmProfile slope) {
     int n = slope.getRun();
     Set<Integer> seen = new HashSet<>();
-    seen.add(slope.slot(0, false));
-    seen.add(slope.slot(0, true));
+    for (CsmPoleFit fit : CsmPoleFit.values()) {
+      seen.add(slope.slot(0, false, fit));
+      seen.add(slope.slot(0, true, fit));
+    }
     for (int cell = 1; cell <= n; cell++) {
-      seen.add(slope.slot(cell, false));
-      seen.add(slope.slot(cell, true));
+      seen.add(slope.slot(cell, false, CsmPoleFit.LARGE));
+      seen.add(slope.slot(cell, true, CsmPoleFit.LARGE));
+      assertEquals(slope.slot(cell, false, CsmPoleFit.LARGE),
+          slope.slot(cell, false, CsmPoleFit.PEDESTAL), "only the root reads the pole");
     }
     assertEquals(slope.getSlotCount(), seen.size());
     for (int s : seen) {
@@ -62,8 +67,8 @@ class AngledMastArmProfileTest {
   void railsJoinCellToCell(AngledMastArmProfile slope) {
     int n = slope.getRun();
     for (int cell = 0; cell < 3 * n; cell++) {
-      float[] a = slope.getRail(slope.slot(cell, false));
-      float[] b = slope.getRail(slope.slot(cell + 1, false));
+      float[] a = slope.getRail(slope.slot(cell, false, CsmPoleFit.LARGE));
+      float[] b = slope.getRail(slope.slot(cell + 1, false, CsmPoleFit.LARGE));
       float ax = a[3] + 16 * slope.column(cell);
       float az = a[5] - 16 * cell;
       float bx = b[0] + 16 * slope.column(cell + 1);
@@ -76,7 +81,7 @@ class AngledMastArmProfileTest {
   @ParameterizedTest
   @EnumSource(AngledMastArmProfile.class)
   void railRunsAtTheSlope(AngledMastArmProfile slope) {
-    float[] r = slope.getRail(slope.slot(2, false));
+    float[] r = slope.getRail(slope.slot(2, false, CsmPoleFit.LARGE));
     float dx = r[3] - r[0];
     float dz = r[2] - r[5];
     assertEquals(1.0 / slope.getRun(), dx / dz, 1e-4);
