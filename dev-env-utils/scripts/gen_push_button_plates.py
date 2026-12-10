@@ -15,9 +15,11 @@ about its own centre, so the words beside it (R10-3a's STREET) stay as they read
 beside a word has no two-way form, so "both" keeps it as drawn.
 
 Each face is stored at 256 x 256, the size of the hand-drawn R10-3e faces, on the plate's model
-face (7 x 9 sixteenths of a block, the whole texture stretched over it). The drawing keeps its
-true proportions: it fills the face's height and is centred across it, and the rest is
-transparent, so the button's housing shows at each side as it does round a real plate.
+face (7 x 9 sixteenths of a block, the whole texture stretched over it). The drawing is cropped
+to the sign's edge and stretched over the whole face, as the hand-drawn R10-3e faces are: the
+housing textures have that original sign painted under the plate, so any part of the face left
+transparent beside a narrower sign shows the old one through it. A 9 x 12 design reads about 30%
+wider than drawn; a 9 x 15 one about as drawn.
 
 The R10-3f to R10-3i drawings carry a sample street name (Maple Drive) and are left out: they
 need a street name a player can type.
@@ -61,7 +63,6 @@ PLATES = [
 ARROW_SUFFIXES = ('_l', '_r', '_lr', '_none')
 
 SIZE = 256
-FACE_W, FACE_H = 7.0, 9.0       # the plate's model face, in sixteenths of a block
 
 PALETTE = dict(shs.SHS_PALETTE)
 PALETTE.update({(0, 111, 84): shs.MOD_COLOURS['green'],
@@ -114,17 +115,9 @@ def _with_arrow(img, mask, which):
 
 
 def _on_face(img):
-    """The drawing on the 256 x 256 face texture, true to its proportions."""
-    w, h = img.size
-    face_aspect = FACE_W / FACE_H
-    # The drawing fills the face's height; its width, in texture pixels, is its share of the
-    # face's width (the texture is stretched over 7 x 9).
-    width = int(round(SIZE * (w / h) / face_aspect))
-    width = min(width, SIZE)
-    drawn = img.resize((width, SIZE), Image.LANCZOS)
-    canvas = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
-    canvas.paste(drawn, ((SIZE - width) // 2, 0), drawn)
-    return canvas
+    """The drawing on the 256 x 256 face texture, cropped to the sign's edge and filling it."""
+    edge = img.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
+    return img.crop(edge).resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def faces():

@@ -73,7 +73,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   R10-3, R10-3a to R10-3e, R10-4, R10-4a, R10-24, R10-25 and R10-26 faces from the 2024 SHS
   drawings (`shs_signs.sign2024`), four per arrowed design (arrow as drawn, mirrored, both ways,
   none: the arrow is found as the headed dark shape and moved alone, so words stay), at their
-  true proportions on the 7 x 9 plate face. Texture names are a contract with the enum. `--check`.
+  stretched over the whole 7 x 9 plate face (the housings have the old sign painted under it, so
+  a transparent strip would show it). Texture names are a contract with the enum. `--check`.
 - `gen_euro_push_button.py` -- the European push buttons (pedestrian and bicycle): the model,
   drawn at full height and scaled to 75% about the pole face, its front textures (zebra chevron,
   pointing hand, walker or bicycle, signal mark, drawn at their true aspect and squeezed square),
