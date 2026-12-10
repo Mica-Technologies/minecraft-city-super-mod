@@ -32,7 +32,17 @@ public enum SignalHeadMountType implements IStringSerializable {
    * <p>Appended rather than inserted: the mount type is stored in NBT by ordinal, so putting it
    * anywhere else would silently re-mount every signal already placed.</p>
    */
-  OVERHEAD("overhead", "Overhead Mount");
+  OVERHEAD("overhead", "Overhead Mount"),
+  /**
+   * A short built-in plumbizer for a head face-mounted beside a mast arm: a stem from the back of
+   * the housing straight back to the arm's tube, and a clamp around the tube. Where the separate
+   * plumbizer block puts a whole block between the arm and the head, this sits the head in the
+   * block right beside the arm, and stops on the tube wherever it really runs, which on an
+   * angled arm is up to half a block either side of the block's middle.
+   *
+   * <p>Appended for the same reason as {@link #OVERHEAD}.</p>
+   */
+  PLUMBIZER("plumbizer", "Plumbizer Mount");
 
   private final String name;
   private final String friendlyName;
@@ -57,7 +67,9 @@ public enum SignalHeadMountType implements IStringSerializable {
     return values()[ordinal];
   }
 
-  /** Cycles to the next mount type (NONE → REAR → LEFT → RIGHT → OVERHEAD → NONE). */
+  /**
+   * Cycles to the next mount type (NONE → REAR → LEFT → RIGHT → OVERHEAD → PLUMBIZER → NONE).
+   */
   public SignalHeadMountType getNext() {
     return values()[(ordinal() + 1) % values().length];
   }

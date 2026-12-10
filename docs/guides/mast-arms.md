@@ -107,6 +107,33 @@ the head under the mount. Signs and heads can also mount under or beside the pip
 it, and a hanging **Dynamic Street Sign** under it reaches up to the pipe. Nothing mounts to the
 guy rods.
 
+## Angled mast arms
+
+For a street that crosses the block grid at a skew, a plain straight mast arm comes at the same
+slants as the road paint's diagonals: **1:2** (26.6°), **1:3** (18.4°), **1:4** (14.0°) and
+**1:8** (7.1°), in silver, black, tan, white and unpainted. The 45° arm is the existing angled
+horizontal pole.
+
+1. Place the arm against the side of a pole, at the height it should leave it. It reaches away
+   from the face you click, and slants toward whichever half of that face you click: click the
+   right half to slant it right.
+2. **Right-click** any block of the arm with the same item to add a block at its tip. The next
+   block is often a diagonal neighbour you could not click, so the arm finds it for you. Sneak to
+   place a separate arm beside one instead.
+3. Breaking a block of the arm takes every block beyond it too, each dropping its item.
+
+Signal heads mount to it two ways:
+
+- **Face mounted**, beside the arm: place the head in the block next to the arm, facing away from
+  it, and set its mount type to **Plumbizer Mount** with the signal head configuration tool. The
+  head draws a short stem back to the arm and a clamp around the tube, wherever the tube runs
+  through that block. The separate Plumbizer Signal Mount block still works, a block further out.
+- **Hung under** it: place the head so its top is just under the arm and set its mount type to
+  **Overhead Mount**. The post stands on the tube.
+
+Beacons, preemption detectors and other accessories sit on top of the arm, and a Wire Mount or
+Plumbizer Signal Mount under or beside it gets a bracket grown from the tube, as on a curve.
+
 ## Mounting hardware
 
 Every cell can grow a bracket toward any of its four sides — up, down, and both sides — wherever

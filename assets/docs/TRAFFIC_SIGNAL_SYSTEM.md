@@ -729,7 +729,7 @@ Configurable properties:
 | Alternate flash | `TrafficSignalFlashPattern` | `OFF` (lit on the second half-second) / `B` (lit on the first half-second, the wig-wag counterpart of `OFF`) / `C` (rapid five-pulse strobe, shares its timing with the Barlo safety beam) / `D` (the same strobe delayed by one burst length, C's wig-wag counterpart) / `E` and `F` (the `OFF`/`B` pair at 5 Hz instead of 1 Hz: 100 ms lit, 100 ms dark, `E` lit on the second half of each cycle). The 1300 ms strobe cycle holds C's burst at 0-500 ms and D's at 500-1000 ms, so a pair set to C and D alternate and never overlap; the fast cycle divides the slow one, so E and F line up with OFF and B at the top of each second. Persisted as an ordinal under `flsP`; the pre-pattern boolean `altF` migrates to `OFF`/`B` |
 | Aging | boolean | Dims / discolors textures |
 | Horizontal orientation | boolean | `allowsHorizontalFlip()` gates whether the toggle is shown |
-| Mount type | `SignalHeadMountType` | `NONE` / `REAR` / `LEFT` / `RIGHT` — see below |
+| Mount type | `SignalHeadMountType` | `NONE` / `REAR` / `LEFT` / `RIGHT` / `OVERHEAD` / `PLUMBIZER` — see below |
 | Mount color | `TrafficSignalBodyColor` | Reused body-color enum |
 
 Single-section vs. multi-section layout, section sizes (4"/8"/12"), and per-section X/Y
@@ -809,6 +809,23 @@ Mount types:
 - `LEFT` / `RIGHT` — arms extend toward the side neighbour. In horizontal mode, `LEFT`
   maps to the bottom neighbour and `RIGHT` to the top (so the user-facing label stays
   consistent regardless of body orientation).
+- `OVERHEAD` — a cap and a post up to the arm the head hangs under (`renderOverheadHanger`).
+- `PLUMBIZER` — a built-in plumbizer for a head face-mounted on a mast arm: a stem straight back
+  from the housing to the arm's tube and a clamp around the tube (`renderPlumbizer`). It sits the
+  head in the block beside the arm, where the separate `plumbizer_signal_mount` block puts a whole
+  block between them. The stem runs at the tube's height while that is on the body, otherwise at
+  the nearest height that is, with a riser to the tube. With nothing behind, it stops at the
+  middle of the block behind, as a rear bracket would.
+
+`OVERHEAD` and `PLUMBIZER` reach for the tube where it really runs (`SignalHeadArmTube`). An arm
+that describes its pipes (`getWorldRails`: the angled arms, curves and trusses) is met on its
+pipe: an angled arm's tube crosses a cell up to half a block off the middle, and its underside is
+above the block boundary. A straight arm or pole is met on its centre line. The plumbizer looks
+behind the head at its own height, then one up, then one down. The overhead post looks in the
+column above, from the first block the body does not reach into, and stops inside the tube instead
+of at the boundary. The tile entity keeps the answer for a second and drops it with the render
+layout (`getArmTube`), since an arm can grow or be broken a few blocks away without a neighbour
+change reaching the head. Both values are appended to the enum, which is stored by ordinal.
 
 Geometry is a three-part shape anchored to the housing back (`BODY_Z_CENTER = 14`):
 stub → 90° elbow → pole-direction arm. The arm's length and rotation are solved per

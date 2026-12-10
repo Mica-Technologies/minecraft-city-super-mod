@@ -175,7 +175,7 @@ Configuration Tool**, sneak-click to change mode and click a head to apply it:
 | Body style | Housing generation: standard, bubbled, programmed (PV), or European modular |
 | Bulb style and type | Incandescent, LED, dotted LED, GE GTX and DR6, and European LED (a diffused disc, arrows lit through a black mask) |
 | Body tilt | None, left/right tilt (22.5°), left/right angle (45°) |
-| Mount type | How it attaches to what carries it |
+| Mount type | How it attaches to what carries it: rear, left or right brackets to a pole, overhead (hung under an arm), or plumbizer (face-mounted beside a mast arm, a short stem and clamp to the arm's tube; it finds the tube on the angled arms too) |
 | Nudge forward/back, left/right | Fine placement, a sixteenth of a block at a time |
 
 Backplates follow the head automatically — tilt a head and its plate tilts with it. Every plate
