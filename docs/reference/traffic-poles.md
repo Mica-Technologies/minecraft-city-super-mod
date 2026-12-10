@@ -1,8 +1,8 @@
 # Traffic Poles & Arms
 
-Traffic poles and every pole part: painted, concrete, pedestal, impact and decorative street light poles, their bases, connectors, mounts and finials, and the mast arm curves, truss and NYC signal arms and luminaire arms.
+Traffic poles and every pole part: painted, concrete, pedestal, impact and decorative street light poles, their bases, connectors, mounts and finials, and the mast arm curves, angled mast arms, truss and NYC signal arms and luminaire arms.
 
-!!! info "446 blocks in this tab"
+!!! info "466 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -14,6 +14,10 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Anaheim Resort Area Luminaire Arm 8 ft (Anaheim Green) | `csm:luminairearmanaheim8ftgreen` | 2 | 10 | pickaxe | 1 |
 | Anaheim Resort Area Pole | `csm:decopoleanaheim` | 2 | 10 | pickaxe | 1 |
 | Angled Thin Traffic Pole (Concrete) | `csm:trafficpolehorizontalangleconcrete` | 2 | 10 | pickaxe | 1 |
+| Black Angled Mast Arm 1:2 (26.6°) | `csm:trafficpolemastarmangled1x2black` | 2 | 10 | pickaxe | 1 |
+| Black Angled Mast Arm 1:3 (18.4°) | `csm:trafficpolemastarmangled1x3black` | 2 | 10 | pickaxe | 1 |
+| Black Angled Mast Arm 1:4 (14.0°) | `csm:trafficpolemastarmangled1x4black` | 2 | 10 | pickaxe | 1 |
+| Black Angled Mast Arm 1:8 (7.1°) | `csm:trafficpolemastarmangled1x8black` | 2 | 10 | pickaxe | 1 |
 | Black Angled Thin Traffic Pole | `csm:trafficpolehorizontalangleblack` | 2 | 10 | pickaxe | 1 |
 | Black Double Horizontal Traffic Pole | `csm:trafficpolehorzdblblack` |  | 10 | pickaxe | 1 |
 | Black Double Vertical Traffic Pole | `csm:trafficpolevertdblblack` |  | 10 | pickaxe | 1 |
@@ -229,6 +233,10 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Octagon Concrete Thin Traffic Pole | `csm:trafficpolehorizontalconcreteoctagon` | 2 | 10 | pickaxe | 1 |
 | Pole Finial | `csm:trafficpolefinial` | 2 | 10 | pickaxe | 1 |
 | Reproduction Fluted Cast Iron Post | `csm:decopolereprofluted` | 2 | 10 | pickaxe | 1 |
+| Silver Angled Mast Arm 1:2 (26.6°) | `csm:trafficpolemastarmangled1x2silver` | 2 | 10 | pickaxe | 1 |
+| Silver Angled Mast Arm 1:3 (18.4°) | `csm:trafficpolemastarmangled1x3silver` | 2 | 10 | pickaxe | 1 |
+| Silver Angled Mast Arm 1:4 (14.0°) | `csm:trafficpolemastarmangled1x4silver` | 2 | 10 | pickaxe | 1 |
+| Silver Angled Mast Arm 1:8 (7.1°) | `csm:trafficpolemastarmangled1x8silver` | 2 | 10 | pickaxe | 1 |
 | Silver Angled Thin Traffic Pole | `csm:trafficpolehorizontalanglesilver` | 2 | 10 | pickaxe | 1 |
 | Silver Double Horizontal Traffic Pole | `csm:trafficpolehorzdblsilver` |  | 10 | pickaxe | 1 |
 | Silver Double Vertical Traffic Pole | `csm:trafficpolevertdblsilver` |  | 10 | pickaxe | 1 |
@@ -289,6 +297,10 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Straight Truss Luminaire Arm 8 ft (Silver) | `csm:luminairearmtruss8ftstraightsilver` | 2 | 10 | pickaxe | 1 |
 | Straight Truss Luminaire Arm 8 ft (Tan) | `csm:luminairearmtruss8ftstraighttan` | 2 | 10 | pickaxe | 1 |
 | Straight Truss Luminaire Arm 8 ft (White) | `csm:luminairearmtruss8ftstraightwhite` | 2 | 10 | pickaxe | 1 |
+| Tan Angled Mast Arm 1:2 (26.6°) | `csm:trafficpolemastarmangled1x2tan` | 2 | 10 | pickaxe | 1 |
+| Tan Angled Mast Arm 1:3 (18.4°) | `csm:trafficpolemastarmangled1x3tan` | 2 | 10 | pickaxe | 1 |
+| Tan Angled Mast Arm 1:4 (14.0°) | `csm:trafficpolemastarmangled1x4tan` | 2 | 10 | pickaxe | 1 |
+| Tan Angled Mast Arm 1:8 (7.1°) | `csm:trafficpolemastarmangled1x8tan` | 2 | 10 | pickaxe | 1 |
 | Tan Angled Thin Traffic Pole | `csm:trafficpolehorizontalangletan` | 2 | 10 | pickaxe | 1 |
 | Tan Double Horizontal Traffic Pole | `csm:trafficpolehorzdbltan` |  | 10 | pickaxe | 1 |
 | Tan Double Vertical Traffic Pole | `csm:trafficpolevertdbltan` |  | 10 | pickaxe | 1 |
@@ -389,6 +401,10 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Black) | `csm:trusssignalarmsloped8black` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Galvanized) | `csm:trusssignalarmsloped8galvanized` | 2 | 10 | pickaxe | 1 |
 | Truss Signal Mast Arm, Sloped, 8 Blocks (Silver) | `csm:trusssignalarmsloped8silver` | 2 | 10 | pickaxe | 1 |
+| Unpainted Angled Mast Arm 1:2 (26.6°) | `csm:trafficpolemastarmangled1x2unpainted` | 2 | 10 | pickaxe | 1 |
+| Unpainted Angled Mast Arm 1:3 (18.4°) | `csm:trafficpolemastarmangled1x3unpainted` | 2 | 10 | pickaxe | 1 |
+| Unpainted Angled Mast Arm 1:4 (14.0°) | `csm:trafficpolemastarmangled1x4unpainted` | 2 | 10 | pickaxe | 1 |
+| Unpainted Angled Mast Arm 1:8 (7.1°) | `csm:trafficpolemastarmangled1x8unpainted` | 2 | 10 | pickaxe | 1 |
 | Unpainted Angled Thin Traffic Pole | `csm:trafficpolehorizontalangleunpainted` | 2 | 10 | pickaxe | 1 |
 | Unpainted Double Horizontal Traffic Pole | `csm:trafficpolehorzdblunpainted` |  | 10 | pickaxe | 1 |
 | Unpainted Double Vertical Traffic Pole | `csm:trafficpolevertdblunpainted` |  | 10 | pickaxe | 1 |
@@ -438,6 +454,10 @@ Traffic poles and every pole part: painted, concrete, pedestal, impact and decor
 | Vertical Traffic Pole with Signal Mount (Octagon Concrete) | `csm:trafficpoleverticalsignalmountconcreteoctagon` |  | 10 | pickaxe | 1 |
 | Vertical Traffic Pole with Signal Mount (Unpainted) | `csm:trafficpoleverticalsignalmountunpainted` |  | 10 | pickaxe | 1 |
 | Westwood Village Lantern Pole | `csm:decopolelawestwood` | 2 | 10 | pickaxe | 1 |
+| White Angled Mast Arm 1:2 (26.6°) | `csm:trafficpolemastarmangled1x2white` | 2 | 10 | pickaxe | 1 |
+| White Angled Mast Arm 1:3 (18.4°) | `csm:trafficpolemastarmangled1x3white` | 2 | 10 | pickaxe | 1 |
+| White Angled Mast Arm 1:4 (14.0°) | `csm:trafficpolemastarmangled1x4white` | 2 | 10 | pickaxe | 1 |
+| White Angled Mast Arm 1:8 (7.1°) | `csm:trafficpolemastarmangled1x8white` | 2 | 10 | pickaxe | 1 |
 | White Angled Thin Traffic Pole | `csm:trafficpolehorizontalanglewhite` | 2 | 10 | pickaxe | 1 |
 | White Double Horizontal Traffic Pole | `csm:trafficpolehorzdblwhite` |  | 10 | pickaxe | 1 |
 | White Double Vertical Traffic Pole | `csm:trafficpolevertdblwhite` |  | 10 | pickaxe | 1 |
