@@ -127,6 +127,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (`mastarmangled_stub_<n>.obj`), the inventory icons, the multipart blockstates and
   `AngledMastArmProfile.java` (slot packing, hitboxes, rails). Asserts that each row meets the
   next and that the line passes through the pole's axis. `--check`, `--fragments`.
+- `build_angled_arm_demo.py` -- builds the "Angled Mast Arm Demo" flat creative world (refuses
+  any other; `--create` makes it): a two-lane street painted at 1:2 with a silver 1:2 arm across it
+  from each side carrying Plumbizer Mount heads over the lanes, a gallery arm with every way of
+  mounting to it (Plumbizer Mount on both sides, the separate plumbizer block, Overhead Mount
+  heads under it, a beacon and a preemption detector on top), the same mounts on a straight arm,
+  and all twenty blocks in a grid. Arms are laid by clicks (`server_use_item_on_blocks`), never
+  set: each cell keeps its index in a tile entity. Heads get their mount type by `/blockdata {mT:N}`.
   MAST_ARM_CURVE_SYSTEM.md, "Angled mast arms"
 - `gen_luminaire_arms.py` -- the luminaire arms (GitHub #99): Hapco-style truss arms 8/10/12/15 ft
   and Caltrans arms 6/8/10/12/15 ft (the truss arm's upsweep without its lower member), single and
