@@ -17,7 +17,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   slope x facing (`_pos`/`_neg`, none for yellow/yellow). The metadata is the paint's, read with
   `gen_road_paint.from_meta`; each cell's marker is a small OBJ prism on the line's centre at mid
   cell, turned to the line, with `#front`/`#back`/`#body` retextured per block (so `_neg` only swaps
-  the lens textures). Also the lens and body textures, icons and item models. `--check`,
+  the lens textures). Also the lens textures with their OptiFine `_e` glow companions, the body
+  textures, icons and item models. `--check`,
   `--fragments` (tab, hidden tab and four-locale lang lines). See ROAD_PAINT_SYSTEM.md § Reflectors
 - `gen_road_paint.py` -- the Road Markings tab (`BlockRoadPaint`): 84 road paint blocks, colour x
   stroke x slope (straight, 1:1, 1:2, 1:3, 1:4, 1:8 along X and along Z). Each cell is a flat OBJ

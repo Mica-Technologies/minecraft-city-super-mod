@@ -22,6 +22,9 @@ end, so ``_neg`` only swaps the two faces' textures in its blockstate.
 Every model is a small OBJ prism, a trapezoid in profile with its lenses on the sloped ends,
 drawn at y = 0 and moved down onto the road by the block's render offset like the paint.
 
+Each lens texture has an OptiFine ``_e`` emissive companion, so under OptiFine the lenses glow at
+night and the body does not; without OptiFine nothing references it.
+
 Usage:
     py -3 gen_road_reflectors.py               # writes into the repo tree
     py -3 gen_road_reflectors.py --check       # lists drift, writes nothing; exit 1 on drift
@@ -204,6 +207,20 @@ def lens_texture(rgb):
     return image
 
 
+def lens_emissive(rgb):
+    """The lens's OptiFine ``_e`` companion: the prisms drawn full-bright, the rim left out.
+
+    OptiFine draws a sprite's ``_e`` over it at full brightness (Core's ``emissive.properties``),
+    so the lens catches the eye at night the way a reflector does in headlights while the body and
+    the lens's dark rim stay lit by the world. Without OptiFine it is never referenced."""
+    image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    lens = lens_texture(rgb)
+    for y in range(1, 15):
+        for x in range(1, 15):
+            image.putpixel((x, y), lens.getpixel((x, y)) + (255,))
+    return image
+
+
 def body_texture(rgb):
     return paint.paint_texture(rgb, 3571)
 
@@ -326,6 +343,7 @@ def main():
         _write(os.path.join(MODEL_DIR, name + ".obj"), text)
     for colour, rgb in sorted(LENS_RGB.items()):
         _write(os.path.join(TEXTURE_DIR, "lens_%s.png" % colour), _png(lens_texture(rgb)))
+        _write(os.path.join(TEXTURE_DIR, "lens_%s_e.png" % colour), _png(lens_emissive(rgb)))
     for colour, rgb in sorted(BODY_RGB.items()):
         _write(os.path.join(TEXTURE_DIR, "body_%s.png" % colour), _png(body_texture(rgb)))
     for c, s, f, front, back, body, _c_name, _s_name in blocks:

@@ -227,6 +227,11 @@ empty hand, right-click steps it a cell and sneak-right-click turns it through t
 and both facings. Paint continues a line through a reflector of its slope too. A reflector is a
 marking: it stacks on paint and devices stand on it. Survival cost: one reflective sheeting.
 
+Each lens texture (`lens_<colour>`) has an OptiFine `_e` emissive companion, so under OptiFine the
+lenses draw full-bright at night while the body and the lens rim stay world-lit. This is only a
+stand-in for retroreflection (the glow is the same from every angle), and it needs no tile entity
+and no code. Without OptiFine nothing references the `_e` sprites.
+
 ## Placing by hand
 
 Placed next to a cell of the same block, a piece continues that line (the right cell index, the
