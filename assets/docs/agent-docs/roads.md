@@ -76,11 +76,17 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `ImageTilerTool` appends to the lens atlas at cells 64-79, plus the pedestrian heads' opaque
   inventory lenses; `--check` fails on drift, `--sheet` writes a contact sheet
 - `gen_push_button_plates.py` -- the US push buttons' sign plates (#412, `PushButtonPlate`): the
-  R10-3, R10-3a to R10-3e, R10-4, R10-4a, R10-24, R10-25 and R10-26 faces from the 2024 SHS
+  R10-3, R10-3a to R10-3i, R10-4, R10-4a, R10-24, R10-25 and R10-26 faces from the 2024 SHS
   drawings (`shs_signs.sign2024`), four per arrowed design (arrow as drawn, mirrored, both ways,
-  none: the arrow is found as the headed dark shape and moved alone, so words stay), at their
+  none: the arrow is found as the headed dark shape and moved alone, so words stay), each
   stretched over the whole 7 x 9 plate face (the housings have the old sign painted under it, so
-  a transparent strip would show it). Texture names are a contract with the enum. `--check`.
+  a transparent strip would show it). The street-name plates (R10-3f to R10-3i) have the sample
+  name (Maple Drive), the lowest line of words, painted out to the panel's white, and the
+  generator measures where the typed name goes (centre, first capital's height, the panel's
+  inside width, as fractions of the face, plus the ink and the face's 1.295 stretch): those are
+  `PushButtonPlate`'s numbers, printed by `--fragments`. The 2024 R10-3g drawing lost the i of
+  Vehicles; `PATCHES` copies it from R10-3f, whose words stand at the same place. Texture names are a contract with the
+  enum. `--check` fails on a changed texture or a drifted enum number.
 - `gen_euro_push_button.py` -- the European push buttons (pedestrian and bicycle): the model,
   drawn at full height and scaled to 75% about the pole face, its front textures (zebra chevron,
   pointing hand, walker or bicycle, signal mark, drawn at their true aspect and squeezed square),

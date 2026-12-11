@@ -105,14 +105,60 @@ mode now cycles it, one click a design, with a chat line naming it:
 | R10-3a | PUSH BUTTON TO CROSS STREET WAIT FOR (walking person) |
 | R10-3b, R10-3c, R10-3d | the walk interval legends: symbols, WALK / DONT WALK words, to median |
 | R10-3e | the countdown legend as the 2024 drawing has it |
+| R10-3f, R10-3g, R10-3h, R10-3i | R10-3b to R10-3e ending PUSH BUTTON TO CROSS *street name*: the name is typed |
 | R10-4, R10-4a | PUSH BUTTON FOR GREEN; PUSH BUTTON TO CROSS STREET WAIT FOR GREEN |
 | R10-24, R10-26 | the bicycle PUSH BUTTON FOR GREEN LIGHT, without and with an arrow |
 | R10-25 | PUSH BUTTON FOR WARNING LIGHTS, WAIT FOR GAP IN TRAFFIC (RRFB, beacon) |
 
 The arrow mode still sets the arrow, on the button and on any plate drawn with one: left, right,
 both or none. A short arrow beside a word (R10-3a's and R10-4a's STREET) has no two-way form, so
-"both" leaves it as drawn. R10-3f to R10-3i are left out: their drawings carry a sample street
-name, and a plate a player can name is another feature.
+"both" leaves it as drawn.
+
+The tool cycles in `PushButtonPlate.CYCLE` order, which keeps the R10-3 family together (the
+street-name plates come after R10-3e), not in ordinal order.
+
+**Street-name plates (R10-3f to R10-3i).** These end PUSH BUTTON TO CROSS with the name of the
+street the button crosses. When the tool's click lands a button on one of the four, the server
+sends that player a `PushButtonStreetNameEditPacket` and the client opens
+`PushButtonStreetNameGui`, one field filled with the button's current name (the cycle runs on the
+server, and a screen with no container can only be opened by the client, so the server says
+when). Every landing on one of the four opens it, so cycling from R10-3f to R10-3i shows the
+editor four times, each time already filled; Escape, Enter and Done all close it and keep what
+is in the field. The name is sent once, on close and only if it changed, as a
+`PushButtonStreetNamePacket` (Roads channel; bounded string on decode). The server checks
+`canPlayerReach` and that the block is a US button (any player may change a plate, so reach is
+the only gate), cleans the name and stores it in the tile entity (`cwSn`, written only when not
+empty), which syncs it. `TileEntityTrafficSignalAPS.cleanStreetName` is the one cleaner the GUI,
+the handler and `readNBT` share: it drops formatting codes (a section sign and its letter),
+control, format and surrogate characters, makes any run of white space one space, trims and cuts
+to 24 characters. The name belongs to the button, not the plate: it stays when the plate moves
+on, and shows again when the tool comes back round to a street-name plate. An empty name leaves
+the plate's line blank. To rename, cycle onto a street-name plate again.
+
+The faces have the drawing's sample name (Maple Drive) painted out to the panel's white by
+`gen_push_button_plates.py`, which also measures where the name goes: the panel's centre across,
+the centre of the first capital down, that capital's height and the panel's inside width at
+those rows less half a cap height each side, all as fractions of the face, plus the ink and the
+stretch the face puts on the drawing (1.295: a 1084 x 1803 drawing on a 7 x 9 face). Those
+numbers are the enum's (`--fragments` prints them, `--check` fails if they drift). R10-3i's line
+sits lower and runs narrower than the other three's.
+
+`TileEntityTrafficSignalAPSRenderer` draws the name, and only the name: in the guide sign font
+(`GuideSignFontRenderer`), in the drawing's ink (0x141414), centred where the sample name was, at
+its cap height (a third of a model pixel), widened by the face's stretch to match the words
+around it and condensed further if a long name would outrun the panel. The placement is the
+plate element's north face, the same in both housings (`aps_campbell`, which the PedSafety
+button uses too, and `aps_polara`), turned with the blockstate's facing;
+`PushButtonStreetNameLayout` holds that arithmetic without GL, and
+`PushButtonStreetNameLayoutTest` reads both models and every US blockstate to hold it to them.
+Binding a renderer to every APS tile entity would otherwise cost every button in view a frustum
+test and the dispatcher's light lookup, so the tile entity's `shouldRenderInPass` is false unless
+it carries a street-name plate and a name: Forge asks it before either. A drawn name is culled
+at 32 blocks (`getMaxRenderDistanceSquared`, capped by the performance mode) and at the mode's
+sign detail distance, its width is measured once per name and kept on the tile entity, and it is
+drawn straight, a few dozen vertices with the light in them, with no display list. A sync of the
+name rebuilds the chunk section once, as every APS sync does (`getBakedModelKey` is not
+overridden: the European button's lamp reads the tile entity).
 
 **How.** The plate is not a block state, which would multiply every button's baked variants by
 twelve for a texture swap. The tile entity keeps it (`cwPl`, the ordinal, written only when not
@@ -127,7 +173,8 @@ sign's edge and stretched over the whole 7 x 9 plate face, as the hand-drawn one
 textures have the original sign painted under the plate, so a face left transparent at the sides
 of a narrower sign shows the old one through it. A new plate
 goes at the end of the enum and of the generator's list (the ordinal is saved, and so is the
-tool's mode). The European buttons draw no MUTCD plate and keep theirs.
+tool's mode), and wherever it belongs in `CYCLE` (`PushButtonPlateTest` pins the ordinals and
+checks the cycle visits every plate once). The European buttons draw no MUTCD plate and keep theirs.
 
 ### Tweeters
 

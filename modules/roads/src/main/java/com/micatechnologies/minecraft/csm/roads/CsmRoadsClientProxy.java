@@ -50,6 +50,11 @@ public class CsmRoadsClientProxy extends CsmRoadsCommonProxy {
     ClientRegistry.bindTileEntitySpecialRenderer(
         com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalBackplate.class,
         new com.micatechnologies.minecraft.csm.trafficaccessories.TileEntitySignalBackplateRenderer());
+    // A US push button's typed street name, on the street-name plates only: every other button's
+    // tile entity declines to render (shouldRenderInPass), so they cost nothing.
+    ClientRegistry.bindTileEntitySpecialRenderer(
+        com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalAPS.class,
+        new com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalAPSRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignal.class, new com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew.class, new com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNewRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox.class, new com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBoxRenderer());
