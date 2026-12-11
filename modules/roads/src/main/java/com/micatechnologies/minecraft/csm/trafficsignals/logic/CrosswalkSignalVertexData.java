@@ -440,7 +440,7 @@ public class CrosswalkSignalVertexData {
      * @param baseAngleDeg  the rotation angle of the base context (degrees)
      */
     public static List<Box> getArmData( CrosswalkMountType mountType, boolean isDouble,
-            int tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
+            float tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
         return getArmData( mountType,
                 isDouble ? CrosswalkDisplayType.TEXT : CrosswalkDisplayType.SYMBOL,
                 tiltOffset, tiltedAngleDeg, baseAngleDeg );
@@ -450,7 +450,7 @@ public class CrosswalkSignalVertexData {
      * Returns the horizontal arm geometry for a given display type.
      */
     public static List<Box> getArmData( CrosswalkMountType mountType,
-            CrosswalkDisplayType displayType, int tiltOffset,
+            CrosswalkDisplayType displayType, float tiltOffset,
             float tiltedAngleDeg, float baseAngleDeg ) {
         if ( mountType == CrosswalkMountType.BASE ) {
             return Collections.emptyList();
@@ -532,7 +532,7 @@ public class CrosswalkSignalVertexData {
      * <p>Returns the [x, z] position in base-context model space.
      */
     private static float[] transformTiltedToBase( float modelX, float modelZ,
-            int tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
+            float tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
         double tiltRad = Math.toRadians( tiltedAngleDeg );
         double baseRad = Math.toRadians( baseAngleDeg );
 

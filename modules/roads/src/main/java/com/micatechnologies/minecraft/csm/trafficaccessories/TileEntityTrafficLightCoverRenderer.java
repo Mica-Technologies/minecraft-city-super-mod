@@ -5,7 +5,6 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
-import com.micatechnologies.minecraft.csm.codeutils.DirectionSixteen;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
@@ -87,7 +86,7 @@ public class TileEntityTrafficLightCoverRenderer
     float tiltAngle = layout.tiltAngle;
     float pivotX = layout.pivotX;
     float pivotZ = layout.pivotZ;
-    int tiltShift = layout.tiltShift;
+    float tiltShift = layout.tiltShift;
 
     GlStateManager.disableLighting();
     GlStateManager.disableCull();
@@ -175,7 +174,7 @@ public class TileEntityTrafficLightCoverRenderer
     float tiltAngle = 0f;
     float pivotX = 8f;
     float pivotZ = 8f;
-    int tiltShift = 0;
+    float tiltShift = 0f;
     if (scan.signalPos != null) {
       TrafficSignalBodyTilt tilt = readBodyTilt(te.getWorld(), scan.signalPos);
       IBlockState signalState = te.getWorld().getBlockState(scan.signalPos);
@@ -184,15 +183,12 @@ public class TileEntityTrafficLightCoverRenderer
         // Only sync tilt when the cover's render frame matches the signal's local frame;
         // otherwise the rotation/shift would be applied in mirrored coordinates.
         if (signalFacing == scan.renderFacing) {
-          DirectionSixteen bodyDirection =
-              AbstractBlockControllableSignalHead.getTiltedFacing(tilt, signalFacing);
-          if (bodyDirection != null) {
-            tiltAngle = bodyDirection.getRotation() - getBaseFacingAngle(signalFacing);
-            // Signal center expressed in the cover's (world-aligned) model space
-            pivotX = 8f + (scan.signalPos.getX() - te.getPos().getX()) * 16f;
-            pivotZ = 8f + (scan.signalPos.getZ() - te.getPos().getZ()) * 16f;
-            tiltShift = getTiltShift(tilt);
-          }
+          tiltAngle = AbstractBlockControllableSignalHead.getTiltedRotation(tilt, signalFacing)
+              - getBaseFacingAngle(signalFacing);
+          // Signal center expressed in the cover's (world-aligned) model space
+          pivotX = 8f + (scan.signalPos.getX() - te.getPos().getX()) * 16f;
+          pivotZ = 8f + (scan.signalPos.getZ() - te.getPos().getZ()) * 16f;
+          tiltShift = tilt.getLateralOffset();
         }
       }
     }
@@ -304,20 +300,6 @@ public class TileEntityTrafficLightCoverRenderer
     return null;
   }
 
-  /**
-   * Lateral alignment shift in model units, matching the signal head renderer's tilt
-   * compensation (±2 for tilt, ±4 for angle).
-   */
-  private static int getTiltShift(TrafficSignalBodyTilt tilt) {
-    switch (tilt) {
-      case RIGHT_ANGLE: return -4;
-      case RIGHT_TILT:  return -2;
-      case LEFT_TILT:   return 2;
-      case LEFT_ANGLE:  return 4;
-      default:          return 0;
-    }
-  }
-
   private static float getRotationAngle(EnumFacing facing) {
     switch (facing) {
       case NORTH: return 0f;
@@ -349,11 +331,11 @@ public class TileEntityTrafficLightCoverRenderer
     final float tiltAngle;
     final float pivotX;
     final float pivotZ;
-    final int tiltShift;
+    final float tiltShift;
     final int appearance;
 
     CoverLayout(EnumFacing facing, BlockTrafficLightCover.CoverSignalScan scan, float tiltAngle,
-        float pivotX, float pivotZ, int tiltShift, int appearance) {
+        float pivotX, float pivotZ, float tiltShift, int appearance) {
       this.facing = facing;
       this.scan = scan;
       this.tiltAngle = tiltAngle;

@@ -3,7 +3,6 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
-import com.micatechnologies.minecraft.csm.codeutils.DirectionSixteen;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxVertexData;
@@ -98,11 +97,11 @@ public class TileEntityLaneControlSignalRenderer
         TrafficSignalBodyTilt bodyTilt = te.getBodyTilt();
         LaneControlSignalType signalType = te.getSignalType();
 
-        DirectionSixteen bodyDirection =
-                AbstractBlockControllableSignalHead.getTiltedFacing(bodyTilt, facing);
-        DirectionSixteen baseDirection =
-                AbstractBlockControllableSignalHead.getTiltedFacing(
-                        TrafficSignalBodyTilt.NONE, facing);
+        float bodyRotation =
+                AbstractBlockControllableSignalHead.getTiltedRotation( bodyTilt, facing );
+        float baseRotation =
+                AbstractBlockControllableSignalHead.getTiltedRotation(
+                        TrafficSignalBodyTilt.NONE, facing );
 
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
@@ -117,26 +116,22 @@ public class TileEntityLaneControlSignalRenderer
         GL11.glTranslated(x, y, z);
         GL11.glScaled(0.0625, 0.0625, 0.0625);
 
-        int tiltOffset = 0;
-        if (bodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) tiltOffset = -4;
-        else if (bodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) tiltOffset = -2;
-        else if (bodyTilt == TrafficSignalBodyTilt.LEFT_TILT) tiltOffset = 2;
-        else if (bodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) tiltOffset = 4;
+        float tiltOffset = bodyTilt.getLateralOffset();
 
         if (mountType != CrosswalkMountType.BASE) {
             GL11.glPushMatrix();
             GL11.glTranslated(8, 8, 8);
-            GL11.glRotatef(baseDirection.getRotation(), 0, 1, 0);
+            GL11.glRotatef(baseRotation, 0, 1, 0);
             GL11.glTranslated(-8, -8, -8);
 
             renderMountPart(false, bodyColor, mountType, bodyTilt, facing, tiltOffset,
-                    bodyDirection, baseDirection, combinedLight);
+                    bodyRotation, baseRotation, combinedLight);
 
             GL11.glPopMatrix();
         }
 
         GL11.glTranslated(8, 8, 8);
-        GL11.glRotatef(bodyDirection.getRotation(), 0, 1, 0);
+        GL11.glRotatef(bodyRotation, 0, 1, 0);
         GL11.glTranslated(-8, -8, -8);
         if (tiltOffset != 0) {
             GL11.glTranslated(tiltOffset, 0, 0);
@@ -150,7 +145,7 @@ public class TileEntityLaneControlSignalRenderer
 
         if (mountType != CrosswalkMountType.BASE) {
             renderMountPart(true, bodyColor, mountType, bodyTilt, facing, tiltOffset,
-                    bodyDirection, baseDirection, combinedLight);
+                    bodyRotation, baseRotation, combinedLight);
         }
 
         BlockPos pos = te.getPos();
@@ -252,13 +247,13 @@ public class TileEntityLaneControlSignalRenderer
      */
     private void renderMountPart(boolean stubs, TrafficSignalBodyColor color,
             CrosswalkMountType mountType, TrafficSignalBodyTilt bodyTilt, EnumFacing facing,
-            int tiltOffset, DirectionSixteen bodyDirection, DirectionSixteen baseDirection,
+            float tiltOffset, float bodyRotation, float baseRotation,
             int combinedLight) {
         int skyLight = (combinedLight >> 16) & 0xFFFF;
         int blockLight = combinedLight & 0xFFFF;
         Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
         if (CsmRenderToggles.sharedBakesPerFrame) {
-            drawMountPart(stubs, color, mountType, tiltOffset, bodyDirection, baseDirection,
+            drawMountPart(stubs, color, mountType, tiltOffset, bodyRotation, baseRotation,
                     skyLight, blockLight);
             return;
         }
@@ -268,7 +263,7 @@ public class TileEntityLaneControlSignalRenderer
             list = MOUNT_LISTS.allocate(key);
             if (list != CsmDisplayListCache.NO_LIST) {
                 GL11.glNewList(list, GL11.GL_COMPILE);
-                drawMountPart(stubs, color, mountType, tiltOffset, bodyDirection, baseDirection,
+                drawMountPart(stubs, color, mountType, tiltOffset, bodyRotation, baseRotation,
                         skyLight, blockLight);
                 GL11.glEndList();
             }
@@ -280,7 +275,7 @@ public class TileEntityLaneControlSignalRenderer
             GlStateManager.resetColor();
         } else {
             // The driver refused a list name: draw directly rather than calling list 0.
-            drawMountPart(stubs, color, mountType, tiltOffset, bodyDirection, baseDirection,
+            drawMountPart(stubs, color, mountType, tiltOffset, bodyRotation, baseRotation,
                     skyLight, blockLight);
         }
     }
@@ -315,12 +310,12 @@ public class TileEntityLaneControlSignalRenderer
 
     /** Emits and draws the arms or the stubs. Geometry only: the caller owns every GL state. */
     private static void drawMountPart(boolean stubs, TrafficSignalBodyColor color,
-            CrosswalkMountType mountType, int tiltOffset, DirectionSixteen bodyDirection,
-            DirectionSixteen baseDirection, int skyLight, int blockLight) {
+            CrosswalkMountType mountType, float tiltOffset, float bodyRotation,
+            float baseRotation, int skyLight, int blockLight) {
         List<RenderHelper.Box> boxes = stubs
                 ? BlankoutBoxVertexData.getStubData(mountType)
                 : BlankoutBoxVertexData.getArmData(mountType, tiltOffset,
-                        bodyDirection.getRotation(), baseDirection.getRotation());
+                        bodyRotation, baseRotation);
         drawBoxes(color, boxes, skyLight, blockLight);
     }
 
