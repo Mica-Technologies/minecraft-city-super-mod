@@ -705,17 +705,29 @@ Day and night cost the same: hawk head 2.67 / 2.60 µs, backplate 2.32 / 2.39, s
 pass costing something at night is not supported at this camera (plates aligned within 70 degrees
 of the viewer, 40 blocks away).
 
-### Slope tilts (measured 2026-12-11)
+### Slope tilts, reflectors and street-name plates (measured 2026-12-11)
 
 The eight slope tilts (#416) turn the bodies by exact angles (a float rotation and lateral offset)
 instead of sixteenths; the display-list keys still hold the tilt ordinal, so each tilt and facing is
-one cached list as before. On the Slope Tilt Demo's grid (`build_slope_tilt_demo.py --only tilts`:
-every device at all thirteen tilts and four facings, 351 tile entities in view, 5 s warm-up),
-microseconds per call: signal head 2.3 (inventory median 2.2), backplate 1.9 (1.9), blank-out 3.0
-(3.1), lane control 2.9 (2.3 to 3.3), pedestrian 3.5 (1.9 to 3.0; this grid includes the rear, left
-and right mount arms, which the earlier sample did not). No change worth acting on. The road
-reflectors (#419) are baked OBJ models with no tile entity, and the street-name plates (#417) cost
-nothing on a button without a name (its tile entity declines every render pass).
+one cached list as before. Measured on the Slope Tilt Demo (`build_slope_tilt_demo.py`), 5 s
+warm-up, microseconds per call:
+
+- Whole tilt grid in view (every device at all thirteen tilts and four facings, 351 tile
+  entities): signal head 2.3 (inventory median 2.2), backplate 1.9 (1.9), blank-out 3.0 (3.1),
+  lane control 2.9 (2.3 to 3.3), pedestrian 3.5 (1.9 to 3.0).
+- The tilt itself costs nothing: in one window over the pedestrian grid, the untilted column read
+  4.1 to 5.0 and the 1:4 columns either side 4.0 to 4.3. The same window's level (4.5 over the
+  facing rows) sits above the whole-grid figure; scene-to-scene drift, not the tilt. The rear,
+  left and right mount rows read 5.6 in the next window: the mount arm adds about 1.
+- `/csm displaylists` with the whole grid drawn: signal heads peaked at 394 of 1024 positions,
+  backplates 208, crosswalks 91, blank-outs 77, lane control 39, none evicted; the shared mount
+  caches hold 42 lists each (thirteen tilts by the mount appearances).
+
+The road reflectors (#419) are baked OBJ models of five faces with no tile entity: only chunk
+geometry, less than an exposed full block each. The street-name plates (#417) draw the name
+directly (no display list): 5.2 to 6.0 per named button within its 32-block cull, against 12.9 for
+a vanilla standing sign in the same view; a button without a name or on another plate declines
+every render pass and costs nothing.
 
 ### Other client-thread costs found (argued from code)
 

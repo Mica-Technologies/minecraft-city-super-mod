@@ -10,15 +10,19 @@ you; Roads is all it needs) and run this with the client's instance id. It sets 
 a fixed midday and clear weather, and lays out (x and z relative to the site origin, which is the
 player's position unless --x/--z say otherwise):
 
-  reflectors (z 0)    a panel per slope (straight, 1:1, 1:2, 1:3, 1:4, 1:8 along Z, 1:8 along X),
-                      west to east. In each, three lines on asphalt: a dashed white line with
-                      white/red reflectors in the gaps (the first half _pos, the second _neg), a
-                      dashed yellow line with yellow/red reflectors on a half-slab road, and a
-                      solid yellow double line with yellow/yellow reflectors stacked on it
-  tilts      (z 80)   for each device (signal head, signal head with a backplate, pedestrian
-                      signal, blank-out sign, lane-control signal) a grid: a column per tilt in
-                      the tool's order (45 left to 45 right, thirteen), a row per facing, and
-                      for the last three a row each for the rear, left and right mounts
+  reflectors (z < 0)  a panel for every way a line can lie: each slope along Z and along X,
+                      drifting either way (the 1:1 axis bit both ways with it), in rows by axis
+                      and drift, columns by slope. In each, three lines on asphalt: a dashed
+                      white line with white/red reflectors in the gaps (the first half _pos, the
+                      second _neg), a dashed yellow line with yellow/red reflectors on a
+                      half-slab road, and a solid yellow double line with yellow/yellow
+                      reflectors stacked on it
+  tilts      (z 80)   for each device (signal head; head with a backplate; horizontal head with
+                      its backplate; head over an add-on, both with backplates; head with the
+                      dynamic cover; head on a pole-top mount; pedestrian signal; blank-out
+                      sign; lane-control signal) a grid: a column per tilt in the tool's order
+                      (45 left to 45 right, thirteen), a row per facing, then a row per mount
+                      type facing south (every head mount; rear, left and right for the rest)
   arms       (z 160)  a 1:2, 1:3, 1:4 and 1:8 street with an angled mast arm across it, square to
                       it, and three heads hung under each arm at the matching slope tilt, so they
                       face square down the street; the street's centre line is the paint at that
@@ -112,8 +116,11 @@ def put(x, y, z, block, meta=0, nbt=None):
 def flush():
     global blocks, uses
     for i in range(0, len(blocks), 800):
-        O.call('server_set_blocks', instance=SERVER, mode='list', blocks=blocks[i:i + 800],
-               load=True)
+        r = O.call('server_set_blocks', instance=SERVER, mode='list', blocks=blocks[i:i + 800],
+                   load=True)
+        missed = {k: r.get(k) for k in ('unloaded', 'failed', 'notKept') if r.get(k)}
+        if missed:
+            print('  some blocks were not written:', json.dumps(missed)[:600])
     blocks = []
     if uses:
         O.call('server_teleport_player', instance=SERVER, player=PLAYER, fly=True,
@@ -163,79 +170,152 @@ def line_cells(token, cells, length, along_x, drift_negative):
 
 
 # ------------------------------------------------------------------------------------------
-def reflectors():
-    length = 24
-    px = 0
+def clear(x0, z0, x1, z1):
+    """Grass at ground level and air above it over a box (a /fill would skip unloaded chunks)."""
+    for xa in range(x0, x1 + 1, 64):
+        for za in range(z0, z1 + 1, 64):
+            box = dict(x=X0 + xa, z=Z0 + za, toX=X0 + min(xa + 63, x1), toZ=Z0 + min(za + 63, z1))
+            O.call('server_set_blocks', instance=SERVER, mode='fill', block='minecraft:grass',
+                   y=G, toY=G, load=True, **box)
+            O.call('server_set_blocks', instance=SERVER, mode='fill', block='minecraft:air',
+                   y=Y, toY=Y + 6, load=True, **box)
+
+
+def reflector_variants():
+    """Every way a reflector line can lie: each slope along Z and along X (1:8 has a block for
+    each), drifting either way, and for 1:1 the axis bit both ways."""
+    out = []
     for token, cells, bits, fixed in SLOPES:
-        along_x = bool(fixed)
-        drift = line_cells(token, cells, length, along_x, False)[-1][1]
-        width = 3 * 7 + drift
-        # three lines, 7 apart across the run; the panel's asphalt covers them all
-        for a in range(-2, length + 2):
-            for lat in range(-3, width):
-                x, z = (a, lat) if along_x else (lat, a)
-                put(px + x, G, z, *ASPHALT)
-        flush()
-        for li, (colours, paint, road) in enumerate((
-                ('white_red', 'road_paint_white_thick_%s' % token, 'flat'),
-                ('yellow_red', 'road_paint_yellow_thin_%s' % token, 'slab'),
-                ('yellow_yellow', 'road_paint_yellow_double_%s' % token, 'flat'))):
-            base = li * 7
-            for i, lat, k in line_cells(token, cells, length, along_x, False):
-                x, z = (i, base + lat) if along_x else (base + lat, i)
-                x += px
-                meta = to_meta(k, bits, fixed, False, along_x)
-                ry = Y
-                if road == 'slab':
-                    put(x, Y, z, *SLAB)
-                    ry = Y + 1
-                if colours == 'yellow_yellow':
-                    put(x, ry, z, paint, meta)
-                    if i % 4 == 1:
-                        put(x, ry + 1, z, 'road_reflector_yellow_yellow_%s' % token, meta)
-                elif i % 6 in (0, 1, 2):
-                    put(x, ry, z, paint, meta)
-                elif i % 6 == 4:
-                    facing = 'pos' if i < length // 2 else 'neg'
-                    put(x, ry, z, 'road_reflector_%s_%s_%s' % (colours, token, facing), meta)
-        flush()
-        sx, sz = (px - 2, -4) if not along_x else (px - 4, -2)
-        sign(sx, sz, ['Reflectors', token.replace('x', ':', 1), 'first half _pos',
-                      'second half _neg'], 8)
-        flush()
-        px += (length + 8) if along_x else (width + 8)
+        axes = (fixed,) if fixed is not None else (False, True)
+        for along_x in axes:
+            drifts = (False,) if token == 'straight' else (False, True)
+            for drift_negative in drifts:
+                out.append((token, cells, bits, fixed, along_x, drift_negative))
+    return out
+
+
+def reflectors():
+    """A panel per variant: a dashed white line with white/red reflectors in its gaps (the first
+    half _pos, the second _neg), a dashed yellow line with yellow/red ones on a half-slab road,
+    and a solid yellow double line with yellow/yellow ones on it. Panels go in rows by
+    (along-X, drift) and in columns by slope, north of the site origin."""
+    length = 24
+    clear(-6, -260, 330, 50)
+    rows = {}
+    for v in reflector_variants():
+        rows.setdefault((v[4], v[5]), []).append(v)
+    for r, key in enumerate(sorted(rows)):
+        along_x, drift_negative = key
+        pz = -40 - 64 * r
+        px = 0
+        for token, cells, bits, fixed, _, _ in rows[key]:
+            line = line_cells(token, cells, length, along_x, drift_negative)
+            lo = min(0, line[-1][1])
+            hi = max(0, line[-1][1])
+            # three lines, 7 apart across the run; the panel's asphalt covers them all
+            for a in range(-2, length + 2):
+                for lat in range(lo - 3, hi + 18):
+                    x, z = (a, lat) if along_x else (lat, a)
+                    put(px + x - (lo if not along_x else 0), G,
+                        pz + z - (lo if along_x else 0), *ASPHALT)
+            flush()
+            for li, (colours, paint, road) in enumerate((
+                    ('white_red', 'road_paint_white_thick_%s' % token, 'flat'),
+                    ('yellow_red', 'road_paint_yellow_thin_%s' % token, 'slab'),
+                    ('yellow_yellow', 'road_paint_yellow_double_%s' % token, 'flat'))):
+                base = li * 7
+                for i, lat, k in line:
+                    x, z = (i, base + lat) if along_x else (base + lat, i)
+                    x += px - (lo if not along_x else 0)
+                    z += pz - (lo if along_x else 0)
+                    meta = to_meta(k, bits, fixed, drift_negative, along_x)
+                    ry = Y
+                    if road == 'slab':
+                        put(x, Y, z, *SLAB)
+                        ry = Y + 1
+                    if colours == 'yellow_yellow':
+                        put(x, ry, z, paint, meta)
+                        if i % 4 == 1:
+                            put(x, ry + 1, z, 'road_reflector_yellow_yellow_%s' % token, meta)
+                    elif i % 6 in (0, 1, 2):
+                        put(x, ry, z, paint, meta)
+                    elif i % 6 == 4:
+                        facing = 'pos' if i < length // 2 else 'neg'
+                        put(x, ry, z, 'road_reflector_%s_%s_%s' % (colours, token, facing),
+                            meta)
+            flush()
+            sign(px - 3, pz - 3, ['Reflectors ' + token.replace('x', ':', 1),
+                                  'along X' if along_x else 'along Z',
+                                  'drift -' if drift_negative else 'drift +',
+                                  '1st half _pos'], 8)
+            flush()
+            px += 40
+
+
+def head_with(block, plate=None, addon=None, addon_plate=None, cover=None, pole_top=None):
+    """A device that is a head and what goes with it, placed by (x, z, facing, nbt)."""
+    def place(x, z, f, nbt):
+        bx, bz = STEP[f]
+        y = Y + 1
+        put(x, Y, z, 'minecraft:stone')
+        if pole_top:
+            put(x, Y + 1, z, 'trafficpolevertical', UP)
+            put(x, Y + 2, z, pole_top, {S: 3, N: 2, W: 4, E: 5}[f])
+            y = Y + 3
+        if addon:
+            put(x, y, z, addon, f * 4, nbt)
+            if addon_plate:
+                put(x - bx, y, z - bz, addon_plate, {S: 2, N: 3, E: 4, W: 5}[f])
+            y += 1
+        put(x, y, z, block, f * 4, nbt)
+        if plate:
+            # behind the head, facing away from it (the head is at its back)
+            put(x - bx, y, z - bz, plate, {S: 2, N: 3, E: 4, W: 5}[f])
+        if cover:
+            # in front of the head, facing the same way
+            put(x + bx, y, z + bz, cover, {S: 3, N: 2, W: 4, E: 5}[f])
+    return place
+
+
+def simple(block, meta_of):
+    def place(x, z, f, nbt):
+        put(x, Y, z, 'minecraft:stone')
+        put(x, Y + 1, z, block, meta_of(f), nbt)
+    return place
+
+
+HEAD = 'controllableverticalsolidsignal'
+# (name, placer, mount types to show in rows below the facings)
+DEVICES = [
+    ('Signal head', head_with(HEAD), (1, 2, 3, 4, 5)),
+    ('Head + backplate', head_with(HEAD, plate='tlborderblackblack'), ()),
+    ('Horizontal + plate', head_with('controllablehorizontalsolidsignal', plate='tlhborderblack'),
+     ()),
+    ('Add-on + plates', head_with(HEAD, plate='tlborderblackblack',
+                                  addon='controllableverticalleftaddonfyasignal',
+                                  addon_plate='tlborderaddonblackblack'), ()),
+    ('Head + cover', head_with(HEAD, cover='tlvcover'), ()),
+    ('Pole top', head_with(HEAD, pole_top='tlpmblack'), ()),
+    ('Pedestrian', simple('controllablecrosswalksingle', lambda f: f * 4), (1, 2, 3)),
+    ('Blank-out', simple('blankout_box', lambda f: f * 4), (1, 2, 3)),
+    ('Lane control', simple('lane_control_signal', lambda f: f), (1, 2, 3)),
+]
 
 
 def tilts():
-    devices = [
-        ('Signal head', 'controllableverticalsolidsignal', lambda f: f * 4, False),
-        ('Head + backplate', 'controllableverticalsolidsignal', lambda f: f * 4, True),
-        ('Pedestrian', 'controllablecrosswalksingle', lambda f: f * 4, False),
-        ('Blank-out', 'blankout_box', lambda f: f * 4, False),
-        ('Lane control', 'lane_control_signal', lambda f: f, False),
-    ]
+    """For each device a grid: a column per tilt in the tool's order, a row per facing, then a
+    row per mount type (facing south)."""
     facings = (S, W, N, E)
+    clear(-6, 74, 9 * 60 + 4, 152)
     dx0 = 0
-    for name, block, meta_of, backplate in devices:
+    for name, place, mounts in DEVICES:
         for col, (ordinal, label) in enumerate(TILTS):
             x = dx0 + col * 4
             sign(x, 78, [name, 'tilt', label], 8)
             for row, f in enumerate(facings):
-                z = 82 + row * 6
-                put(x, Y, z, 'minecraft:stone')
-                put(x, Y + 1, z, block, meta_of(f), '{tlt:%d}' % ordinal)
-                if backplate:
-                    bx, bz = STEP[f]
-                    # behind the head, facing away from it (the head is at its back)
-                    put(x - bx, Y + 1, z - bz, 'tlborderblackblack',
-                        {S: 2, N: 3, E: 4, W: 5}[f])
-            if block != 'controllableverticalsolidsignal':
-                # the mount arms, which angle to meet the tilted body: rear, left and right
-                # mounts, facing south, below the facing rows
-                for mt in (1, 2, 3):
-                    z = 82 + (3 + mt) * 6
-                    put(x, Y, z, 'minecraft:stone')
-                    put(x, Y + 1, z, block, meta_of(S), '{tlt:%d,mT:%d}' % (ordinal, mt))
+                place(x, 82 + row * 6, f, '{tlt:%d}' % ordinal)
+            for k, mt in enumerate(mounts):
+                place(x, 82 + (4 + k) * 6, S, '{tlt:%d,mT:%d}' % (ordinal, mt))
         flush()
         dx0 += len(TILTS) * 4 + 8
 
@@ -343,6 +423,11 @@ def plates():
 
 
 # ------------------------------------------------------------------------------------------
+# A write never generates terrain: cells in a chunk nobody has visited are skipped. Generate the
+# whole site first (chunks already on disk are skipped, so a rerun costs little).
+for _x0, _x1 in ((-16, 280), (281, 600)):
+    O.call('server_pregen_chunks', instance=SERVER, x=X0 + _x0, z=Z0 - 280, toX=X0 + _x1,
+           toZ=Z0 + 300, chunksPerTick=4)
 cmds('gamemode 1 %s' % PLAYER, 'difficulty peaceful', 'gamerule doMobSpawning false',
      'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'weather clear 1000000',
      'time set 6000', 'gamerule doTileDrops false')
