@@ -133,7 +133,9 @@ the handler and `readNBT` share: it drops formatting codes (a section sign and i
 control, format and surrogate characters, makes any run of white space one space, trims and cuts
 to 24 characters. The name belongs to the button, not the plate: it stays when the plate moves
 on, and shows again when the tool comes back round to a street-name plate. An empty name leaves
-the plate's line blank. To rename, cycle onto a street-name plate again.
+the plate's line blank. To rename without changing the plate, click the button with the tool
+in its Open Config GUI mode (the controller editor's mode), which opens the same editor on a
+street-name plate.
 
 The faces have the drawing's sample name (Maple Drive) painted out to the panel's white by
 `gen_push_button_plates.py`, which also measures where the name goes: the panel's centre across,

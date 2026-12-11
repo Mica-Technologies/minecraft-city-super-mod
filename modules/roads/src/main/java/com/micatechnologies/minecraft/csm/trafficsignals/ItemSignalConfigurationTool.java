@@ -551,7 +551,20 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           result = EnumActionResult.PASS;
         }
       } else if (mode == ItemSignalConfigurationToolMode.OPEN_GUI) {
-        // Handled on client side above
+        // The controller's editor is handled on the client side above. A US push button on a
+        // street-name plate opens its name editor here, so a name can be changed without
+        // cycling the plate round
+        if (clickedBlock instanceof AbstractBlockTrafficSignalAPS
+            && !(clickedBlock instanceof AbstractBlockTrafficSignalAPSEuro)
+            && player instanceof EntityPlayerMP
+            && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
+          TileEntity te = worldIn.getTileEntity(pos);
+          if (te instanceof TileEntityTrafficSignalAPS
+              && ((TileEntityTrafficSignalAPS) te).getPlate().isStreetName()) {
+            CsmRoads.NETWORK.sendTo(new PushButtonStreetNameEditPacket(pos),
+                (EntityPlayerMP) player);
+          }
+        }
         result = EnumActionResult.PASS;
       } else {
         player.sendMessage(

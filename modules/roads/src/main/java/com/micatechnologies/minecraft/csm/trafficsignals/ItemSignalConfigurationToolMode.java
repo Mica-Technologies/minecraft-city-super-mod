@@ -8,7 +8,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
  * @version 1.0
  */
 public enum ItemSignalConfigurationToolMode {
-  OPEN_GUI("Open Controller Config GUI"),
+  OPEN_GUI("Open Config GUI (Controller or Street Name)"),
   CYCLE_SIGNAL_COLORS("Change Signal Color/State"),
   REORIENT_SENSOR("Reorient Sensor"),
   TOGGLE_CONTROLLER_NIGHTLY_FLASH_SETTING("Toggle Controller Nightly Flash Setting"),
