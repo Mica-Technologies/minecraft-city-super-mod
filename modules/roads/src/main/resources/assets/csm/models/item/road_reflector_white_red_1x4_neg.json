@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "csm:items/roadreflector/road_reflector_white_red_1x4_neg"
+  }
+}

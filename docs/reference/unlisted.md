@@ -2,7 +2,7 @@
 
 Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves.
 
-!!! info "249 blocks in this tab"
+!!! info "263 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -170,6 +170,20 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part3` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:1 Slant, Bright Face to - Travel) | `csm:road_reflector_white_red_1x1_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:2 Slant, Bright Face to - Travel) | `csm:road_reflector_white_red_1x2_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:3 Slant, Bright Face to - Travel) | `csm:road_reflector_white_red_1x3_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:4 Slant, Bright Face to - Travel) | `csm:road_reflector_white_red_1x4_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:8 Slant, Along X, Bright Face to - Travel) | `csm:road_reflector_white_red_1x8_x_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:8 Slant, Along Z, Bright Face to - Travel) | `csm:road_reflector_white_red_1x8_z_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, Straight, Bright Face to - Travel) | `csm:road_reflector_white_red_straight_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:1 Slant, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x1_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:2 Slant, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x2_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:3 Slant, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x3_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:4 Slant, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x4_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:8 Slant, Along X, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x8_x_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:8 Slant, Along Z, Bright Face to - Travel) | `csm:road_reflector_yellow_red_1x8_z_neg` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, Straight, Bright Face to - Travel) | `csm:road_reflector_yellow_red_straight_neg` | 0.3 | 1 | pickaxe | 0 |
 | Silver Angled Thin Traffic Pole w/ 1 Mount | `csm:trafficpolehorizontalanglemount1silver` |  | 10 | pickaxe | 1 |
 | Silver Angled Thin Traffic Pole w/ 2 Mounts | `csm:trafficpolehorizontalanglemount2silver` |  | 10 | pickaxe | 1 |
 | Silver Angled Thin Traffic Pole w/ 4 Mounts | `csm:trafficpolehorizontalanglemount3silver` |  | 10 | pickaxe | 1 |

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadPaintStencil;
+import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadReflector;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplate;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDouble;
@@ -319,6 +320,20 @@ public class CsmTabRoadsHidden extends CsmTab {
     initTabBlock(new BlockRoadPaintStencil("road_paint_white_gore_chevron_part2"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_yellow_gore_chevron_part1"));
     initTabBlock(new BlockRoadPaintStencil("road_paint_yellow_gore_chevron_part2"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_straight_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x1_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x2_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x3_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x4_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x8_x_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_white_red_1x8_z_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_straight_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x1_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x2_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x3_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x4_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x8_x_neg"));
+    initTabBlock(new BlockRoadReflector("road_reflector_yellow_red_1x8_z_neg"));
   }
 
   /**

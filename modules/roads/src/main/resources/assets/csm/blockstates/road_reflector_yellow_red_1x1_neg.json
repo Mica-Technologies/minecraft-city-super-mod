@@ -1,0 +1,66 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "custom": {
+      "flip-v": true,
+      "ambient": false
+    },
+    "textures": {
+      "#front": "csm:blocks/roadreflector/lens_red",
+      "#back": "csm:blocks/roadreflector/lens_yellow",
+      "#body": "csm:blocks/roadreflector/body_yellow"
+    }
+  },
+  "variants": {
+    "shape": {
+      "0": {
+        "model": "csm:roadreflector/reflector_1x1_z_p_c0.obj"
+      },
+      "1": {
+        "model": "csm:roadreflector/reflector_1x1_z_n_c0.obj"
+      },
+      "2": {
+        "model": "csm:roadreflector/reflector_1x1_x_p_c0.obj"
+      },
+      "3": {
+        "model": "csm:roadreflector/reflector_1x1_x_n_c0.obj"
+      },
+      "4": {
+        "model": "csm:roadreflector/reflector_1x1_z_p_c0.obj"
+      },
+      "5": {
+        "model": "csm:roadreflector/reflector_1x1_z_n_c0.obj"
+      },
+      "6": {
+        "model": "csm:roadreflector/reflector_1x1_x_p_c0.obj"
+      },
+      "7": {
+        "model": "csm:roadreflector/reflector_1x1_x_n_c0.obj"
+      },
+      "8": {
+        "model": "csm:roadreflector/reflector_1x1_z_p_c0.obj"
+      },
+      "9": {
+        "model": "csm:roadreflector/reflector_1x1_z_n_c0.obj"
+      },
+      "10": {
+        "model": "csm:roadreflector/reflector_1x1_x_p_c0.obj"
+      },
+      "11": {
+        "model": "csm:roadreflector/reflector_1x1_x_n_c0.obj"
+      },
+      "12": {
+        "model": "csm:roadreflector/reflector_1x1_z_p_c0.obj"
+      },
+      "13": {
+        "model": "csm:roadreflector/reflector_1x1_z_n_c0.obj"
+      },
+      "14": {
+        "model": "csm:roadreflector/reflector_1x1_x_p_c0.obj"
+      },
+      "15": {
+        "model": "csm:roadreflector/reflector_1x1_x_n_c0.obj"
+      }
+    }
+  }
+}
