@@ -78,6 +78,8 @@ looking**. Right-click with an empty hand to step it along the unit, as with pai
 **sneak + right-click** turns it, including round to face the other way. Like paint, it goes onto
 any road height and other blocks can stand on it.
 
+With OptiFine, a reflector's lenses glow at night; the body does not.
+
 ## Placing by command
 
 Each block's metadata says which piece of a unit it is and which way it runs, so generators can
