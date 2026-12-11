@@ -1,7 +1,6 @@
 package com.micatechnologies.minecraft.csm.roadpaint;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -14,7 +13,6 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -191,102 +189,44 @@ public class BlockRoadPaint extends AbstractBlockRoadMarking {
    * The orientations this block can take (cell 0), the one the placer faces first.
    */
   private List<RoadPaintShape> orientationsFor(@Nullable EntityLivingBase placer) {
-    double hx = 0.0;
-    double hz = 1.0;
-    if (placer != null) {
-      float yaw = placer.rotationYaw * 0.017453292F;
-      hx = -MathHelper.sin(yaw);
-      hz = MathHelper.cos(yaw);
-    }
-    boolean alongX = slope.getFixedAlongX() != null ? slope.getFixedAlongX()
-        : Math.abs(hx) > Math.abs(hz);
-    double along = alongX ? hx : hz;
-    double lateral = alongX ? hz : hx;
-    boolean drift = slope != RoadPaintSlope.STRAIGHT && along * lateral < 0;
-
-    List<RoadPaintShape> out = new ArrayList<>();
-    out.add(new RoadPaintShape(0, drift, alongX));
-    for (boolean ax : new boolean[]{alongX, !alongX}) {
-      if (slope.getFixedAlongX() != null && ax != slope.getFixedAlongX()) {
-        continue;
-      }
-      for (boolean dr : new boolean[]{drift, !drift}) {
-        if (slope == RoadPaintSlope.STRAIGHT && dr) {
-          continue;
-        }
-        RoadPaintShape shape = new RoadPaintShape(0, dr, ax);
-        if (!out.contains(shape)) {
-          out.add(shape);
-        }
-      }
-    }
-    return out;
+    return RoadPaintLines.orientationsFor(slope, placer);
   }
 
   /**
    * Gets the cell of a line with the given orientation that a block at this position would be,
-   * judged from the paint beside it, or {@code null} if nothing beside it is part of such a line.
+   * judged from the line beside it: this same block, or a reflector of the same slope sitting in
+   * one of its gaps. A slant also leaves or joins a straight line of the same stroke.
    */
   @Nullable
   private RoadPaintShape continuation(IBlockAccess world, BlockPos pos,
       RoadPaintShape orientation) {
-    int n = slope.getCells();
-    for (int cell = 0; cell < n; cell++) {
-      RoadPaintShape mine = new RoadPaintShape(cell, orientation.driftNegative,
-          orientation.alongX);
-      // Something before this cell that this one follows, or after it that it leads into.
-      RoadPaintShape before = sameRunAt(world, RoadPaintRuns.previous(slope, mine, pos), mine);
-      if (before != null && RoadPaintRuns.nextCell(slope, before.cell) == cell) {
-        return mine;
-      }
-      RoadPaintShape after = sameRunAt(world, RoadPaintRuns.next(slope, mine, pos), mine);
-      if (after != null && RoadPaintRuns.previousCell(slope, after.cell) == cell) {
-        return mine;
-      }
-    }
-    // A slant leaving or joining a straight line of the same stroke at the middle of a unit.
-    int middle = slope.getMiddleCell();
-    if (middle > 0) {
-      BlockPos back = orientation.alongX ? pos.west() : pos.north();
-      BlockPos ahead = orientation.alongX ? pos.east() : pos.south();
-      if (isStraightAlong(world, back, orientation.alongX)) {
-        return new RoadPaintShape(middle, orientation.driftNegative, orientation.alongX);
-      }
-      if (isStraightAlong(world, ahead, orientation.alongX)) {
-        return new RoadPaintShape(middle - 1, orientation.driftNegative, orientation.alongX);
-      }
-    }
-    return null;
+    return RoadPaintLines.continuation(world, pos, slope, orientation, this::lineShapeOf,
+        this::straightShapeOf);
   }
 
-  /** The shape of this same block at a position, a cell up or down included, if it runs alike. */
+  /** The shape of a state if it is a cell of a line of this block (or a reflector in it). */
   @Nullable
-  private RoadPaintShape sameRunAt(IBlockAccess world, BlockPos at, RoadPaintShape run) {
-    for (int dy : new int[]{0, -1, 1}) {
-      IBlockState state = world.getBlockState(at.up(dy));
-      if (state.getBlock() == this) {
-        RoadPaintShape shape = getShape(state);
-        if (shape.sameRun(run)) {
-          return shape;
-        }
-      }
+  private RoadPaintShape lineShapeOf(IBlockState state) {
+    if (state.getBlock() == this) {
+      return getShape(state);
+    }
+    if (state.getBlock() instanceof BlockRoadReflector
+        && ((BlockRoadReflector) state.getBlock()).getSlope() == slope) {
+      return ((BlockRoadReflector) state.getBlock()).getShape(state);
     }
     return null;
   }
 
-  /** Whether a straight line of this stroke runs along the given axis at a position. */
-  private boolean isStraightAlong(IBlockAccess world, BlockPos at, boolean alongX) {
-    for (int dy : new int[]{0, -1, 1}) {
-      IBlockState state = world.getBlockState(at.up(dy));
-      if (state.getBlock() instanceof BlockRoadPaint) {
-        BlockRoadPaint other = (BlockRoadPaint) state.getBlock();
-        if (other.slope == RoadPaintSlope.STRAIGHT && other.width == width
-            && other.getShape(state).alongX == alongX) {
-          return true;
-        }
+  /** The shape of a state if it is a straight line of this stroke. */
+  @Nullable
+  private RoadPaintShape straightShapeOf(IBlockState state) {
+    if (state.getBlock() instanceof BlockRoadPaint) {
+      BlockRoadPaint other = (BlockRoadPaint) state.getBlock();
+      if (other.slope == RoadPaintSlope.STRAIGHT && other.width == width) {
+        return other.getShape(state);
       }
     }
-    return false;
+    return null;
   }
 
   /**

@@ -2,7 +2,7 @@
 
 Road paint: straight and slanted lane lines, centre lines, stop bars and crosswalk bars in white, yellow and red, for streets at any angle to the grid, and the shared lane and bike lane symbols.
 
-!!! info "142 blocks in this tab"
+!!! info "163 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -153,5 +153,26 @@ Road paint: straight and slanted lane lines, centre lines, stop bars and crosswa
 | Road Paint (Yield Ahead Triangle) | `csm:road_paint_white_yield_ahead` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Yield Ahead Triangle, High Speed) | `csm:road_paint_white_yield_ahead_long` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Yield Line (Shark Teeth)) | `csm:road_paint_white_yield_line` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:1 Slant, Bright Face to + Travel) | `csm:road_reflector_white_red_1x1_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:2 Slant, Bright Face to + Travel) | `csm:road_reflector_white_red_1x2_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:3 Slant, Bright Face to + Travel) | `csm:road_reflector_white_red_1x3_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:4 Slant, Bright Face to + Travel) | `csm:road_reflector_white_red_1x4_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:8 Slant, Along X, Bright Face to + Travel) | `csm:road_reflector_white_red_1x8_x_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, 1:8 Slant, Along Z, Bright Face to + Travel) | `csm:road_reflector_white_red_1x8_z_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (White/Red, Straight, Bright Face to + Travel) | `csm:road_reflector_white_red_straight_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:1 Slant, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x1_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:2 Slant, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x2_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:3 Slant, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x3_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:4 Slant, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x4_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:8 Slant, Along X, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x8_x_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, 1:8 Slant, Along Z, Bright Face to + Travel) | `csm:road_reflector_yellow_red_1x8_z_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Red, Straight, Bright Face to + Travel) | `csm:road_reflector_yellow_red_straight_pos` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:1 Slant) | `csm:road_reflector_yellow_yellow_1x1` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:2 Slant) | `csm:road_reflector_yellow_yellow_1x2` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:3 Slant) | `csm:road_reflector_yellow_yellow_1x3` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:4 Slant) | `csm:road_reflector_yellow_yellow_1x4` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:8 Slant, Along X) | `csm:road_reflector_yellow_yellow_1x8_x` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, 1:8 Slant, Along Z) | `csm:road_reflector_yellow_yellow_1x8_z` | 0.3 | 1 | pickaxe | 0 |
+| Road Reflector (Yellow/Yellow, Straight) | `csm:road_reflector_yellow_yellow_straight` | 0.3 | 1 | pickaxe | 0 |
 
 </div>

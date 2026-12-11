@@ -13,6 +13,12 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   road, so each is written for both hands and all three pole fits (the `arm` and `polefit`
   actual-state properties, resolved from whichever neighbour is a pole). Also the per-model
   inventory fits, projected rather than guessed; `--check` fails on drift
+- `gen_road_reflectors.py` -- the 35 road reflectors (`BlockRoadReflector`): colour pair x paint
+  slope x facing (`_pos`/`_neg`, none for yellow/yellow). The metadata is the paint's, read with
+  `gen_road_paint.from_meta`; each cell's marker is a small OBJ prism on the line's centre at mid
+  cell, turned to the line, with `#front`/`#back`/`#body` retextured per block (so `_neg` only swaps
+  the lens textures). Also the lens and body textures, icons and item models. `--check`,
+  `--fragments` (tab, hidden tab and four-locale lang lines). See ROAD_PAINT_SYSTEM.md § Reflectors
 - `gen_road_paint.py` -- the Road Markings tab (`BlockRoadPaint`): 84 road paint blocks, colour x
   stroke x slope (straight, 1:1, 1:2, 1:3, 1:4, 1:8 along X and along Z). Each cell is a flat OBJ
   polygon, the stroke's band clipped to the cell's row so cells join with no notch; one model set
