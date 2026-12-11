@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
-import com.micatechnologies.minecraft.csm.codeutils.DirectionSixteen;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkSignalNew;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
@@ -144,10 +143,10 @@ public class TileEntityCrosswalkSignalNewRenderer
         CrosswalkBulbType bulbType = te.getBulbType();
 
         // Compute facing directions
-        DirectionSixteen bodyDirection =
-                AbstractBlockControllableSignalHead.getTiltedFacing( bodyTilt, facing );
-        DirectionSixteen baseDirection =
-                AbstractBlockControllableSignalHead.getTiltedFacing(
+        float bodyRotation =
+                AbstractBlockControllableSignalHead.getTiltedRotation( bodyTilt, facing );
+        float baseRotation =
+                AbstractBlockControllableSignalHead.getTiltedRotation(
                         TrafficSignalBodyTilt.NONE, facing );
 
         // GL state setup
@@ -168,11 +167,7 @@ public class TileEntityCrosswalkSignalNewRenderer
         GL11.glScaled( 0.0625, 0.0625, 0.0625 );
 
         // Compute tilt offset for compensation
-        int tiltOffset = 0;
-        if ( bodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE ) tiltOffset = -4;
-        else if ( bodyTilt == TrafficSignalBodyTilt.RIGHT_TILT ) tiltOffset = -2;
-        else if ( bodyTilt == TrafficSignalBodyTilt.LEFT_TILT ) tiltOffset = 2;
-        else if ( bodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE ) tiltOffset = 4;
+        float tiltOffset = bodyTilt.getLateralOffset();
 
         // =============================================
         // Horizontal arms: rendered with BASE facing only (no tilt) so pole-side
@@ -181,11 +176,11 @@ public class TileEntityCrosswalkSignalNewRenderer
         if ( mountType != CrosswalkMountType.BASE && !CsmRenderToggles.skipCrosswalkArms ) {
             GL11.glPushMatrix();
             GL11.glTranslated( 8, 8, 8 );
-            GL11.glRotatef( baseDirection.getRotation(), 0, 1, 0 );
+            GL11.glRotatef( baseRotation, 0, 1, 0 );
             GL11.glTranslated( -8, -8, -8 );
 
             renderMountPart( false, bodyColor, mountType, displayType, bodyTilt, facing,
-                    tiltOffset, bodyDirection, baseDirection, combinedLight );
+                    tiltOffset, bodyRotation, baseRotation, combinedLight );
 
             GL11.glPopMatrix();
         }
@@ -195,7 +190,7 @@ public class TileEntityCrosswalkSignalNewRenderer
         // perfectly with the housing at any tilt angle.
         // =============================================
         GL11.glTranslated( 8, 8, 8 );
-        float rotationAngle = bodyDirection.getRotation();
+        float rotationAngle = bodyRotation;
         GL11.glRotatef( rotationAngle, 0, 1, 0 );
         GL11.glTranslated( -8, -8, -8 );
         if ( tiltOffset != 0 ) {
@@ -205,7 +200,7 @@ public class TileEntityCrosswalkSignalNewRenderer
         // Render stubs in the tilted context (before display list)
         if ( mountType != CrosswalkMountType.BASE && !CsmRenderToggles.skipCrosswalkArms ) {
             renderMountPart( true, bodyColor, mountType, displayType, bodyTilt, facing,
-                    tiltOffset, bodyDirection, baseDirection, combinedLight );
+                    tiltOffset, bodyRotation, baseRotation, combinedLight );
         }
 
         // Display list: body + visor only (no bracket)
@@ -446,14 +441,14 @@ public class TileEntityCrosswalkSignalNewRenderer
      */
     private void renderMountPart( boolean stubs, TrafficSignalBodyColor color,
             CrosswalkMountType mountType, CrosswalkDisplayType displayType,
-            TrafficSignalBodyTilt bodyTilt, EnumFacing facing, int tiltOffset,
-            DirectionSixteen bodyDirection, DirectionSixteen baseDirection, int combinedLight ) {
+            TrafficSignalBodyTilt bodyTilt, EnumFacing facing, float tiltOffset,
+            float bodyRotation, float baseRotation, int combinedLight ) {
         int skyLight = ( combinedLight >> 16 ) & 0xFFFF;
         int blockLight = combinedLight & 0xFFFF;
         Minecraft.getMinecraft().getTextureManager().bindTexture( WHITE_TEXTURE );
         if ( CsmRenderToggles.sharedBakesPerFrame ) {
-            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyDirection,
-                    baseDirection, skyLight, blockLight );
+            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
+                    baseRotation, skyLight, blockLight );
             return;
         }
         long key = mountKey( stubs, color, mountType, displayType, bodyTilt, facing,
@@ -463,8 +458,8 @@ public class TileEntityCrosswalkSignalNewRenderer
             list = MOUNT_LISTS.allocate( key );
             if ( list != CsmDisplayListCache.NO_LIST ) {
                 GL11.glNewList( list, GL11.GL_COMPILE );
-                drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyDirection,
-                        baseDirection, skyLight, blockLight );
+                drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
+                        baseRotation, skyLight, blockLight );
                 GL11.glEndList();
             }
         }
@@ -476,8 +471,8 @@ public class TileEntityCrosswalkSignalNewRenderer
         }
         else {
             // The driver refused a list name: draw directly rather than calling list 0.
-            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyDirection,
-                    baseDirection, skyLight, blockLight );
+            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
+                    baseRotation, skyLight, blockLight );
         }
     }
 
@@ -513,13 +508,13 @@ public class TileEntityCrosswalkSignalNewRenderer
 
     /** Emits and draws the arms or the stubs. Geometry only: the caller owns every GL state. */
     private static void drawMountPart( boolean stubs, TrafficSignalBodyColor color,
-            CrosswalkMountType mountType, CrosswalkDisplayType displayType, int tiltOffset,
-            DirectionSixteen bodyDirection, DirectionSixteen baseDirection, int skyLight,
+            CrosswalkMountType mountType, CrosswalkDisplayType displayType, float tiltOffset,
+            float bodyRotation, float baseRotation, int skyLight,
             int blockLight ) {
         List<RenderHelper.Box> boxes = stubs
                 ? CrosswalkSignalVertexData.getStubData( mountType, displayType )
                 : CrosswalkSignalVertexData.getArmData( mountType, displayType, tiltOffset,
-                        bodyDirection.getRotation(), baseDirection.getRotation() );
+                        bodyRotation, baseRotation );
         drawBoxes( color, boxes, skyLight, blockLight );
     }
 

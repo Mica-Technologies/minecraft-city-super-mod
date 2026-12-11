@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
-import com.micatechnologies.minecraft.csm.codeutils.DirectionSixteen;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.IncandescentFade;
@@ -160,8 +159,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
           .getSignalOffset(te.getWorld(), te.getPos());
     }
     float signalYOffset = (float) signalOffset.y;
-    DirectionSixteen bodyDirection =
-        AbstractBlockControllableSignalHead.getTiltedFacing(bodyTilt, facing);
+    float bodyRotation =
+        AbstractBlockControllableSignalHead.getTiltedRotation(bodyTilt, facing);
 
     GlStateManager.disableLighting();
     GlStateManager.disableCull();
@@ -205,7 +204,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
       // 2. Apply the base facing around this block's own center
       // (GL matrices apply in reverse order, so tilt goes first in code)
       float baseFacingAngle = getBaseFacingAngle(facing);
-      float tiltAngle = bodyDirection.getRotation() - baseFacingAngle;
+      float tiltAngle = bodyRotation - baseFacingAngle;
 
       // Main signal center in this block's model space
       float pivotX = 8 + tiltPivotOffset[0] * 16.0f;
@@ -223,14 +222,14 @@ public class TileEntityTrafficSignalHeadRenderer extends
     } else {
       // Standard rotation: single rotation around own block center
       GL11.glTranslated(8, 8, 8);
-      float rotationAngle = bodyDirection.getRotation();
+      float rotationAngle = bodyRotation;
       GL11.glRotatef(rotationAngle, 0, 1, 0);
       GL11.glTranslated(-8, -8, -8);
     }
 
     // --- Compensation for tilt: shift slightly left/right for visual alignment ---
     // 1 model unit = 1/16 block, so shift by ±2 for tilt, ±4 for angle
-    int tiltOffset = getLateralTiltOffset(bodyTilt);
+    float tiltOffset = getLateralTiltOffset(bodyTilt);
 
     if (tiltOffset != 0) {
       GL11.glTranslated(tiltOffset, 0, 0);
@@ -292,7 +291,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // stands. Everything that costs anything for that lives behind this one null check: a head with
     // none of those sections gets null here and takes exactly the path it always took.
     ViewAngleState viewAngle = computeViewAngleState(te, sectionInfos, sectionYPositions,
-        sectionXPositions, zPushBack, bodyDirection.getRotation(), tiltOffset, signalYOffset,
+        sectionXPositions, zPushBack, bodyRotation, tiltOffset, signalYOffset,
         signalOffset);
 
     int litMask = 0;
@@ -513,7 +512,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // arm's target is in world-neighbour coordinates that don't rotate with the tilt — so
     // BracketSpec uses mountTiltAngle to inverse-rotate the target before solving, cancelling
     // the GL tilt out and leaving the arm tip at the actual world pole position.
-    float mountTiltAngle = bodyDirection.getRotation() - getBaseFacingAngle(facing);
+    float mountTiltAngle = bodyRotation - getBaseFacingAngle(facing);
     if (!CsmRenderToggles.skipSignalMount) {
       if (poleTopForward > 0.0f) {
         // On a pole top the pole is the mount: no brackets reaching for a pole behind.
@@ -871,17 +870,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
    *
    * @return the shift along the head's own X axis, in model units.
    */
-  public static int getLateralTiltOffset(TrafficSignalBodyTilt bodyTilt) {
-    if (bodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) {
-      return -4;
-    } else if (bodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) {
-      return -2;
-    } else if (bodyTilt == TrafficSignalBodyTilt.LEFT_TILT) {
-      return 2;
-    } else if (bodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) {
-      return 4;
-    }
-    return 0;
+  public static float getLateralTiltOffset(TrafficSignalBodyTilt bodyTilt) {
+    return bodyTilt == null ? 0.0f : bodyTilt.getLateralOffset();
   }
 
   /**
@@ -972,7 +962,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
    */
   private ViewAngleState computeViewAngleState(TileEntityTrafficSignalHead te,
       TrafficSignalSectionInfo[] sectionInfos, float[] sectionYPositions,
-      float[] sectionXPositions, float zPushBack, float rotationDeg, int tiltOffset,
+      float[] sectionXPositions, float zPushBack, float rotationDeg, float tiltOffset,
       float signalYOffset, Vec3d signalOffset) {
     boolean any = false;
     for (TrafficSignalSectionInfo info : sectionInfos) {

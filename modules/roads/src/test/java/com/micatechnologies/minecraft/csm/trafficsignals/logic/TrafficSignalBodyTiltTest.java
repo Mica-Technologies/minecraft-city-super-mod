@@ -47,17 +47,49 @@ class TrafficSignalBodyTiltTest {
   }
 
   @Test
-  void getNextTiltCyclesCorrectly() {
-    TrafficSignalBodyTilt[] values = TrafficSignalBodyTilt.values();
-    for (int i = 0; i < values.length; i++) {
-      TrafficSignalBodyTilt expected = values[(i + 1) % values.length];
-      assertEquals(expected, values[i].getNextTilt());
-    }
+  void originalTiltsKeepTheirSavedOrdinals() {
+    assertEquals(0, TrafficSignalBodyTilt.LEFT_ANGLE.toNBT());
+    assertEquals(1, TrafficSignalBodyTilt.LEFT_TILT.toNBT());
+    assertEquals(2, TrafficSignalBodyTilt.NONE.toNBT());
+    assertEquals(3, TrafficSignalBodyTilt.RIGHT_TILT.toNBT());
+    assertEquals(4, TrafficSignalBodyTilt.RIGHT_ANGLE.toNBT());
   }
 
   @Test
-  void lastValueWrapsToFirst() {
+  void getNextTiltVisitsEveryTiltInAngleOrder() {
     TrafficSignalBodyTilt[] values = TrafficSignalBodyTilt.values();
-    assertEquals(values[0], values[values.length - 1].getNextTilt());
+    Set<TrafficSignalBodyTilt> seen = new HashSet<>();
+    TrafficSignalBodyTilt tilt = TrafficSignalBodyTilt.LEFT_ANGLE;
+    for (int i = 0; i < values.length; i++) {
+      assertTrue(seen.add(tilt), "visited twice: " + tilt);
+      TrafficSignalBodyTilt next = tilt.getNextTilt();
+      if (i < values.length - 1) {
+        assertTrue(next.getDegrees() > tilt.getDegrees(), tilt + " -> " + next);
+      }
+      tilt = next;
+    }
+    assertEquals(TrafficSignalBodyTilt.LEFT_ANGLE, tilt, "full right wraps to full left");
+    assertEquals(values.length, seen.size());
+  }
+
+  @Test
+  void slopeTiltsMatchTheRoadPaintSlopes() {
+    assertEquals(Math.toDegrees(Math.atan(0.5)), TrafficSignalBodyTilt.RIGHT_1X2.getDegrees(),
+        1e-4);
+    assertEquals(-Math.toDegrees(Math.atan(1.0 / 3)), TrafficSignalBodyTilt.LEFT_1X3.getDegrees(),
+        1e-4);
+    assertEquals(Math.toDegrees(Math.atan(0.25)), TrafficSignalBodyTilt.RIGHT_1X4.getDegrees(),
+        1e-4);
+    assertEquals(-Math.toDegrees(Math.atan(0.125)), TrafficSignalBodyTilt.LEFT_1X8.getDegrees(),
+        1e-4);
+  }
+
+  @Test
+  void originalLateralOffsetsAreUnchanged() {
+    assertEquals(4.0f, TrafficSignalBodyTilt.LEFT_ANGLE.getLateralOffset(), 1e-6);
+    assertEquals(2.0f, TrafficSignalBodyTilt.LEFT_TILT.getLateralOffset(), 1e-6);
+    assertEquals(0.0f, TrafficSignalBodyTilt.NONE.getLateralOffset(), 1e-6);
+    assertEquals(-2.0f, TrafficSignalBodyTilt.RIGHT_TILT.getLateralOffset(), 1e-6);
+    assertEquals(-4.0f, TrafficSignalBodyTilt.RIGHT_ANGLE.getLateralOffset(), 1e-6);
   }
 }

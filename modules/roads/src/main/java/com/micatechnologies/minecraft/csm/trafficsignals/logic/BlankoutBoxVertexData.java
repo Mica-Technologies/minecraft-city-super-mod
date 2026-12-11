@@ -123,7 +123,7 @@ public class BlankoutBoxVertexData {
         );
     }
 
-    public static List<Box> getArmData( CrosswalkMountType mountType, int tiltOffset,
+    public static List<Box> getArmData( CrosswalkMountType mountType, float tiltOffset,
             float tiltedAngleDeg, float baseAngleDeg ) {
         if ( mountType == CrosswalkMountType.BASE ) {
             return Collections.emptyList();
@@ -170,7 +170,7 @@ public class BlankoutBoxVertexData {
     }
 
     private static float[] transformTiltedToBase( float modelX, float modelZ,
-            int tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
+            float tiltOffset, float tiltedAngleDeg, float baseAngleDeg ) {
         double tiltRad = Math.toRadians( tiltedAngleDeg );
         double baseRad = Math.toRadians( baseAngleDeg );
 

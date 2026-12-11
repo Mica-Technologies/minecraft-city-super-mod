@@ -255,63 +255,57 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
     return null;
   }
 
-  public static DirectionSixteen getTiltedFacing(TrafficSignalBodyTilt stateBodyTilt, EnumFacing facing4) {
-    DirectionSixteen stateTiltedFacing;
+  /**
+   * The rotation about +Y a head facing {@code facing4} is drawn at with a tilt, in degrees: north
+   * 0, west 90, south 180, east 270 (anything not horizontal reads as west, as it always has),
+   * plus the tilt's signed angle, in [0, 360). Exact for every tilt, the road paint slopes
+   * included; every renderer that turns with a head reads this.
+   *
+   * @param tilt    the tilt, or {@code null} for none
+   * @param facing4 the block's facing
+   *
+   * @return degrees about Y
+   */
+  public static float getTiltedRotation(TrafficSignalBodyTilt tilt, EnumFacing facing4) {
+    float base;
     if (facing4 == EnumFacing.NORTH) {
-      // Rotate the signal head based on the body tilt
-      if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.NE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.NW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_TILT) {
-        stateTiltedFacing = DirectionSixteen.NNE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) {
-        stateTiltedFacing = DirectionSixteen.NNW;
-      } else {
-        stateTiltedFacing = DirectionSixteen.N;
-      }
+      base = 0.0f;
     } else if (facing4 == EnumFacing.EAST) {
-      // Rotate the signal head based on the body tilt
-      if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.SE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.NE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_TILT) {
-        stateTiltedFacing = DirectionSixteen.ESE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) {
-        stateTiltedFacing = DirectionSixteen.ENE;
-      } else {
-        stateTiltedFacing = DirectionSixteen.E;
-      }
+      base = 270.0f;
     } else if (facing4 == EnumFacing.SOUTH) {
-      // Rotate the signal head based on the body tilt
-      if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.SW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.SE;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_TILT) {
-        stateTiltedFacing = DirectionSixteen.SSW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) {
-        stateTiltedFacing = DirectionSixteen.SSE;
-      } else {
-        stateTiltedFacing = DirectionSixteen.S;
-      }
+      base = 180.0f;
     } else {
-      // Rotate the signal head based on the body tilt
-      if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.NW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_ANGLE) {
-        stateTiltedFacing = DirectionSixteen.SW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.LEFT_TILT) {
-        stateTiltedFacing = DirectionSixteen.WNW;
-      } else if (stateBodyTilt == TrafficSignalBodyTilt.RIGHT_TILT) {
-        stateTiltedFacing = DirectionSixteen.WSW;
-      } else {
-        stateTiltedFacing = DirectionSixteen.W;
+      base = 90.0f;
+    }
+    float angle = base + (tilt == null ? 0.0f : tilt.getDegrees());
+    angle %= 360.0f;
+    return angle < 0.0f ? angle + 360.0f : angle;
+  }
+
+  /**
+   * The sixteenth of the compass nearest a tilted head's heading. Exact for the original 22.5 and
+   * 45 degree tilts; the road paint slopes fall between sixteenths, so anything that draws or
+   * aims by the angle reads {@link #getTiltedRotation} instead.
+   *
+   * @param stateBodyTilt the tilt
+   * @param facing4       the block's facing
+   *
+   * @return the nearest direction
+   */
+  public static DirectionSixteen getTiltedFacing(TrafficSignalBodyTilt stateBodyTilt,
+      EnumFacing facing4) {
+    float rotation = getTiltedRotation(stateBodyTilt, facing4);
+    DirectionSixteen best = DirectionSixteen.N;
+    float bestError = Float.MAX_VALUE;
+    for (DirectionSixteen direction : DirectionSixteen.values()) {
+      float error = Math.abs(direction.getRotation() - rotation) % 360.0f;
+      error = Math.min(error, 360.0f - error);
+      if (error < bestError) {
+        bestError = error;
+        best = direction;
       }
     }
-
-    return stateTiltedFacing;
+    return best;
   }
 
   /**

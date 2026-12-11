@@ -313,7 +313,7 @@ public class TileEntitySignalBackplateRenderer
       // Same rotation applyTilt draws the plate under. glRotate about +Y takes the model's
       // forward (0, 0, -1) to (-sin θ, 0, -cos θ): north is θ=0, east is θ=270.
       final double radians = Math.toRadians(
-          AbstractBlockControllableSignalHead.getTiltedFacing(tilt, facing).getRotation());
+          AbstractBlockControllableSignalHead.getTiltedRotation(tilt, facing));
       normalX = -Math.sin(radians);
       normalY = 0.0;
       normalZ = -Math.cos(radians);
@@ -361,7 +361,7 @@ public class TileEntitySignalBackplateRenderer
     }
 
     final float absoluteAngle =
-        AbstractBlockControllableSignalHead.getTiltedFacing(tilt, facing).getRotation();
+        AbstractBlockControllableSignalHead.getTiltedRotation(tilt, facing);
     final float delta =
         absoluteAngle - TileEntityTrafficSignalHeadRenderer.getBaseFacingAngle(facing);
     if (delta == 0.0f) {

@@ -723,7 +723,7 @@ Configurable properties:
 | Visor paint color | `TrafficSignalBodyColor` | Tinted at render time so true black stays distinct from glossy black |
 | Visor type | `TrafficSignalVisorType` | Circle / Tunnel / Cutaway / Louvered (H/V/Both) / Barlo / None / Programmable / European Hood (closed over the top and down the sides, open underneath: full depth at the crown, its sides cut back in a straight line to a shallow collar 35° below the lens centre; `buildEuroHood`) |
 | Body style | `TrafficSignalBodyStyle` | Standard (flat back) / Bubbled (Eagle-style rounded casting) / European (Modular): each section its own near-square module with rounded corners (`addRoundedSlab`), straight sides and a flat rear at the block's back face, with a darker groove where the frame meets the body; as slim as the standard housing, so mounts and backplates treat it as standard. It is the one style with its own door (`resolveDoorData`), rounded to match, or the square door's corners would stand proud / PV (the deep housing of an optically programmed head: a full-size frame plate behind the door, then a box inset 0.7 on every side and as deep as the section is tall, so each section is its own casting with a gap to the next; finely ridged sides, chamfered rear, reaching 7 units into the block behind, and drawn under the visor's 9° shear about the door plane so the whole optical unit aims down together). Per-section; swaps only the housing geometry (`TrafficSignalVertexData.resolveBodyData`, plus `resolveBodyShadeData` for the parts drawn a shade darker so recesses read without directional lighting) — doors, visors and bulbs are shared. PV sections are joined through coupling hubs in the gaps (collar plus flanges, at the box's mid-depth, in the mount colour), with the same hub as a boss on an end section's outer face. A head that is PV throughout anchors its brackets at that mid-depth so the stub rises out of the boss; otherwise the mounts bolt to the deepest section's rear (`bodyRearZ`). A bracket on a bubbled or PV end sinks into the housing (1.5 and 0.9 units) so it meets the dome or the inset box rather than starting in the air behind the frame. A rear mount on a head whose housing reaches past the block's back face (`bodyMaxZ` > 16: the PV box, the bubbled belly) aims its arms at the pole two blocks behind, since the housing occupies the first |
-| Body tilt | `TrafficSignalBodyTilt` | `LEFT_ANGLE` / `LEFT_TILT` / `NONE` / `RIGHT_TILT` / `RIGHT_ANGLE` (±45° / ±22.5°) |
+| Body tilt | `TrafficSignalBodyTilt` | `LEFT_ANGLE` / `LEFT_TILT` / `NONE` / `RIGHT_TILT` / `RIGHT_ANGLE` (±45° / ±22.5°), then the road paint slopes `LEFT_1X2`/`RIGHT_1X2` (±26.6°), `_1X3` (±18.4°), `_1X4` (±14.0°), `_1X8` (±7.1°), which square a head up to a street at an angled mast arm's slope. Ordinals are saved, so new tilts go at the end; the tools cycle them in angle order (`getNextTilt`). Shared by the pedestrian, blank-out and lane-control signals. Every renderer turns by `AbstractBlockControllableSignalHead.getTiltedRotation` (exact degrees) and nudges by `getLateralOffset` (±2/±4 model units for the original steps, in proportion for the rest); `getTiltedFacing` is only the nearest sixteenth |
 | Bulb style | `TrafficSignalBulbStyle` | `getEnforcedBulbStyle()` can lock a style for bi-modal signals. European LED: an evenly lit diffused disc, and arrows lit through a black mask (cells 64-75 of the lens atlas, which grew to 8 x 16 below the original rows so no index moved; tiles from `gen_euro_lenses.py`, see `dev-env-utils/docs/ImageTilerTool.md`). A programmable visibility section ignores the style and draws LED, as it always has |
 | Bulb type | `TrafficSignalBulbType` | Ball / Arrow / Other (affects texture lookup + rotation) |
 | Alternate flash | `TrafficSignalFlashPattern` | `OFF` (lit on the second half-second) / `B` (lit on the first half-second, the wig-wag counterpart of `OFF`) / `C` (rapid five-pulse strobe, shares its timing with the Barlo safety beam) / `D` (the same strobe delayed by one burst length, C's wig-wag counterpart) / `E` and `F` (the `OFF`/`B` pair at 5 Hz instead of 1 Hz: 100 ms lit, 100 ms dark, `E` lit on the second half of each cycle). The 1300 ms strobe cycle holds C's burst at 0-500 ms and D's at 500-1000 ms, so a pair set to C and D alternate and never overlap; the fast cycle divides the slow one, so E and F line up with OFF and B at the top of each second. Persisted as an ordinal under `flsP`; the pre-pattern boolean `altF` migrates to `OFF`/`B` |
@@ -2261,18 +2261,15 @@ the whole decision.** `InRoadwayLightLens` is computed in `getActualState` from 
 colour, the tile entity's pattern and link mode, and the block's own position, and the blockstate
 is then a flat list of seven cases with nothing to get subtly wrong. Nothing sets it directly.
 
-### Known limitation — horizontal add-on tilt/angle alignment
+### Tilted backplates (formerly a known limitation)
 
-The `h_left_tilt` / `h_right_tilt` / `h_left_angle` / `h_right_angle` variants of the add-on
-backplate models render slightly misaligned (~¼–½ block) from the add-on head. The signal
-head renderer pivots an add-on's tilt around the *main* signal's center via a two-stage GL
-transform (see below), which a blockstate-driven backplate can only approximate with a single
-element `rotation` of one baked off-center origin. Because the backplate sits one block off
-the signal in the facing direction, the ideal pivot origin differs per facing and Minecraft
-can bake only one; some angles also push geometry past the `[-16, 32]` element bounds. The
-un-tilted horizontal case and all vertical cases align correctly. A structural fix would need
-either a TESR replicating the head's two-stage rotation or a placement-side inversion. See the
-class javadoc on `BackplateModelVariant` for the full reasoning.
+Tilted plates used to be pre-tilted JSON models, limited to JSON's ±22.5°/±45° element rotations
+and misaligned on horizontal add-ons. That is gone: `TileEntitySignalBackplateRenderer` draws
+every plate from its untilted model and turns it about the head's centre by the head's exact
+angle (`getTiltedRotation`) and lateral nudge, reading the tilt from the head itself
+(`AbstractBlockSignalBackplate.tiltOf`). So any tilt, the road paint slopes included, needs no
+model work; the `modelvariant` tilt values only tell a chunk to redraw, and the slope tilts map
+to `v_none`/`h_none`. See the class javadoc on `BackplateModelVariant`.
 
 ## Dynamic Signal Mount Kit & Horizontal Add-on Signals
 
