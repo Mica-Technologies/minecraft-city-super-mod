@@ -2271,6 +2271,11 @@ angle (`getTiltedRotation`) and lateral nudge, reading the tilt from the head it
 model work; the `modelvariant` tilt values only tell a chunk to redraw, and the slope tilts map
 to `v_none`/`h_none`. See the class javadoc on `BackplateModelVariant`.
 
+The nudge is along the **head's** heading, not the plate's. A plate behind its head faces the
+other way, so its own heading is 180° off; taking the nudge from it pushed every tilted plate
+twice the nudge sideways off its head (up to half a block at 45°), and nobody saw it until the
+Slope Tilt demo looked down on a row of them.
+
 ## Dynamic Signal Mount Kit & Horizontal Add-on Signals
 
 ### Dynamic mount kit (`trafficlightmountkit`)

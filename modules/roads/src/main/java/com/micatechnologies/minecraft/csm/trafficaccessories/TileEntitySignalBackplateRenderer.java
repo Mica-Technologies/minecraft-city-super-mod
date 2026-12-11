@@ -23,6 +23,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.IBlockAccess;
 import org.lwjgl.opengl.GL11;
 
 
@@ -142,7 +143,7 @@ public class TileEntitySignalBackplateRenderer
       GlStateManager.translate(spanOffset.x / MODEL_UNITS_PER_BLOCK, 0.0,
           spanOffset.z / MODEL_UNITS_PER_BLOCK);
     }
-    applyTilt(pos, signalPos, facing, tilt);
+    applyTilt(te.getWorld(), pos, signalPos, facing, tilt);
 
     int displayList = DISPLAY_LISTS.get(pos, key);
     if (displayList == CsmDisplayListCache.NO_LIST) {
@@ -353,7 +354,7 @@ public class TileEntitySignalBackplateRenderer
    * <p>Only horizontal facings tilt. A plate lying flat has no left or right for a tilt to mean,
    * and the head's own facing-angle table reads UP and DOWN as zero, so it is left alone.
    */
-  private void applyTilt(BlockPos pos, BlockPos signalPos, EnumFacing facing,
+  private void applyTilt(IBlockAccess world, BlockPos pos, BlockPos signalPos, EnumFacing facing,
       TrafficSignalBodyTilt tilt) {
     if (signalPos == null || tilt == TrafficSignalBodyTilt.NONE
         || facing.getAxis() == EnumFacing.Axis.Y) {
@@ -367,6 +368,16 @@ public class TileEntitySignalBackplateRenderer
     if (delta == 0.0f) {
       return;
     }
+    // The nudge is along the head's own frame, so it takes the head's heading. A plate behind its
+    // head faces the other way: its own heading is 180 degrees off, which would push the plate
+    // sideways against the head's nudge and leave it twice the nudge off centre.
+    final IBlockState headState = world.getBlockState(signalPos);
+    final EnumFacing headFacing =
+        headState.getPropertyKeys().contains(AbstractBlockControllableSignalHead.FACING)
+            ? headState.getValue(AbstractBlockControllableSignalHead.FACING)
+            : facing;
+    final float headAngle =
+        AbstractBlockControllableSignalHead.getTiltedRotation(tilt, headFacing);
 
     // The head's centre, in blocks relative to this plate's own corner. Only X and Z matter to a
     // rotation about Y.
@@ -377,7 +388,7 @@ public class TileEntitySignalBackplateRenderer
     // (t, 0, 0) to (t*cos, 0, -t*sin).
     final double nudge =
         TileEntityTrafficSignalHeadRenderer.getLateralTiltOffset(tilt) / MODEL_UNITS_PER_BLOCK;
-    final double radians = Math.toRadians(absoluteAngle);
+    final double radians = Math.toRadians(headAngle);
 
     GlStateManager.translate(nudge * Math.cos(radians), 0.0, -nudge * Math.sin(radians));
     GlStateManager.translate(pivotX, 0.0, pivotZ);

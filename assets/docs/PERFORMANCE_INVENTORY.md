@@ -712,8 +712,7 @@ instead of sixteenths; the display-list keys still hold the tilt ordinal, so eac
 one cached list as before. Measured on the Slope Tilt Demo (`build_slope_tilt_demo.py`), 5 s
 warm-up, microseconds per call:
 
-- Whole tilt grid in view (every device at all thirteen tilts and four facings, 351 tile
-  entities): signal head 2.3 (inventory median 2.2), backplate 1.9 (1.9), blank-out 3.0 (3.1),
+- Whole tilt grid in view (every device at all thirteen tilts and four facings): signal head 2.3 (inventory median 2.2), backplate 1.9 (1.9), blank-out 3.0 (3.1),
   lane control 2.9 (2.3 to 3.3), pedestrian 3.5 (1.9 to 3.0).
 - The tilt itself costs nothing: in one window over the pedestrian grid, the untilted column read
   4.1 to 5.0 and the 1:4 columns either side 4.0 to 4.3. The same window's level (4.5 over the
