@@ -164,7 +164,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   signal, blank-out and lane control, plus a row per mount type; `arms`, a 1:2, 1:3, 1:4 and 1:8
   street under an angled arm with its heads at the matching slope tilt; and `plates`, the
   street-name push button plates (#417) on each US button at each facing with short, typical,
-  over-long and no names (`cwSn`). A backplate goes behind its head facing away from it (NSEWUD
+  over-long and no names (`cwSn`); and `span`, a span wire strung by the Span Wire Tool with a
+  head and backplate per tilt, each mount a block under the sagging cable. A backplate goes behind its head facing away from it (NSEWUD
   meta, the head's opposite), the cover in front facing the same way. MCMCP writes never generate
   terrain, so it pregenerates the site first and clears with MCMCP fills, not `/fill` (which skips
   unloaded chunks); a skipped write is printed.

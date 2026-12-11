@@ -31,13 +31,16 @@ player's position unless --x/--z say otherwise):
                       button (Campbell yellow and black, Polara iN2, PedSafety), a group per
                       plate, and in each group the four facings, named with a short, a typical
                       and an over-long name (cut to 24 characters), and one left unnamed
+  span       (x 300, z 180)  a span wire between two poles with a wire mount and a head under it
+                      for each tilt, in the tool's order west to east, each with a backplate,
+                      strung by the Span Wire Tool
 
 Everything goes through the orchestrator by instance id; the script never opens a game port, and
 it refuses any world not named "Slope Tilt Demo".
 
 Usage:
     py -3 build_slope_tilt_demo.py --instance run-f2eb58 [--create] [--x X --z Z]
-                                   [--only reflectors,tilts,arms,plates]
+                                   [--only reflectors,tilts,arms,plates,span]
 """
 import argparse
 import json
@@ -49,7 +52,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcmcp_orchestrator import Orchestrator  # noqa: E402
 
-PARTS = ('reflectors', 'tilts', 'arms', 'plates')
+PARTS = ('reflectors', 'tilts', 'arms', 'plates', 'span')
 ap = argparse.ArgumentParser(description='Build the Slope Tilts and Reflectors demo world.')
 ap.add_argument('--instance', required=True, help="the dev game's id, e.g. run-f2eb58")
 ap.add_argument('--create', action='store_true', help='create and load the flat world first')
@@ -422,6 +425,35 @@ def plates():
         flush()
 
 
+def span():
+    """A span wire running east between two poles, a head per tilt hung from it, facing south."""
+    x0, x1, z = 300, 356, 180
+    clear(x0 - 4, z - 6, x1 + 4, z + 8)
+    top = Y + 10
+    O.call('server_set_blocks', instance=SERVER, mode='fill', block='minecraft:air', load=True,
+           x=X0 + x0 - 4, y=Y + 7, z=Z0 + z - 6, toX=X0 + x1 + 4, toY=top + 2, toZ=Z0 + z + 8)
+    for x in (x0, x1):
+        for y in range(Y, top + 1):
+            put(x, y, z, 'trafficpolevertical', UP)
+    # anchors face the pole they bolt to (horizontal index: W 1, E 3)
+    put(x0 + 1, top, z, 'spanwireanchor', W)
+    put(x1 - 1, top, z, 'spanwireanchor', E)
+    for col, (ordinal, label) in enumerate(TILTS):
+        x = x0 + 4 + col * 4
+        # a block below the cable, which sags about 2.7 blocks at midspan
+        t = (x - x0 - 1) / float(x1 - x0 - 2)
+        my = int(math.floor(top + 0.5 - 2.7 * 4 * t * (1 - t))) - 1
+        put(x, my, z, 'tlitevertwiremount', 3)
+        put(x, my - 1, z, HEAD, S * 4, '{tlt:%d}' % ordinal)
+        put(x, my - 1, z - 1, 'tlborderblackblack', 2)
+        sign(x, z + 3, ['Span wire', 'tilt', label], 0)
+    flush()
+    tool = {'id': 'csm:spanwiretool'}
+    for ax in (x0 + 1, x1 - 1):
+        uses.append({'x': X0 + ax, 'y': top, 'z': Z0 + z, 'face': 'up', 'item': tool})
+    flush()
+
+
 # ------------------------------------------------------------------------------------------
 # A write never generates terrain: cells in a chunk nobody has visited are skipped. Generate the
 # whole site first (chunks already on disk are skipped, so a rerun costs little).
@@ -431,7 +463,8 @@ for _x0, _x1 in ((-16, 280), (281, 600)):
 cmds('gamemode 1 %s' % PLAYER, 'difficulty peaceful', 'gamerule doMobSpawning false',
      'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'weather clear 1000000',
      'time set 6000', 'gamerule doTileDrops false')
-BUILD = {'reflectors': reflectors, 'tilts': tilts, 'arms': arms, 'plates': plates}
+BUILD = {'reflectors': reflectors, 'tilts': tilts, 'arms': arms, 'plates': plates,
+         'span': span}
 for name in PARTS:
     if name in ONLY:
         print('building', name)
