@@ -174,7 +174,7 @@ Configuration Tool**, sneak-click to change mode and click a head to apply it:
 | Visor type | Full, cap, tunnel and so on, and the open-bottomed European hood |
 | Body style | Housing generation: standard, bubbled, programmed (PV), or European modular |
 | Bulb style and type | Incandescent, LED, dotted LED, GE GTX and DR6, and European LED (a diffused disc, arrows lit through a black mask) |
-| Body tilt | None, left/right tilt (22.5°), left/right angle (45°) |
+| Body tilt | None, left/right tilt (22.5°), left/right angle (45°), and left/right at each road paint slant: 1:2 (26.6°), 1:3 (18.4°), 1:4 (14.0°) and 1:8 (7.1°), so a head faces square down a street painted at that slant. The tool steps through them in angle order, 45° left to 45° right |
 | Mount type | How it attaches to what carries it: rear, left or right brackets to a pole, overhead (hung under an arm), or plumbizer (face-mounted beside a mast arm, a short stem and a saddle on the near side of the arm's tube; it finds the tube on the angled arms too) |
 | Nudge forward/back, left/right | Fine placement, a sixteenth of a block at a time |
 
