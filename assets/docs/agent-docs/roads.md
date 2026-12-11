@@ -154,6 +154,16 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   keeps its index in a tile entity. A far click is refused as unloaded even with `load: true`, so
   the builder moves the player to each batch first. Heads get their mount type by
   `/blockdata {mT:N}`.
+- `build_slope_tilt_demo.py` -- builds the "Slope Tilt Demo" flat creative world (refuses any
+  other; `--create` makes it), parts chosen with `--only`: `reflectors`, the road reflectors (#419)
+  on every paint slope, a panel each, in each colour pair, half `_pos` and half `_neg`, one line on
+  a half-slab road; `tilts`, every tilting device (head, head with a backplate, pedestrian signal,
+  blank-out, lane control) at all thirteen body tilts (#416, `{tlt:N}` in the placed NBT) by four
+  facings, plus rows of the rear, left and right mount arms; `arms`, a 1:2, 1:3, 1:4 and 1:8
+  street with an angled arm across it, heads under it at the matching slope tilt so they face down
+  the street; and `plates`, the street-name push button plates (#417) on each US button at each
+  facing with short, typical, over-long and no names (`cwSn`). A backplate goes behind its head,
+  facing away from it (NSEWUD meta, the head's opposite).
 - `gen_luminaire_arms.py` -- the luminaire arms (GitHub #99): Hapco-style truss arms 8/10/12/15 ft
   and Caltrans arms 6/8/10/12/15 ft (the truss arm's upsweep without its lower member), single and
   double, curved or straight (`upsweep`), in the six pole colours (`POLE_FINISHES`): 216 blocks; the

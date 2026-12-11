@@ -705,6 +705,18 @@ Day and night cost the same: hawk head 2.67 / 2.60 µs, backplate 2.32 / 2.39, s
 pass costing something at night is not supported at this camera (plates aligned within 70 degrees
 of the viewer, 40 blocks away).
 
+### Slope tilts (measured 2026-12-11)
+
+The eight slope tilts (#416) turn the bodies by exact angles (a float rotation and lateral offset)
+instead of sixteenths; the display-list keys still hold the tilt ordinal, so each tilt and facing is
+one cached list as before. On the Slope Tilt Demo's grid (`build_slope_tilt_demo.py --only tilts`:
+every device at all thirteen tilts and four facings, 351 tile entities in view, 5 s warm-up),
+microseconds per call: signal head 2.3 (inventory median 2.2), backplate 1.9 (1.9), blank-out 3.0
+(3.1), lane control 2.9 (2.3 to 3.3), pedestrian 3.5 (1.9 to 3.0; this grid includes the rear, left
+and right mount arms, which the earlier sample did not). No change worth acting on. The road
+reflectors (#419) are baked OBJ models with no tile entity, and the street-name plates (#417) cost
+nothing on a button without a name (its tile entity declines every render pass).
+
 ### Other client-thread costs found (argued from code)
 
 - *(Resolved 2026-09-23.)* The HVAC HUD used to run two 49-chunk tile-entity scans and a flood fill
