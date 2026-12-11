@@ -60,6 +60,24 @@ and roads that climb in sixteenths alike. It has no collision; you walk and driv
 - **Bollards, delineators, cones, drums and the other road-standing blocks** can go on a painted
   block, and stand on the road through the paint.
 
+## Reflectors
+
+**Raised pavement markers** for the gaps of a dashed line, or along a solid one, in every run the
+paint has (straight, 1:1 to 1:8), in three colour pairs:
+
+| Reflector | Use |
+|---|---|
+| **White / Red** | lane lines: white to traffic going your way, red to anyone driving the wrong way |
+| **Yellow / Red** | the left edge of a one-way road |
+| **Yellow / Yellow** | two-way centre lines: yellow both ways |
+
+A reflector sits on the line's centre, turned to the line's angle, so on a slanted line it stays on
+the line rather than in the middle of the block. Place one next to paint or a reflector of the
+same run and it continues that line, with its bright face toward traffic going **the way you are
+looking**. Right-click with an empty hand to step it along the unit, as with paint;
+**sneak + right-click** turns it, including round to face the other way. Like paint, it goes onto
+any road height and other blocks can stand on it.
+
 ## Placing by command
 
 Each block's metadata says which piece of a unit it is and which way it runs, so generators can
@@ -69,4 +87,6 @@ write paint directly:
 /setblock ~ ~ ~ csm:road_paint_white_thick_1x2 5
 ```
 
-The layout is in the developer documentation, `assets/docs/ROAD_PAINT_SYSTEM.md`.
+A reflector takes the metadata the paint would have in its block; which way it faces is in its
+name (`_pos` or `_neg`). The layout is in the developer documentation,
+`assets/docs/ROAD_PAINT_SYSTEM.md`.

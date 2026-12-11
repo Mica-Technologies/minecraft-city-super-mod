@@ -27,6 +27,19 @@ Two families, modelled on the real units:
 In **requestable** mode the button is what calls the crossing. In normal mode it registers a
 pedestrian call for the next cycle.
 
+### Sign plates
+
+The US buttons carry a sign above the button. The **Signal Configuration Tool**, in its **Change
+Push Button Sign Plate** mode, swaps it one design a click: the R10-3 family (PUSH BUTTON FOR
+the walking person, TO CROSS STREET, the walk interval and countdown legends), R10-4 and R10-4a (PUSH BUTTON FOR
+GREEN), the bicycle plates and the RRFB plate. The tool's arrow mode sets the plate's arrow: left,
+right, both or none.
+
+**Street-name plates.** R10-3f to R10-3i end PUSH BUTTON TO CROSS with the name of the street the
+button crosses. When the tool lands a button on one of them, a box opens for the name (up to 24
+characters); to change the name later, click the button with the tool in its **Open Config GUI**
+mode. The name belongs to the button, so it comes back whenever the plate does.
+
 ## Audible pedestrian signals
 
 The buttons are APS units: they make sound, and what they say depends on what the crossing is
