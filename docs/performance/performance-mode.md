@@ -9,7 +9,7 @@ server's copy changes nothing for them.
 | | **HIGH** (default) | **MEDIUM** | **LOW** | **CUSTOM** |
 |---|---|---|---|---|
 | How far animated blocks are drawn¹ | their own distance, mostly 128 blocks | 96 blocks | 64 blocks | `maxRenderDistance` |
-| Guide and street sign legends shown within | 64 blocks | 48 | 24 | `signDetailDistance` |
+| Guide and street sign legends shown within³ | 64 blocks | 48 | 24 | `signDetailDistance` |
 | Arrow board glow within | 48 blocks | 32 | off | `arrowBoardHaloDistance` |
 | Fire alarm strobe flash | full: lens, beam and light on walls and floors | lens and beam | lens only | `strobeDetail` |
 | Emergency light glow | on | on | off | `emergencyLightGlow` |
@@ -28,6 +28,9 @@ Never farther than your own Minecraft render distance.
 ² [`chunkBuilderLimit`](../getting-started/configuration.md#performance) also caps this on every
 level, and so does a modpack's [`csm_pack.cfg`](../getting-started/configuration.md#csm_packcfg-for-modpacks).
 Why the builders matter is in [Memory](memory.md#running-out-of-memory-after-a-while).
+
+³ A crosswalk push button's typed street name follows this too, and is never drawn past 32
+blocks, where its letters are too small to read.
 
 **HIGH is exactly how CSM has always looked**, so nothing changes unless you choose a level.
 **MEDIUM** keeps the look and trims what costs the most for the least: the farthest blocks, the

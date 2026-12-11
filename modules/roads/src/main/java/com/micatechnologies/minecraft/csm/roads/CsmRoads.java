@@ -65,6 +65,10 @@ import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerSetValu
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerSetValuePacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.MountColorPastePacket;
 import com.micatechnologies.minecraft.csm.trafficsignals.MountColorPastePacketHandler;
+import com.micatechnologies.minecraft.csm.trafficsignals.PushButtonStreetNameEditPacket;
+import com.micatechnologies.minecraft.csm.trafficsignals.PushButtonStreetNameEditPacketHandler;
+import com.micatechnologies.minecraft.csm.trafficsignals.PushButtonStreetNamePacket;
+import com.micatechnologies.minecraft.csm.trafficsignals.PushButtonStreetNamePacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadAppearancePacket;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadAppearancePacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadConfigPacket;
@@ -282,6 +286,16 @@ public class CsmRoads {
         MountColorPastePacketHandler.class,
         MountColorPastePacket.class,
         Side.SERVER);
+    // A US push button's street name (R10-3f to R10-3i): the editor's name to the server, and
+    // the server's word to open the editor once the configuration tool lands on such a plate.
+    NETWORK.registerMessage(
+        PushButtonStreetNamePacketHandler.class,
+        PushButtonStreetNamePacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        PushButtonStreetNameEditPacketHandler.class,
+        PushButtonStreetNameEditPacket.class,
+        Side.CLIENT);
 
     // /csm signal export|import: whole ADVANCED plans as JSON files in the world folder.
     com.micatechnologies.minecraft.csm.CommandCsm.registerSubcommand("signal",

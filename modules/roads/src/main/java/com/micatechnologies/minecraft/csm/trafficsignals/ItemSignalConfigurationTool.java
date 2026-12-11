@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
@@ -15,6 +16,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -151,6 +153,14 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           if (plate != null) {
             player.sendMessage(new TextComponentString(
                 "Push button sign plate: " + plate.getFriendlyName()));
+            // A street-name plate opens the name editor, filled with the button's name: the
+            // cycle ran here, so the server tells the client when (a screen with no container
+            // can only be opened there)
+            if (plate.isStreetName() && player instanceof EntityPlayerMP
+                && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
+              CsmRoads.NETWORK.sendTo(new PushButtonStreetNameEditPacket(pos),
+                  (EntityPlayerMP) player);
+            }
           }
           result = EnumActionResult.PASS;
         }

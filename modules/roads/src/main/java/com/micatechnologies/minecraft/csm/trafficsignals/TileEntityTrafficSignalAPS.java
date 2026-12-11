@@ -1,10 +1,14 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalAPSSoundScheme;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -67,6 +71,18 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
   /** The NBT key of the sign plate the button carries ({@link PushButtonPlate#ordinal()}). */
   private static final String PLATE_NBT_KEY = "cwPl";
 
+  /** The NBT key of the street name a street-name plate shows; written only when set. */
+  private static final String STREET_NAME_NBT_KEY = "cwSn";
+
+  /** The longest street name a plate takes, in characters, after cleaning. */
+  public static final int MAX_STREET_NAME_LENGTH = 24;
+
+  /**
+   * How far away, in blocks, a street name is drawn: the letters are a third of a model pixel
+   * tall, and the performance mode's sign detail distance can bring it nearer still.
+   */
+  private static final double STREET_NAME_DISTANCE = 32.0;
+
   /**
    * The minimum value for the crosswalk arrow orientation.
    *
@@ -98,6 +114,21 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
 
   /** The sign plate the button carries. */
   private PushButtonPlate plate = PushButtonPlate.ORIGINAL;
+
+  /**
+   * The street name a street-name plate shows, cleaned ({@link #cleanStreetName}); empty when
+   * unset. Kept whatever the plate, so cycling past the street-name plates keeps it.
+   */
+  private String streetName = "";
+
+  /**
+   * The street name's width at a cap height of 1, measured by the renderer the first time it
+   * draws the name and forgotten whenever the name changes; negative until then. Client only.
+   */
+  private float streetNameUnitWidth = -1f;
+
+  /** The box the renderer is culled by, made on first use. Client only. */
+  private AxisAlignedBB renderBox;
 
   /**
    * The current crosswalk sound last played time.
@@ -181,6 +212,11 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       compound.setByte(PLATE_NBT_KEY, (byte) plate.ordinal());
     }
 
+    // The street name; a button with none writes nothing
+    if (!streetName.isEmpty()) {
+      compound.setString(STREET_NAME_NBT_KEY, streetName);
+    }
+
     // Return the NBT tag compound
     return compound;
   }
@@ -258,6 +294,13 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
 
     // The sign plate; a button saved before plates could be changed keeps the original one
     plate = PushButtonPlate.byIndex(compound.getByte(PLATE_NBT_KEY));
+
+    // The street name, cleaned again: the compound may come from a hand-edited save or a command
+    String readName = cleanStreetName(compound.getString(STREET_NAME_NBT_KEY));
+    if (!readName.equals(streetName)) {
+      streetName = readName;
+      streetNameUnitWidth = -1f;
+    }
 
     // Strip legacy long-form keys so the next save produces only short-form output
     compound.removeTag(LEGACY_CROSSWALK_SOUND_INDEX_NBT_KEY);
@@ -346,6 +389,105 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
     plate = plate.next();
     markDirtySync(world, pos, state, true);
     return plate;
+  }
+
+  /** The street name a street-name plate shows, or an empty string when none is set. */
+  public String getStreetName() {
+    return streetName;
+  }
+
+  /**
+   * Sets the street name, cleaned ({@link #cleanStreetName}), and syncs it to the clients if it
+   * changed. An empty name clears it.
+   */
+  public void setStreetName(String name) {
+    String cleaned = cleanStreetName(name);
+    if (cleaned.equals(streetName)) {
+      return;
+    }
+    streetName = cleaned;
+    streetNameUnitWidth = -1f;
+    markDirtySync(world, pos, true);
+  }
+
+  /**
+   * A typed street name made safe to keep and draw: formatting codes (a section sign and the
+   * character after it) and control characters removed, any run of white space made one space,
+   * trimmed, and cut to {@link #MAX_STREET_NAME_LENGTH} characters. {@code null} gives an empty
+   * string. The GUI, the server's packet handler and the NBT reader all clean through here.
+   */
+  public static String cleanStreetName(String text) {
+    if (text == null || text.isEmpty()) {
+      return "";
+    }
+    StringBuilder out = new StringBuilder(Math.min(text.length(), MAX_STREET_NAME_LENGTH + 8));
+    for (int i = 0; i < text.length(); i++) {
+      char c = text.charAt(i);
+      if (c == '§') {
+        i++;                            // a formatting code: drop its letter too
+        continue;
+      }
+      if (Character.isWhitespace(c) || Character.isSpaceChar(c)) {
+        if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') {
+          out.append(' ');
+        }
+        continue;
+      }
+      if (Character.isISOControl(c) || Character.isSurrogate(c)
+          || Character.getType(c) == Character.FORMAT) {
+        continue;
+      }
+      out.append(c);
+    }
+    String cleaned = out.toString().trim();
+    if (cleaned.length() > MAX_STREET_NAME_LENGTH) {
+      cleaned = cleaned.substring(0, MAX_STREET_NAME_LENGTH).trim();
+    }
+    return cleaned;
+  }
+
+  /**
+   * Whether the button's renderer has a street name to draw: only a street-name plate with a
+   * name set. Every other button, the great majority, is skipped before the frustum test.
+   */
+  public boolean hasStreetNameToDraw() {
+    return plate.isStreetName() && !streetName.isEmpty();
+  }
+
+  /** The street name's measured width at a cap height of 1, or negative if not measured yet. */
+  public float getStreetNameUnitWidth() {
+    return streetNameUnitWidth;
+  }
+
+  /** Keeps the street name's measured width at a cap height of 1 (the renderer's). */
+  public void setStreetNameUnitWidth(float width) {
+    streetNameUnitWidth = width;
+  }
+
+  /**
+   * Only a button with a street name to draw renders at all, so the thousands of other buttons
+   * cost the renderer nothing: Forge asks this before the frustum test and the dispatcher.
+   */
+  @Override
+  public boolean shouldRenderInPass(int pass) {
+    return pass == 0 && hasStreetNameToDraw();
+  }
+
+  @Override
+  @SideOnly(Side.CLIENT)
+  public AxisAlignedBB getRenderBoundingBox() {
+    AxisAlignedBB box = renderBox;
+    if (box == null) {
+      box = new AxisAlignedBB(getPos());
+      renderBox = box;
+    }
+    return box;
+  }
+
+  @Override
+  @SideOnly(Side.CLIENT)
+  public double getMaxRenderDistanceSquared() {
+    return CsmPerformance.capRenderDistanceSq(STREET_NAME_DISTANCE * STREET_NAME_DISTANCE);
   }
 
   /**
