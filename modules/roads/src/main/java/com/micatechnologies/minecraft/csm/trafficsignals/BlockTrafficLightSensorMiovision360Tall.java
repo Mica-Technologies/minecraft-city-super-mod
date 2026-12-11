@@ -47,4 +47,11 @@ public class BlockTrafficLightSensorMiovision360Tall
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return new AxisAlignedBB(0.26, -0.45, 0.00, 0.74, 4.65, 1.08);
   }
+
+  /** Turns about the back mount (fitted to the pre-swung 45 degree models). */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 1.0f};
+  }
 }

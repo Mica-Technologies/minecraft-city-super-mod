@@ -1,15 +1,18 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import javax.annotation.Nonnull;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.IUnlistedProperty;
 
 /**
  * Base class for detection-camera sensors that keep a real four-way cardinal
@@ -47,7 +50,35 @@ public abstract class AbstractBlockTrafficSignalSensorAngled extends AbstractBlo
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, FACING, ANGLE);
+    return new CsmExtendedBlockState(this, new IProperty[]{FACING, ANGLE},
+        new IUnlistedProperty[]{DeviceTilt.PROPERTY});
+  }
+
+  /**
+   * The tilt the sensor shows. A sensor angled before the tilts came keeps its {@code ANGLE}
+   * and its pre-swung model, which is the heads' 45 degree tilt the other way round in name: the
+   * {@code left} model is turned +45 degrees about +Y, which is {@code RIGHT_ANGLE}.
+   */
+  @Override
+  public TrafficSignalBodyTilt getTilt(IBlockAccess world, BlockPos pos) {
+    TrafficSignalBodyTilt stored = DeviceTilt.stored(world, pos);
+    if (stored != TrafficSignalBodyTilt.NONE) {
+      return stored;
+    }
+    SensorAngle angle = world.getBlockState(pos).getValue(ANGLE);
+    return angle == SensorAngle.LEFT ? TrafficSignalBodyTilt.RIGHT_ANGLE
+        : angle == SensorAngle.RIGHT ? TrafficSignalBodyTilt.LEFT_ANGLE
+            : TrafficSignalBodyTilt.NONE;
+  }
+
+  /** Sets the tilt, putting the model back to its unswung one first so the two do not add. */
+  @Override
+  public void setTilt(World world, BlockPos pos, TrafficSignalBodyTilt tilt) {
+    IBlockState state = world.getBlockState(pos);
+    if (state.getBlock() == this && state.getValue(ANGLE) != SensorAngle.NONE) {
+      world.setBlockState(pos, state.withProperty(ANGLE, SensorAngle.NONE), 3);
+    }
+    super.setTilt(world, pos, tilt);
   }
 
   @Override

@@ -4,12 +4,18 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
+import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DeviceTilt;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.tileentity.TileEntity;
@@ -21,6 +27,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.IUnlistedProperty;
 
 /**
  * A preemption detector: the small black head mounted on top of a mast arm that sees an
@@ -42,7 +49,8 @@ import net.minecraft.world.World;
  * @since 2026.10
  */
 public class BlockPreemptDetector extends AbstractBlockRotatableNSEW
-    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ICsmTrafficPoleIgnored {
+    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ICsmTrafficPoleIgnored,
+    DeviceTilt.Tiltable {
 
   /**
    * The detector's box: the head and its stub, standing on the floor of its cell (the stub
@@ -128,8 +136,10 @@ public class BlockPreemptDetector extends AbstractBlockRotatableNSEW
       EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY,
       float hitZ) {
     Item held = playerIn.getHeldItem(hand).getItem();
-    // The link tool links the detector to a circuit; let its own click handling run.
-    if (held instanceof ItemSignalLinkTool || held instanceof ItemSensorZoneTool) {
+    // The link tool links the detector to a circuit, and the two configuration tools turn and
+    // tilt it; let their own click handling run.
+    if (held instanceof ItemSignalLinkTool || held instanceof ItemSensorZoneTool
+        || held instanceof ItemSignalHeadConfigTool || held instanceof ItemSignalConfigurationTool) {
       return false;
     }
     if (hand != EnumHand.MAIN_HAND) {
@@ -153,6 +163,47 @@ public class BlockPreemptDetector extends AbstractBlockRotatableNSEW
           "Preempt detector range: " + range + " blocks."));
     }
     return true;
+  }
+
+  // --- tilt ----------------------------------------------------------------------------------
+
+  /**
+   * Where the model turns for a {@link DeviceTilt}: its stub, in the middle of the block. The
+   * pole-mounted detector overrides it with the pole's axis.
+   */
+  @Override
+  @Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.5f};
+  }
+
+  @Override
+  @Nonnull
+  protected net.minecraft.block.state.BlockStateContainer createBlockState() {
+    return new CsmExtendedBlockState(this, new IProperty[]{FACING},
+        new IUnlistedProperty[]{DeviceTilt.PROPERTY});
+  }
+
+  @Override
+  @Nonnull
+  public IBlockState getExtendedState(@Nonnull IBlockState state, IBlockAccess world,
+      BlockPos pos) {
+    return DeviceTilt.extend(state, world, pos);
+  }
+
+  /** A detector placed beside a signal head facing the same way takes the head's tilt. */
+  @Override
+  public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state,
+      EntityLivingBase placer, ItemStack stack) {
+    super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
+    if (worldIn.isRemote) {
+      return;
+    }
+    TrafficSignalBodyTilt tilt =
+        DeviceTilt.nearestHeadTilt(worldIn, pos, state.getValue(FACING));
+    if (tilt != null && tilt != TrafficSignalBodyTilt.NONE) {
+      setTilt(worldIn, pos, tilt);
+    }
   }
 
   // --- tile entity ---------------------------------------------------------------------------

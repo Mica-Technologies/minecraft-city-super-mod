@@ -20,7 +20,8 @@ player's position unless --x/--z say otherwise):
   tilts      (z 80)   for each device (signal head; head with a backplate; horizontal head with
                       its backplate; head over an add-on, both with backplates; head with the
                       dynamic cover; head on a pole-top mount; pedestrian signal; blank-out
-                      sign; lane-control signal) a grid: a column per tilt in the tool's order
+                      sign; lane-control signal; the camera, bell, GRIDSMART, Miovision, radar
+                      and Vantage sensors; the preempt detector) a grid: a column per tilt in the tool's order
                       (45 left to 45 right, thirteen), a row per facing, then a row per mount
                       type facing south (every head mount; rear, left and right for the rest)
   arms       (z 160)  a 1:2, 1:3, 1:4 and 1:8 street with an angled mast arm across it, square to
@@ -302,6 +303,14 @@ DEVICES = [
     ('Pedestrian', simple('controllablecrosswalksingle', lambda f: f * 4), (1, 2, 3)),
     ('Blank-out', simple('blankout_box', lambda f: f * 4), (1, 2, 3)),
     ('Lane control', simple('lane_control_signal', lambda f: f), (1, 2, 3)),
+    # The detection sensors and the preempt detector, turned by their DeviceTilt about their mount
+    ('Camera sensor', simple('trafficlightsensor', lambda f: f), ()),
+    ('Bell camera', simple('trafficlightsensorbell', lambda f: f), ()),
+    ('GRIDSMART', simple('trafficlightsensormodern', lambda f: f), ()),
+    ('Miovision 360', simple('trafficlightsensormiovision360', lambda f: f), ()),
+    ('Radar box', simple('trafficlightsensorbox', lambda f: f), ()),
+    ('Vantage Vector', simple('trafficlightsensorvantagevector', lambda f: f), ()),
+    ('Preempt detector', simple('preempt_detector', lambda f: f), ()),
 ]
 
 
@@ -309,7 +318,7 @@ def tilts():
     """For each device a grid: a column per tilt in the tool's order, a row per facing, then a
     row per mount type (facing south)."""
     facings = (S, W, N, E)
-    clear(-6, 74, 9 * 60 + 4, 152)
+    clear(-6, 74, len(DEVICES) * 60 + 4, 152)
     dx0 = 0
     for name, place, mounts in DEVICES:
         for col, (ordinal, label) in enumerate(TILTS):

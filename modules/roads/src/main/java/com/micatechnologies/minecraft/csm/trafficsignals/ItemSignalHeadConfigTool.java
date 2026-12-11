@@ -6,6 +6,8 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignal
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkSignalNew;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DeviceTilt;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -84,6 +86,22 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
         switchToNextMode(heldStack);
         player.sendMessage(
             new TextComponentString("Signal Head Config Mode: " + getMode(heldStack).getFriendlyName()));
+        return EnumActionResult.SUCCESS;
+      }
+
+      // Sensors and preempt detectors: only their tilt, so they can point down the same
+      // approach as a tilted head beside them
+      if (clickedBlock instanceof DeviceTilt.Tiltable
+          && ((DeviceTilt.Tiltable) clickedBlock).getTiltPivot() != null) {
+        DeviceTilt.Tiltable device = (DeviceTilt.Tiltable) clickedBlock;
+        if (mode == ItemSignalHeadConfigToolMode.CYCLE_BODY_TILT) {
+          TrafficSignalBodyTilt next = device.getTilt(worldIn, pos).getNextTilt();
+          device.setTilt(worldIn, pos, next);
+          player.sendMessage(new TextComponentString("Tilt: " + next.getFriendlyName()));
+        } else {
+          player.sendMessage(new TextComponentString(
+              "Only Cycle Body Tilt applies to sensors and preempt detectors."));
+        }
         return EnumActionResult.SUCCESS;
       }
 

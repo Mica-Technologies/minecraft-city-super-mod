@@ -50,4 +50,11 @@ public class BlockTrafficLightSensorModern extends AbstractBlockTrafficSignalSen
     public AxisAlignedBB getBlockBoundingBox( IBlockState state, IBlockAccess source, BlockPos pos ) {
         return new AxisAlignedBB(0.34, 0.06, 0.34, 0.66, 2.15, 1.05);
     }
+
+  /** Turns about the camera pole (fitted to the pre-swung 45 degree models). */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.82f};
+  }
 }

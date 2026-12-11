@@ -47,5 +47,11 @@ public class BlockTrafficLightSensorBelowGround extends AbstractBlockTrafficSign
     public AxisAlignedBB getBlockBoundingBox( IBlockState state, IBlockAccess source, BlockPos pos ) {
         return new AxisAlignedBB(0.000000, 0.000000, 0.000000, 1.000000, 1.000000, 1.000000);
     }
-}
 
+  /** Turns about a buried loop: nothing to aim. */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return null;
+  }
+}

@@ -317,6 +317,41 @@ list before adding it, so an overlap move cannot leave a dual-member head in two
   `BlockTrafficLightSensorBelowGround`, `BlockTrafficLightSensorModern`,
   `BlockTrafficLightSensorShort`.
 
+#### Tilting a Sensor or Preempt Detector (`DeviceTilt`)
+
+A sensor or preempt detector takes the signal heads' 13 tilts (`TrafficSignalBodyTilt`), so on
+an angled or curved arm it points down the same approach as the heads beside it. The tilt is
+cosmetic for a sensor (its zones are world boxes and its facing still names the approach). A
+preempt detector's cone turns with it (`DeviceTilt.aim` replaces the facing vector in
+`TileEntityPreemptDetector.sees`).
+
+- **Stored** on the tile entity under `tlt` (the heads' key and ordinals; `NONE` is not
+  written). `getBakedModelKey` returns the tilt, so only a tilt change rebuilds the chunk.
+- **Drawn** by `DeviceTiltModels`, a baked-model wrapper registered through
+  `CsmBakedModelWrappers`. It wraps every world variant of a `DeviceTilt.Tiltable` block with a
+  pivot. The tilt reaches it as the unlisted `DeviceTilt.PROPERTY` (from `getExtendedState`). For
+  a tilt it turns every quad, positions and normals, by the exact angle about the vertical axis
+  through the block's mount (`getTiltPivot`, model space facing north; the pivot turns with the
+  facing). The turned lists are cached per state and tilt. This is chunk geometry, so nothing
+  runs per frame.
+- **Pivots:** the camera poles at z 0.82, the bell's pole at 1.05 and the Miovision mount at 1.0
+  (all three fitted to the old pre-swung 45° models to 1e-6), the box and Vantage stubs at their
+  arm, the preempt detector at the block centre, and the pole-mounted detector on the pole axis
+  (z 1.5). The below-ground loop has no pivot (`null`): nothing to aim, so it takes no tilt.
+- **Set** in four ways:
+  - On placement, a device takes the tilt of the nearest signal head within 4 blocks that has
+    the same facing (`DeviceTilt.nearestHeadTilt`).
+  - The Signal Head Config Tool in **Cycle Body Tilt** mode steps it in angle order.
+  - The tilt row (`<` / `>`) in `SensorConfigGui` steps it (`TILT_PREVIOUS` / `TILT_NEXT`).
+  - The Signal Configuration Tool's **Reorient Sensor** re-faces sensors and the plain and
+    span-hung preempt detectors; the pole-mounted detector's facing is its mount, so it is
+    left out.
+- **The legacy `ANGLE` property** (`AbstractBlockTrafficSignalSensorAngled`: bell, GRIDSMART and
+  Miovision) still loads and still picks the pre-swung models. `getTilt` reads `angle=left` as
+  `RIGHT_ANGLE` and `angle=right` as `LEFT_ANGLE`: the `left` model is turned +45° about +Y.
+  Setting any tilt puts `ANGLE` back to `none` first, so the two never add. The old
+  `ANGLE_*` actions keep their ordinals and set those tilts.
+
 #### Drawing Zones and the Zone NBT
 
 The Sensor Zone Tool (`ItemSensorZoneTool`, `ewsignallinker`): right-click the sensor, then two

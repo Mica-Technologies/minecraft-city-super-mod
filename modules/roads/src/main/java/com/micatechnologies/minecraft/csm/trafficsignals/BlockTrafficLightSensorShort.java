@@ -48,4 +48,11 @@ public class BlockTrafficLightSensorShort extends AbstractBlockTrafficSignalSens
     public AxisAlignedBB getBlockBoundingBox( IBlockState state, IBlockAccess source, BlockPos pos ) {
         return new AxisAlignedBB(0.34, 0.06, 0.36, 0.66, 1.52, 1.05);
     }
+
+  /** Turns about the camera pole, clamped to the arm behind it. */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.82f};
+  }
 }

@@ -4,6 +4,8 @@ import com.google.common.base.Predicate;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DeviceTilt;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficEntitySelectors;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,7 +42,11 @@ import net.minecraftforge.common.util.Constants;
  * @see TileEntity
  * @since 2023.2.0
  */
-public class TileEntityTrafficSignalSensor extends AbstractTileEntity {
+public class TileEntityTrafficSignalSensor extends AbstractTileEntity
+    implements DeviceTilt.Holder {
+
+  /** The sensor's tilt, under the heads' key; {@code NONE} is not written. */
+  private TrafficSignalBodyTilt tilt = TrafficSignalBodyTilt.NONE;
 
   /**
    * Matches the entities a traffic signal sensor counts as demand: players and villagers.
@@ -150,6 +156,9 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity {
    */
   @Override
   public void readNBT(NBTTagCompound compound) {
+    tilt = compound.hasKey(DeviceTilt.NBT_KEY)
+        ? TrafficSignalBodyTilt.fromNBT(compound.getInteger(DeviceTilt.NBT_KEY))
+        : TrafficSignalBodyTilt.NONE;
     for (ZoneType type : ZoneType.values()) {
       Zone zone = zone(type);
       zone.boxes.clear();
@@ -221,6 +230,11 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity {
       } else {
         compound.removeTag(type.extraBoxesKey);
       }
+    }
+    if (tilt == TrafficSignalBodyTilt.NONE) {
+      compound.removeTag(DeviceTilt.NBT_KEY);
+    } else {
+      compound.setInteger(DeviceTilt.NBT_KEY, tilt.toNBT());
     }
 
     // Return the NBT tag compound
@@ -545,11 +559,26 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity {
   }
 
   /**
-   * No baked model reads this tile entity -- only its special renderer, which reads it every
-   * frame -- so a sync never needs the chunk section rebuilt.
+   * The baked model reads only the tilt ({@link DeviceTilt}); the zones feed the special renderer,
+   * which reads them every frame, so only a tilt change rebuilds the chunk section.
    */
   @Override
   protected long getBakedModelKey() {
-    return 0L;
+    return tilt.ordinal();
+  }
+
+  // --- Tilt ---
+
+  @Override
+  public TrafficSignalBodyTilt getDeviceTilt() {
+    return tilt;
+  }
+
+  @Override
+  public void setDeviceTilt(TrafficSignalBodyTilt tilt) {
+    this.tilt = tilt == null ? TrafficSignalBodyTilt.NONE : tilt;
+    if (world != null) {
+      markDirtySync(getWorld(), getPos(), getWorld().getBlockState(getPos()), true);
+    }
   }
 }
