@@ -22,6 +22,8 @@ public class CsmRoadsClientProxy extends CsmRoadsCommonProxy {
     com.micatechnologies.minecraft.csm.trafficaccessories.ConcretePoleModels.register();
     // The push buttons' sign plates, swapped onto the plate's quads by the chosen design
     com.micatechnologies.minecraft.csm.trafficsignals.PushButtonPlateModels.register();
+    // Sensors and preempt detectors, turned by their tilt about their mount
+    com.micatechnologies.minecraft.csm.trafficsignals.DeviceTiltModels.register();
   }
 
   @Override

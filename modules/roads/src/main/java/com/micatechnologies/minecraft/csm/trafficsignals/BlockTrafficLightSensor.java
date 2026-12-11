@@ -48,4 +48,11 @@ public class BlockTrafficLightSensor extends AbstractBlockTrafficSignalSensor {
         // Side-mount Autoscope: thin pole + camera near the top, clamp flush to the back edge.
         return new AxisAlignedBB(0.34, 0.06, 0.30, 0.66, 2.60, 1.05);
     }
+
+  /** Turns about the camera pole, clamped to the arm behind it. */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.82f};
+  }
 }

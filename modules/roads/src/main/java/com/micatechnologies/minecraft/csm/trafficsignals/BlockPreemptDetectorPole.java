@@ -47,4 +47,10 @@ public class BlockPreemptDetectorPole extends BlockPreemptDetector implements IP
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return POLE_BOUNDING_BOX;
   }
+
+  /** Turns about the pole's axis, the middle of the cell behind, where its collar clamps. */
+  @Override
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 1.5f};
+  }
 }

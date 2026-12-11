@@ -99,6 +99,16 @@ public enum TrafficSignalBodyTilt implements IStringSerializable {
     return NONE;
   }
 
+  /** The previous tilt in angle order, before full left round to full right. */
+  public TrafficSignalBodyTilt getPreviousTilt() {
+    for (int i = 0; i < CYCLE.length; i++) {
+      if (CYCLE[i] == this) {
+        return CYCLE[(i + CYCLE.length - 1) % CYCLE.length];
+      }
+    }
+    return NONE;
+  }
+
   /** The ordinal, which the tile entities save. */
   public int toNBT() {
     return ordinal();

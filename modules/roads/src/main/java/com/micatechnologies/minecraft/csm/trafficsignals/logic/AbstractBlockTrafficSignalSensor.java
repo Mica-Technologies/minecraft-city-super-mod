@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalSensor;
@@ -8,7 +9,10 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
@@ -16,6 +20,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.IUnlistedProperty;
 
 /**
  * Base class for traffic signal sensor blocks. Sensors detect vehicle proxies (players and
@@ -41,7 +46,54 @@ import net.minecraft.world.World;
  * full discussion.</p>
  */
 public abstract class AbstractBlockTrafficSignalSensor extends AbstractBlockRotatableNSEW
-    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ITrafficSignalSensor {
+    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ITrafficSignalSensor,
+    DeviceTilt.Tiltable {
+
+  /**
+   * Where the model turns for a {@link DeviceTilt}: the vertical axis through its mount, in the
+   * model's own frame. The default is the block's middle, for a sensor on a stub from the arm
+   * below; a sensor on its own pole or stalk overrides it with that axis. Taken from the models'
+   * geometry (and, for the ones with pre-swung 45 degree models, fitted to those).
+   *
+   * @return {x, z} in blocks, or null for a sensor that does not tilt
+   */
+  @Override
+  @Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.5f};
+  }
+
+  @Override
+  @Nonnull
+  protected net.minecraft.block.state.BlockStateContainer createBlockState() {
+    return new CsmExtendedBlockState(this, new IProperty[]{FACING},
+        new IUnlistedProperty[]{DeviceTilt.PROPERTY});
+  }
+
+  @Override
+  @Nonnull
+  public IBlockState getExtendedState(@Nonnull IBlockState state, IBlockAccess world,
+      BlockPos pos) {
+    return DeviceTilt.extend(state, world, pos);
+  }
+
+  /**
+   * A sensor placed beside a signal head facing the same way takes the head's tilt, so a sensor
+   * on an angled arm points down the approach without a second step.
+   */
+  @Override
+  public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state,
+      EntityLivingBase placer, ItemStack stack) {
+    super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
+    if (worldIn.isRemote || getTiltPivot() == null) {
+      return;
+    }
+    TrafficSignalBodyTilt tilt =
+        DeviceTilt.nearestHeadTilt(worldIn, pos, state.getValue(FACING));
+    if (tilt != null && tilt != TrafficSignalBodyTilt.NONE) {
+      setTilt(worldIn, pos, tilt);
+    }
+  }
 
   /**
    * Constructs an {@link AbstractBlockTrafficSignalSensor} using the mod-wide standard survival

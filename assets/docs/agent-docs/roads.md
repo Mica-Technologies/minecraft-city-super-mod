@@ -162,7 +162,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   road; `tilts`, every tilting device at all thirteen body tilts (#416, `{tlt:N}` in the placed NBT)
   by four facings: head, head with a backplate, horizontal head with its backplate, a head over an
   add-on (both with backplates), head with the dynamic cover, head on a pole-top mount, pedestrian
-  signal, blank-out and lane control, plus a row per mount type; `arms`, a 1:2, 1:3, 1:4 and 1:8
+  signal, blank-out and lane control, the camera, bell, GRIDSMART, Miovision, radar box and
+  Vantage sensors and the preempt detector (their `DeviceTilt`), plus a row per mount type; `arms`, a 1:2, 1:3, 1:4 and 1:8
   street under an angled arm with its heads at the matching slope tilt; and `plates`, the
   street-name push button plates (#417) on each US button at each facing with short, typical,
   over-long and no names (`cwSn`); and `span`, a span wire strung by the Span Wire Tool with a

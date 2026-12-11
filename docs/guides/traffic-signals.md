@@ -178,6 +178,13 @@ Configuration Tool**, sneak-click to change mode and click a head to apply it:
 | Mount type | How it attaches to what carries it: rear, left or right brackets to a pole, overhead (hung under an arm), or plumbizer (face-mounted beside a mast arm, a short stem and a saddle on the near side of the arm's tube; it finds the tube on the angled arms too) |
 | Nudge forward/back, left/right | Fine placement, a sixteenth of a block at a time |
 
+Sensors and preempt detectors take the same tilts, so on an angled or curved arm they point down
+the same approach as the heads beside them. One placed next to a tilted head facing the same way
+takes that head's tilt; to change it, use the Signal Head Config Tool in **Cycle Body Tilt**
+mode, or the **<** / **>** tilt row in a sensor's configuration screen (sneak + right-click it
+with the Sensor Zone Tool). A preempt detector's view turns with it. The below-ground loop has
+nothing to aim, so it does not tilt.
+
 Backplates follow the head automatically — tilt a head and its plate tilts with it. Every plate
 family comes in the usual colour pairs — black with a yellow, white, blue, pink or green
 retroreflective band, or the reverse — plus gray and an all-yellow plate whose whole front is

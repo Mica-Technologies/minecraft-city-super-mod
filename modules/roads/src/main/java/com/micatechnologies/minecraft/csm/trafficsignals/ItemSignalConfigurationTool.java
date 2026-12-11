@@ -168,8 +168,10 @@ public class ItemSignalConfigurationTool extends AbstractItem {
       // If in re-orient sensor mode, re-orient sensor if clicked block is a sensor
       else if (mode == ItemSignalConfigurationToolMode.REORIENT_SENSOR) {
         // Check if clicked block is a sensor
-        if (clickedBlock instanceof AbstractBlockTrafficSignalSensor) {
-          // Re-orient sensor
+        if (clickedBlock instanceof AbstractBlockTrafficSignalSensor
+            || (clickedBlock instanceof BlockPreemptDetector
+            && !(clickedBlock instanceof BlockPreemptDetectorPole))) {
+          // Re-orient sensor (the two share AbstractBlockRotatableNSEW's FACING); its tilt stays
           worldIn.setBlockState(pos, state.withProperty(AbstractBlockTrafficSignalSensor.FACING,
               player.getHorizontalFacing().getOpposite()));
 
@@ -177,6 +179,11 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           player.sendMessage(new TextComponentString("Re-oriented traffic signal sensor!"));
 
           // Mark result as success
+          result = EnumActionResult.PASS;
+        } else if (clickedBlock instanceof BlockPreemptDetectorPole) {
+          // Its facing is the side of the pole it clamps to; the tilt aims it instead
+          player.sendMessage(new TextComponentString("A pole-mounted preempt detector faces "
+              + "away from its pole; aim it with the Signal Head Config Tool's Cycle Body Tilt."));
           result = EnumActionResult.PASS;
         }
       }

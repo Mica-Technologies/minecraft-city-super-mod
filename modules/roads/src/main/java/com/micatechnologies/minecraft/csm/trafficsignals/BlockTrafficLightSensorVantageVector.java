@@ -46,4 +46,11 @@ public class BlockTrafficLightSensorVantageVector extends AbstractBlockTrafficSi
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return new AxisAlignedBB(0.20, -0.50, 0.20, 0.80, 0.52, 0.72);
   }
+
+  /** Turns about its stub into the arm below. */
+  @Override
+  @javax.annotation.Nullable
+  public float[] getTiltPivot() {
+    return new float[]{0.5f, 0.48f};
+  }
 }

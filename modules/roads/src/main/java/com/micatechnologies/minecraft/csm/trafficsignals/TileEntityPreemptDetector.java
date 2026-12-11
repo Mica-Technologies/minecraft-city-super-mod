@@ -6,6 +6,8 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmPreemptSources;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.block.state.IBlockState;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DeviceTilt;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -35,7 +37,8 @@ import net.minecraft.world.World;
  * @see BlockPreemptDetector
  * @since 2026.10
  */
-public class TileEntityPreemptDetector extends AbstractTickableTileEntity {
+public class TileEntityPreemptDetector extends AbstractTickableTileEntity
+    implements DeviceTilt.Holder {
 
   /**
    * The ranges a detector can be set to, in blocks, in the order a click steps through them.
@@ -70,6 +73,9 @@ public class TileEntityPreemptDetector extends AbstractTickableTileEntity {
   private static final String K_HALF_ANGLE = "ha";
   private static final String K_POWERED = "pw";
   private static final String K_TEST = "tst";
+
+  /** The detector's tilt ({@link DeviceTilt}); its cone is aimed by it too. */
+  private TrafficSignalBodyTilt tilt = TrafficSignalBodyTilt.NONE;
 
   /** How far the detector sees, in blocks. */
   private int range = DEFAULT_RANGE;
@@ -111,6 +117,9 @@ public class TileEntityPreemptDetector extends AbstractTickableTileEntity {
     powered = compound.getBoolean(K_POWERED);
     testTicksPending = Math.max(0, compound.getInteger(K_TEST));
     testUntil = -1L;
+    tilt = compound.hasKey(DeviceTilt.NBT_KEY)
+        ? TrafficSignalBodyTilt.fromNBT(compound.getInteger(DeviceTilt.NBT_KEY))
+        : TrafficSignalBodyTilt.NONE;
   }
 
   @Override
@@ -121,6 +130,9 @@ public class TileEntityPreemptDetector extends AbstractTickableTileEntity {
     long testLeft = testUntil >= 0L ? testUntil - lastReadTick : testTicksPending;
     if (testLeft > 0L) {
       compound.setInteger(K_TEST, (int) Math.min(Integer.MAX_VALUE, testLeft));
+    }
+    if (tilt != TrafficSignalBodyTilt.NONE) {
+      compound.setInteger(DeviceTilt.NBT_KEY, tilt.toNBT());
     }
     return compound;
   }
@@ -289,17 +301,39 @@ public class TileEntityPreemptDetector extends AbstractTickableTileEntity {
   /** Whether an emitter of {@code kind} is in view. */
   private boolean sees(List<CsmPreemptEmitter> emitters, IBlockState state,
       CsmPreemptEmitter.Kind kind) {
-    EnumFacing facing = state.getValue(BlockPreemptDetector.FACING);
+    // It looks where its model points: the facing turned by the tilt.
+    double[] aim = DeviceTilt.aim(state.getValue(BlockPreemptDetector.FACING), tilt);
     double lensX = getPos().getX() + 0.5;
     double lensY = getPos().getY() + 0.5;
     double lensZ = getPos().getZ() + 0.5;
     for (CsmPreemptEmitter emitter : emitters) {
       if (emitter.kind == kind
-          && CsmPreemptSources.sees(emitter, lensX, lensY, lensZ, facing.getXOffset(),
-          facing.getZOffset(), range, halfAngle)) {
+          && CsmPreemptSources.sees(emitter, lensX, lensY, lensZ, aim[0], aim[1], range,
+          halfAngle)) {
         return true;
       }
     }
     return false;
+  }
+
+  // --- tilt ----------------------------------------------------------------------------------
+
+  /** The baked model reads only the tilt, so only a tilt change rebuilds the chunk section. */
+  @Override
+  protected long getBakedModelKey() {
+    return tilt.ordinal();
+  }
+
+  @Override
+  public TrafficSignalBodyTilt getDeviceTilt() {
+    return tilt;
+  }
+
+  @Override
+  public void setDeviceTilt(TrafficSignalBodyTilt tilt) {
+    this.tilt = tilt == null ? TrafficSignalBodyTilt.NONE : tilt;
+    if (world != null) {
+      markDirtySync(getWorld(), getPos(), getWorld().getBlockState(getPos()), true);
+    }
   }
 }
