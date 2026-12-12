@@ -2,7 +2,7 @@
 
 Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves.
 
-!!! info "263 blocks in this tab"
+!!! info "606 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -107,8 +107,44 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Poster Board | `csm:ad_poster_board_part` | 1.5 | 10 | pickaxe | 0 |
 | Road Paint (AHEAD) | `csm:road_paint_white_word_ahead_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (AHEAD) | `csm:road_paint_white_word_ahead_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:1 Left) | `csm:road_paint_white_bike_symbol_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:1 Right) | `csm:road_paint_white_bike_symbol_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:2 Left) | `csm:road_paint_white_bike_symbol_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:2 Right) | `csm:road_paint_white_bike_symbol_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:3 Left) | `csm:road_paint_white_bike_symbol_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:3 Right) | `csm:road_paint_white_bike_symbol_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:4 Left) | `csm:road_paint_white_bike_symbol_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:4 Right) | `csm:road_paint_white_bike_symbol_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:8 Left) | `csm:road_paint_white_bike_symbol_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Bicycle Symbol, Slant 1:8 Right) | `csm:road_paint_white_bike_symbol_1x8_r` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (BUS) | `csm:road_paint_white_word_bus_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (BUS) | `csm:road_paint_white_word_bus_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Left) | `csm:road_paint_white_word_bus_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Left) | `csm:road_paint_white_word_bus_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Left) | `csm:road_paint_white_word_bus_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Right) | `csm:road_paint_white_word_bus_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Right) | `csm:road_paint_white_word_bus_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:1 Right) | `csm:road_paint_white_word_bus_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Left) | `csm:road_paint_white_word_bus_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Left) | `csm:road_paint_white_word_bus_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Left) | `csm:road_paint_white_word_bus_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Right) | `csm:road_paint_white_word_bus_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Right) | `csm:road_paint_white_word_bus_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:2 Right) | `csm:road_paint_white_word_bus_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:3 Left) | `csm:road_paint_white_word_bus_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:3 Left) | `csm:road_paint_white_word_bus_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:3 Right) | `csm:road_paint_white_word_bus_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:3 Right) | `csm:road_paint_white_word_bus_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:4 Left) | `csm:road_paint_white_word_bus_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:4 Left) | `csm:road_paint_white_word_bus_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:4 Right) | `csm:road_paint_white_word_bus_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:4 Right) | `csm:road_paint_white_word_bus_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Left) | `csm:road_paint_white_word_bus_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Left) | `csm:road_paint_white_word_bus_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Left) | `csm:road_paint_white_word_bus_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Right) | `csm:road_paint_white_word_bus_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Right) | `csm:road_paint_white_word_bus_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (BUS, Slant 1:8 Right) | `csm:road_paint_white_word_bus_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (CLEAR) | `csm:road_paint_white_word_clear_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Gore Chevron (White)) | `csm:road_paint_white_gore_chevron_part1` | 0.3 | 1 | pickaxe | 0 |
@@ -121,14 +157,130 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part3` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Left Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_left_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x1_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Left Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_left_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part3` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Lane Reduction Arrow (Right Lane Ends)) | `csm:road_paint_white_arrow_lane_reduction_right_part4` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:1 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x1_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:2 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:3 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:4 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Left) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Lane Reduction Arrow (Right Lane Ends), Slant 1:8 Right) | `csm:road_paint_white_arrow_lane_reduction_right_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Left Turn Arrow) | `csm:road_paint_white_arrow_left_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Left Turn Arrow) | `csm:road_paint_white_arrow_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_left_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_left_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_left_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_left_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_left_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_left_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_left_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_left_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_left_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_left_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_left_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_left_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_left_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_left_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_left_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_left_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_left_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_left_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_left_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_left_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_left_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Left Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_left_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (ONLY) | `csm:road_paint_white_word_only_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (ONLY) | `csm:road_paint_white_word_only_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Left) | `csm:road_paint_white_word_only_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Left) | `csm:road_paint_white_word_only_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Left) | `csm:road_paint_white_word_only_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Left) | `csm:road_paint_white_word_only_1x1_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Right) | `csm:road_paint_white_word_only_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Right) | `csm:road_paint_white_word_only_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Right) | `csm:road_paint_white_word_only_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:1 Right) | `csm:road_paint_white_word_only_1x1_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Left) | `csm:road_paint_white_word_only_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Left) | `csm:road_paint_white_word_only_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Left) | `csm:road_paint_white_word_only_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Right) | `csm:road_paint_white_word_only_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Right) | `csm:road_paint_white_word_only_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:2 Right) | `csm:road_paint_white_word_only_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:3 Left) | `csm:road_paint_white_word_only_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:3 Left) | `csm:road_paint_white_word_only_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:3 Right) | `csm:road_paint_white_word_only_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:3 Right) | `csm:road_paint_white_word_only_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:3 Right) | `csm:road_paint_white_word_only_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:4 Left) | `csm:road_paint_white_word_only_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:4 Left) | `csm:road_paint_white_word_only_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:4 Right) | `csm:road_paint_white_word_only_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:4 Right) | `csm:road_paint_white_word_only_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:4 Right) | `csm:road_paint_white_word_only_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Left) | `csm:road_paint_white_word_only_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Left) | `csm:road_paint_white_word_only_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Left) | `csm:road_paint_white_word_only_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Right) | `csm:road_paint_white_word_only_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Right) | `csm:road_paint_white_word_only_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (ONLY, Slant 1:8 Right) | `csm:road_paint_white_word_only_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (PED) | `csm:road_paint_white_word_ped_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (PED) | `csm:road_paint_white_word_ped_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Preferential Lane Diamond) | `csm:road_paint_white_hov_diamond_part1` | 0.3 | 1 | pickaxe | 0 |
@@ -139,6 +291,28 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Road Paint (Railroad Crossing (X and RR)) | `csm:road_paint_white_rr_crossing_part4` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Right Turn Arrow) | `csm:road_paint_white_arrow_right_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Right Turn Arrow) | `csm:road_paint_white_arrow_right_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_right_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_right_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_right_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_right_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_right_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_right_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_right_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_right_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_right_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_right_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_right_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_right_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_right_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_right_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_right_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_right_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_right_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_right_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_right_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_right_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_right_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Right Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_right_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SCHOOL) | `csm:road_paint_white_word_school_part3` | 0.3 | 1 | pickaxe | 0 |
@@ -146,21 +320,190 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Road Paint (SIGNAL) | `csm:road_paint_white_word_signal_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SLOW) | `csm:road_paint_white_word_slow_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (SLOW) | `csm:road_paint_white_word_slow_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Left) | `csm:road_paint_white_word_slow_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Left) | `csm:road_paint_white_word_slow_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Left) | `csm:road_paint_white_word_slow_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Right) | `csm:road_paint_white_word_slow_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Right) | `csm:road_paint_white_word_slow_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:1 Right) | `csm:road_paint_white_word_slow_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Left) | `csm:road_paint_white_word_slow_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Left) | `csm:road_paint_white_word_slow_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Left) | `csm:road_paint_white_word_slow_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Right) | `csm:road_paint_white_word_slow_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Right) | `csm:road_paint_white_word_slow_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:2 Right) | `csm:road_paint_white_word_slow_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:3 Left) | `csm:road_paint_white_word_slow_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:3 Left) | `csm:road_paint_white_word_slow_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:3 Right) | `csm:road_paint_white_word_slow_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:3 Right) | `csm:road_paint_white_word_slow_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:3 Right) | `csm:road_paint_white_word_slow_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Left) | `csm:road_paint_white_word_slow_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Left) | `csm:road_paint_white_word_slow_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Left) | `csm:road_paint_white_word_slow_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Right) | `csm:road_paint_white_word_slow_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Right) | `csm:road_paint_white_word_slow_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:4 Right) | `csm:road_paint_white_word_slow_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Left) | `csm:road_paint_white_word_slow_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Left) | `csm:road_paint_white_word_slow_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Left) | `csm:road_paint_white_word_slow_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Right) | `csm:road_paint_white_word_slow_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Right) | `csm:road_paint_white_word_slow_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (SLOW, Slant 1:8 Right) | `csm:road_paint_white_word_slow_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option A)) | `csm:road_paint_white_speed_hump_a_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option B)) | `csm:road_paint_white_speed_hump_b_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option C)) | `csm:road_paint_white_speed_hump_c_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Speed Hump Chevron (Option C)) | `csm:road_paint_white_speed_hump_c_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (STOP) | `csm:road_paint_white_word_stop_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (STOP) | `csm:road_paint_white_word_stop_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Left) | `csm:road_paint_white_word_stop_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Left) | `csm:road_paint_white_word_stop_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Left) | `csm:road_paint_white_word_stop_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Right) | `csm:road_paint_white_word_stop_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Right) | `csm:road_paint_white_word_stop_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:1 Right) | `csm:road_paint_white_word_stop_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Left) | `csm:road_paint_white_word_stop_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Left) | `csm:road_paint_white_word_stop_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Left) | `csm:road_paint_white_word_stop_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Right) | `csm:road_paint_white_word_stop_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Right) | `csm:road_paint_white_word_stop_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:2 Right) | `csm:road_paint_white_word_stop_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:3 Left) | `csm:road_paint_white_word_stop_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:3 Left) | `csm:road_paint_white_word_stop_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:3 Right) | `csm:road_paint_white_word_stop_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:3 Right) | `csm:road_paint_white_word_stop_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Left) | `csm:road_paint_white_word_stop_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Left) | `csm:road_paint_white_word_stop_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Left) | `csm:road_paint_white_word_stop_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Right) | `csm:road_paint_white_word_stop_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Right) | `csm:road_paint_white_word_stop_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:4 Right) | `csm:road_paint_white_word_stop_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Left) | `csm:road_paint_white_word_stop_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Left) | `csm:road_paint_white_word_stop_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Left) | `csm:road_paint_white_word_stop_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Right) | `csm:road_paint_white_word_stop_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Right) | `csm:road_paint_white_word_stop_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (STOP, Slant 1:8 Right) | `csm:road_paint_white_word_stop_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Through and Left Arrow) | `csm:road_paint_white_arrow_through_left_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Through and Left Arrow) | `csm:road_paint_white_arrow_through_left_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_left_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_left_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_left_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_left_1x1_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_left_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_left_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_left_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_left_1x1_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_left_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_left_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_left_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_left_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_left_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_left_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_left_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_left_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_left_1x3_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_left_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_left_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_left_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_left_1x3_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_left_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_left_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_left_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_left_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_left_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_left_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_left_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_left_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_left_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_left_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_left_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Left Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_left_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Through and Right Arrow) | `csm:road_paint_white_arrow_through_right_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Through and Right Arrow) | `csm:road_paint_white_arrow_through_right_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_right_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_right_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_right_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_right_1x1_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_right_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_right_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_right_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_right_1x1_r_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_right_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_right_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_right_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_right_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_right_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_right_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_right_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_right_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_right_1x3_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_right_1x3_l_part3` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_right_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_right_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_right_1x3_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_right_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_right_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_right_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_right_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_right_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_right_1x4_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_right_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_right_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_right_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_right_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_right_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through and Right Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_right_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_through_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_through_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_through_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_through_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_through_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_through_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_through_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_through_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_through_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (Through Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_through_1x8_r` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (U-Turn and Left Arrow) | `csm:road_paint_white_arrow_uturn_left_part3` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (U-Turn Arrow) | `csm:road_paint_white_arrow_uturn_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (U-Turn Arrow) | `csm:road_paint_white_arrow_uturn_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_uturn_1x1_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_uturn_1x1_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Left) | `csm:road_paint_white_arrow_uturn_1x1_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_uturn_1x1_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_uturn_1x1_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:1 Right) | `csm:road_paint_white_arrow_uturn_1x1_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_uturn_1x2_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_uturn_1x2_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Left) | `csm:road_paint_white_arrow_uturn_1x2_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_uturn_1x2_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_uturn_1x2_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:2 Right) | `csm:road_paint_white_arrow_uturn_1x2_r_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_uturn_1x3_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_uturn_1x3_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:3 Left) | `csm:road_paint_white_arrow_uturn_1x3_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_uturn_1x3_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:3 Right) | `csm:road_paint_white_arrow_uturn_1x3_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_uturn_1x4_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_uturn_1x4_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:4 Left) | `csm:road_paint_white_arrow_uturn_1x4_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_uturn_1x4_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:4 Right) | `csm:road_paint_white_arrow_uturn_1x4_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_uturn_1x8_l` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_uturn_1x8_l_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Left) | `csm:road_paint_white_arrow_uturn_1x8_l_part2` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_uturn_1x8_r` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_uturn_1x8_r_part1` | 0.3 | 1 | pickaxe | 0 |
+| Road Paint (U-Turn Arrow, Slant 1:8 Right) | `csm:road_paint_white_arrow_uturn_1x8_r_part2` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (Wrong-Way Arrow) | `csm:road_paint_white_arrow_wrong_way_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (XING) | `csm:road_paint_white_word_xing_part1` | 0.3 | 1 | pickaxe | 0 |
 | Road Paint (XING) | `csm:road_paint_white_word_xing_part2` | 0.3 | 1 | pickaxe | 0 |

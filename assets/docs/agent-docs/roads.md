@@ -27,10 +27,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   swatches, a 32 px icon per block and its item model. Also the four white symbols
   (`BlockRoadPaintSymbol`: shared lane marking and bike lane symbol, one block or two) and the 54
   stencils (`BlockRoadPaintStencil`: arrows, words, yield lines, rail crossing, gore chevrons,
-  speed hump bars, bicycle markings, over footprints of whole blocks, 119 block ids), whose art and catalogue are
+  speed hump bars, bicycle markings, over footprints of whole blocks, 119 block ids) and their 130
+  slants (thirteen of them turned to each paint slope 1:1 to 1:8, leaning left and right, cut into
+  the blocks they cross: 343 hidden block ids, `SLANT_BASES`), whose art and catalogue are
   `road_paint_stencils.py` and whose source drawings `shs_pavement.py` reads from the FHWA SHS
   Pavement chapter and the MUTCD Part 3/9 PDFs (fetched into `_shs_cache/`). It also writes
-  `RoadPaintStencil.java`. Every name in de/es/sv comes from one vocabulary per language. The metadata layout is `RoadPaintShape`'s
+  `RoadPaintStencil.java` and `assets/docs/road_paint_slant_stencils.json` (each slant's cells,
+  for world generators). Turning the slants makes a full run take about two minutes. Every name in de/es/sv comes from one vocabulary per language. The metadata layout is `RoadPaintShape`'s
   contract; see `assets/docs/ROAD_PAINT_SYSTEM.md`; `--check`, `--fragments`
 - `gen_streetscape_covers.py` -- the Streetscape tab's covers (`BlockStreetCover`): manholes,
   utility vault lids, valve boxes, drainage grates and the storm drain marker, each with a
@@ -167,7 +170,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   street under an angled arm with its heads at the matching slope tilt; and `plates`, the
   street-name push button plates (#417) on each US button at each facing with short, typical,
   over-long and no names (`cwSn`); and `span`, a span wire strung by the Span Wire Tool with a
-  head and backplate per tilt, each mount a block under the sagging cable. A backplate goes behind its head facing away from it (NSEWUD
+  head and backplate per tilt, each mount a block under the sagging cable; and `stencils`, the 130
+  slanted stencils (#421) written straight from `road_paint_slant_stencils.json` (a row per
+  marking, a column per slope and lean, each on a short lane of that slope, cells over a line a
+  layer up). The `tilts` grid also has a row of dynamic guide signs on a centre post (#422). A backplate goes behind its head facing away from it (NSEWUD
   meta, the head's opposite), the cover in front facing the same way. MCMCP writes never generate
   terrain, so it pregenerates the site first and clears with MCMCP fills, not `/fill` (which skips
   unloaded chunks); a skipped write is printed.

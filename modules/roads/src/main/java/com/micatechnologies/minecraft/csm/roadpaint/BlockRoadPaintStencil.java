@@ -42,9 +42,18 @@ import net.minecraft.world.World;
  * </pre>
  *
  * <p>Placed by hand, the block clicked is the middle of the rear row and the rest of the
- * footprint is laid ahead of it, facing the way the player looks; if any of it is taken or has
- * nothing to paint on, nothing is placed. Breaking any cell takes the whole marking, and drops
+ * footprint is laid ahead of it, facing the way the player looks. A cell over paint already there
+ * (a lane line) is stacked a layer up and drawn down onto the road, and one where the road steps
+ * down goes a block down ({@link #spotFor}); if a cell has no such spot, nothing is placed. Breaking any cell takes the whole marking, and drops
  * one item. With an empty hand, a one-block marking turns a quarter to the right.</p>
+ *
+ * <p>On a lane painted with slanted lines, a marking that has slants (the lane-use arrows, ONLY,
+ * the bicycle and a few words, {@link RoadPaintStencil#hasSlants}) is laid at the lane's angle:
+ * of the slanted paint within {@link #SLANT_LOOK} blocks that runs within 45 degrees of the way
+ * the player faces, and the grid's own axis, it takes the bearing nearest the player's look
+ * ({@link #pickSlant}). A slant is its own set of ids, {@code ..._<token>_1x<N>_<l|r>}, its
+ * cells the blocks the turned marking crosses ({@link RoadPaintStencil#getCellRow},
+ * {@link RoadPaintStencil#getCellAcross}); its metadata is laid out as a straight one's.</p>
  *
  * @version 1.0
  * @since 2026.12
@@ -56,6 +65,9 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
 
   /** Cells a block id holds. */
   public static final int CELLS_PER_PART = 4;
+
+  /** How far round the block clicked a placed marking looks for slanted paint, blocks. */
+  public static final int SLANT_LOOK = 4;
 
   /** Every part of every stencil, by registry name of its part 0, as they are constructed. */
   private static final Map<String, BlockRoadPaintStencil[]> PARTS = new HashMap<>();
@@ -161,9 +173,8 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
    */
   public static BlockPos cellPos(RoadPaintStencil stencil, BlockPos origin, EnumFacing travel,
       int cell) {
-    int row = cell / stencil.getWidth();
-    int across = cell % stencil.getWidth() - stencil.getWidth() / 2;
-    return origin.offset(travel, row).offset(travel.rotateY(), across);
+    return origin.offset(travel, stencil.getCellRow(cell))
+        .offset(travel.rotateY(), stencil.getCellAcross(cell));
   }
 
   /**
@@ -174,7 +185,7 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
    * @return the cell
    */
   public static int originCell(RoadPaintStencil stencil) {
-    return stencil.getWidth() / 2;
+    return stencil.getOriginCell();
   }
 
   public RoadPaintStencil getStencil() {
@@ -198,9 +209,8 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
   private BlockPos originOf(BlockPos pos, IBlockState state) {
     int cell = cellOf(state);
     EnumFacing travel = facingOf(state.getValue(SHAPE));
-    int row = cell / stencil.getWidth();
-    int across = cell % stencil.getWidth() - stencil.getWidth() / 2;
-    return pos.offset(travel, -row).offset(travel.rotateY(), -across);
+    return pos.offset(travel, -stencil.getCellRow(cell))
+        .offset(travel.rotateY(), -stencil.getCellAcross(cell));
   }
 
   // --- state --------------------------------------------------------------------------------
@@ -232,11 +242,11 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
 
   // --- what it drops ------------------------------------------------------------------------
 
-  /** Every cell is the one marking's item. */
+  /** Every cell is the one marking's item: a slant's, its straight marking's. */
   @Override
   @Nonnull
   public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-    BlockRoadPaintStencil first = partBlock(stencil, 0);
+    BlockRoadPaintStencil first = partBlock(stencil.getBase(), 0);
     return Item.getItemFromBlock(first != null ? first : this);
   }
 
@@ -244,7 +254,7 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
   @Nonnull
   public ItemStack getPickBlock(@Nonnull IBlockState state, RayTraceResult target,
       @Nonnull World world, @Nonnull BlockPos pos, EntityPlayer player) {
-    BlockRoadPaintStencil first = partBlock(stencil, 0);
+    BlockRoadPaintStencil first = partBlock(stencil.getBase(), 0);
     return new ItemStack(first != null ? first : this);
   }
 
@@ -269,15 +279,21 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
       return;
     }
     EnumFacing travel = facingOf(state.getValue(SHAPE));
-    int origin = originCell(stencil);
-    boolean fits = true;
-    for (int cell = 0; cell < stencil.getCells() && fits; cell++) {
-      if (cell == origin) {
-        continue;
+    // On a slanted lane, the slant of this marking at the lane's angle
+    RoadPaintStencil laid = stencil;
+    if (stencil.hasSlants() && placer != null) {
+      int[] slant = pickSlant(travel, placer.rotationYaw, slantBearings(world, pos));
+      RoadPaintStencil s = slant == null ? null : stencil.getSlant(slant[0], slant[1] > 0);
+      if (s != null) {
+        laid = s;
       }
-      BlockPos at = cellPos(stencil, pos, travel, cell);
-      fits = partBlock(stencil, cell / CELLS_PER_PART) != null
-          && world.getBlockState(at).getBlock().isReplaceable(world, at) && canPaintAt(world, at);
+    }
+    int origin = originCell(laid);
+    BlockPos[] spots = new BlockPos[laid.getCells()];
+    boolean fits = partBlock(laid, origin / CELLS_PER_PART) != null;
+    for (int cell = 0; cell < laid.getCells() && fits; cell++) {
+      spots[cell] = cell == origin ? pos : spotFor(world, cellPos(laid, pos, travel, cell));
+      fits = spots[cell] != null && partBlock(laid, cell / CELLS_PER_PART) != null;
     }
     if (!fits) {
       world.setBlockToAir(pos);
@@ -287,13 +303,131 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
       }
       return;
     }
-    for (int cell = 0; cell < stencil.getCells(); cell++) {
-      if (cell != origin) {
-        BlockRoadPaintStencil block = partBlock(stencil, cell / CELLS_PER_PART);
-        world.setBlockState(cellPos(stencil, pos, travel, cell),
+    for (int cell = 0; cell < laid.getCells(); cell++) {
+      if (cell != origin || laid != stencil) {
+        BlockRoadPaintStencil block = partBlock(laid, cell / CELLS_PER_PART);
+        world.setBlockState(spots[cell],
             block.getDefaultState().withProperty(SHAPE, toMeta(travel, cell)), 3);
       }
     }
+  }
+
+  /**
+   * Gets where a cell of a marking goes: on the road at its own height, or over paint already
+   * there (a lane line under a slanted arrow, a stop bar's corner), stacked a layer up and drawn
+   * down onto the road like any paint on paint, or a block down where the road steps down.
+   *
+   * @param world the world
+   * @param at    the cell, level with the block clicked
+   *
+   * @return the free block that takes paint, or null if none does
+   */
+  @Nullable
+  static BlockPos spotFor(World world, BlockPos at) {
+    for (BlockPos spot : new BlockPos[]{at, at.up(), at.down()}) {
+      if (world.getBlockState(spot).getBlock().isReplaceable(world, spot)
+          && canPaintAt(world, spot)) {
+        return spot;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Gets the bearings of the slanted paint round a block: every slanted line or reflector within
+   * {@link #SLANT_LOOK} blocks across and one up or down, as {@code {run, dx, dz}} with
+   * {@code (dx, dz)} the way the line runs (either way along it).
+   *
+   * @param world the world
+   * @param pos   the block clicked
+   *
+   * @return the bearings, one per slope and direction found
+   */
+  static java.util.List<int[]> slantBearings(World world, BlockPos pos) {
+    java.util.List<int[]> found = new java.util.ArrayList<>();
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    for (BlockPos at : BlockPos.getAllInBoxMutable(pos.add(-SLANT_LOOK, -1, -SLANT_LOOK),
+        pos.add(SLANT_LOOK, 1, SLANT_LOOK))) {
+      IBlockState state = world.getBlockState(at);
+      Block block = state.getBlock();
+      RoadPaintSlope slope;
+      RoadPaintShape shape;
+      if (block instanceof BlockRoadPaint) {
+        slope = ((BlockRoadPaint) block).getSlope();
+        shape = slope == RoadPaintSlope.STRAIGHT ? null : ((BlockRoadPaint) block).getShape(state);
+      } else if (block instanceof BlockRoadReflector) {
+        slope = ((BlockRoadReflector) block).getSlope();
+        shape = slope == RoadPaintSlope.STRAIGHT ? null
+            : ((BlockRoadReflector) block).getShape(state);
+      } else {
+        continue;
+      }
+      if (shape == null) {
+        continue;
+      }
+      int[] bearing = bearing(slope, shape);
+      if (seen.add(bearing[0] + "," + bearing[1] + "," + bearing[2])) {
+        found.add(bearing);
+      }
+    }
+    return found;
+  }
+
+  /**
+   * Gets the way a slanted line runs: a line along Z drifting toward +X runs (1, N); along X
+   * drifting toward +Z, (N, 1); a drift toward - turns the drift's sign (RoadPaintShape).
+   *
+   * @param slope the line's slope, not straight
+   * @param shape its shape
+   *
+   * @return {@code {N, dx, dz}}
+   */
+  static int[] bearing(RoadPaintSlope slope, RoadPaintShape shape) {
+    int n = slope.getCells();
+    int drift = shape.driftNegative ? -1 : 1;
+    return shape.alongX ? new int[]{n, n, drift} : new int[]{n, drift, n};
+  }
+
+  /**
+   * Picks the angle a marking is laid at: of the slanted lines that run within 45 degrees of the
+   * way of travel, and the travel's own axis, the bearing nearest the player's look.
+   *
+   * @param travel   the way of travel, the player's horizontal facing
+   * @param yaw      the player's look, Minecraft yaw in degrees (0 south, 90 west)
+   * @param bearings the slanted lines round about, {@code {N, dx, dz}} ({@link #slantBearings})
+   *
+   * @return {@code {N, 1}} to lean right, {@code {N, -1}} left; null to lay it straight
+   */
+  @Nullable
+  static int[] pickSlant(EnumFacing travel, float yaw, java.util.List<int[]> bearings) {
+    double lookX = -Math.sin(Math.toRadians(yaw));
+    double lookZ = Math.cos(Math.toRadians(yaw));
+    int tx = travel.getXOffset();
+    int tz = travel.getZOffset();
+    int rx = travel.rotateY().getXOffset();
+    int rz = travel.rotateY().getZOffset();
+    double best = Math.acos(Math.max(-1, Math.min(1, lookX * tx + lookZ * tz)));
+    int[] pick = null;
+    for (int[] b : bearings) {
+      int along = b[1] * tx + b[2] * tz;
+      int side = b[1] * rx + b[2] * rz;
+      if (along < 0) {
+        along = -along;
+        side = -side;
+      }
+      if (side == 0 || along < Math.abs(side)) {
+        continue;   // runs square to the travel, or more across it than along it
+      }
+      double len = Math.sqrt(along * along + side * side);
+      double vx = (along * tx + side * rx) / len;
+      double vz = (along * tz + side * rz) / len;
+      double off = Math.acos(Math.max(-1, Math.min(1, lookX * vx + lookZ * vz)));
+      if (off < best) {
+        best = off;
+        pick = new int[]{b[0], side > 0 ? 1 : -1};
+      }
+    }
+    return pick;
   }
 
   /** Any cell takes the whole marking with it. */
@@ -310,14 +444,19 @@ public class BlockRoadPaintStencil extends AbstractBlockRoadMarking {
       if (cell == self) {
         continue;
       }
-      BlockPos at = cellPos(stencil, origin, travel, cell);
-      IBlockState other = world.getBlockState(at);
-      Block block = other.getBlock();
-      if (block instanceof BlockRoadPaintStencil
-          && ((BlockRoadPaintStencil) block).stencil == stencil
-          && facingOf(other.getValue(SHAPE)) == travel
-          && ((BlockRoadPaintStencil) block).cellOf(other) == cell) {
-        world.setBlockToAir(at);
+      // A cell may sit a layer up (over paint) or a block down (spotFor), so look a step or two
+      BlockPos level = cellPos(stencil, origin, travel, cell);
+      for (int dy = -2; dy <= 2; dy++) {
+        BlockPos at = level.up(dy);
+        IBlockState other = world.getBlockState(at);
+        Block block = other.getBlock();
+        if (block instanceof BlockRoadPaintStencil
+            && ((BlockRoadPaintStencil) block).stencil == stencil
+            && facingOf(other.getValue(SHAPE)) == travel
+            && ((BlockRoadPaintStencil) block).cellOf(other) == cell) {
+          world.setBlockToAir(at);
+          break;
+        }
       }
     }
   }

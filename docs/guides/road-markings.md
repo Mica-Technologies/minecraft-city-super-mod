@@ -30,6 +30,21 @@ faces the way you look when you place it, so look the way traffic in the lane tr
 two-block one paints the block ahead of the one you click as well. Right-click a one-block symbol
 with an empty hand to turn it.
 
+## Arrows, words and stencilled markings
+
+Lane-use arrows, words (STOP, ONLY, BUS, SLOW, SCHOOL...), the bicycle symbol, yield lines, the
+rail crossing X, speed hump chevrons, gore chevrons and more, each at its real size over a
+footprint of several blocks. Click the block that should be the middle of the marking's rear
+row, looking the way traffic travels, and the rest is laid out ahead of it. Breaking any block of
+a marking takes the whole marking.
+
+**On a slanted lane**, the lane-use arrows, ONLY, the bicycle symbol, the U-turn and lane
+reduction arrows, BUS, STOP and SLOW are laid at the lane's angle. Place one between slanted lane
+lines (1:1 to 1:8), looking along the lane, and it turns to match the slanted paint near it.
+Look straight down the block grid instead and it is laid straight, so a straight road is never
+affected. Where a turned marking crosses a lane line, that part is stacked on the line like any
+paint on paint.
+
 ## Laying a slanted line
 
 A slant of 1:N is laid in **units** of N blocks. Across a unit the line crosses one column of the
@@ -90,5 +105,6 @@ write paint directly:
 ```
 
 A reflector takes the metadata the paint would have in its block; which way it faces is in its
-name (`_pos` or `_neg`). The layout is in the developer documentation,
-`assets/docs/ROAD_PAINT_SYSTEM.md`.
+name (`_pos` or `_neg`). A slanted arrow or word is a set of blocks of its own, and which blocks
+it covers is listed in `assets/docs/road_paint_slant_stencils.json`. The layout is in the
+developer documentation, `assets/docs/ROAD_PAINT_SYSTEM.md`.
