@@ -95,6 +95,11 @@ public class TileEntityDynamicGuideSignRenderer
 
   private static final float POST_WIDTH = 2.5f;
   private static final float POST_DEPTH = 1.5f;
+  /**
+   * Where a tilted sign turns, in depth: the middle of its posts, which stand just behind the
+   * panel's back (renderPost: the face at 16 - SIGN_DEPTH, the posts from 0.1 behind its back).
+   */
+  private static final float TILT_PIVOT_Z = 16.0f + 0.1f + POST_DEPTH / 2.0f;
   /** A truss hanger bracket's width and depth, and the clamp at its top. */
   private static final float HANGER_WIDTH = 1.5f;
   private static final float HANGER_DEPTH = 0.6f;
@@ -323,6 +328,17 @@ public class TileEntityDynamicGuideSignRenderer
         break;
     }
     GlStateManager.rotate(rotY, 0, 1, 0);
+    // A post-mounted sign turned toward a road's bearing: the heads' tilt, the same angle and
+    // sense as AbstractBlockControllableSignalHead.getTiltedRotation, about the vertical line
+    // through its posts (the block's middle across, the posts' middle in depth), so the panel
+    // swings on its post and the block, hitbox and footprint stay put.
+    float tiltDegrees = data.getEffectiveTilt().getDegrees();
+    if (tiltDegrees != 0.0f) {
+      float pivotZ = TILT_PIVOT_Z / 16.0f - 0.5f;
+      GlStateManager.translate(0.0, 0.0, pivotZ);
+      GlStateManager.rotate(tiltDegrees, 0, 1, 0);
+      GlStateManager.translate(0.0, 0.0, -pivotZ);
+    }
     GlStateManager.translate(-0.5, 0.0, -0.5);
     GlStateManager.scale(0.0625, 0.0625, 0.0625);
     // Mirror pixel-space X about the block center so +X in the layout math below is the

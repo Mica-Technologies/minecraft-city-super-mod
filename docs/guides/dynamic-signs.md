@@ -34,6 +34,7 @@ An **element** is one of:
 |---|---|
 | Colour | Green, blue, brown, yellow, white, black, purple — the seven FHWA sign colours |
 | Post | Left, right or center (where the post stands), rural (two posts), overhead (no posts), or truss (hung from an [overhead sign truss](roadside-and-work-zones.md) on hanger brackets; a sign placed against a truss starts as this) |
+| Tilt | A sign on posts (left, right, center or rural) turns on its posts toward a road that runs at an angle: the same steps as a signal head's tilt, 22.5° and 45° either way and each road paint slant (1:2, 1:3, 1:4, 1:8), so it faces square down a diagonal or curving road. The **Signal Head Config Tool** in **Cycle Body Tilt** mode steps it too, and `/blockdata x y z {tlt:N}` sets it with the signal heads' tilt numbers. Overhead and truss signs hang square |
 | Border | Width |
 | Corners | Round or square |
 | Minimum width / height | Floors, in sign pixels — 16 px is one block. Surplus height centres the content |

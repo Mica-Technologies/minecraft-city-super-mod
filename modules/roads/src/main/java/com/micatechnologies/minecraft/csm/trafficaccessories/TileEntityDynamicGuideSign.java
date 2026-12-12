@@ -4,11 +4,13 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import com.micatechnologies.minecraft.csm.trafficaccessories.truss.ISignTruss;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -16,6 +18,13 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
 
   private static final String NBT_KEY = "signData";
   private static final String NBT_KEY_POWERED = "lightPowered";
+  /**
+   * The tilt as a top-level tag, the signal heads' key: read, never written. {@code /blockdata
+   * x y z {tlt:4}} (or MCMCP's set_block_nbt) turns a post-mounted sign without rewriting its
+   * JSON; the value moves into the JSON's {@code tilt} (GuideSignData), which is where it is kept.
+   * Since it is never written back, setting the same value again still applies.
+   */
+  static final String NBT_KEY_TILT = "tlt";
 
   private String signDataJson = "";
   // Redstone power at this block, kept server-authoritative and synced so the client-side
@@ -53,9 +62,20 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
     trussLook.invalidate();
     signDataJson = compound.getString(NBT_KEY);
     powered = compound.getBoolean(NBT_KEY_POWERED);
+    if (compound.hasKey(NBT_KEY_TILT, Constants.NBT.TAG_ANY_NUMERIC)) {
+      signDataJson = withTilt(signDataJson, compound.getInteger(NBT_KEY_TILT));
+    }
     cachedData = null;
     renderCache = null;
     stateDirty = true;
+  }
+
+  /** The sign JSON with its tilt set to a TrafficSignalBodyTilt ordinal (out of range: square). */
+  static String withTilt(String json, int ordinal) {
+    GuideSignData data = GuideSignData.fromJson(json);
+    data.setTilt(ordinal >= 0 && ordinal < TrafficSignalBodyTilt.values().length
+        ? TrafficSignalBodyTilt.fromNBT(ordinal) : TrafficSignalBodyTilt.NONE);
+    return data.toJson();
   }
 
   @Override
