@@ -64,4 +64,18 @@
         </repository>
     </repositories>
 
+    <build>
+        <plugins>
+            <!-- Declared so `mvn exec:java` (the CI integrity check, the IntelliJ run
+                 configurations) resolves the exec: prefix from this pom. Undeclared, Maven looks
+                 the prefix up in Maven Central's plugin-group metadata on every run, and a CI run
+                 failed with "No plugin found for prefix 'exec'" when that lookup came back empty. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>
