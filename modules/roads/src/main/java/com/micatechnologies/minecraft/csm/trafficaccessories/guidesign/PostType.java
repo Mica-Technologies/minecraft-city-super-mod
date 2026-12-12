@@ -22,6 +22,14 @@ public enum PostType {
     return friendlyName;
   }
 
+  /**
+   * Whether the sign stands on posts of its own, so it can be turned to a road's bearing about
+   * them (its tilt). Overhead and truss signs hang square from what carries them.
+   */
+  public boolean isPostMounted() {
+    return this == LEFT || this == RIGHT || this == CENTER || this == RURAL;
+  }
+
   public PostType next() {
     PostType[] vals = values();
     return vals[(ordinal() + 1) % vals.length];

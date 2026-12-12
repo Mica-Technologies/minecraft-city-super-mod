@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.codeutils.CsmScrollViewport;
 import com.micatechnologies.minecraft.csm.trafficaccessories.packets.DynamicGuideSignUpdatePacket;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.ExitTabData;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignColor;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
@@ -77,6 +78,9 @@ public class DynamicGuideSignGui extends GuiScreen {
   private static final int BTN_AUTO_FIT = 68;
   private static final int BTN_LIGHT_TYPE = 69;
   private static final int BTN_LIGHT_MODE = 70;
+  private static final int BTN_TILT_PREV = 71;
+  private static final int BTN_TILT = 72;
+  private static final int BTN_TILT_NEXT = 73;
 
   private static final int BTN_ROW_PREV = 30;
   private static final int BTN_ROW_NEXT = 31;
@@ -275,6 +279,20 @@ public class DynamicGuideSignGui extends GuiScreen {
     y += BTN_HEIGHT + 3;
     addContentBtn(new GuiButton(BTN_CORNER_STYLE, left, y, halfW, BTN_HEIGHT, ""));
     addContentBtn(new GuiButton(BTN_AUTO_FIT, left + halfW + 4, y, halfW, BTN_HEIGHT, ""));
+    y += BTN_HEIGHT + 3;
+    // The tilt toward a road's bearing: the heads' thirteen, stepped either way. Only a sign on
+    // posts turns; overhead and truss signs hang square from what carries them.
+    boolean onPosts = data.getPostType().isPostMounted();
+    GuiButton tiltPrev = new GuiButton(BTN_TILT_PREV, left, y, 20, BTN_HEIGHT, "<");
+    GuiButton tilt = new GuiButton(BTN_TILT, left + 22, y, FIELD_WIDTH - 44, BTN_HEIGHT, "");
+    GuiButton tiltNext = new GuiButton(BTN_TILT_NEXT, left + FIELD_WIDTH - 20, y, 20,
+        BTN_HEIGHT, ">");
+    tiltPrev.enabled = onPosts;
+    tilt.enabled = onPosts;
+    tiltNext.enabled = onPosts;
+    addContentBtn(tiltPrev);
+    addContentBtn(tilt);
+    addContentBtn(tiltNext);
     y += BTN_HEIGHT + 6;
     // Sign lighting gets full-width rows: the friendly names ("Bottom Mount",
     // "Auto (Night)") do not fit a half-width button without truncating.
@@ -546,6 +564,9 @@ public class DynamicGuideSignGui extends GuiScreen {
     previewLines.add(TextFormatting.GOLD + "=== Sign ===");
     previewLines.add("Color: " + data.getSignColor().getFriendlyName());
     previewLines.add("Post: " + data.getPostType().getFriendlyName());
+    if (data.getEffectiveTilt() != TrafficSignalBodyTilt.NONE) {
+      previewLines.add("Tilt: " + data.getEffectiveTilt().getFriendlyName());
+    }
     previewLines.add("Border: " + data.getBorderWidth());
     previewLines.add("Corners: " + data.getCornerStyle().getFriendlyName());
     previewLines.add("Lighting: " + data.getLightType().getFriendlyName()
@@ -788,6 +809,9 @@ public class DynamicGuideSignGui extends GuiScreen {
         btn.displayString = "Corners: " + data.getCornerStyle().getFriendlyName();
       } else if (btn.id == BTN_AUTO_FIT) {
         btn.displayString = "Auto-Fit: " + (data.isAutoFit() ? "ON" : "OFF");
+      } else if (btn.id == BTN_TILT) {
+        btn.displayString = fontRenderer.trimStringToWidth(data.getPostType().isPostMounted()
+            ? "Tilt: " + data.getTilt().getFriendlyName() : "Tilt: posts only", btn.width - 6);
       } else if (btn.id == BTN_LIGHT_TYPE) {
         btn.displayString = "Lighting: " + data.getLightType().getFriendlyName();
       } else if (btn.id == BTN_LIGHT_MODE) {
@@ -1053,6 +1077,14 @@ public class DynamicGuideSignGui extends GuiScreen {
         break;
       case BTN_POST_TYPE:
         data.cyclePostType();
+        initGui();   // the tilt row is live only for a sign on posts
+        break;
+      case BTN_TILT:
+      case BTN_TILT_NEXT:
+        data.setTilt(data.getTilt().getNextTilt());
+        break;
+      case BTN_TILT_PREV:
+        data.setTilt(data.getTilt().getPreviousTilt());
         break;
       case BTN_BORDER_DOWN:
         data.setBorderWidth(data.getBorderWidth() - 1);

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.guidesign;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +28,10 @@ public class GuideSignData {
   // is exactly how every sign built before this feature existed rendered.
   private int lightType = SignLightType.NONE.ordinal();
   private int lightMode = SignLightMode.OFF.ordinal();
+  // The turn toward a road's bearing, a TrafficSignalBodyTilt ordinal (the heads' `tlt` values),
+  // for a post-mounted sign only. Null for NONE, so Gson writes nothing for a square sign and
+  // older JSON loads and saves unchanged.
+  private Integer tilt = null;
   private List<GuideSignPanel> panels = new ArrayList<>();
 
   // 16 px = 1 block: signs may be up to 30 blocks wide and 15 blocks tall.
@@ -71,6 +76,21 @@ public class GuideSignData {
 
   public void cyclePostType() {
     this.postType = getPostType().next().ordinal();
+  }
+
+  /** The tilt as stored, whatever the post type; a value out of range reads as square. */
+  public TrafficSignalBodyTilt getTilt() {
+    return tilt == null || tilt < 0 || tilt >= TrafficSignalBodyTilt.values().length
+        ? TrafficSignalBodyTilt.NONE : TrafficSignalBodyTilt.fromNBT(tilt);
+  }
+
+  /** The tilt the sign is drawn at: its own on posts, none when it hangs overhead or on a truss. */
+  public TrafficSignalBodyTilt getEffectiveTilt() {
+    return getPostType().isPostMounted() ? getTilt() : TrafficSignalBodyTilt.NONE;
+  }
+
+  public void setTilt(TrafficSignalBodyTilt tilt) {
+    this.tilt = tilt == null || tilt == TrafficSignalBodyTilt.NONE ? null : tilt.ordinal();
   }
 
   public int getBorderWidth() {

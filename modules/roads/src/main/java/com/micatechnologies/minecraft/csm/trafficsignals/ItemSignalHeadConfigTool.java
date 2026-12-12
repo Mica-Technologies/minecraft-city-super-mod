@@ -3,6 +3,9 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockDynamicGuideSign;
+import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityDynamicGuideSign;
+import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkSignalNew;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
@@ -86,6 +89,30 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
         switchToNextMode(heldStack);
         player.sendMessage(
             new TextComponentString("Signal Head Config Mode: " + getMode(heldStack).getFriendlyName()));
+        return EnumActionResult.SUCCESS;
+      }
+
+      // A dynamic guide sign on posts: its tilt toward the road's bearing (GuideSignData)
+      if (clickedBlock instanceof BlockDynamicGuideSign) {
+        TileEntity te = worldIn.getTileEntity(pos);
+        if (te instanceof TileEntityDynamicGuideSign
+            && mode == ItemSignalHeadConfigToolMode.CYCLE_BODY_TILT) {
+          TileEntityDynamicGuideSign sign = (TileEntityDynamicGuideSign) te;
+          GuideSignData data = sign.getSignData().copy();
+          if (!data.getPostType().isPostMounted()) {
+            player.sendMessage(new TextComponentString(
+                "Only a sign on posts tilts; this one is " + data.getPostType().getFriendlyName()
+                    + "."));
+          } else {
+            data.setTilt(data.getTilt().getNextTilt());
+            sign.setSignData(data);
+            player.sendMessage(new TextComponentString(
+                "Sign tilt: " + data.getTilt().getFriendlyName()));
+          }
+        } else {
+          player.sendMessage(new TextComponentString(
+              "Only Cycle Body Tilt applies to a guide sign; right-click it bare-handed to edit."));
+        }
         return EnumActionResult.SUCCESS;
       }
 

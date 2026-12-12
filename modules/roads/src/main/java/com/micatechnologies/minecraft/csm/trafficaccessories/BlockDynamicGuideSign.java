@@ -66,6 +66,12 @@ public class BlockDynamicGuideSign extends AbstractBlockRotatableNSEW
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing,
       float hitX, float hitY, float hitZ) {
+    // The Signal Head Config Tool steps a post-mounted sign's tilt; let its own click run (on
+    // both sides alike, for the reason above).
+    if (player.getHeldItem(hand).getItem()
+        instanceof com.micatechnologies.minecraft.csm.trafficsignals.ItemSignalHeadConfigTool) {
+      return false;
+    }
     if (world.isRemote) {
       player.openGui(Csm.instance, 14, world, pos.getX(), pos.getY(), pos.getZ());
     }

@@ -21,7 +21,8 @@ player's position unless --x/--z say otherwise):
                       its backplate; head over an add-on, both with backplates; head with the
                       dynamic cover; head on a pole-top mount; pedestrian signal; blank-out
                       sign; lane-control signal; the camera, bell, GRIDSMART, Miovision, radar
-                      and Vantage sensors; the preempt detector) a grid: a column per tilt in the tool's order
+                      and Vantage sensors; the preempt detector; a dynamic guide sign on its
+                      post) a grid: a column per tilt in the tool's order
                       (45 left to 45 right, thirteen), a row per facing, then a row per mount
                       type facing south (every head mount; rear, left and right for the rest)
   arms       (z 160)  a 1:2, 1:3, 1:4 and 1:8 street with an angled mast arm across it, square to
@@ -288,6 +289,18 @@ def simple(block, meta_of):
     return place
 
 
+def guide_sign(x, z, f, nbt):
+    """A two-block dynamic guide sign on a centre post, its tilt in the sign's JSON (#422): the
+    demo's '{tlt:N}' becomes GuideSignData's "tilt":N. The post reaches three blocks below."""
+    ordinal = int(nbt.split(':')[1].split(',')[0].rstrip('}'))
+    data = {'postType': 2, 'minWidth': 32,
+            'panels': [{'rows': [{'elements': [{'type': 0, 'text': 'EXIT', 'textScale': 1.0}]}]}]}
+    if ordinal != 2:
+        data['tilt'] = ordinal
+    put(x, Y, z, 'minecraft:stone')
+    put(x, Y + 4, z, 'dynamic_guide_sign', f, '{signData:%s}' % json.dumps(json.dumps(data)))
+
+
 HEAD = 'controllableverticalsolidsignal'
 # (name, placer, mount types to show in rows below the facings)
 DEVICES = [
@@ -311,6 +324,8 @@ DEVICES = [
     ('Radar box', simple('trafficlightsensorbox', lambda f: f), ()),
     ('Vantage Vector', simple('trafficlightsensorvantagevector', lambda f: f), ()),
     ('Preempt detector', simple('preempt_detector', lambda f: f), ()),
+    # A guide sign on its post turns to the road's bearing the same way (GuideSignData.tilt)
+    ('Guide sign', guide_sign, ()),
 ]
 
 
