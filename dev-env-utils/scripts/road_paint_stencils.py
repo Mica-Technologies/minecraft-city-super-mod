@@ -479,6 +479,107 @@ def cell_masks(stencil, px_per_block):
     return cells
 
 
+#: The stencils laid at an angle too, on a lane painted with the slanted lines (#421): the lane-use
+#: arrows, ONLY, the bicycle, then the U-turn, the lane reductions and BUS, STOP and SLOW.
+SLANT_BASES = ('arrow_through', 'arrow_left', 'arrow_right', 'arrow_through_left',
+               'arrow_through_right', 'word_only', 'bike_symbol', 'arrow_uturn',
+               'arrow_lane_reduction_right', 'arrow_lane_reduction_left', 'word_bus', 'word_stop',
+               'word_slow')
+#: The slopes of the slanted paint, as N of 1:N (1:8 is one slant here: the axis is the travel's).
+SLANT_RUNS = (1, 2, 3, 4, 8)
+#: How much finer than its texture a slant is drawn before it is turned, so the turn is smooth.
+SLANT_SS = 4
+
+
+class SlantStencil(Stencil):
+    """A stencil turned to a paint slope: its art leans ``atan(1/n)`` off the travel direction,
+    to the road user's right (``veer`` 'r') or left ('l'), about the middle of the block clicked.
+    Its cells are the blocks the turned art crosses (and the block clicked, painted or not), each
+    ``(row, across)``: blocks ahead of the block clicked and blocks to the road user's right,
+    numbered by row from the rear and across each row from the left, as the straight ones are."""
+
+    def __init__(self, base, n, veer):
+        token = '%s_1x%d_%s' % (base.token, n, veer)
+        name = '%s, Slant 1:%d %s' % (base.name, n, 'Right' if veer == 'r' else 'Left')
+        Stencil.__init__(self, token, base.colour, base.width, base.length, name, base.art,
+                         turnable=False, px=base.px, bold=base.bold, exact=base.exact)
+        self.base = base
+        self.n = n
+        self.veer = veer
+        self._cells = None
+
+    @property
+    def key(self):
+        return self.token if self.colour == 'white' else '%s_%s' % (self.colour, self.token)
+
+    def _turned(self):
+        if self._cells is None:
+            self._cells = slant_cells(self)
+        return self._cells
+
+    @property
+    def offsets(self):
+        return [rc for rc, _mask in self._turned()]
+
+    @property
+    def cells(self):
+        return len(self._turned())
+
+    @property
+    def parts(self):
+        return (self.cells + 3) // 4
+
+    def cell_masks(self):
+        return [mask for _rc, mask in self._turned()]
+
+
+def slant_cells(slant):
+    """The turned art of a slant cut into the blocks it crosses: ``[((row, across), mask)]``."""
+    import math
+    base = slant.base
+    px = base.px
+    fine = px * SLANT_SS
+    mask, _scale = footprint_mask(base, fine)
+    w, l = base.width, base.length
+    reach = int(math.ceil(math.hypot(w, l))) + 1
+    pad = reach * fine
+    big = Image.new('L', (mask.size[0] + 2 * pad, mask.size[1] + 2 * pad), 0)
+    big.paste(mask, (pad, pad))
+    # The pivot: the middle of the rear row's middle block, the block clicked.
+    cx, cy = pad + w * fine // 2, pad + (2 * l - 1) * fine // 2
+    angle = math.degrees(math.atan(1.0 / slant.n))
+    # PIL turns anticlockwise on screen; front up, a lean to the right is clockwise.
+    turned = big.rotate(-angle if slant.veer == 'r' else angle, resample=Image.BICUBIC,
+                        center=(cx, cy))
+    # Back to texture pixels, on a grid with the block clicked a whole cell.
+    ox, oy = cx - fine // 2, cy - fine // 2
+    lo_x = ox - reach * fine
+    lo_y = oy - reach * fine
+    span = 2 * reach + 1
+    turned = turned.crop((lo_x, lo_y, lo_x + span * fine, lo_y + span * fine))
+    turned = turned.resize((span * px, span * px), Image.LANCZOS)
+    turned = turned.point(lambda a: 255 if a >= 128 else 0)
+    if base.bold:
+        turned = turned.filter(ImageFilter.MaxFilter(2 * base.bold + 1))
+    out = []
+    for gy in range(span):
+        for gx in range(span):
+            row, across = reach - gy, gx - reach
+            cell = turned.crop((gx * px, gy * px, (gx + 1) * px, (gy + 1) * px))
+            if cell.getbbox() is not None or (row, across) == (0, 0):
+                out.append(((row, across), cell))
+    out.sort(key=lambda e: (e[0][0], e[0][1]))
+    return out
+
+
+def slant_catalogue(catalogue):
+    """Every slant of every stencil in ``SLANT_BASES``, base by base, slope by slope, left then
+    right."""
+    by_key = dict((s.key, s) for s in catalogue)
+    return [SlantStencil(by_key[k], n, veer) for k in SLANT_BASES for n in SLANT_RUNS
+            for veer in ('l', 'r')]
+
+
 def legacy_symbols():
     """The art of the four older lane symbols (``BlockRoadPaintSymbol``), redrawn from the same
     drawings at a reduced size: the bicycle upright for the road user, its wheels side by side

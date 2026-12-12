@@ -36,13 +36,18 @@ player's position unless --x/--z say otherwise):
   span       (x 300, z 180)  a span wire between two poles with a wire mount and a head under it
                       for each tilt, in the tool's order west to east, each with a backplate,
                       strung by the Span Wire Tool
+  stencils   (z 300)  the slanted stencils (#421), laid from assets/docs/
+                      road_paint_slant_stencils.json as a world generator would: a row per
+                      marking, a column per slope (1:1 to 1:8) and lean (left, right), each on
+                      a short lane of thin lines at that slope on asphalt, travelling south;
+                      a cell over a line is stacked a layer up
 
 Everything goes through the orchestrator by instance id; the script never opens a game port, and
 it refuses any world not named "Slope Tilt Demo".
 
 Usage:
     py -3 build_slope_tilt_demo.py --instance run-f2eb58 [--create] [--x X --z Z]
-                                   [--only reflectors,tilts,arms,plates,span]
+                                   [--only reflectors,tilts,arms,plates,span,stencils]
 """
 import argparse
 import json
@@ -54,7 +59,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mcmcp_orchestrator import Orchestrator  # noqa: E402
 
-PARTS = ('reflectors', 'tilts', 'arms', 'plates', 'span')
+PARTS = ('reflectors', 'tilts', 'arms', 'plates', 'span', 'stencils')
 ap = argparse.ArgumentParser(description='Build the Slope Tilts and Reflectors demo world.')
 ap.add_argument('--instance', required=True, help="the dev game's id, e.g. run-f2eb58")
 ap.add_argument('--create', action='store_true', help='create and load the flat world first')
@@ -478,17 +483,67 @@ def span():
     flush()
 
 
+SLANT_TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
+    __file__)))), 'assets', 'docs', 'road_paint_slant_stencils.json')
+SLANT_CELL_BITS = {1: 0, 2: 1, 3: 2, 4: 2, 8: 3}
+
+
+def stencils():
+    """Every slanted stencil on a lane of its slope, written straight from the cell table."""
+    with open(SLANT_TABLE, encoding='utf-8') as f:
+        table = json.load(f)
+    table.pop('_about', None)
+    items = []
+    for name, entry in table.items():
+        if entry['item'] not in items:
+            items.append(entry['item'])
+    z0 = 300
+    columns = [(n, lean) for n in (1, 2, 3, 4, 8) for lean in ('left', 'right')]
+    for c, (n, lean) in enumerate(columns):
+        sign(c * 16 + 2, z0 - 4, ['1:%d' % n, 'leaning %s' % lean, 'travel south'], 0)
+    for r, item in enumerate(items):
+        z = z0 + r * 13
+        sign(-4, z + 3, [item.replace('road_paint_white_', '').replace('_', ' ')], 4)
+        for c, (n, lean) in enumerate(columns):
+            # Travelling south (+Z), the road user's left is +X: a lane leaning left drifts +X.
+            neg = lean == 'right'
+            x0 = c * 16 + (10 // n if neg else 0)
+            bits = SLANT_CELL_BITS[n]
+            block = 'road_paint_white_thin_%s' % ('1x8_z' if n == 8 else '1x%d' % n)
+            lines = set()
+            for dz in range(11):
+                col = dz // n
+                cx = x0 - col if neg else x0 + col
+                for lx in (cx, cx + 4):
+                    for ax in range(lx - 1, lx + 2):
+                        put(ax, G, z + dz, *ASPHALT)
+                    put(lx, Y, z + dz, block, (dz % n) | ((1 if neg else 0) << bits))
+                    lines.add((lx, z + dz))
+                for ax in range(cx + 1, cx + 4):
+                    put(ax, G, z + dz, *ASPHALT)
+            entry = table['%s_1x%d_%s' % (item, n, lean[0])]
+            ox, oz = (x0 - 2 // n if neg else x0 + 2 // n) + 2, z + 2   # lane centre, row 2
+            for cell, (row, across) in enumerate(entry['cells']):
+                # ahead is +Z, the road user's right is -X; over a line, a layer up
+                x, cz = ox - across, oz + row
+                part = cell // 4
+                rn = '%s_1x%d_%s%s' % (item, n, lean[0], '_part%d' % part if part else '')
+                put(x, Y + (1 if (x, cz) in lines else 0), cz, rn, S | (cell % 4) << 2)
+        flush()
+
+
 # ------------------------------------------------------------------------------------------
 # A write never generates terrain: cells in a chunk nobody has visited are skipped. Generate the
 # whole site first (chunks already on disk are skipped, so a rerun costs little).
 for _x0, _x1 in ((-16, 280), (281, 600)):
-    O.call('server_pregen_chunks', instance=SERVER, x=X0 + _x0, z=Z0 - 280, toX=X0 + _x1,
-           toZ=Z0 + 300, chunksPerTick=4)
+    for _z0, _z1 in ((-280, 100), (101, 480)):   # at most 1,024 chunks a call
+        O.call('server_pregen_chunks', instance=SERVER, x=X0 + _x0, z=Z0 + _z0, toX=X0 + _x1,
+               toZ=Z0 + _z1, chunksPerTick=4)
 cmds('gamemode 1 %s' % PLAYER, 'difficulty peaceful', 'gamerule doMobSpawning false',
      'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'weather clear 1000000',
      'time set 6000', 'gamerule doTileDrops false')
 BUILD = {'reflectors': reflectors, 'tilts': tilts, 'arms': arms, 'plates': plates,
-         'span': span}
+         'span': span, 'stencils': stencils}
 for name in PARTS:
     if name in ONLY:
         print('building', name)

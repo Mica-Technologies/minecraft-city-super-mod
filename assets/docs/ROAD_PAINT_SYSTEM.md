@@ -173,6 +173,52 @@ laid ahead of it, facing the way the player looks; if any block of it is taken o
 paint on, nothing is placed. Breaking any cell takes the whole marking and drops one item. A
 one-block stencil turns a quarter on an empty-hand click.
 
+### Slanted stencils
+
+Thirteen stencils also come turned to each paint slope (#421), so a lane that runs at an angle
+carries arrows and words that point along it: `arrow_through`, `arrow_left`, `arrow_right`,
+`arrow_through_left`, `arrow_through_right`, `word_only`, `bike_symbol`, `arrow_uturn`,
+`arrow_lane_reduction_right`, `arrow_lane_reduction_left`, `word_bus`, `word_stop`, `word_slow`
+(`road_paint_stencils.SLANT_BASES`). Each has ten slants, 130 in all on 343 hidden block ids:
+
+```
+csm:road_paint_white_<token>_1x<N>_<l|r>[_part<n>]     N: 1, 2, 3, 4, 8
+```
+
+`l` leans the marking's front to the road user's left, `r` to the right, by `atan(1/N)`: 45, 26.6,
+18.4, 14.0 or 7.1 degrees. The art is the straight stencil's, turned about the middle of the block
+clicked (the middle of the rear row) and cut into every block it crosses, so each block still lies
+on its own road at its own height. A slant has no W x L footprint, only its cells, each
+`(row, across)`: rows ahead of the block clicked (negative behind) and blocks to the road user's
+right. They are numbered by row from the rear and across each row from the left, as a straight
+stencil's are, and the block clicked is always one of them, painted or not.
+
+**The metadata is the straight stencils'** (bits 0-1 the travel, bits 2-3 the cell in its block;
+cell `c` is in `_part<c / 4>`). The cells are listed per slant in
+`assets/docs/road_paint_slant_stencils.json`, written by the generator for world generators:
+
+```
+"road_paint_white_arrow_left_1x2_r": {"item": "road_paint_white_arrow_left", "run": 2,
+    "lean": "right", "parts": 2, "cells": [[-1, 1], [0, 0], [0, 1], [1, 0], ...]}
+```
+
+Travelling south (+Z), ahead is +Z and the right is -X, so cell `[row, across]` goes at
+`x - across, z + row` with metadata `0 | (c % 4) << 2`. `RoadPaintStencil` carries the same table
+(`getCellRow`, `getCellAcross`, `getOriginCell`, `getSlant`, `getBase`).
+
+**Placed by hand** there is no slant item: the straight stencil's item picks it. On placing, it
+reads the slanted lines and reflectors within `SLANT_LOOK` (4) blocks across and one up or down,
+keeps those that run within 45 degrees of the way the player faces, and lays the one whose bearing
+is nearest the player's look, or straight if the grid's own axis is nearer
+(`BlockRoadPaintStencil.pickSlant`). With no slanted paint about it is always straight, so
+straight roads behave as before. A slant drops, and picks, its straight stencil's item.
+
+**A cell over paint already there** (a lane line, mostly, as a turned marking is wider in each row
+than a lane's three free blocks) is stacked a layer up and drawn down onto the road, like any
+paint on paint; one where the road steps down goes a block down (`spotFor`). This holds for the
+straight stencils too, which before refused to go over a line. Breaking any cell takes the whole
+marking, looking a step or two up and down for the others.
+
 ## How it sits on the road
 
 The paint goes in the cell **above** the road and is drawn down onto it by the block's render
