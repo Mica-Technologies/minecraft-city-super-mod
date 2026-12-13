@@ -48,6 +48,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * ({@code glass_window_<finish>}), or the same window turned 45 degrees across the cell for a
  * canted bay ({@code glass_window_<finish>_canted}). One class, constructed by registry name.
  *
+ * <p>Three more per finish only change what a new window starts as: {@code _divided} starts as
+ * the four-light casement ({@link WindowLayout#DIVIDED}), {@code _shuttered} behind board
+ * shutters ({@link WindowLayout#SHUTTERED}); both click on through the patterns as any window
+ * does. {@code _arch} is an arched fanlight to stand on top of a window: always arched at its
+ * top, a stack of its own.</p>
+ *
  * <p><b>Joins, computed from the neighbours every time (nothing about them is stored):</b> a
  * window runs across its cell square to its facing. Toward each end of the run it meets the same
  * window (joined: no frame between plain windows, one shared mullion between sash windows), a
@@ -84,7 +90,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * </ul>
  * <p>An open window's collision is its closed glass: nothing passes through it either way.</p>
  *
- * @version 1.1
+ * @version 1.2
  * @since 2026.11
  */
 public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronted,
@@ -156,6 +162,10 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
   private final String registryName;
   private final String finish;
   private final boolean canted;
+  /** The pattern a new window of this block starts as, and the one a window without one draws. */
+  private final int defaultPattern;
+  /** An arched fanlight: always arched at the top of its stack. */
+  private final boolean archPiece;
 
   /**
    * Constructs a {@link BlockGlazingWindow}.
@@ -168,7 +178,10 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
     super(pendingMaterial(registryName), SoundType.GLASS, "pickaxe", 0, 0.8F, 1.5F, 0F, 0);
     this.registryName = registryName;
     this.canted = registryName.endsWith("_canted");
-    this.finish = registryName.substring("glass_window_".length()).replace("_canted", "");
+    this.archPiece = registryName.endsWith("_arch");
+    this.defaultPattern = registryName.endsWith("_divided") ? WindowLayout.DIVIDED
+        : registryName.endsWith("_shuttered") ? WindowLayout.SHUTTERED : WindowLayout.PLAIN;
+    this.finish = finishOf(registryName);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(DEPTH, Depth.CENTRED));
     PENDING_REGISTRY_NAME.remove();
@@ -187,6 +200,36 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
   /** The frame finish, as in the registry name ({@code oak}, {@code darkoak}...). */
   public String getFinish() {
     return finish;
+  }
+
+  /**
+   * The finish named in a window's registry name: what is left between the prefix and a kind's
+   * suffix.
+   *
+   * @param registryName {@code glass_window_<finish>[_canted|_divided|_shuttered|_arch]}
+   *
+   * @return the finish
+   *
+   * @since 1.2
+   */
+  static String finishOf(String registryName) {
+    String f = registryName.substring("glass_window_".length());
+    for (String kind : new String[]{"_canted", "_divided", "_shuttered", "_arch"}) {
+      if (f.endsWith(kind)) {
+        return f.substring(0, f.length() - kind.length());
+      }
+    }
+    return f;
+  }
+
+  /** The pattern a new window of this block starts as. */
+  public int getDefaultPattern() {
+    return defaultPattern;
+  }
+
+  /** Whether this is the arched fanlight that stands on a window. */
+  public boolean isArchPiece() {
+    return archPiece;
   }
 
   /** Whether this is the 45-degree canted corner. */
@@ -415,6 +458,7 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
     s.index = below;
     BlockPos foot = pos.down(below);
     BlockPos top = pos.up(above);
+    s.pattern = defaultPattern;
     TileEntity footTe = BlockUtils.getTileEntitySafe(world, foot);
     if (footTe instanceof TileEntityGlazingWindow) {
       TileEntityGlazingWindow t = (TileEntityGlazingWindow) footTe;
@@ -427,6 +471,9 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
       TileEntityGlazingWindow t = (TileEntityGlazingWindow) topTe;
       s.arch = t.isArch();
       s.head = t.getHead();
+    }
+    if (archPiece) {
+      s.arch = true;
     }
     s.solidBelow = world.getBlockState(foot.down())
         .getBlockFaceShape(world, foot.down(), EnumFacing.UP) == BlockFaceShape.SOLID;
@@ -584,6 +631,9 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
   @SideOnly(Side.CLIENT)
   public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip,
       ITooltipFlag flag) {
+    if (archPiece) {
+      tooltip.add(I18n.format("csm.building.window.tooltip.arch"));
+    }
     tooltip.add(I18n.format("csm.building.window.tooltip.click"));
     tooltip.add(I18n.format("csm.building.window.tooltip.sneak"));
     tooltip.add(I18n.format("csm.building.window.tooltip.panel"));
@@ -594,7 +644,38 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
   @Nullable
   @Override
   public TileEntity createNewTileEntity(@Nonnull World worldIn, int meta) {
-    return new TileEntityGlazingWindow();
+    TileEntityGlazingWindow te = new TileEntityGlazingWindow();
+    te.setPattern(defaultPattern);
+    return te;
+  }
+
+  /**
+   * A window brought over from a one-block-tall, two-high window of another mod
+   * ({@link MacawsMigration}): its tile entity says so, and the chunk it came in with scheduled
+   * this tick. The cell above becomes the same window, so the two are one window two blocks tall,
+   * as it was drawn before; if something already stands there, it stays one block tall.
+   *
+   * @since 1.2
+   */
+  @Override
+  public void updateTick(World world, BlockPos pos, IBlockState state, java.util.Random rand) {
+    TileEntityGlazingWindow here = te(world, pos);
+    if (here == null || !here.isGrow()) {
+      return;
+    }
+    here.setGrow(false);
+    here.markDirty();
+    BlockPos up = pos.up();
+    if (!world.isAirBlock(up)) {
+      return;
+    }
+    world.setBlockState(up, state, 3);
+    TileEntityGlazingWindow above = te(world, up);
+    if (above != null) {
+      above.setPattern(here.getPattern());
+      above.setOpen(here.isOpen());
+      above.markDirtySync(world, up, state, true);
+    }
   }
 
   @Override

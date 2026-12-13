@@ -111,7 +111,7 @@ public class TileEntityDoorSwingRenderer extends TileEntitySpecialRenderer<TileE
         .withProperty(BlockBuildingDoor.SWING, false)
         .withProperty(BlockBuildingDoor.HINGE, door.getValue(BlockBuildingDoor.HINGE))
         .withProperty(BlockBuildingDoor.CLOSER, door.getValue(BlockBuildingDoor.CLOSER))
-        .withProperty(BlockBuildingDoor.REVERSED, door.getValue(BlockBuildingDoor.REVERSED));
+        .withProperty(BlockBuildingDoor.REVERSED, block.drawnReversed(door));
     IBlockState lowerState = closed.withProperty(BlockBuildingDoor.HALF,
         BlockBuildingDoor.Half.LOWER);
     IBlockState upperState = closed.withProperty(BlockBuildingDoor.HALF,
@@ -161,30 +161,36 @@ public class TileEntityDoorSwingRenderer extends TileEntitySpecialRenderer<TileE
     }
     tessellator.draw();
 
-    // The leaf and everything fitted to it, turned about the hinge.
+    // The leaf and everything fitted to it, turned about the hinge. A Dutch door moves one half
+    // alone: the other stays where it stands, the lower shut and the upper open.
+    float full = 90F * (left ? 1 : -1) * (out ? -1 : 1);
+    int parts = te.parts();
+    float lowerAngle = parts == BlockBuildingDoor.MOVE_UPPER ? 0F : angle;
+    float upperAngle = parts == BlockBuildingDoor.MOVE_LOWER ? full : angle;
     double hinge = block.pivotX();
     double px = left ? hinge : 1 - hinge;
-    GlStateManager.translate(px, 0, pz);
-    GlStateManager.rotate(angle, 0F, 1F, 0F);
-    GlStateManager.translate(-px, 0, -pz);
     // A push bar's touch bar is on the push face: standing out north of the leaf on a door that
     // swings out, south on one reversed to swing in. Pushing it moves it toward the leaf. Only
     // opening: nobody pushes a door that is closing itself.
     double press = te.isOpening() ? press(p) / 16 * (out ? 1 : -1) : 0;
-    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
-    for (BakedQuad quad : lowerQuads) {
-      if (!quad.hasTintIndex()) {
-        put(buffer, quad, facingTurn + angle, -1, 0);
-      } else if (quad.getTintIndex() == TINT_PUSH) {
-        put(buffer, quad, facingTurn + angle, -1, press);
+    for (int half = 0; half < 2; half++) {
+      boolean upperHalf = half == 1;
+      float turnBy = upperHalf ? upperAngle : lowerAngle;
+      GlStateManager.pushMatrix();
+      GlStateManager.translate(px, 0, pz);
+      GlStateManager.rotate(turnBy, 0F, 1F, 0F);
+      GlStateManager.translate(-px, 0, -pz);
+      buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
+      for (BakedQuad quad : upperHalf ? upperQuads : lowerQuads) {
+        if (!quad.hasTintIndex()) {
+          put(buffer, quad, facingTurn + turnBy, upperHalf ? 0 : -1, 0);
+        } else if (!upperHalf && quad.getTintIndex() == TINT_PUSH) {
+          put(buffer, quad, facingTurn + turnBy, -1, press);
+        }
       }
+      tessellator.draw();
+      GlStateManager.popMatrix();
     }
-    for (BakedQuad quad : upperQuads) {
-      if (!quad.hasTintIndex()) {
-        put(buffer, quad, facingTurn + angle, 0, 0);
-      }
-    }
-    tessellator.draw();
 
     GlStateManager.disableBlend();
     RenderHelper.enableStandardItemLighting();

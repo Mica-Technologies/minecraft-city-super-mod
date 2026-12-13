@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "depth=centred,facing=south": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=centred,facing=west": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=centred,facing=north": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=centred,facing=east": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=flush,facing=south": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=flush,facing=west": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=flush,facing=north": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=flush,facing=east": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=inset,facing=south": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=inset,facing=west": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=inset,facing=north": {
+      "model": "csm:glazing/window_base_spruce"
+    },
+    "depth=inset,facing=east": {
+      "model": "csm:glazing/window_base_spruce"
+    }
+  }
+}

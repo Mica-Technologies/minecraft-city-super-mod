@@ -88,7 +88,7 @@ import net.minecraftforge.common.property.IUnlistedProperty;
  *
  * <p>The models come from {@code dev-env-utils/scripts/gen_doors.py}.</p>
  *
- * @version 1.3
+ * @version 1.4
  * @since 2026.9
  */
 public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityProvider,
@@ -171,9 +171,19 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   /** How long a swing takes, in ticks. SHARED with {@link TileEntityDoorSwingRenderer}. */
   static final int SWING_TICKS = 8;
   /** How long a door closer holds the door open, in ticks. */
-  private static final int CLOSER_TICKS = 60;
-  /** The block event that tells every client a door has started to swing (param 1 opening). */
-  private static final int EVENT_SWING = 2;
+  static final int CLOSER_TICKS = 60;
+  /**
+   * The block event that tells every client a door has started to swing: param bit 1 opening,
+   * and above it which halves move ({@link #MOVE_BOTH}, {@link #MOVE_LOWER}, {@link #MOVE_UPPER};
+   * only a Dutch door moves one half alone).
+   */
+  static final int EVENT_SWING = 2;
+  /** Both halves of the leaf move together: every door but a Dutch door's half. */
+  static final int MOVE_BOTH = 0;
+  /** Only the lower half moves (a Dutch door opened whole while its top already stood open). */
+  static final int MOVE_LOWER = 1;
+  /** Only the upper half moves (a Dutch door's top). */
+  static final int MOVE_UPPER = 2;
   /**
    * The block event that tells every client a door's move is over (#352): drop a finished move and
    * redraw the door from its state now. SHARED with {@link BlockCustomDoor} and
@@ -390,7 +400,57 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     String n = getBlockRegistryName();
     return n.contains("lite") || n.contains("fire") || n.contains("storefront")
         || n.contains("glass") || n.contains("trailer") || n.contains("smoke")
-        || n.contains("lead");
+        || n.contains("lead") || n.contains("cottage") || n.contains("modern")
+        || n.contains("windowed");
+  }
+
+  /**
+   * Whether this kind of door shuts itself once opened by hand, with no closer fitted: a saloon
+   * door's spring hinges.
+   *
+   * @return whether it shuts itself
+   *
+   * @since 1.4
+   */
+  public boolean shutsItself() {
+    return false;
+  }
+
+  /**
+   * How long the door stands open before it shuts itself, with a closer or on its own springs.
+   *
+   * @return the ticks
+   *
+   * @since 1.4
+   */
+  protected int closerTicks() {
+    return CLOSER_TICKS;
+  }
+
+  /**
+   * Whether a door closer can be fitted. Not to a narrow leaf (held by its bolts), a door that
+   * shuts itself, or a Dutch door, whose top opens on its own.
+   *
+   * @return whether it takes a closer
+   *
+   * @since 1.4
+   */
+  public boolean takesCloser() {
+    return !narrow() && !shutsItself();
+  }
+
+  /**
+   * The {@link #REVERSED} value the door's shut models are looked up with, for the swing renderer.
+   * A Dutch door keeps its open top in that bit, and has no reversed models.
+   *
+   * @param door the whole door's state
+   *
+   * @return the bit to draw with
+   *
+   * @since 1.4
+   */
+  boolean drawnReversed(IBlockState door) {
+    return door.getValue(REVERSED);
   }
 
   // --- state --------------------------------------------------------------------------------------
@@ -652,7 +712,8 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     if (mate != null) {
       hinge = mate == onLeft ? Hinge.RIGHT : Hinge.LEFT;
       IBlockState door = doorAt(worldIn, mate).whole(worldIn, mate);
-      reversed = door.getValue(REVERSED);
+      // A Dutch door's bit is its open top, not a swing: a new door never copies it.
+      reversed = reversible() && door.getValue(REVERSED);
       if (door.getValue(HINGE) == hinge) {
         flip = mate;
       }
@@ -879,18 +940,42 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     }
     if (lower.getValue(OPEN) != open) {
       world.setBlockState(lowerPos, lower.withProperty(OPEN, open), 10);
-      // Every client near enough to see it makes the swing's tile entity itself (eventReceived);
-      // the server keeps only a pending tick on the upper half, so it knows the door is moving.
-      world.addBlockEvent(lowerPos.up(), this, EVENT_SWING, open ? 1 : 0);
-      scheduleSettle(world, lowerPos.up(), this, motionTicks());
-      world.playSound(null, lowerPos, sound(open), SoundCategory.BLOCKS, 1.0F,
-          world.rand.nextFloat() * 0.1F + 0.9F);
+      startMove(world, lowerPos, open, MOVE_BOTH);
     }
-    if (open && byHand && upper.getValue(CLOSER)) {
-      armClose(world, lowerPos, CLOSER_TICKS);
+    armOrDisarm(world, lowerPos, open, byHand, upper);
+  }
+
+  /**
+   * A door opened by hand with a closer fitted, or one that shuts itself, is set to shut; a door
+   * shut is forgotten.
+   */
+  protected void armOrDisarm(World world, BlockPos lowerPos, boolean open, boolean byHand,
+      IBlockState upper) {
+    if (open && byHand && (upper.getValue(CLOSER) || shutsItself())) {
+      armClose(world, lowerPos, closerTicks());
     } else if (!open) {
       disarmClose(world, lowerPos);
     }
+  }
+
+  /**
+   * Starts a move whose state has just been set: every client near enough to see it makes the
+   * swing's tile entity itself ({@link #eventReceived}); the server keeps only a pending tick on
+   * the upper half, so it knows the door is moving.
+   *
+   * @param world    the server's world
+   * @param lowerPos the door's lower half
+   * @param open     whether it is opening
+   * @param parts    which halves move: {@link #MOVE_BOTH}, {@link #MOVE_LOWER} or
+   *                 {@link #MOVE_UPPER}
+   *
+   * @since 1.4
+   */
+  protected void startMove(World world, BlockPos lowerPos, boolean open, int parts) {
+    world.addBlockEvent(lowerPos.up(), this, EVENT_SWING, (open ? 1 : 0) | parts << 1);
+    scheduleSettle(world, lowerPos.up(), this, motionTicks());
+    world.playSound(null, lowerPos, sound(open), SoundCategory.BLOCKS, 1.0F,
+        world.rand.nextFloat() * 0.1F + 0.9F);
   }
 
   /**
@@ -985,7 +1070,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     }
     if (worldIn.isRemote && state.getBlock() == this && state.getValue(HALF) == Half.UPPER) {
       TileEntityDoorSwing te = new TileEntityDoorSwing();
-      te.begin(param == 1, worldIn.getTotalWorldTime(), motionTicks());
+      te.begin((param & 1) == 1, worldIn.getTotalWorldTime(), motionTicks(), param >> 1);
       worldIn.setTileEntity(pos, te);
       TileEntityDoorSwing.redraw(worldIn, pos);
     }
@@ -1084,7 +1169,8 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
       return;
     }
     IBlockState door = whole(worldIn, pos);
-    if (door.getValue(OPEN) && door.getValue(CLOSER) && !worldIn.isBlockPowered(pos)
+    if (door.getValue(OPEN) && (door.getValue(CLOSER) || shutsItself())
+        && !worldIn.isBlockPowered(pos)
         && !worldIn.isBlockPowered(pos.up())) {
       setOpen(worldIn, pos, false, false);
     }
@@ -1148,9 +1234,26 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
         playerIn.sendStatusMessage(new TextComponentTranslation("gui.csm.door.automatic"), true);
         return true;
       }
-      setOpen(worldIn, lowerPos, !door.getValue(OPEN), true);
+      toggle(worldIn, lowerPos, door, pos, playerIn);
     }
     return true;
+  }
+
+  /**
+   * A hand click that got past the lock: opens a shut door, shuts an open one, and its pair with
+   * it. A Dutch door's top and a saloon door's way of swinging are decided here.
+   *
+   * @param world    the server's world
+   * @param lowerPos the door's lower half
+   * @param door     the whole door's state
+   * @param clicked  the half that was clicked
+   * @param player   who clicked
+   *
+   * @since 1.4
+   */
+  protected void toggle(World world, BlockPos lowerPos, IBlockState door, BlockPos clicked,
+      EntityPlayer player) {
+    setOpen(world, lowerPos, !door.getValue(OPEN), true);
   }
 
   /**
@@ -1181,7 +1284,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     IBlockState state = world.getBlockState(pos);
     BlockPos upperPos = lower(state, pos).up();
     IBlockState upper = world.getBlockState(upperPos);
-    if (upper.getBlock() != this || upper.getValue(CLOSER) || narrow()) {
+    if (upper.getBlock() != this || upper.getValue(CLOSER) || !takesCloser()) {
       return false;
     }
     world.setBlockState(upperPos, upper.withProperty(CLOSER, true), 3);
@@ -1199,7 +1302,11 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     /** Not flipped: this door's movement is not a swing that can be reversed. */
     FIXED,
     /** Not flipped: a sliding door, which has no swing at all. */
-    SLIDING
+    SLIDING,
+    /** Not flipped: a Dutch door always swings in; its bit is its open top. */
+    DUTCH,
+    /** Not flipped: a saloon door swings away from whoever pushes it. */
+    SALOON
   }
 
   /**
@@ -1216,7 +1323,9 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    */
   FlipResult flipSwing(World world, BlockPos pos) {
     if (!reversible()) {
-      return this instanceof BlockAutoSlidingDoor ? FlipResult.SLIDING : FlipResult.FIXED;
+      return this instanceof BlockAutoSlidingDoor ? FlipResult.SLIDING
+          : this instanceof BlockDutchDoor ? FlipResult.DUTCH
+              : this instanceof BlockSaloonDoor ? FlipResult.SALOON : FlipResult.FIXED;
     }
     BlockPos lowerPos = lower(world.getBlockState(pos), pos);
     IBlockState door = whole(world, lowerPos);
@@ -1234,7 +1343,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     return DoorSwingDirection.outward(outswing(), reversed) ? FlipResult.OUT : FlipResult.IN;
   }
 
-  private void setReversed(World world, BlockPos lowerPos, boolean reversed) {
+  void setReversed(World world, BlockPos lowerPos, boolean reversed) {
     IBlockState upper = world.getBlockState(lowerPos.up());
     if (pairsWith(upper.getBlock()) && upper.getValue(HALF) == Half.UPPER) {
       // A client redraws the blocks round a change, so the lower half's models follow.
