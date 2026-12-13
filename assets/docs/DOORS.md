@@ -267,6 +267,18 @@ are drawn with the unculled faces; faces culled up, down or sideways stay on the
 their culling. The swing renderer asks the models with a plain state, so it gets them unmoved and
 moves the whole drawing itself.
 
+### A card on the glass (#423)
+
+A glazed swinging door implements Core's `ICsmDoorLeaf`: `leafPose` returns where the leaf is --
+the facing turn, the centring shift, the hinge pivot and angle (from `TileEntityDoorSwing` part
+way through a swing, on a client), the shut leaf's inside and outside faces (14.25 and 16 px for
+a door that swings in, 0 and 1.75 for one that swings out) and the middle of its width (off to
+one side on a narrow leaf). That is the swing renderer's own transform, so anything drawn through
+it lies on the leaf whatever the door does. Furnishings' flip sign and hours card use it
+(`SHOP_SYSTEM.md`, "Window signs"); `takesCard()` is `centrable() && glazed()`. The door stores
+nothing for it and gains no state: the card is its own block in front of the door. A click with an
+`ICsmDoorCard` item in hand is passed to the item instead of opening the door.
+
 ## Hospital doors
 
 Twelve leaves on `BlockBuildingDoor`, by registry name, three finishes by two leaves, each full

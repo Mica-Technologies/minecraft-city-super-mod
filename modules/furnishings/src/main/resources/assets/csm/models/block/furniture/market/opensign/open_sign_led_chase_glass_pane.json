@@ -1,0 +1,114 @@
+{
+  "textures": {
+    "face": "csm:blocks/furniture/market/opensign/led_chase_on",
+    "backer": "csm:blocks/furniture/market/opensign/backer",
+    "metal": "csm:blocks/furniture/market/opensign/metal",
+    "cup": "csm:blocks/furniture/market/opensign/cup",
+    "chain": "csm:blocks/furniture/market/opensign/chain",
+    "particle": "csm:blocks/furniture/market/opensign/backer"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        6.0,
+        -6.5
+      ],
+      "to": [
+        14,
+        12.0,
+        -5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#backer"
+        },
+        "east": {
+          "texture": "#backer"
+        },
+        "west": {
+          "texture": "#backer"
+        },
+        "up": {
+          "texture": "#backer"
+        },
+        "down": {
+          "texture": "#backer"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        11.0,
+        -7.0
+      ],
+      "to": [
+        4,
+        12.0,
+        -6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cup"
+        },
+        "south": {
+          "texture": "#cup"
+        },
+        "east": {
+          "texture": "#cup"
+        },
+        "west": {
+          "texture": "#cup"
+        },
+        "up": {
+          "texture": "#cup"
+        },
+        "down": {
+          "texture": "#cup"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        11.0,
+        -7.0
+      ],
+      "to": [
+        13,
+        12.0,
+        -6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cup"
+        },
+        "south": {
+          "texture": "#cup"
+        },
+        "east": {
+          "texture": "#cup"
+        },
+        "west": {
+          "texture": "#cup"
+        },
+        "up": {
+          "texture": "#cup"
+        },
+        "down": {
+          "texture": "#cup"
+        }
+      }
+    }
+  ]
+}

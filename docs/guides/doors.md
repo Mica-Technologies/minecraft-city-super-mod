@@ -62,6 +62,14 @@ moves.
 To take the closer off, **sneak-click** the door with an empty hand. The closer goes back into your
 inventory. If you break the door, the closer drops with it.
 
+## Hanging a sign on the glass
+
+Click a glazed door (storefront, half-glass, the lites, the fire door) with the **OPEN / CLOSED
+flip sign** or the **store hours card** from the Market & Store tab. The card hangs on the glass
+on your side and swings with the door. Click the card to flip it between OPEN and CLOSED; click
+the rest of the door to open it as usual. If you break the door, the card drops. Sliding doors
+and custom doors don't take a card.
+
 ## Keypad locks
 
 A **Door Keypad** linked to a door locks it:

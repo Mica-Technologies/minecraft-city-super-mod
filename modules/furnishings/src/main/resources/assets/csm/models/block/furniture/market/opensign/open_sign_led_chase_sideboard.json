@@ -1,0 +1,134 @@
+{
+  "textures": {
+    "face": "csm:blocks/furniture/market/opensign/led_chase_on",
+    "backer": "csm:blocks/furniture/market/opensign/backer",
+    "metal": "csm:blocks/furniture/market/opensign/metal",
+    "cup": "csm:blocks/furniture/market/opensign/cup",
+    "chain": "csm:blocks/furniture/market/opensign/chain",
+    "particle": "csm:blocks/furniture/market/opensign/backer"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        -2,
+        6.5
+      ],
+      "to": [
+        13,
+        -1.25,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        -1.25,
+        7.75
+      ],
+      "to": [
+        5.5,
+        -0.5,
+        8.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        -1.25,
+        7.75
+      ],
+      "to": [
+        11.5,
+        -0.5,
+        8.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        -0.5,
+        7.5
+      ],
+      "to": [
+        14,
+        5.5,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#backer"
+        },
+        "east": {
+          "texture": "#backer"
+        },
+        "west": {
+          "texture": "#backer"
+        },
+        "up": {
+          "texture": "#backer"
+        },
+        "down": {
+          "texture": "#backer"
+        }
+      }
+    }
+  ]
+}

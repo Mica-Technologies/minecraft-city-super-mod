@@ -1,0 +1,158 @@
+{
+  "textures": {
+    "front": "csm:blocks/furniture/market/opensign/flip_open",
+    "back": "csm:blocks/furniture/market/opensign/flip_closed",
+    "edge": "csm:blocks/furniture/market/opensign/card_back",
+    "cup": "csm:blocks/furniture/market/opensign/cup",
+    "string": "csm:blocks/furniture/market/opensign/string",
+    "particle": "csm:blocks/furniture/market/opensign/card_back"
+  },
+  "elements": [
+    {
+      "from": [
+        4.0,
+        6.0,
+        -6.75
+      ],
+      "to": [
+        12.0,
+        11.0,
+        -6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [
+            0,
+            0,
+            16,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#edge"
+        },
+        "west": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#edge"
+        },
+        "down": {
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "from": [
+        4.6,
+        10.9,
+        -6.7
+      ],
+      "to": [
+        8.3801,
+        11.05,
+        -6.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#string"
+        },
+        "south": {
+          "texture": "#string"
+        },
+        "up": {
+          "texture": "#string"
+        },
+        "down": {
+          "texture": "#string"
+        }
+      },
+      "rotation": {
+        "angle": 22.5,
+        "axis": "z",
+        "origin": [
+          4.6,
+          10.975,
+          -6.625
+        ]
+      }
+    },
+    {
+      "from": [
+        7.6199,
+        10.9,
+        -6.7
+      ],
+      "to": [
+        11.4,
+        11.05,
+        -6.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#string"
+        },
+        "south": {
+          "texture": "#string"
+        },
+        "up": {
+          "texture": "#string"
+        },
+        "down": {
+          "texture": "#string"
+        }
+      },
+      "rotation": {
+        "angle": -22.5,
+        "axis": "z",
+        "origin": [
+          11.4,
+          10.975,
+          -6.625
+        ]
+      }
+    },
+    {
+      "from": [
+        7.5,
+        11.8466,
+        -7.0
+      ],
+      "to": [
+        8.5,
+        12.8466,
+        -6.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cup"
+        },
+        "south": {
+          "texture": "#cup"
+        },
+        "east": {
+          "texture": "#cup"
+        },
+        "west": {
+          "texture": "#cup"
+        },
+        "up": {
+          "texture": "#cup"
+        },
+        "down": {
+          "texture": "#cup"
+        }
+      }
+    }
+  ]
+}

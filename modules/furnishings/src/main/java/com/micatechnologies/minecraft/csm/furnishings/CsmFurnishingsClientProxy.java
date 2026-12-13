@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.furnishings;
 
+import com.micatechnologies.minecraft.csm.furniture.market.opensign.TileEntityShopDoorCard;
+import com.micatechnologies.minecraft.csm.furniture.market.opensign.TileEntityShopDoorCardRenderer;
 import com.micatechnologies.minecraft.csm.furniture.market.shop.TileEntityShop;
 import com.micatechnologies.minecraft.csm.furniture.market.shop.TileEntityShopRenderer;
 import com.micatechnologies.minecraft.csm.furniture.office.TileEntityCubicleNamePlate;
@@ -14,8 +16,8 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 /**
  * Client proxy for the Furniture &amp; Novelties module: binds this module's tile-entity special
  * renderers once Forge reaches initialization -- the Residential clocks' time, the ceiling
- * fan's turning blades, the words on a cubicle panel's name plate and the goods on a shop's
- * shelves.
+ * fan's turning blades, the words on a cubicle panel's name plate, the goods on a shop's
+ * shelves and a card hung on a door's swinging glass.
  *
  * @since 2026.9
  */
@@ -31,5 +33,7 @@ public class CsmFurnishingsClientProxy extends CsmFurnishingsCommonProxy {
         new TileEntityCubicleNamePlateRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityShop.class,
         new TileEntityShopRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntityShopDoorCard.class,
+        new TileEntityShopDoorCardRenderer());
   }
 }

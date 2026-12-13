@@ -1,0 +1,130 @@
+{
+  "textures": {
+    "face": "csm:blocks/furniture/market/opensign/led_chase_on",
+    "backer": "csm:blocks/furniture/market/opensign/backer",
+    "metal": "csm:blocks/furniture/market/opensign/metal",
+    "cup": "csm:blocks/furniture/market/opensign/cup",
+    "chain": "csm:blocks/furniture/market/opensign/chain",
+    "particle": "csm:blocks/furniture/market/opensign/backer"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        7,
+        7.5
+      ],
+      "to": [
+        14,
+        13,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#backer"
+        },
+        "east": {
+          "texture": "#backer"
+        },
+        "west": {
+          "texture": "#backer"
+        },
+        "up": {
+          "texture": "#backer"
+        },
+        "down": {
+          "texture": "#backer"
+        }
+      }
+    },
+    {
+      "from": [
+        3.25,
+        13,
+        8
+      ],
+      "to": [
+        3.75,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chain"
+        },
+        "south": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        12.25,
+        13,
+        8
+      ],
+      "to": [
+        12.75,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chain"
+        },
+        "south": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        13,
+        7.75
+      ],
+      "to": [
+        3.5,
+        16,
+        8.25
+      ],
+      "faces": {
+        "east": {
+          "texture": "#chain"
+        },
+        "west": {
+          "texture": "#chain"
+        }
+      }
+    },
+    {
+      "from": [
+        12.5,
+        13,
+        7.75
+      ],
+      "to": [
+        12.5,
+        16,
+        8.25
+      ],
+      "faces": {
+        "east": {
+          "texture": "#chain"
+        },
+        "west": {
+          "texture": "#chain"
+        }
+      }
+    }
+  ]
+}

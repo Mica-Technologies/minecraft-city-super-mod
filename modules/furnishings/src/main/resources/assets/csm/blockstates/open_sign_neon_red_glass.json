@@ -1,0 +1,41 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:furniture/market/opensign/open_sign_neon_red_glass"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "lit": {
+      "true": {
+        "textures": {
+          "face": "csm:blocks/furniture/market/opensign/neon_red_on"
+        }
+      },
+      "false": {
+        "textures": {
+          "face": "csm:blocks/furniture/market/opensign/neon_red_off"
+        }
+      }
+    },
+    "pane": {
+      "false": {},
+      "true": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_red_glass_pane"
+      }
+    },
+    "inventory": [
+      {}
+    ]
+  }
+}

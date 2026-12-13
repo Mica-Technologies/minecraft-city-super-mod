@@ -135,3 +135,16 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   with its model dropped onto each counter height; `--check`, `--fragments` (the whole tab body,
   moved crates included). `gen_furniture_sounds.py` synthesises the card terminal beep, the
   scanner beep, the cash drawer and the fitting room curtain
+- `gen_shop_open_signs.py` -- the window signs (#423): four neon OPEN colours, an LED OPEN and
+  an LED with an animated chasing border (4 frames, `.mcmeta`), the OPEN/CLOSED flip card and a
+  store hours card, each in a stand, against-glass (plus a `_pane` model), wall and hanging
+  mount, and the two cards on a door (an empty model: `TileEntityShopDoorCardRenderer` draws the
+  glass model on the door's leaf). Lit faces get an OptiFine `_e` copy; a non-square face is
+  padded onto a square sheet (1.12 rejects one that is not an animation) and mapped by
+  `FACE_UV`. Writes the blockstates, models, textures and lang, and `--check` also compares
+  the tab lines with `--fragments`; `--sheet PNG` draws every face for review
+- `build_open_signs_demo.py --instance run-xxxxxx [--create]` -- the window signs demo street
+  in a flat world named "Open Signs 423": four shopfronts (panes, glass blocks, brick; an
+  outswing and an inswing door) carrying every mount, a lever-fed neon, and every sign on a
+  stand along the sidewalk. Signs and doors go in by click, from a perch at y 40 looking up
+  (the Building module's click-through guard refuses a click whose look ray crosses a door)

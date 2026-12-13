@@ -1,0 +1,58 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_floor"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "lit": {
+      "true": {
+        "textures": {
+          "face": "csm:blocks/furniture/market/opensign/neon_pink_blue_on"
+        }
+      },
+      "false": {
+        "textures": {
+          "face": "csm:blocks/furniture/market/opensign/neon_pink_blue_off"
+        }
+      }
+    },
+    "rest": {
+      "floor": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_floor"
+      },
+      "counter": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_counter"
+      },
+      "sideboard": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_sideboard"
+      },
+      "table": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_table"
+      },
+      "side_table": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_side_table"
+      },
+      "tv_stand": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_tv_stand"
+      },
+      "coffee_table": {
+        "model": "csm:furniture/market/opensign/open_sign_neon_pink_blue_coffee_table"
+      }
+    },
+    "inventory": [
+      {}
+    ]
+  }
+}

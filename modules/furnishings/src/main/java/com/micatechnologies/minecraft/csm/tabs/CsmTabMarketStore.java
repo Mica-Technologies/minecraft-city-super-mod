@@ -1,5 +1,8 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
+import com.micatechnologies.minecraft.csm.furniture.market.opensign.BlockShopSign;
+import com.micatechnologies.minecraft.csm.furniture.market.opensign.ShopSignKind;
+import com.micatechnologies.minecraft.csm.furniture.market.opensign.ShopSignMount;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.furniture.BlockAppleCrate;
@@ -400,6 +403,16 @@ public class CsmTabMarketStore extends CsmTab {
 
     // Hot Deal Sign
     initTabBlock(new BlockBathroomFixture("deal_sign_orange", new int[]{3, 0, 4, 13, 24, 12}, FixtureMaterial.METAL));
+
+    // Shop window signs (#423): neon and LED OPEN signs, the flip card, the hours card
+    initTabBlock(new BlockShopSign("open_sign_neon_red_blue", ShopSignKind.LIT, ShopSignMount.STAND, 10, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_sign_neon_red", ShopSignKind.LIT, ShopSignMount.STAND, 10, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_sign_neon_pink_blue", ShopSignKind.LIT, ShopSignMount.STAND, 10, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_sign_neon_green", ShopSignKind.LIT, ShopSignMount.STAND, 10, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_sign_led", ShopSignKind.LIT, ShopSignMount.STAND, 8, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_sign_led_chase", ShopSignKind.LIT, ShopSignMount.STAND, 8, new int[]{2, 0, 6, 14, 8, 10}));
+    initTabBlock(new BlockShopSign("open_closed_flip_sign", ShopSignKind.FLIP, ShopSignMount.STAND, 0, new int[]{4, 0, 7, 12, 6, 9}));
+    initTabBlock(new BlockShopSign("store_hours_card", ShopSignKind.PRINTED, ShopSignMount.STAND, 0, new int[]{5, 0, 7, 11, 10, 9}));
 
     // ---- Apparel ----
     // Rolling Clothes Rail

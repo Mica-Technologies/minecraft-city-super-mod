@@ -1,0 +1,46 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:furniture/market/opensign/store_hours_card_floor"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "rest": {
+      "floor": {
+        "model": "csm:furniture/market/opensign/store_hours_card_floor"
+      },
+      "counter": {
+        "model": "csm:furniture/market/opensign/store_hours_card_counter"
+      },
+      "sideboard": {
+        "model": "csm:furniture/market/opensign/store_hours_card_sideboard"
+      },
+      "table": {
+        "model": "csm:furniture/market/opensign/store_hours_card_table"
+      },
+      "side_table": {
+        "model": "csm:furniture/market/opensign/store_hours_card_side_table"
+      },
+      "tv_stand": {
+        "model": "csm:furniture/market/opensign/store_hours_card_tv_stand"
+      },
+      "coffee_table": {
+        "model": "csm:furniture/market/opensign/store_hours_card_coffee_table"
+      }
+    },
+    "inventory": [
+      {}
+    ]
+  }
+}
