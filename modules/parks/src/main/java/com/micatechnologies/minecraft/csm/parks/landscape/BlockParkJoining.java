@@ -149,7 +149,8 @@ public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBy
   @Override
   public boolean acceptsFenceJoin(IBlockAccess world, BlockPos pos, IBlockState state,
       EnumFacing side) {
-    return fence();
+    // A hedge takes a fence's panel too: fences, hedges and panes join each other (#428).
+    return fence() || kind == Kind.HEDGE;
   }
 
   @Override
@@ -161,6 +162,15 @@ public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBy
   public boolean joins(IBlockAccess world, BlockPos pos, EnumFacing side) {
     if (fence() && CsmFenceJoins.joins(world, pos, side)) {
       return true;
+    }
+    if (kind == Kind.HEDGE) {
+      // A hedge runs into any fence, wall, gate post or pane, as a fence does, but not a solid
+      // face: it grows up to a wall rather than into it (#428).
+      CsmFenceJoins.Neighbour n = CsmFenceJoins.classify(world, pos.offset(side),
+          side.getOpposite());
+      if (n != CsmFenceJoins.Neighbour.SOLID && CsmFenceJoins.joins(n)) {
+        return true;
+      }
     }
     IBlockState other = world.getBlockState(pos.offset(side));
     if (kind == Kind.RAIL && other.getBlock() instanceof BlockParkProp

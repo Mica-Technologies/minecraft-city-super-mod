@@ -120,8 +120,133 @@
     },
     {
       "when": {
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
         "up": "false",
-        "left": "end|join|abut|abut_thin",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_top"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "down": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_bottom"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "down": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "down": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "down": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_acoustic_blue_outer_left_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "north"
       },
       "apply": {
@@ -131,7 +256,7 @@
     {
       "when": {
         "up": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "east"
       },
       "apply": {
@@ -142,7 +267,7 @@
     {
       "when": {
         "up": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "south"
       },
       "apply": {
@@ -153,7 +278,7 @@
     {
       "when": {
         "up": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "west"
       },
       "apply": {
@@ -164,7 +289,7 @@
     {
       "when": {
         "down": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "north"
       },
       "apply": {
@@ -174,7 +299,7 @@
     {
       "when": {
         "down": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "east"
       },
       "apply": {
@@ -185,7 +310,7 @@
     {
       "when": {
         "down": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "south"
       },
       "apply": {
@@ -196,7 +321,7 @@
     {
       "when": {
         "down": "false",
-        "left": "end|join|abut|abut_thin",
+        "left": "end|join|abut|abut_thin|outer",
         "facing": "west"
       },
       "apply": {

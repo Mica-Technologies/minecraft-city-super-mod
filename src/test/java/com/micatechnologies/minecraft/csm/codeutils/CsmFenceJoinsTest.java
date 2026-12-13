@@ -21,7 +21,8 @@ class CsmFenceJoinsTest {
       }
     }
     assertEquals(EnumSet.of(Neighbour.CSM_FENCE, Neighbour.FENCE, Neighbour.WALL,
-        Neighbour.GATE_POST, Neighbour.POST_SHAPED, Neighbour.SOLID, Neighbour.OPTED_IN), joined);
+        Neighbour.GATE_POST, Neighbour.POST_SHAPED, Neighbour.PANE, Neighbour.SOLID,
+        Neighbour.OPTED_IN), joined);
   }
 
   @Test
@@ -35,5 +36,10 @@ class CsmFenceJoinsTest {
   @Test
   void isFenceLikeIsFalseForNull() {
     assertEquals(false, CsmFenceJoins.isFenceLike(null));
+  }
+
+  @Test
+  void isPaneLikeIsFalseForNull() {
+    assertEquals(false, CsmFenceJoins.isPaneLike(null));
   }
 }

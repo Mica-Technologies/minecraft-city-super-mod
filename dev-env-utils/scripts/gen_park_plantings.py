@@ -590,69 +590,96 @@ for mat, names_m in (("concrete", ("Concrete", "Beton", "hormigón", "betong")),
             simple_state(reg))
 
 
-# --- linear troughs: a long planter for a median or a plaza, joined along its axis ---
-# Drawn running north-south (axis z); the blockstate turns it for axis x. A cell is two side
-# walls and soil between them; each end is either a cap across the trough (the run ends there)
-# or the walls and soil carried on to the block line (the run goes on), picked by the NEG and
-# POS actual-state sides, so a run of troughs is one trough with caps only at its two ends.
-TROUGH_WALL = (1, 3)     # the west wall's x span; the east wall mirrors it
+# --- troughs: a long planter for a median or a plaza, joining on all four sides ---
+# A trough joins a trough on any side (BlockPlanterTrough.joinsTo), so runs turn Ls, branch into
+# Ts and crosses, and troughs laid two wide are one wide bed. A cell is a 3 x 3 grid: soil in the
+# middle; along each side a wall 1 px in from the block line where that side does not join, or
+# soil carried to the block line where it does; and in each corner a piece picked by its two sides
+# and (where both join) the diagonal cell:
+#   outer   neither side joins: the two walls meet (the outside corner of the bed);
+#   along   the first side joins, the second not: the second side's wall carries on to the first
+#           side's block line, as the walls of a straight run do;
+#   across  the second side joins, the first not: the same, the other way;
+#   inner   both join and the diagonal is no trough: a post where the walls of the two runs meet,
+#           in the inside corner of an L or a T;
+#   fill    both join and the diagonal is a trough too: soil, the middle of a wide bed.
+# Every piece is drawn as the north-west corner (first side north, second west) or the north side,
+# and turned for the others. The pieces tile the cell without overlapping, and no wall draws a face
+# where another piece always meets it, so nothing shares a plane.
+TROUGH_WALL = (1, 3)     # a wall's span in from the block line
 TROUGH_H = 11            # wall height
 TROUGH_SOIL = 9          # soil surface
-TROUGH_END = 2           # how far an end piece reaches into the cell
 TROUGH_SCALE = 0.7       # a plant in a 10 px wide bed of soil
+# Each side, its turn, and the diagonal property of the corner between it and the side
+# anticlockwise of it (north and west: nw).
+TROUGH_SIDES = (("north", 0, "nw"), ("east", 90, "ne"), ("south", 180, "se"), ("west", 270, "sw"))
 
 
 def trough_parts(mat):
     tex = {"wall": T("planter_" + mat), "soil": T("soil"), "particle": T("planter_" + mat)}
-    w0, w1 = TROUGH_WALL
-    e = TROUGH_END
-    # Walls run between the end pieces and draw no end faces: an end piece meets them there.
-    middle = model(tex, [
-        box([w0, 0, e], [w1, TROUGH_H, 16 - e], "wall", faces=("west", "east", "up", "down")),
-        box([16 - w1, 0, e], [16 - w0, TROUGH_H, 16 - e], "wall",
-            faces=("west", "east", "up", "down")),
-        box([w1, 0, e], [16 - w1, TROUGH_SOIL, 16 - e], "soil", faces=("up", "down")),
-    ])
-    # The run ends here: one cap across the whole end.
-    cap = model(tex, [box([w0, 0, 0], [16 - w0, TROUGH_H, e], "wall")])
-    # The run goes on: the walls and soil carried to the block line, open toward the next cell.
-    open_end = model(tex, [
-        box([w0, 0, 0], [w1, TROUGH_H, e], "wall", faces=("west", "east", "up", "down")),
-        box([16 - w1, 0, 0], [16 - w0, TROUGH_H, e], "wall",
-            faces=("west", "east", "up", "down")),
-        box([w1, 0, 0], [16 - w1, TROUGH_SOIL, e], "soil", faces=("up", "down")),
-    ])
-    return tex, middle, cap, open_end
+    a, b = TROUGH_WALL
+    h, s = TROUGH_H, TROUGH_SOIL
+    sides = ("north", "south", "up", "down")
+    return tex, {
+        "_middle": [box([b, 0, b], [16 - b, s, 16 - b], "soil", faces=("up", "down"))],
+        "_wall": [box([b, 0, a], [16 - b, h, b], "wall", faces=sides)],
+        "_open": [box([b, 0, 0], [16 - b, s, b], "soil", faces=("up", "down"))],
+        "_corner_outer": [box([a, 0, a], [b, h, b], "wall", faces=("north", "west", "up", "down"))],
+        "_corner_along": [box([a, 0, 0], [b, h, b], "wall", faces=("west", "east", "up", "down"))],
+        "_corner_across": [box([0, 0, a], [b, h, b], "wall", faces=sides)],
+        "_corner_inner": [box([a, 0, 0], [b, h, b], "wall",
+                              faces=("west", "east", "south", "up", "down")),
+                          box([0, 0, a], [a, h, b], "wall", faces=sides)],
+        "_corner_fill": [box([0, 0, 0], [b, s, b], "soil", faces=("up", "down"))],
+    }
+
+
+def _turn_box(el, quarter):
+    """An element turned a quarter clockwise from above `quarter` times, as a blockstate's y turns
+    it (north to east), its UVs fitted again to where it now lies."""
+    turn = {"north": "east", "east": "south", "south": "west", "west": "north"}
+    for _ in range(quarter):
+        (x0, y0, z0), (x1, y1, z1) = el["from"], el["to"]
+        tex = next(iter(el["faces"].values()))["texture"][1:]
+        faces = tuple(turn.get(f, f) for f in el["faces"])
+        el = box([16 - z1, y0, x0], [16 - z0, y1, x1], tex, faces=faces)
+    return el
 
 
 def trough(mat, names, metal):
     reg = "planter_trough_" + mat
-    tex, middle, cap, open_end = trough_parts(mat)
-    models = {reg + "_middle": middle, reg + "_cap": cap, reg + "_open": open_end}
-    parts = []
-    # The north end (z = 0) is the negative end of an axis-z run; turned 90 it is the east (the
-    # positive end of an axis-x run), turned 270 the west (negative).
-    for axis, along in (("z", 0), ("x", 90)):
-        apply = {"model": MODEL + reg + "_middle"}
-        if along:
-            apply["y"] = along
-            apply["uvlock"] = False
-        parts.append({"when": {"axis": axis}, "apply": apply})
-        ends = (("neg", 0), ("pos", 180)) if axis == "z" else (("neg", 270), ("pos", 90))
-        for side, rot in ends:
-            for joined, piece in (("false", "_cap"), ("true", "_open")):
-                apply = {"model": MODEL + reg + piece}
-                if rot:
-                    apply["y"] = rot
-                    apply["uvlock"] = False
-                parts.append({"when": {"axis": axis, side: joined}, "apply": apply})
-    # The item: one trough capped at both ends.
-    south_cap = box([TROUGH_WALL[0], 0, 16 - TROUGH_END], [16 - TROUGH_WALL[0], TROUGH_H, 16],
-                    "wall")
+    tex, pieces = trough_parts(mat)
+    models = {reg + suffix: model(tex, els) for suffix, els in pieces.items()}
+
+    def apply(suffix, rot):
+        a = {"model": MODEL + reg + suffix}
+        if rot:
+            a["y"] = rot
+            a["uvlock"] = False
+        return a
+
+    parts = [{"apply": apply("_middle", 0)}]
+    for i, (side, rot, diag) in enumerate(TROUGH_SIDES):
+        other = TROUGH_SIDES[i - 1][0]   # the side anticlockwise: north's is west
+        parts += [
+            {"when": {side: "false"}, "apply": apply("_wall", rot)},
+            {"when": {side: "true"}, "apply": apply("_open", rot)},
+            {"when": {side: "false", other: "false"}, "apply": apply("_corner_outer", rot)},
+            {"when": {side: "true", other: "false"}, "apply": apply("_corner_along", rot)},
+            {"when": {side: "false", other: "true"}, "apply": apply("_corner_across", rot)},
+            {"when": {side: "true", other: "true", diag: "false"},
+             "apply": apply("_corner_inner", rot)},
+            {"when": {side: "true", other: "true", diag: "true"},
+             "apply": apply("_corner_fill", rot)},
+        ]
+    # The item: one trough on its own, walled all round.
+    elements = list(pieces["_middle"])
+    for q in range(4):
+        elements += [_turn_box(e, q) for e in pieces["_wall"] + pieces["_corner_outer"]]
     models[reg + "_item"] = {
         "parent": "block/block",
         "textures": tex,
-        "elements": middle["elements"] + cap["elements"] + [south_cap],
+        "elements": elements,
         "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0],
                             "scale": [0.625, 0.625, 0.625]}},
     }

@@ -174,10 +174,23 @@ tile, fabric acoustic panels, beadboard and a wood slat wall. Chosen over full-b
   rail is the deepest), or 0.25 px against paint (`abut_thin`), which would otherwise leave a
   strip of bare wall. The corner's own finish keeps its edge trim, and where it is thinner than 2
   px there is a small step, never a shared face or a gap onto the wall.
-- `left` and `right` are one five-valued property each (`end`, `join`, `corner`, `abut`,
-  `abut_thin`), all actual state, so facing is still all that is stored: 400 states a block.
-  Outside corners need nothing: the two runs are in different cells and meet only along the
-  corner's edge, which is what the corner guard covers.
+- **Outside corners** (#428). Where a wall ends and the same finish goes on round its end face,
+  the two runs sit in cells diagonal to each other, and each panel stops at its own cell, so the
+  corner's edge was left bare: a column of the finish's depth just outside both cells, in the open
+  cell round the corner. Now, when the cell past a finish's side is not a full cube and the cell
+  beyond it toward the wall holds the same finish facing back along this one's wall (hung on the
+  wall's end face), the pair turns the corner. The finish with the corner on its **left** draws
+  the column (`left` = `outer`): its panel's depth square, the full height, and the cap's or the
+  acoustic frame's lip turning the corner on the top course (and the bottom, for a frame). The one
+  with the corner on its right only runs to the block line with no edge trim, as at a join
+  (`right` = `join`), so the column is drawn once and the two never share a face. Both test the
+  same open cell by its block, so they always agree. The column follows the left finish's `up` /
+  `down`: where the two runs stop at different heights, the cap turns at the left run's top. A
+  different finish round the corner is not wrapped; both keep their edge trims. The corner guard
+  is still the block for a bare corner or one with no finish round it.
+- `left` is one six-valued property (`end`, `join`, `corner`, `abut`, `abut_thin`, `outer`) and
+  `right` five-valued (no `outer`), all actual state, so facing is still all that is stored: 480
+  states a block (400 before the outside corners).
 - **No two faces share a plane** in any state, since that is z-fighting: the textures flicker
   through each other (#218: a slat wall's felt end face and its edge trim's, at every run end).
   A face some part always covers is left off -- a trimmed kind's panel has no end or top faces --
@@ -230,7 +243,10 @@ Added for a hospital build (2026-10), on the same generator.
   department colour band, 0.25 px off a bare wall, at one of four heights. Stripes of one colour
   at one height on one wall meet end to end with no trim, so a run reads as one band down a
   corridor, and in an inside corner the corner cell draws the other wall's band on its side too
-  (`left` / `right`, actual state), as the finishes' corners do. Placed beside or on another
+  (`left` / `right` = `corner`, actual state), as the finishes' corners do; round an outside
+  corner, the same stripe at the same height on the wall's end face, the stripe with the corner
+  on its left draws the band's 0.25 px column in the open cell (`left` = `outer`), as the
+  finishes do (`right` has no `outer`). 96 states. Placed beside or on another
   stripe, a stripe takes its height. No collision. A cell holds one block, so a stripe goes on a
   bare wall (the hospital's walls are white blocks), not on a painted drywall finish.
 - **Room sign** (`BlockRoomPlate`, `room_plate_charcoal`, `room_plate_blue`): a plate beside a door
@@ -265,9 +281,9 @@ horizontal index, **S 0, W 1, N 2, E 3**.
 
 | Block | Metadata | NBT | States |
 |---|---|---|---|
-| `wall_<kind>_<colour>` (finishes and accent panels) | facing: the way to the wall | -- | 400 |
+| `wall_<kind>_<colour>` (finishes and accent panels) | facing: the way to the wall | -- | 480 |
 | `corner_guard_*` | bits 0-1 facing (the way to the wall), bit 2 (4) the right-hand edge | -- | 8 |
-| `wall_stripe_<colour>` | bits 0-1 facing (the way to the wall), bits 2-3 height: 0 at 2..4 px, 1 at 6..8, 2 at 10..12, 3 at 13..15 | -- | 64 |
+| `wall_stripe_<colour>` | bits 0-1 facing (the way to the wall), bits 2-3 height: 0 at 2..4 px, 1 at 6..8, 2 at 10..12, 3 at 13..15 | -- | 96 |
 | `room_plate_<colour>` | facing: the way to the wall | `num` (int, 0-9999, -1 for none), `name` (0 none, 1 EXAM, 2 PATIENT, 3 SOILED UTILITY, 4 CLEAN UTILITY, 5 NOURISHMENT, 6 STAFF ONLY, 7 MED ROOM, 8 STORAGE) | 4 |
 | `nurse_screen_<kind>` | facing: the side of its cell it stands on (the way to the customer side) | -- | 16 |
 

@@ -1,56 +1,38 @@
 {
   "parent": "block/block",
   "textures": {
-    "wall": "csm:blocks/parks/landscape/planter_concrete",
+    "wall": "csm:blocks/parks/landscape/planter_corten",
     "soil": "csm:blocks/parks/landscape/soil",
-    "particle": "csm:blocks/parks/landscape/planter_concrete"
+    "particle": "csm:blocks/parks/landscape/planter_corten"
   },
   "elements": [
     {
       "from": [
         1,
         0,
-        0
+        1
       ],
       "to": [
-        15,
+        3,
         11,
-        2
+        3
       ],
       "faces": {
         "north": {
           "texture": "#wall",
           "uv": [
-            1,
+            13,
             5,
             15,
-            16
-          ]
-        },
-        "south": {
-          "texture": "#wall",
-          "uv": [
-            1,
-            5,
-            15,
-            16
-          ]
-        },
-        "east": {
-          "texture": "#wall",
-          "uv": [
-            14,
-            5,
-            16,
             16
           ]
         },
         "west": {
           "texture": "#wall",
           "uv": [
-            0,
+            1,
             5,
-            2,
+            3,
             16
           ]
         },
@@ -58,18 +40,18 @@
           "texture": "#wall",
           "uv": [
             1,
-            0,
-            15,
-            2
+            1,
+            3,
+            3
           ]
         },
         "down": {
           "texture": "#wall",
           "uv": [
             1,
-            14,
-            15,
-            16
+            13,
+            3,
+            15
           ]
         }
       }

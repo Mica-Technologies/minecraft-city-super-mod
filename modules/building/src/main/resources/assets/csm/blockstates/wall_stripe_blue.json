@@ -47,7 +47,7 @@
     {
       "when": {
         "height": "0",
-        "left": "true",
+        "left": "corner",
         "facing": "north"
       },
       "apply": {
@@ -57,7 +57,7 @@
     {
       "when": {
         "height": "0",
-        "left": "true",
+        "left": "corner",
         "facing": "east"
       },
       "apply": {
@@ -68,7 +68,7 @@
     {
       "when": {
         "height": "0",
-        "left": "true",
+        "left": "corner",
         "facing": "south"
       },
       "apply": {
@@ -79,7 +79,7 @@
     {
       "when": {
         "height": "0",
-        "left": "true",
+        "left": "corner",
         "facing": "west"
       },
       "apply": {
@@ -90,7 +90,7 @@
     {
       "when": {
         "height": "0",
-        "right": "true",
+        "right": "corner",
         "facing": "north"
       },
       "apply": {
@@ -100,7 +100,7 @@
     {
       "when": {
         "height": "0",
-        "right": "true",
+        "right": "corner",
         "facing": "east"
       },
       "apply": {
@@ -111,7 +111,7 @@
     {
       "when": {
         "height": "0",
-        "right": "true",
+        "right": "corner",
         "facing": "south"
       },
       "apply": {
@@ -122,11 +122,54 @@
     {
       "when": {
         "height": "0",
-        "right": "true",
+        "right": "corner",
         "facing": "west"
       },
       "apply": {
         "model": "csm:wallfinish/wall_stripe_blue_0_corner_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "height": "0",
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_0_outer_left"
+      }
+    },
+    {
+      "when": {
+        "height": "0",
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_0_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "height": "0",
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_0_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "height": "0",
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_0_outer_left",
         "y": 270
       }
     },
@@ -172,7 +215,7 @@
     {
       "when": {
         "height": "1",
-        "left": "true",
+        "left": "corner",
         "facing": "north"
       },
       "apply": {
@@ -182,7 +225,7 @@
     {
       "when": {
         "height": "1",
-        "left": "true",
+        "left": "corner",
         "facing": "east"
       },
       "apply": {
@@ -193,7 +236,7 @@
     {
       "when": {
         "height": "1",
-        "left": "true",
+        "left": "corner",
         "facing": "south"
       },
       "apply": {
@@ -204,7 +247,7 @@
     {
       "when": {
         "height": "1",
-        "left": "true",
+        "left": "corner",
         "facing": "west"
       },
       "apply": {
@@ -215,7 +258,7 @@
     {
       "when": {
         "height": "1",
-        "right": "true",
+        "right": "corner",
         "facing": "north"
       },
       "apply": {
@@ -225,7 +268,7 @@
     {
       "when": {
         "height": "1",
-        "right": "true",
+        "right": "corner",
         "facing": "east"
       },
       "apply": {
@@ -236,7 +279,7 @@
     {
       "when": {
         "height": "1",
-        "right": "true",
+        "right": "corner",
         "facing": "south"
       },
       "apply": {
@@ -247,11 +290,54 @@
     {
       "when": {
         "height": "1",
-        "right": "true",
+        "right": "corner",
         "facing": "west"
       },
       "apply": {
         "model": "csm:wallfinish/wall_stripe_blue_1_corner_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "height": "1",
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_1_outer_left"
+      }
+    },
+    {
+      "when": {
+        "height": "1",
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_1_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "height": "1",
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_1_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "height": "1",
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_1_outer_left",
         "y": 270
       }
     },
@@ -297,7 +383,7 @@
     {
       "when": {
         "height": "2",
-        "left": "true",
+        "left": "corner",
         "facing": "north"
       },
       "apply": {
@@ -307,7 +393,7 @@
     {
       "when": {
         "height": "2",
-        "left": "true",
+        "left": "corner",
         "facing": "east"
       },
       "apply": {
@@ -318,7 +404,7 @@
     {
       "when": {
         "height": "2",
-        "left": "true",
+        "left": "corner",
         "facing": "south"
       },
       "apply": {
@@ -329,7 +415,7 @@
     {
       "when": {
         "height": "2",
-        "left": "true",
+        "left": "corner",
         "facing": "west"
       },
       "apply": {
@@ -340,7 +426,7 @@
     {
       "when": {
         "height": "2",
-        "right": "true",
+        "right": "corner",
         "facing": "north"
       },
       "apply": {
@@ -350,7 +436,7 @@
     {
       "when": {
         "height": "2",
-        "right": "true",
+        "right": "corner",
         "facing": "east"
       },
       "apply": {
@@ -361,7 +447,7 @@
     {
       "when": {
         "height": "2",
-        "right": "true",
+        "right": "corner",
         "facing": "south"
       },
       "apply": {
@@ -372,11 +458,54 @@
     {
       "when": {
         "height": "2",
-        "right": "true",
+        "right": "corner",
         "facing": "west"
       },
       "apply": {
         "model": "csm:wallfinish/wall_stripe_blue_2_corner_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "height": "2",
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_2_outer_left"
+      }
+    },
+    {
+      "when": {
+        "height": "2",
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_2_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "height": "2",
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_2_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "height": "2",
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_2_outer_left",
         "y": 270
       }
     },
@@ -422,7 +551,7 @@
     {
       "when": {
         "height": "3",
-        "left": "true",
+        "left": "corner",
         "facing": "north"
       },
       "apply": {
@@ -432,7 +561,7 @@
     {
       "when": {
         "height": "3",
-        "left": "true",
+        "left": "corner",
         "facing": "east"
       },
       "apply": {
@@ -443,7 +572,7 @@
     {
       "when": {
         "height": "3",
-        "left": "true",
+        "left": "corner",
         "facing": "south"
       },
       "apply": {
@@ -454,7 +583,7 @@
     {
       "when": {
         "height": "3",
-        "left": "true",
+        "left": "corner",
         "facing": "west"
       },
       "apply": {
@@ -465,7 +594,7 @@
     {
       "when": {
         "height": "3",
-        "right": "true",
+        "right": "corner",
         "facing": "north"
       },
       "apply": {
@@ -475,7 +604,7 @@
     {
       "when": {
         "height": "3",
-        "right": "true",
+        "right": "corner",
         "facing": "east"
       },
       "apply": {
@@ -486,7 +615,7 @@
     {
       "when": {
         "height": "3",
-        "right": "true",
+        "right": "corner",
         "facing": "south"
       },
       "apply": {
@@ -497,11 +626,54 @@
     {
       "when": {
         "height": "3",
-        "right": "true",
+        "right": "corner",
         "facing": "west"
       },
       "apply": {
         "model": "csm:wallfinish/wall_stripe_blue_3_corner_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "height": "3",
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_3_outer_left"
+      }
+    },
+    {
+      "when": {
+        "height": "3",
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_3_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "height": "3",
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_3_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "height": "3",
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_stripe_blue_3_outer_left",
         "y": 270
       }
     }

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmJoinFamilies;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -95,7 +96,7 @@ public class BlockDiningTable extends AbstractBlock implements ICsmTrafficPoleBy
   }
 
   private boolean joins(IBlockAccess world, BlockPos pos, EnumFacing side) {
-    return world.getBlockState(pos.offset(side)).getBlock() == this;
+    return CsmJoinFamilies.same(this, world.getBlockState(pos.offset(side)).getBlock());
   }
 
   @Override

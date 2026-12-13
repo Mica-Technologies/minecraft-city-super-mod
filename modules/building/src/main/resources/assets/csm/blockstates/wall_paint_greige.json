@@ -42,6 +42,45 @@
     },
     {
       "when": {
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_paint_greige_outer_left"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_paint_greige_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_paint_greige_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_paint_greige_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "left": "corner",
         "facing": "north"
       },

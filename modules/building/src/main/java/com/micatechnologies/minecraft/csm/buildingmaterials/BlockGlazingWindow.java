@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmJoinsFences;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.ArrayList;
@@ -87,7 +88,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * @since 2026.11
  */
 public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronted,
-    ICsmCentredThinWall, ICsmTileEntityProvider {
+    ICsmCentredThinWall, ICsmJoinsFences, ICsmTileEntityProvider {
 
   /**
    * A window centred in the wall's depth has its glass on the cell's centre plane, as a pane's:
@@ -332,7 +333,11 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
       return WindowLayout.END_OTHER;
     }
     if (block instanceof BlockGlazingPane || block instanceof BlockGlazing
-        || block instanceof BlockPane) {
+        || block instanceof BlockPane
+        // A block that joins toward the window (a door centred in the run, #395/#428) frames it,
+        // as the pane already does; without this the window ended free against a door that
+        // centred itself into it.
+        || block.canBeConnectedTo(world, at, toward.getOpposite())) {
       return WindowLayout.END_OTHER;
     }
     if (other.getBlockFaceShape(world, at, toward.getOpposite()) == BlockFaceShape.SOLID) {

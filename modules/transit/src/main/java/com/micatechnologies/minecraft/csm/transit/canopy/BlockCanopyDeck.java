@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.transit.canopy;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmJoinFamilies;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -135,14 +136,14 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
     for (int sign : new int[]{1, -1}) {
       BlockPos at = sign > 0 ? pos.offset(back) : pos.offset(back.getOpposite());
       IBlockState s = world.getBlockState(at);
-      if (s.getBlock() == this && s.getValue(AXIS) == axis) {
+      if (CsmJoinFamilies.same(this, s.getBlock()) && s.getValue(AXIS) == axis) {
         return stateFor(axis, s.getValue(PHASE) + sign);
       }
     }
     // a tile beside one along the other axis carries on its phase and axis
     for (EnumFacing side : EnumFacing.HORIZONTALS) {
       IBlockState s = world.getBlockState(pos.offset(side));
-      if (s.getBlock() == this && s.getValue(AXIS) != side.getAxis()) {
+      if (CsmJoinFamilies.same(this, s.getBlock()) && s.getValue(AXIS) != side.getAxis()) {
         return stateFor(s.getValue(AXIS), s.getValue(PHASE));
       }
     }
@@ -194,7 +195,7 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
   }
 
   private boolean joins(IBlockAccess world, BlockPos at) {
-    return world.getBlockState(at).getBlock() == this;
+    return CsmJoinFamilies.same(this, world.getBlockState(at).getBlock());
   }
 
   @Override

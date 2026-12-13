@@ -6,8 +6,8 @@ import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
@@ -15,6 +15,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -28,9 +29,13 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
  * <p>Stored: the facing (the way to the wall, horizontal index, bits 0-1) and the height (bits
  * 2-3, {@link #BANDS}). Stripes of one colour at one height on one wall meet end to end with no
  * trim, so a run reads as one band, and in an inside corner the corner cell draws the band of the
- * other wall's run on its side too ({@code left} / {@code right}, actual state), as the wall
- * finishes do. Placing one beside or on another takes its height, so a run is laid by clicking
- * along the wall. 64 states. The models come from {@code gen_wall_finishes.py}.</p>
+ * other wall's run on its side too ({@code left} / {@code right} = {@code corner}, actual state),
+ * as the wall finishes do. Round an outside corner (the same stripe at the same height on the
+ * wall's end face, in the cell diagonally round the corner, the cell between the two open), the
+ * stripe with the corner on its left draws the band's corner column in that open cell
+ * ({@code left} = {@code outer}); the other draws nothing more, so {@code right} has no
+ * {@code outer}. Placing one beside or on another takes its height, so a run is laid by clicking
+ * along the wall. 96 states. The models come from {@code gen_wall_finishes.py}.</p>
  *
  * @version 1.0
  * @since 2026.10
@@ -39,8 +44,37 @@ public class BlockWallStripe extends AbstractBlock {
 
   public static final PropertyDirection FACING = BlockHorizontal.FACING;
   public static final PropertyInteger HEIGHT = PropertyInteger.create("height", 0, 3);
-  public static final PropertyBool LEFT = PropertyBool.create("left");
-  public static final PropertyBool RIGHT = PropertyBool.create("right");
+  /** What the band does past its left (seen from the room). */
+  public static final PropertyEnum<Turn> LEFT = PropertyEnum.create("left", Turn.class);
+  /** What the band does past its right; never {@link Turn#OUTER}, the left-hand one draws it. */
+  public static final PropertyEnum<Turn> RIGHT = PropertyEnum.create("right", Turn.class,
+      Turn.NONE, Turn.CORNER);
+
+  /**
+   * What a stripe draws past one side beyond its own band.
+   *
+   * @since 2026.12
+   */
+  public enum Turn implements IStringSerializable {
+    /** Nothing: the run goes on, or ends. */
+    NONE("none"),
+    /** An inside corner: this cell draws the other wall's band on this side. */
+    CORNER("corner"),
+    /** An outside corner: this cell draws the band's corner column in the open cell beside it. */
+    OUTER("outer");
+
+    private final String name;
+
+    Turn(String name) {
+      this.name = name;
+    }
+
+    @Override
+    @Nonnull
+    public String getName() {
+      return name;
+    }
+  }
 
   /** SHARED with gen_wall_finishes.STRIPE_Y and STRIPE_D: each height's band, in px. */
   static final double[][] BANDS = {{2, 4}, {6, 8}, {10, 12}, {13, 15}};
@@ -61,7 +95,7 @@ public class BlockWallStripe extends AbstractBlock {
     super(pending(registryName), SoundType.CLOTH, null, 0, 0.3F, 1F, 0F, 0);
     this.registryName = registryName;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
-        .withProperty(HEIGHT, 2).withProperty(LEFT, false).withProperty(RIGHT, false));
+        .withProperty(HEIGHT, 2).withProperty(LEFT, Turn.NONE).withProperty(RIGHT, Turn.NONE));
     PENDING_REGISTRY_NAME.remove();
   }
 
@@ -140,6 +174,18 @@ public class BlockWallStripe extends AbstractBlock {
     return wall(world, pos, side) && same(world, pos.offset(facing.getOpposite()), side, height);
   }
 
+  /**
+   * Round an outside corner past {@code side}: the cell past that side is open and the cell beyond
+   * it toward the wall holds the same stripe on the wall's end face. Both stripes of the pair ask
+   * about the same open cell, by its block alone, so they agree.
+   */
+  private boolean outer(IBlockAccess world, BlockPos pos, EnumFacing facing, EnumFacing side,
+      int height) {
+    BlockPos open = pos.offset(side);
+    return !world.getBlockState(open).isFullCube()
+        && same(world, open.offset(facing), side.getOpposite(), height);
+  }
+
   @Override
   @SuppressWarnings("deprecation")
   @Nonnull
@@ -147,8 +193,11 @@ public class BlockWallStripe extends AbstractBlock {
       @Nonnull BlockPos pos) {
     EnumFacing f = state.getValue(FACING);
     int h = state.getValue(HEIGHT);
-    return state.withProperty(LEFT, corner(worldIn, pos, f, f.rotateYCCW(), h))
-        .withProperty(RIGHT, corner(worldIn, pos, f, f.rotateY(), h));
+    EnumFacing left = f.rotateYCCW();
+    Turn l = corner(worldIn, pos, f, left, h) ? Turn.CORNER
+        : outer(worldIn, pos, f, left, h) ? Turn.OUTER : Turn.NONE;
+    return state.withProperty(LEFT, l)
+        .withProperty(RIGHT, corner(worldIn, pos, f, f.rotateY(), h) ? Turn.CORNER : Turn.NONE);
   }
 
   // --- shape ------------------------------------------------------------------------------------
