@@ -226,7 +226,9 @@ the dome light and the panel lamp it reaches once.
   powered the dust powering it cannot hold itself on.
 - The dome is all lens: an amber dome standing 6 px off its white bezel, so its sides show from down a
   corridor. Lit, the lens is a saturated amber drawn unshaded (`"shade": false`, so it is as bright
-  from every side), with an OptiFine `_e` companion, and the block gives light 9; dark, it is a
+  from every side), with an `_e` companion (OptiFine, or Core's `CsmEmissiveOverlay` without it),
+  and the block gives
+  light 9; dark, it is a
   greyed amber that reads as off in daylight. Only the texture changes with the state.
 - The master panel's lamps are its tile entity's `rooms` byte, read into the actual state for the
   baked model; a new call chimes (vanilla's note chime), and while any room calls the panel gives

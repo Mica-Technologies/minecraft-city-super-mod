@@ -143,7 +143,8 @@ The international symbol of access in a bordered blue square, a decal on the pla
 ### Aisle step light: `stadium_aisle_step_light`
 
 A small LED in an aluminium housing on the riser of an aisle step, standing in the air cell
-over a tread against the step behind it (+z), with an OptiFine `_e` lens; light level 6, no
+over a tread against the step behind it (+z), with an `_e` lens (OptiFine, or Core's
+`CsmEmissiveOverlay`); light level 6, no
 collision.
 
 | Bits | Meaning |
@@ -395,7 +396,8 @@ be 10 ft over a real size court.
 ### Benches and the scorer's table
 
 `player_bench` (a padded seat, no back), `penalty_bench` (seat and back) and `scorers_table`
-(an LED front, an animated texture with an OptiFine `_e`): metadata the facing, the way the
+(an LED front, an animated texture with an `_e`, drawn by OptiFine or Core's `CsmEmissiveOverlay`):
+metadata the facing, the way the
 sitter or scorer faces. Side by side they join; a run's ends are drawn by actual state. A click
 sits on a bench (Core's seat entity, one a block).
 
@@ -445,7 +447,8 @@ about 480 invisible parts, not the thousand a solid box would claim; the hollow 
 ### The centre-hung scoreboard
 
 The OBJ draws the casing, the corner posts, the rigging (a hoist frame and four bridles up to a
-shackle in the top cell), the two LED rings (an animated chase, with an OptiFine `_e`) and the
+shackle in the top cell), the two LED rings (an animated chase, with an `_e` that OptiFine or Core's
+`CsmEmissiveOverlay` draws) and the
 screens dark, so the board is there at any distance. `TileEntityScoreboardRenderer` draws over
 the screens, fullbright, within 160 blocks (capped by the performance mode):
 
@@ -1482,7 +1485,7 @@ between lanes is part of every lane block, not a block of its own.
 | Block | Metadata / NBT | Notes |
 |---|---|---|
 | `bowling_pins` | `facing`, bit 2 `right`, bit 3 `fallen` | The ten pins in their triangle (12 in apart, rows 10.39 in, 15 in tall, lathed OBJ), in the air cell over the left half's front deck block (`right` 0) or the right half's (`right` 1): one block draws all ten, reaching into the other half. A click plays the ball's roll and 34 ticks later knocks them down with a strike (one scheduled tick, no tile entity); a click on fallen pins stands them again. No collision. Placed by hand it copies the lane block under it |
-| `bowling_pinsetter` | `facing`, bits 2-3 the graphic; facing towards the bowlers | A unit for a **pair** of lanes, four blocks wide: the cabinet two blocks deep over the pit (the black curtain on its front), the kickbacks beside both decks, and the masking panel a metre over the front deck blocks (so the pins under it stay free) with its graphic: 0 starburst, 1 cosmic, 2 retro, 3 neon waves (invented; `_e` companions glow under OptiFine). The master is the cabinet's bottom cell over the back deck block of the bowlers' right-hand lane's right half. A sneak-click with an empty hand steps the graphic. Light 7 |
+| `bowling_pinsetter` | `facing`, bits 2-3 the graphic; facing towards the bowlers | A unit for a **pair** of lanes, four blocks wide: the cabinet two blocks deep over the pit (the black curtain on its front), the kickbacks beside both decks, and the masking panel a metre over the front deck blocks (so the pins under it stay free) with its graphic: 0 starburst, 1 cosmic, 2 retro, 3 neon waves (invented; `_e` companions glow, under OptiFine or through Core's `CsmEmissiveOverlay`). The master is the cabinet's bottom cell over the back deck block of the bowlers' right-hand lane's right half. A sneak-click with an empty hand steps the graphic. Light 7 |
 | `bowling_ball_return` | facing, towards the settee | A unit two blocks wide centred on the seam between a pair's lanes: the hood (closed at the back) over the track, the hand dryer's grille, and the rack with balls falling to its stop. Facing south (the settee to the south), the master is the east one of the pair's middle two blocks |
 | `bowling_settee` | facing, the way a sitter faces | Vinyl on a chrome plinth with a high back; joins side by side, an arm where the run stops (`end_l`, `end_r`, actual); any settee piece beside it counts as joined. A click sits on it |
 | `bowling_settee_corner` | facing | A quarter round of settee: facing north it joins a straight to its east and one to its north (facing east), the curve's inside its north-east corner. Turn it for the other corners of a horseshoe |

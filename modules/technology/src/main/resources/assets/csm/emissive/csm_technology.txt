@@ -1,0 +1,20 @@
+# Textures whose OptiFine emissive companion (<texture>_e.png) Core draws at full
+# brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
+# the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
+# listed here nor left out on purpose there.
+blocks/technology/networking/control_hub_front
+blocks/technology/networking/corvane_modem_front
+blocks/technology/networking/gateway_front
+blocks/technology/networking/poe_injector_front
+blocks/technology/networking/switch_16_port_face
+blocks/technology/networking/switch_5_port_face
+blocks/technology/networking/switch_8_port_face
+blocks/technology/networking/switch_flex_mini_face
+blocks/technology/rack/rack_units
+blocks/technology/wireless/ap_face_adopting
+blocks/technology/wireless/ap_face_blue
+blocks/technology/wireless/ap_face_white
+blocks/technology/wireless/led_adopting
+blocks/technology/wireless/led_blue
+blocks/technology/wireless/led_green
+blocks/technology/wireless/led_white

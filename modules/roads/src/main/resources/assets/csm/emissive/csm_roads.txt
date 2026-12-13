@@ -1,0 +1,35 @@
+# Textures whose OptiFine emissive companion (<texture>_e.png) Core draws at full
+# brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
+# the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
+# listed here nor left out on purpose there.
+blocks/roadreflector/lens_red
+blocks/roadreflector/lens_white
+blocks/roadreflector/lens_yellow
+blocks/streetscape/ev_charging/screen
+blocks/streetscape/ev_charging/status_available
+blocks/streetscape/ev_charging/status_charging
+blocks/streetscape/ev_charging/status_fault
+blocks/trafficaccessories/rail/rr_lens_flash
+blocks/trafficaccessories/workzone/workzone_pavement_marker_blue
+blocks/trafficaccessories/workzone/workzone_pavement_marker_green
+blocks/trafficaccessories/workzone/workzone_pavement_marker_orange
+blocks/trafficaccessories/workzone/workzone_pavement_marker_red
+blocks/trafficaccessories/workzone/workzone_pavement_marker_white
+blocks/trafficaccessories/workzone/workzone_pavement_marker_yellow
+blocks/trafficsignals/shared_textures/irwl_lens_flash_a
+blocks/trafficsignals/shared_textures/irwl_lens_flash_b
+blocks/trafficsignals/shared_textures/irwl_lens_rrfb_a
+blocks/trafficsignals/shared_textures/irwl_lens_rrfb_b
+blocks/trafficsignals/shared_textures/irwl_lens_wig_wag_a
+blocks/trafficsignals/shared_textures/irwl_lens_wig_wag_b
+blocks/trafficsignals/shared_textures/rrfb_lens_flash
+blocks/trafficsigns/signarrowplaquefloyellowdownleftflashingled
+blocks/trafficsigns/signarrowplaquefloyellowdownrightflashingled
+blocks/trafficsigns/signdonotenterflashingled
+blocks/trafficsigns/signpedestrianflashingled
+blocks/trafficsigns/signpoststopsignflashingled
+blocks/trafficsigns/signpoststopsignflashingleddense
+blocks/trafficsigns/signschoolcrossingflashingled
+blocks/trafficsigns/signstatelawstopforpedsflashingled
+blocks/trafficsigns/signwrongwayflashingled
+blocks/trafficsigns/signyieldheretopedsflashingled

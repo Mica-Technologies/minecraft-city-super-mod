@@ -1272,7 +1272,8 @@ Two entrances, because the two real kinds are built differently and each is simp
   corner has nowhere to hang.
 - **The globe lamp** (`BlockStationGlobe`) serves both: a cast-iron post with an opal globe, two
   blocks tall from one block, always lit. Transit may not use Lighting's light logic, so, like the
-  airfield lights, the globe glows from its texture (an `_e` companion for OptiFine, faces
+  airfield lights, the globe glows from its texture (an `_e` companion, drawn by OptiFine or by
+  Core's `CsmEmissiveOverlay`, faces
   unshaded) and the block gives light 14. A click steps it green, red, white (in the metadata).
 
 ### The fare line
@@ -1693,7 +1694,8 @@ neither is drawn here. No exit or emergency-exit signs either: Life Safety has t
 Transit may name only Core and Roads, so none of Lighting's light logic (the 4-state control, the
 light-up air) is used. A light is lit or not (`lit`, in its metadata beside the facing, with
 `powered` above it): the blockstate swaps each lens for its lit texture, which has an `_e`
-companion for OptiFine's emissive rendering, the lens faces are unshaded, and a lit light gives
+companion (OptiFine's emissive rendering, or Core's `CsmEmissiveOverlay` without OptiFine), the lens
+faces are unshaded, and a lit light gives
 block light (runway edge and threshold 12, runway centreline 11, taxiway lights and signs 10,
 approach and beacon 15, obstruction 9), bright enough for a lit lens to read at night without
 OptiFine. There is no renderer, no tile entity (except the signs'), and nothing ticks. `powered`

@@ -1,0 +1,5 @@
+# Textures whose OptiFine emissive companion (<texture>_e.png) Core draws at full
+# brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
+# the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
+# listed here nor left out on purpose there.
+blocks/healthcare/wards/dome_amber_on

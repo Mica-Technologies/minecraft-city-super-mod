@@ -80,7 +80,8 @@ arrow combination, and nothing overlaps to z-fight. The right cell is the left o
 mirrored. Each housing finish has one 512 texture sheet (`textures/blocks/lifesafety/exit_signs/
 {white,black,brushed}.png`) holding EXIT and SALIDA lit red and lit green, the chevron lit in
 each colour and unlit, square-cornered and rounded, and a patch of bare housing; its `_e`
-companion carries only the lit parts, for OptiFine's emissive rendering.
+companion carries only the lit parts, drawn full-bright by OptiFine or, without it, by Core's
+`CsmEmissiveOverlay` (`PERFORMANCE_AND_SECURITY.md` § Emissive companions without OptiFine).
 
 - An **unlit arrow** is moulded into the housing, shaded as if lit from the upper left, as on
   every real sign: a blank end would read as a different sign.

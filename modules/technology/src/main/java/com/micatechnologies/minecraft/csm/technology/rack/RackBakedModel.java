@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.rack;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmEmissiveOverlay;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -25,7 +26,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * @since 2026.10
  */
 @SideOnly(Side.CLIENT)
-public class RackBakedModel extends BakedModelWrapper<IBakedModel> {
+public class RackBakedModel extends BakedModelWrapper<IBakedModel>
+    implements CsmEmissiveOverlay.QuadsByState {
 
   private final AbstractBlockRack block;
 

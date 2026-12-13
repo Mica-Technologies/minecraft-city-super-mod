@@ -144,7 +144,10 @@ public abstract class AbstractBlockRack extends AbstractBlockRotatableNSEW
   @Nonnull
   @Override
   public BlockRenderLayer getBlockRenderLayer() {
-    return pendingFrame().isOpen() ? BlockRenderLayer.SOLID : BlockRenderLayer.TRANSLUCENT;
+    // An open frame in the cutout pass, not the solid one: its units' lit LEDs have emissive
+    // companions drawn over them, and only a cutout pass cuts out their clear texels.
+    return pendingFrame().isOpen() ? BlockRenderLayer.CUTOUT_MIPPED
+        : BlockRenderLayer.TRANSLUCENT;
   }
 
   @Override

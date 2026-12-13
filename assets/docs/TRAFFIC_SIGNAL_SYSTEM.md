@@ -2197,7 +2197,8 @@ family samples by quadrant:
 
 So a colourway is three flat 64-pixel squares. The `_e` companion is the OptiFine emissive
 overlay: the sheeting colour where the front is coloured, transparent everywhere else, so under
-a shader pack only the front reflects.
+a shader pack only the front reflects. Core's `CsmEmissiveOverlay` does not draw these without
+OptiFine, because the backplate renderer owns them (`SPAN_WIRE_SYSTEM.md`).
 
 The colourways are black/white, black/yellow, black/blue, black/pink and each of those reversed,
 gray/gray, black/black, and two added for bike facilities and full-sheeting plates:

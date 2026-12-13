@@ -52,6 +52,7 @@ public final class CsmBakedModelWrappers {
       "org.embeddedt.vintagefix.event.DynamicModelBakeEvent";
 
   private static final List<Wrapper> WRAPPERS = new CopyOnWriteArrayList<>();
+  private static final List<Wrapper> LAST = new CopyOnWriteArrayList<>();
 
   private static boolean installed;
 
@@ -84,6 +85,17 @@ public final class CsmBakedModelWrappers {
   }
 
   /**
+   * Registers a wrapper that goes on outside every {@link #register registered} one, so it sees
+   * the quads they add. For a wrapper that adds to whatever the model draws, such as
+   * {@link CsmEmissiveOverlay}'s.
+   *
+   * @param wrapper the wrapper
+   */
+  public static void registerLast(Wrapper wrapper) {
+    LAST.add(wrapper);
+  }
+
+  /**
    * Starts applying the registered wrappers. Called once from Core's client proxy.
    */
   public static synchronized void install() {
@@ -97,8 +109,14 @@ public final class CsmBakedModelWrappers {
 
   /** Applies every wrapper in turn; the model itself when none applies. */
   static IBakedModel apply(ModelResourceLocation location, IBakedModel model) {
+    IBakedModel out = applyEach(WRAPPERS, location, model);
+    return applyEach(LAST, location, out);
+  }
+
+  private static IBakedModel applyEach(List<Wrapper> wrappers, ModelResourceLocation location,
+      IBakedModel model) {
     IBakedModel out = model;
-    for (Wrapper wrapper : WRAPPERS) {
+    for (Wrapper wrapper : wrappers) {
       IBakedModel wrapped = wrapper.wrap(location, out);
       if (wrapped != null) {
         out = wrapped;
@@ -112,7 +130,7 @@ public final class CsmBakedModelWrappers {
 
     @SubscribeEvent
     public void onModelBake(ModelBakeEvent event) {
-      if (WRAPPERS.isEmpty()) {
+      if (WRAPPERS.isEmpty() && LAST.isEmpty()) {
         return;
       }
       IRegistry<ModelResourceLocation, IBakedModel> registry = event.getModelRegistry();

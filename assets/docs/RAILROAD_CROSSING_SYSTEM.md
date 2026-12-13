@@ -44,7 +44,9 @@ The wig-wag lives in the lens texture, the RRFB rule: `rr_lens_flash.png` is two
 MUTCD's 35 to 65, and since Minecraft advances every sprite off one counter, every crossing in
 the world flashes in step. The blockstate's `powered=true` variant points the `lens` slot at
 the strip; unpowered it stays on `rr_lens_off`. The `_e` companion carries the lit lamp alone on
-the same clock so the flash glows under OptiFine; the block emits no light.
+the same clock so the flash glows under OptiFine, or without it through Core's
+`CsmEmissiveOverlay` (`PERFORMANCE_AND_SECURITY.md` § Emissive companions without OptiFine); the
+block emits no light.
 
 `TileEntityRailroadCrossingFlasher` ticks on the server every 20 ticks and, while powered,
 plays `railroad_crossing_bell` -- one second of three strikes, synthesised as an inharmonic

@@ -747,10 +747,12 @@ swapped, so shift, downward and stacking all carry over untouched.
 
 Each strip has an OptiFine emissive companion (`<name>_e.png`, declared by suffix in Core's
 `assets/minecraft/optifine/emissive.properties`) animated on the same timing: an empty frame
-while dark, the lit LEDs and their bloom alone while lit. Under OptiFine that frame draws at
-full brightness, so the blink reads as light at night; without it the base strip's lit frame
-still blinks, just shaded like the rest of the sign. OptiFine does not run in the deobfuscated
-dev client, so the emissive path can only be checked in a packaged install.
+while dark, the lit LEDs and their bloom alone while lit. That frame draws at full
+brightness, so the blink reads as light at night: OptiFine draws it, and without OptiFine Core's
+`CsmEmissiveOverlay` does (the strips are listed in `emissive/csm_roads.txt`;
+`PERFORMANCE_AND_SECURITY.md` (Emissive companions without OptiFine)). OptiFine does not run in the
+deobfuscated dev client, but
+the overlay does, so the dev client shows the glow.
 
 All of it -- textures, `.mcmeta`, companions, blockstates -- comes from
 `dev-env-utils/scripts/gen_led_signs.py`, which reads the LED positions off each base texture's

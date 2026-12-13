@@ -1,0 +1,35 @@
+# Textures whose OptiFine emissive companion (<texture>_e.png) Core draws at full
+# brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
+# the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
+# listed here nor left out on purpose there.
+blocks/venues/arena/scorer_led
+blocks/venues/arena/shot_clock
+blocks/venues/av/ribbon_led
+blocks/venues/av/ring
+blocks/venues/bowling/mask_cosmic_0
+blocks/venues/bowling/mask_cosmic_1
+blocks/venues/bowling/mask_cosmic_2
+blocks/venues/bowling/mask_cosmic_3
+blocks/venues/bowling/mask_neon_0
+blocks/venues/bowling/mask_neon_1
+blocks/venues/bowling/mask_neon_2
+blocks/venues/bowling/mask_neon_3
+blocks/venues/bowling/mask_retro_0
+blocks/venues/bowling/mask_retro_1
+blocks/venues/bowling/mask_retro_2
+blocks/venues/bowling/mask_retro_3
+blocks/venues/bowling/mask_starburst_0
+blocks/venues/bowling/mask_starburst_1
+blocks/venues/bowling/mask_starburst_2
+blocks/venues/bowling/mask_starburst_3
+blocks/venues/concourse/kiosk_canopy_sign
+blocks/venues/concourse/menu_0
+blocks/venues/concourse/menu_1
+blocks/venues/concourse/menu_2
+blocks/venues/concourse/menu_3
+blocks/venues/exterior/booth_sign
+blocks/venues/exterior/flood_lens_on
+blocks/venues/exterior/header_0
+blocks/venues/exterior/header_1
+blocks/venues/exterior/header_2
+blocks/venues/seating/step_lens

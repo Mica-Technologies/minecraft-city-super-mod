@@ -286,12 +286,14 @@ moulded plastic tab, so its body is left flat and only the strip carries any tex
 bright pixels, which is what separates a retroreflective strip from a painted stripe at
 distance.
 
-Their reflective strip is **emissive under OptiFine**, which is what makes it read as
+Their reflective strip is **emissive**, which is what makes it read as
 retroreflective rather than painted -- a marker that goes dark at night is one that is not doing
 its job, and these are put out precisely for the nights between milling a road and re-striping
 it. Each marker texture has a `_e` companion holding the strip alone on transparency, and
-Core's `assets/minecraft/optifine/emissive.properties` declares the `_e` suffix. Without
-OptiFine nothing references those files, nothing is stitched, and the marker draws normally.
+Core's `assets/minecraft/optifine/emissive.properties` declares the `_e` suffix for OptiFine.
+Without OptiFine Core's `CsmEmissiveOverlay` draws the same strips in the chunk mesh (the markers
+are listed in `emissive/csm_roads.txt`; `PERFORMANCE_AND_SECURITY.md` (Emissive companions without
+OptiFine)).
 
 **Do not do this with `getPackedLightmapCoords`.** Making the block report full brightness is
 not confined to the block: a neighbour's renderer asks the block across each face for its packed

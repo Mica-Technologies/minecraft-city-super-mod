@@ -731,9 +731,11 @@ black for GE) and `unshaded_lens` (drawn unshaded, as the roadway fixtures' glas
 D-Series COB windows and the TFL's lamp drawn by the generator; the EFM's optics by
 `gen_streetlight_fixtures.led_array_png`).
 
-**"Shaders".** Each lit lens has an OptiFine `_e` emissive companion holding only its LEDs or
-lamp (`emissive_of`, every channel at 200 or more), so with OptiFine and a shader pack the lamps
-glow and the trim does not; without OptiFine the `_e` sprites are never stitched. No renderer.
+**"Shaders".** Each lit lens has an `_e` emissive companion holding only its LEDs or lamp
+(`emissive_of`, every channel at 200 or more), so with OptiFine and a shader pack the lamps glow
+and the trim does not. Without OptiFine Core's `CsmEmissiveOverlay` draws the five lit lenses
+full-bright in the chunk mesh (they are listed in `emissive/csm_lighting.txt`;
+`PERFORMANCE_AND_SECURITY.md` (Emissive companions without OptiFine)). No renderer.
 
 ### The light: a beam, laid along the floor
 

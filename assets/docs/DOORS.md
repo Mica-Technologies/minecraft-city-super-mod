@@ -883,8 +883,10 @@ that is not an animation, and the plate tiles have a 4 px gutter of their own ed
 levels do not bleed one tile into the next.
 
 **The lamp box** swaps its lens tile (lit or not) and draws the lit lens and its numerals
-unshaded; `address_plaque_bodies_e.png` holds only the lit lens for OptiFine's emissive
-rendering. A lit box gives light 10 (`PlaqueStyle.LAMP_LIGHT`); `getLightValue` reads the tile
+unshaded; `address_plaque_bodies_e.png` holds only the lit lens: OptiFine draws it
+emissive, and without OptiFine Core's `CsmEmissiveOverlay` does (`PERFORMANCE_AND_SECURITY.md` §
+Emissive companions without OptiFine). A lit box gives light 10 (`PlaqueStyle.LAMP_LIGHT`);
+`getLightValue` reads the tile
 entity through the chunk with `CHECK` (never creating one while light spreads), and switching it
 relights the block on both sides.
 

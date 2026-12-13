@@ -81,10 +81,12 @@ public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW implement
     return false;
   }
 
+  /** Cutout, not solid: a lit LED's emissive companion is drawn over the face, and only a cutout
+   * pass cuts out its clear texels (CsmEmissiveOverlay). */
   @Nonnull
   @Override
   public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.SOLID;
+    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   /**
