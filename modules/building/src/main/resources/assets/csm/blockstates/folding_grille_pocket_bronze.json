@@ -1,0 +1,37 @@
+{
+  "variants": {
+    "inventory": {
+      "model": "csm:garage/folding_grille_pocket_bronze"
+    },
+    "facing=north,moving=false": {
+      "model": "csm:garage/folding_grille_pocket_bronze"
+    },
+    "facing=north,moving=true": {
+      "model": "csm:garage/folding_grille_pocket_bronze"
+    },
+    "facing=east,moving=false": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 90
+    },
+    "facing=east,moving=true": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 90
+    },
+    "facing=south,moving=false": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 180
+    },
+    "facing=south,moving=true": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 180
+    },
+    "facing=west,moving=false": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 270
+    },
+    "facing=west,moving=true": {
+      "model": "csm:garage/folding_grille_pocket_bronze",
+      "y": 270
+    }
+  }
+}

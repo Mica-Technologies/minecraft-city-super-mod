@@ -14,6 +14,8 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCathedralDoorAr
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCathedralDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCustomDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockDoorWorkshop;
+import com.micatechnologies.minecraft.csm.buildingmaterials.BlockFoldingGrille;
+import com.micatechnologies.minecraft.csm.buildingmaterials.BlockFoldingGrillePocket;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockGarageDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSlatScreen;
 import com.micatechnologies.minecraft.csm.buildingmaterials.ItemDoorCloser;
@@ -277,6 +279,18 @@ public class CsmTabBuildingMaterials extends CsmTab {
     initTabBlock(new BlockGarageDoor("garage_door_sectional_commercial")); // Sectional Door (Commercial Steel)
     initTabBlock(new BlockGarageDoor("garage_door_rollup_galvanized")); // Roll-Up Door (Galvanized)
     initTabBlock(new BlockGarageDoor("garage_door_grille")); // Security Grille
+    initTabBlock(new BlockFoldingGrille("folding_grille_aluminium")); // Folding Grille (Aluminium)
+    initTabBlock(new BlockFoldingGrille("folding_grille_bronze")); // Folding Grille (Bronze)
+    initTabBlock(new BlockFoldingGrille("folding_grille_white")); // Folding Grille (White)
+    initTabBlock(new BlockFoldingGrillePocket("folding_grille_pocket_aluminium")); // Folding Grille Pocket (Aluminium)
+    initTabBlock(new BlockFoldingGrillePocket("folding_grille_pocket_bronze")); // Folding Grille Pocket (Bronze)
+    initTabBlock(new BlockFoldingGrillePocket("folding_grille_pocket_white")); // Folding Grille Pocket (White)
+    initTabBlock(new BlockGarageDoor("roll_shutter_white")); // Roll Shutter (White)
+    initTabBlock(new BlockGarageDoor("roll_shutter_beige")); // Roll Shutter (Beige)
+    initTabBlock(new BlockGarageDoor("roll_shutter_silver")); // Roll Shutter (Silver)
+    initTabBlock(new BlockGarageDoor("roll_shutter_anthracite")); // Roll Shutter (Anthracite)
+    initTabBlock(new BlockGarageDoor("roll_shutter_brown")); // Roll Shutter (Brown)
+    initTabBlock(new BlockGarageDoor("roll_shutter_green")); // Roll Shutter (Dark Green)
     initTabBlock(BlockGarageDoorOpener.class, fmlPreInitializationEvent); // Garage Door Opener
     initTabBlock(BlockGarageDoorHanger.class, fmlPreInitializationEvent); // Garage Door Hanger
     initTabBlock(new BlockGarageDoorControl("garage_door_button")); // Garage Door Button

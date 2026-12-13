@@ -1,0 +1,40 @@
+{
+  "textures": {
+    "curtain": "csm:blocks/garage/shutter_anthracite",
+    "particle": "csm:blocks/garage/shutter_anthracite"
+  },
+  "elements": [
+    {
+      "from": [
+        16,
+        0,
+        0.5
+      ],
+      "to": [
+        17,
+        16,
+        1.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#curtain",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#curtain",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

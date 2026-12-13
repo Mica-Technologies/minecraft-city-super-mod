@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "post": "csm:blocks/garage/folding_grille_bronze_post",
+    "particle": "csm:blocks/garage/folding_grille_bronze_post"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        14.5,
+        6.75
+      ],
+      "to": [
+        16,
+        16,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post",
+          "uv": [
+            0,
+            0,
+            16,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#post",
+          "uv": [
+            0,
+            0,
+            16,
+            1.5
+          ]
+        },
+        "east": {
+          "texture": "#post",
+          "uv": [
+            6.75,
+            0,
+            9.25,
+            1.5
+          ]
+        },
+        "west": {
+          "texture": "#post",
+          "uv": [
+            6.75,
+            0,
+            9.25,
+            1.5
+          ]
+        },
+        "up": {
+          "texture": "#post",
+          "uv": [
+            0,
+            6.75,
+            16,
+            9.25
+          ]
+        },
+        "down": {
+          "texture": "#post",
+          "uv": [
+            0,
+            6.75,
+            16,
+            9.25
+          ]
+        }
+      }
+    }
+  ]
+}

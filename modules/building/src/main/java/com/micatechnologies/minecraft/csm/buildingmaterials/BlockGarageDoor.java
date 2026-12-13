@@ -45,7 +45,8 @@ import net.minecraft.world.World;
 
 /**
  * A garage door built to the size of its opening: a sectional overhead door, a coiling roll-up
- * door or a security grille, one class constructed by registry name.
+ * door, a security grille or a roll shutter over a window, one class constructed by registry
+ * name.
  *
  * <p>Fill an opening with door blocks of one kind, hung the same way, and they are one door: side
  * tracks or guides along its two sides, the roll-up's hood or the sectional door's overhead track
@@ -129,6 +130,12 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   /** What can be clicked on an open door: a strip along the top of its top course. */
   private static final AxisAlignedBB HEAD_NORTH =
       new AxisAlignedBB(0, 13 / 16.0, 0, 1, 1, 2 / 16.0);
+  /**
+   * A roll shutter's curtain, with the wall to the north: inside its own cell, just off the wall,
+   * since the shutter's blocks stand in front of the opening. SHARED with gen_garage_doors.
+   */
+  private static final AxisAlignedBB SHUTTER_NORTH =
+      new AxisAlignedBB(0, 0, 0.25 / 16.0, 1, 1, 1.75 / 16.0);
 
   /** Which door blocks were last seen powered, per world, to act only on a rising edge. */
   private static final Map<World, Set<BlockPos>> POWERED =
@@ -144,7 +151,13 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   public enum Kind {
     SECTIONAL("garage_door_sectional"),
     ROLLUP("garage_door_rollup"),
-    GRILLE("garage_door_grille");
+    GRILLE("garage_door_grille"),
+    /**
+     * A roll shutter over a window or a door, from outside (#427): the roll-up's mechanism, but
+     * its blocks stand in front of the opening, against the wall, rather than in it -- so the
+     * window behind keeps its glass -- with its box on the wall above and its guides beside.
+     */
+    SHUTTER("roll_shutter");
 
     private final String prefix;
 
@@ -168,8 +181,8 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   /**
    * Constructs a {@link BlockGarageDoor}.
    *
-   * @param registryName {@code garage_door_sectional_*}, {@code garage_door_rollup_*} or
-   *                     {@code garage_door_grille}
+   * @param registryName {@code garage_door_sectional_*}, {@code garage_door_rollup_*},
+   *                     {@code garage_door_grille} or {@code roll_shutter_*}
    *
    * @since 1.0
    */
@@ -238,7 +251,8 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    * Which way a door faces, where its tracks and hood go. A sectional or roll-up door is placed
    * from outside, looking at the building, and they go on the inside, away from the player. A
    * grille is fitted and worked from inside the shop, so its hood and guides go on the player's
-   * side. Sneaking puts them on the other side, for any kind.
+   * side. A roll shutter is placed in front of the window, looking at the wall, and stands against
+   * it, as a sectional door's facing does. Sneaking puts them on the other side, for any kind.
    *
    * <p>A block added to a door takes that door's state -- its facing whichever side it is placed
    * from, and its motion, so an open door stays one door -- preferring a door facing the way this
@@ -631,7 +645,7 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
       boolean isActualState) {
     if (state.getValue(MOTION) != Motion.OPEN) {
       addCollisionBoxToList(pos, entityBox, collidingBoxes,
-          turn(PLANE_NORTH, state.getValue(FACING)));
+          turn(kind() == Kind.SHUTTER ? SHUTTER_NORTH : PLANE_NORTH, state.getValue(FACING)));
     }
   }
 

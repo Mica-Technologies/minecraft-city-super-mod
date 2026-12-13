@@ -73,7 +73,9 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
     this.dir = dir;
     this.lastDir = dir;
     this.startTick = now;
-    markDirtySync(world, pos, true);
+    // Queued, not sent at once: the tile entity was created this tick with its block, and an
+    // update sent ahead of that block change is dropped by the client ("null tile entity").
+    markDirtyQueueSync(world, pos);
   }
 
   /**

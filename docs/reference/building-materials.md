@@ -2,7 +2,7 @@
 
 Bulk material sets, with matching stairs, slabs and fences.
 
-!!! info "318 blocks in this tab"
+!!! info "330 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -129,6 +129,12 @@ Bulk material sets, with matching stairs, slabs and fences.
 | Fieldstone Veneer Stairs | `csm:stone_fieldstone_stairs` | 2 | 10 | pickaxe | 1 |
 | Fire Door (Dark Oak, Wired Lite) | `csm:door_wood_dark_oak_fire` |  |  |  |  |
 | Fire Door (Wired Lite) | `csm:door_metal_fire` |  |  |  |  |
+| Folding Grille (Aluminium) | `csm:folding_grille_aluminium` | 2 | 10 | pickaxe | 0 |
+| Folding Grille (Bronze) | `csm:folding_grille_bronze` | 2 | 10 | pickaxe | 0 |
+| Folding Grille (White) | `csm:folding_grille_white` | 2 | 10 | pickaxe | 0 |
+| Folding Grille Pocket (Aluminium) | `csm:folding_grille_pocket_aluminium` | 2 | 10 | pickaxe | 0 |
+| Folding Grille Pocket (Bronze) | `csm:folding_grille_pocket_bronze` | 2 | 10 | pickaxe | 0 |
+| Folding Grille Pocket (White) | `csm:folding_grille_pocket_white` | 2 | 10 | pickaxe | 0 |
 | Front Door (Black) | `csm:door_front_black` |  |  |  |  |
 | Front Door (Dark Oak) | `csm:door_front_dark_oak` |  |  |  |  |
 | Front Door (Red) | `csm:door_front_red` |  |  |  |  |
@@ -233,6 +239,12 @@ Bulk material sets, with matching stairs, slabs and fences.
 | Red Metal Fence | `csm:redmetal_fence` | 2 | 10 | pickaxe | 1 |
 | Red Metal Slab | `csm:redmetal_slab` | 2 | 10 | pickaxe | 1 |
 | Red Metal Stairs | `csm:redmetal_stairs` | 2 | 10 | pickaxe | 1 |
+| Roll Shutter (Anthracite) | `csm:roll_shutter_anthracite` | 2 | 10 | pickaxe | 0 |
+| Roll Shutter (Beige) | `csm:roll_shutter_beige` | 2 | 10 | pickaxe | 0 |
+| Roll Shutter (Brown) | `csm:roll_shutter_brown` | 2 | 10 | pickaxe | 0 |
+| Roll Shutter (Dark Green) | `csm:roll_shutter_green` | 2 | 10 | pickaxe | 0 |
+| Roll Shutter (Silver) | `csm:roll_shutter_silver` | 2 | 10 | pickaxe | 0 |
+| Roll Shutter (White) | `csm:roll_shutter_white` | 2 | 10 | pickaxe | 0 |
 | Roll-Up Door (Galvanized) | `csm:garage_door_rollup_galvanized` | 2 | 10 | pickaxe | 0 |
 | Sand Float Stucco | `csm:stucco_sandfloat` | 2 | 10 | pickaxe | 1 |
 | Sand Float Stucco Fence | `csm:stucco_sandfloat_fence` | 2 | 10 | pickaxe | 1 |

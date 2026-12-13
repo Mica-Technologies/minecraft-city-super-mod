@@ -88,7 +88,14 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   other test worlds
 - `gen_garage_doors.py` -- the garage doors, opener and hanger: textures, the part models drawn
   on the edge of the door they belong to, the sectional door's ceiling runs and tracks and the
-  opener's rail as OBJ per length, and the multipart blockstates; `--check` fails on drift
+  opener's rail as OBJ per length, and the multipart blockstates; also the six roll shutters
+  (#427), drawn with the wall to the north since they stand in front of the opening;
+  `--fragments` prints the lang lines; `--check` fails on drift
+- `gen_folding_grilles.py` -- the folding mall grilles and their pockets (#426), three finishes:
+  the cutout lattice and post textures, the straight part models drawn east-west and turned, the
+  corner as a quarter-circle OBJ drawn for `ne` and turned (its arc SHARED with
+  `TileEntityFoldingGrilleRenderer`), the multipart and pocket blockstates; `--fragments` prints
+  the lang lines; `--check` fails on drift
 - `gen_glazing.py` -- the glazing: eight kinds of glass (clear, three tints, one-way, wired,
   bullet-resistant, frosted) as blocks and panes that join into one window with a frame only
   around its outside. One-way glass is two textures on two faces, since the back of a face is
