@@ -53,6 +53,14 @@ public class MacawsChunkFixer implements IFixableData {
   private volatile String windowTileId = "minecraft:tileentityglazingwindow";
   /** Old numeric id -> conversion, for this mod's blocks in the world being played. */
   private volatile Map<Integer, Resolved> byOldId = Collections.emptyMap();
+  /** Whether {@link #byOldId} has been set for the world being played. */
+  private volatile boolean ready;
+  /**
+   * Called on the first chunk read while not {@link #ready}, to set this fixer from what the
+   * world's block registry already says (the old names' ids survive as dummy blocks), so no chunk
+   * read before the world's load event is stamped unconverted.
+   */
+  private volatile Runnable resolver;
 
   /**
    * Constructs a {@link MacawsChunkFixer}.
@@ -79,6 +87,24 @@ public class MacawsChunkFixer implements IFixableData {
   public void set(Map<Integer, Resolved> byOldId, String windowTileId) {
     this.windowTileId = windowTileId;
     this.byOldId = byOldId;
+    this.ready = true;
+  }
+
+  /**
+   * Forgets the last world: the next chunk read asks the resolver again.
+   */
+  public void clear() {
+    this.byOldId = Collections.emptyMap();
+    this.ready = false;
+  }
+
+  /**
+   * Sets what resolves this fixer on its first chunk, if nothing has set it yet.
+   *
+   * @param resolver calls {@link #set} (or leaves the fixer empty)
+   */
+  public void setResolver(Runnable resolver) {
+    this.resolver = resolver;
   }
 
   @Override
@@ -89,6 +115,10 @@ public class MacawsChunkFixer implements IFixableData {
   @Override
   @Nonnull
   public NBTTagCompound fixTagCompound(@Nonnull NBTTagCompound compound) {
+    Runnable r = resolver;
+    if (!ready && r != null) {
+      r.run();
+    }
     Map<Integer, Resolved> map = byOldId;
     if (map.isEmpty() || !compound.hasKey("Level", Constants.NBT.TAG_COMPOUND)) {
       return compound;
