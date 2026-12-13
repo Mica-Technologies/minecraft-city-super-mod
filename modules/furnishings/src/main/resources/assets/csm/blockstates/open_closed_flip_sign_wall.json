@@ -1,0 +1,37 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:furniture/market/opensign/open_closed_flip_sign_wall"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "closed": {
+      "false": {
+        "textures": {
+          "front": "csm:blocks/furniture/market/opensign/flip_open",
+          "back": "csm:blocks/furniture/market/opensign/flip_closed"
+        }
+      },
+      "true": {
+        "textures": {
+          "front": "csm:blocks/furniture/market/opensign/flip_closed",
+          "back": "csm:blocks/furniture/market/opensign/flip_open"
+        }
+      }
+    },
+    "inventory": [
+      {}
+    ]
+  }
+}

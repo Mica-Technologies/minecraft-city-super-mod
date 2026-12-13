@@ -238,6 +238,22 @@ the aisle, and a third time to take both off. Sneak and right-click to step back
 - **Department signs**: right-click to step through the departments (Produce, Bakery, Deli and
   more), sneak and right-click to go back.
 
+### Open signs
+
+- **Neon and LED OPEN signs** come in four neon colours, a plain LED and an LED with a chasing
+  border. **Right-click** to switch one on or off. Wire one to a lever or a daylight sensor and it
+  follows the signal; a click still overrides it until the signal changes.
+- **The OPEN / CLOSED flip sign**: right-click to flip it. Redstone flips it too: powered shows
+  OPEN.
+- **The store hours card** just hangs there looking helpful.
+- **Where they go** depends on what you click. Click the top of a floor, sill or counter and the
+  sign stands there. Click the underside of a ceiling and it hangs. Click the side of a window,
+  glass block or pane and it hangs against the glass, facing out so people outside can read it.
+  Click the side of a wall and it hangs on the wall facing you.
+- **On a glass door**: click a glazed door with the flip sign or the hours card and it hangs on
+  the door's glass and swings with the door. Click the card to flip it; click anywhere else on the
+  door to open it. The space in front of the door needs to be clear.
+
 ## What is in the tabs
 
 - **Residential**: 319 blocks, listed in the [Residential reference](../reference/residential.md).

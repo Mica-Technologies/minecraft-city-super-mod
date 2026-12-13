@@ -23,7 +23,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Interior Finishes](interior-finishes.md) | 128 | The surfaces that go on last: ceiling finishes, and the floor and wall finishes that join them. |
 | [Fire Alarm & Detection](life-safety.md) | 153 | Fire alarm panels, pull stations, horns, strobes, speakers and detectors. |
 | [Lighting](lighting.md) | 247 | Street lights, floodlights, pendants and sconces, all switchable. |
-| [Market & Store](market-store.md) | 149 | Grocery stores and shops: stocked refrigerated displays, gondola shelving, produce, the checkout lane and its registers and card terminals, carts, aisle signs and the shop floor's fixtures. |
+| [Market & Store](market-store.md) | 157 | Grocery stores and shops: stocked refrigerated displays, gondola shelving, produce, the checkout lane and its registers and card terminals, carts, aisle signs and the shop floor's fixtures. |
 | [Materials](materials.md) | 1 | The CSM Fabricator, which turns vanilla ingots into CSM blocks. |
 | [Novelties](novelties.md) | 19 | Decorative oddities that did not belong anywhere else. |
 | [Parks](parks.md) | 55 | Park amenities: benches, tables, bins, playground pieces, fountains and irrigation. |
@@ -54,8 +54,8 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Sports & Venues - Golf](venues-golf.md) | 22 | A golf course, a driving range and mini-golf, decor without ball physics: turf in five cuts whose mowing stripes line up across blocks, the cup and a flagstick in four colours, raked bunker sand, tee markers, yardage markers, a tee sign with the hole, par and yards typed in, a ball washer, a bench, the cart path and its curb; a hitting mat, the bay divider, a ball dispenser, a bucket of balls and distance flags; mini-golf carpet in sixteen colours, the cup, a border along any side of a block, a ramp, a windmill, a loop and a scorecard stand. |
 | [Sports & Venues - Skate Park](venues-skate.md) | 6 | Skate park basics in smooth concrete: quarter pipes of 1 m and 2 m, a bowl corner that turns two quarter pipes round an inside corner, a kicker, a bank and a box top for a funbox, a grind rail and a ledge that join into runs. The curves are drawn true; the collision is a staircase under them that a player can walk up. |
 | [Work Zone & Roadside Safety](work-zone.md) | 59 | Work zone channelizing devices, barricades and arrow boards, and roadside safety: guardrails with their ends and transitions, box beam, cable barrier and crash cushions, with the Guardrail Tool. |
-| [Unlisted](unlisted.md) | 606 | Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves. |
-| **Total** | **5916** | |
+| [Unlisted](unlisted.md) | 632 | Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves. |
+| **Total** | **5950** | |
 
 ## How to read the table
 

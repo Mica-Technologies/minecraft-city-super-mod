@@ -2,7 +2,7 @@
 
 Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves.
 
-!!! info "606 blocks in this tab"
+!!! info "632 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -65,6 +65,12 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Large Ad Kiosk | `csm:ad_kiosk_large_part` | 1.5 | 10 | pickaxe | 0 |
 | Large Ad Kiosk | `csm:ad_kiosk_large_service` | 1.5 | 10 | pickaxe | 0 |
 | Large Rooftop Unit | `csm:hvac_rtu_large_part` | 3 | 15 | pickaxe | 1 |
+| LED OPEN Sign (Against Glass) | `csm:open_sign_led_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (Chasing Border) (Against Glass) | `csm:open_sign_led_chase_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (Chasing Border) (Hanging) | `csm:open_sign_led_chase_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (Chasing Border) (On Wall) | `csm:open_sign_led_chase_wall` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (Hanging) | `csm:open_sign_led_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (On Wall) | `csm:open_sign_led_wall` | 0.5 | 1.0 | pickaxe | 0 |
 | Light Switch Relay | `csm:switch_relay` | -1.0 | 18.0 | pickaxe | 0 |
 | Lithonia DSXF1 LED Floodlight (Knuckle) | `csm:lithdsxf1kn_c` | 2 | 10 | pickaxe | 1 |
 | Lithonia DSXF1 LED Floodlight (Knuckle) | `csm:lithdsxf1kn_g` | 2 | 10 | pickaxe | 1 |
@@ -95,6 +101,18 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Lithonia TFL Metal Halide Floodlight (Yoke) | `csm:lithtflyk_g` | 2 | 10 | pickaxe | 1 |
 | Lithonia TFL Metal Halide Floodlight (Yoke) | `csm:lithtflyk_x` | 2 | 10 | pickaxe | 1 |
 | MCLAGlowAir | `csm:lightupair` | 2 | 10 | pickaxe | 1 |
+| Neon OPEN Sign (Green) (Against Glass) | `csm:open_sign_neon_green_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Green) (Hanging) | `csm:open_sign_neon_green_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Green) (On Wall) | `csm:open_sign_neon_green_wall` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Pink & Blue) (Against Glass) | `csm:open_sign_neon_pink_blue_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Pink & Blue) (Hanging) | `csm:open_sign_neon_pink_blue_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Pink & Blue) (On Wall) | `csm:open_sign_neon_pink_blue_wall` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red & Blue) (Against Glass) | `csm:open_sign_neon_red_blue_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red & Blue) (Hanging) | `csm:open_sign_neon_red_blue_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red & Blue) (On Wall) | `csm:open_sign_neon_red_blue_wall` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red) (Against Glass) | `csm:open_sign_neon_red_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red) (Hanging) | `csm:open_sign_neon_red_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red) (On Wall) | `csm:open_sign_neon_red_wall` | 0.5 | 1.0 | pickaxe | 0 |
 | NOV Octagon Concrete Pole | `csm:ocpb` | 1 | 10 | pickaxe | 1 |
 | NOV Octagon Concrete Pole (Middle) | `csm:ocpm` | 1 | 10 | pickaxe | 1 |
 | NOV Octagon Concrete Pole (Top) | `csm:ocpt` | 1 | 10 | pickaxe | 1 |
@@ -102,6 +120,10 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | NOV Round Concrete Pole (Base 2) | `csm:rcpb2` | 1 | 10 | pickaxe | 1 |
 | NOV Round Concrete Pole (Middle) | `csm:rcpm` | 2 | 10 | pickaxe | 1 |
 | NOV Round Concrete Pole (Top) | `csm:rcpt` | 1 | 10 | pickaxe | 1 |
+| OPEN / CLOSED Flip Sign (Against Glass) | `csm:open_closed_flip_sign_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| OPEN / CLOSED Flip Sign (Hanging) | `csm:open_closed_flip_sign_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| OPEN / CLOSED Flip Sign (On Door) | `csm:open_closed_flip_sign_door` | 0.5 | 1.0 | pickaxe | 0 |
+| OPEN / CLOSED Flip Sign (On Wall) | `csm:open_closed_flip_sign_wall` | 0.5 | 1.0 | pickaxe | 0 |
 | Pedestal Water Tank (Medium) | `csm:water_tower_spheroid_medium_band` | 3 | 12 | pickaxe | 1 |
 | Pedestal Water Tank (Small) | `csm:water_tower_spheroid_small_band` | 3 | 12 | pickaxe | 1 |
 | Poster Board | `csm:ad_poster_board_part` | 1.5 | 10 | pickaxe | 0 |
@@ -541,6 +563,10 @@ Blocks that appear in no creative tab: retired ones kept so old worlds still loa
 | Single Traffic Signal (Flashing Red, Right Angle) | `csm:controllablesinglesolidsignalredrightangle` |  |  |  |  |
 | Single Traffic Signal (Flashing Yellow, Left Angle) | `csm:controllablesinglesolidsignalyellowleftangle` |  |  |  |  |
 | Single Traffic Signal (Flashing Yellow, Right Angle) | `csm:controllablesinglesolidsignalyellowrightangle` |  |  |  |  |
+| Store Hours Card (Against Glass) | `csm:store_hours_card_glass` | 0.5 | 1.0 | pickaxe | 0 |
+| Store Hours Card (Hanging) | `csm:store_hours_card_hang` | 0.5 | 1.0 | pickaxe | 0 |
+| Store Hours Card (On Door) | `csm:store_hours_card_door` | 0.5 | 1.0 | pickaxe | 0 |
+| Store Hours Card (On Wall) | `csm:store_hours_card_wall` | 0.5 | 1.0 | pickaxe | 0 |
 | Symbolic Crosswalk Light (Single 16-Inch, Angle Mount) | `csm:controllablecrosswalkmount90deg` | 2 | 10 | pickaxe | 1 |
 | Symbolic Crosswalk Light (Single 16-Inch, Base Mount) | `csm:controllablecrosswalk` | 2 | 10 | pickaxe | 1 |
 | Symbolic Crosswalk Light (Single 16-Inch, Left Mount) | `csm:controllablecrosswalkleftmount` | 2 | 10 | pickaxe | 1 |

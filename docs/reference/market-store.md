@@ -2,7 +2,7 @@
 
 Grocery stores and shops: stocked refrigerated displays, gondola shelving, produce, the checkout lane and its registers and card terminals, carts, aisle signs and the shop floor's fixtures.
 
-!!! info "149 blocks in this tab"
+!!! info "157 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -89,13 +89,20 @@ Grocery stores and shops: stocked refrigerated displays, gondola shelving, produ
 | Island Freezer (White) | `csm:island_freezer_white` | 1.5 | 3.0 | axe | 0 |
 | Jewellery Case | `csm:pawn_jewelry_case` | 1.5 | 3.0 | axe | 0 |
 | Large Crate | `csm:largecrate` | 2 | 10 | pickaxe | 1 |
+| LED OPEN Sign | `csm:open_sign_led` | 0.5 | 1.0 | pickaxe | 0 |
+| LED OPEN Sign (Chasing Border) | `csm:open_sign_led_chase` | 0.5 | 1.0 | pickaxe | 0 |
 | Lettuce Crate | `csm:lettucecrate` | 2 | 10 | pickaxe | 1 |
 | Lottery Terminal (Black) | `csm:lottery_terminal_black` | 1.5 | 3.0 | axe | 0 |
 | Lottery Ticket Dispenser (Clear) | `csm:lottery_dispenser_clear` | 1.5 | 3.0 | axe | 0 |
 | Magazine Rack (Black) | `csm:magazine_rack_black` | 1.5 | 3.0 | axe | 0 |
 | Mannequin (Black) | `csm:mannequin_black` | 1.5 | 3.0 | axe | 0 |
 | Mannequin (White) | `csm:mannequin_white` | 1.5 | 3.0 | axe | 0 |
+| Neon OPEN Sign (Green) | `csm:open_sign_neon_green` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Pink & Blue) | `csm:open_sign_neon_pink_blue` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red & Blue) | `csm:open_sign_neon_red_blue` | 0.5 | 1.0 | pickaxe | 0 |
+| Neon OPEN Sign (Red) | `csm:open_sign_neon_red` | 0.5 | 1.0 | pickaxe | 0 |
 | Onion Crate | `csm:onioncrate` | 2 | 10 | pickaxe | 1 |
+| OPEN / CLOSED Flip Sign | `csm:open_closed_flip_sign` | 0.5 | 1.0 | pickaxe | 0 |
 | Open Dairy Case (Black) | `csm:dairy_case_black` | 1.5 | 3.0 | axe | 0 |
 | Open Dairy Case (White) | `csm:dairy_case_white` | 1.5 | 3.0 | axe | 0 |
 | Orange Crate | `csm:orangecrate` | 2 | 10 | pickaxe | 1 |
@@ -153,6 +160,7 @@ Grocery stores and shops: stocked refrigerated displays, gondola shelving, produ
 | Shopping Cart (Blue) | `csm:shopping_cart_blue` | 1.5 | 3.0 | axe | 0 |
 | Shopping Cart (Grey) | `csm:shopping_cart_grey` | 1.5 | 3.0 | axe | 0 |
 | Shopping Cart (Red) | `csm:shopping_cart_red` | 1.5 | 3.0 | axe | 0 |
+| Store Hours Card | `csm:store_hours_card` | 0.5 | 1.0 | pickaxe | 0 |
 | Tobacco Case (Black) | `csm:tobacco_case_black` | 1.5 | 3.0 | axe | 0 |
 | Tobacco Case (Walnut) | `csm:tobacco_case_walnut` | 1.5 | 3.0 | axe | 0 |
 | Tomato Crate | `csm:tomatoecrate` | 2 | 10 | pickaxe | 1 |

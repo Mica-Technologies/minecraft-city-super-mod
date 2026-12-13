@@ -4,6 +4,9 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorCard;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,6 +37,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
@@ -87,7 +91,8 @@ import net.minecraftforge.common.property.IUnlistedProperty;
  * @version 1.3
  * @since 2026.9
  */
-public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityProvider {
+public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityProvider,
+    ICsmDoorLeaf {
 
   /**
    * Which half of the door a block is.
@@ -1101,6 +1106,12 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     if (hand != EnumHand.MAIN_HAND) {
       return false;
     }
+    ItemStack held = playerIn.getHeldItem(hand);
+    if (takesCard() && held.getItem() instanceof ItemBlock
+        && ((ItemBlock) held.getItem()).getBlock() instanceof ICsmDoorCard) {
+      // A card (a flip OPEN/CLOSED sign) is being hung on the glass: the item places it.
+      return false;
+    }
     BlockPos lowerPos = lower(state, pos);
     IBlockState door = whole(worldIn, lowerPos);
     if (playerIn.isSneaking()) {
@@ -1253,6 +1264,69 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
       default:
         break;
     }
+  }
+
+  // --- a card hung on the glass (#423) ---------------------------------------------------------
+
+  /** SHARED with gen_doors.LEAF and PIVOT: the leaf's thickness and where it turns, in pixels. */
+  private static final double LEAF_PX = 1.75;
+  private static final double PIVOT_Z_PX = 15.125;
+
+  /**
+   * Whether a card can be hung on this door's glass: a glazed swinging door. A sliding door's
+   * panel and a custom door's leaf move their own ways.
+   *
+   * @return whether it takes a card
+   *
+   * @since 2026.12
+   */
+  public boolean takesCard() {
+    return centrable() && glazed();
+  }
+
+  /**
+   * Where the leaf is: shut, open, or part way, from the swing's tile entity on a client. The
+   * same pivot, turn and centring the swing renderer draws the leaf with.
+   *
+   * @since 2026.12
+   */
+  @Nullable
+  @Override
+  public DoorLeafPose leafPose(IBlockAccess world, BlockPos pos, float partialTicks) {
+    IBlockState here = world.getBlockState(pos);
+    if (!takesCard() || here.getBlock() != this) {
+      return null;
+    }
+    BlockPos lowerPos = lower(here, pos);
+    IBlockState door = whole(world, lowerPos);
+    if (door.getBlock() != this) {
+      return null;
+    }
+    EnumFacing facing = door.getValue(FACING);
+    boolean left = door.getValue(HINGE) == Hinge.LEFT;
+    boolean out = outward(door);
+    double openness = door.getValue(OPEN) ? 1 : 0;
+    TileEntity te = world.getTileEntity(lowerPos.up());
+    if (te instanceof TileEntityDoorSwing) {
+      TileEntityDoorSwing swing = (TileEntityDoorSwing) te;
+      double p = CsmPerformance.doorAnimation() ? swing.progress(partialTicks) : 1.0;
+      double eased = 1 - (1 - p) * (1 - p);
+      openness = swing.isOpening() ? eased : 1 - eased;
+    }
+    float angle = (float) (90.0 * openness) * (left ? 1 : -1) * (out ? -1 : 1);
+    double hinge = pivotX();
+    double px = left ? hinge : 1 - hinge;
+    double pz = (out ? 16 - PIVOT_Z_PX : PIVOT_Z_PX) / 16;
+    double centreZ = pz * 16;
+    double shift = centred(world, lowerPos, facing) ? DoorCentring.shiftZ(out) / 16 : 0;
+    // A full leaf spans the cell; a narrow one runs from its hinge edge to the far side.
+    double hingeEdge = pivotX() * 16 - 0.875;
+    double centreX = (hingeEdge + 16) / 2 / 16;
+    if (!left) {
+      centreX = 1 - centreX;
+    }
+    return new DoorLeafPose(facing, -(facing.getHorizontalAngle() + 180F), shift, px, pz, angle,
+        (centreZ - LEAF_PX / 2) / 16, (centreZ + LEAF_PX / 2) / 16, centreX);
   }
 
   // --- the swing's tile entity ----------------------------------------------------------------------

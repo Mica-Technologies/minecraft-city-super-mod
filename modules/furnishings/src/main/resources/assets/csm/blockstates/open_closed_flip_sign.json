@@ -1,0 +1,60 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:furniture/market/opensign/open_closed_flip_sign_floor"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "closed": {
+      "false": {
+        "textures": {
+          "front": "csm:blocks/furniture/market/opensign/flip_open",
+          "back": "csm:blocks/furniture/market/opensign/flip_closed"
+        }
+      },
+      "true": {
+        "textures": {
+          "front": "csm:blocks/furniture/market/opensign/flip_closed",
+          "back": "csm:blocks/furniture/market/opensign/flip_open"
+        }
+      }
+    },
+    "rest": {
+      "floor": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_floor"
+      },
+      "counter": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_counter"
+      },
+      "sideboard": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_sideboard"
+      },
+      "table": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_table"
+      },
+      "side_table": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_side_table"
+      },
+      "tv_stand": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_tv_stand"
+      },
+      "coffee_table": {
+        "model": "csm:furniture/market/opensign/open_closed_flip_sign_coffee_table"
+      }
+    },
+    "inventory": [
+      {}
+    ]
+  }
+}

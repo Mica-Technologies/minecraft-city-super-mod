@@ -1,0 +1,96 @@
+{
+  "textures": {
+    "front": "csm:blocks/furniture/market/opensign/flip_open",
+    "back": "csm:blocks/furniture/market/opensign/flip_closed",
+    "edge": "csm:blocks/furniture/market/opensign/card_back",
+    "cup": "csm:blocks/furniture/market/opensign/cup",
+    "string": "csm:blocks/furniture/market/opensign/string",
+    "particle": "csm:blocks/furniture/market/opensign/card_back"
+  },
+  "elements": [
+    {
+      "from": [
+        4.0,
+        6,
+        7.875
+      ],
+      "to": [
+        12.0,
+        11,
+        8.125
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#back",
+          "uv": [
+            0,
+            0,
+            16,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#edge"
+        },
+        "west": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#edge"
+        },
+        "down": {
+          "texture": "#edge"
+        }
+      }
+    },
+    {
+      "from": [
+        5.0,
+        11,
+        8
+      ],
+      "to": [
+        5.15,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#string"
+        },
+        "south": {
+          "texture": "#string"
+        }
+      }
+    },
+    {
+      "from": [
+        10.85,
+        11,
+        8
+      ],
+      "to": [
+        11.0,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#string"
+        },
+        "south": {
+          "texture": "#string"
+        }
+      }
+    }
+  ]
+}

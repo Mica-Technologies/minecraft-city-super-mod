@@ -234,6 +234,54 @@ which currency is in force. So an operator who allows the integration and runs
 | `itemRenderDistance` | 32 | client | how far away the goods are drawn |
 | `priceLabelDistance` | 8 | client | how far away the price card is drawn |
 
+## Window signs: OPEN, CLOSED and store hours (#423)
+
+Shop window signs for any shop, working or decorative: four neon OPEN signs (red and blue, red,
+pink and blue, green), an LED OPEN sign and the same with a chasing border, a flip card that reads
+OPEN one side and CLOSED the other, and a store hours card. Code:
+`modules/furnishings/.../furniture/market/opensign/`; assets: `gen_shop_open_signs.py`, which
+also checks the tab lines (they carry the boxes).
+
+**Mounts are block ids.** The metadata is full (facing, lit or flipped, and the last redstone
+signal), so each mount is its own id: the base id stands (the item, on the Signs & Tags row) and
+`_glass`, `_wall`, `_hang` and, for the two cards, `_door` are in `CsmTabFurnishingsHidden`. The
+item places whichever the clicked face asks for (`BlockShopSign.getStateForPlacement`):
+
+| Clicked | Mount | Facing (front) |
+|---|---|---|
+| a top | stands (`REST` sits it on a counter, as the other counter pieces) | toward the player |
+| an underside | hangs on chains or strings | toward the player |
+| the side of glass (material glass, a pane, or an `ICsmCentredThinWall`) | `_glass`, against it; reaches 7 px across to a pane's centre plane (`PANE`, read, never stored) | into the glass, so it reads from outside |
+| the side of a glazed swinging door (a card only) | `_door` | into the leaf |
+| the side of anything else | `_wall` | out from the wall |
+
+Every mount drops, and picks as, the standing sign. A sign whose support goes (the block below,
+above or behind, or its door) drops.
+
+**Switching.** A neon or LED sign is lit or dark (`LIT`); a click switches it, and a redstone
+signal *changing* switches it to match (powered is lit), so a switch or a daylight sensor runs it
+and a click overrides it until the signal next changes. `POWERED` keeps the last signal so only a
+change acts; the state mapper leaves it out of the model, so it costs no baked variant. A flip
+card turns the same way (`CLOSED`; powered shows OPEN). Lit signs give light 10 (neon) and 8 (LED),
+and each lit face has an OptiFine `_e` emissive companion; the chasing LED's face and its `_e` are
+both four frames tall with the same `.mcmeta`.
+
+**On a door.** A card clicked onto a glazed swinging door (Building's storefront, half-glass,
+lite and fire doors; not the sliders or custom doors) becomes `_door`: a block in the cell in
+front of the door on the side it was hung from, which draws nothing itself. Its tile entity
+(`TileEntityShopDoorCard`, no data) exists only for `TileEntityShopDoorCardRenderer`, which asks
+the door for its leaf's pose through Core's `ICsmDoorLeaf` and draws the card's `_glass` model
+on the leaf's face: the door's facing, its centring between panes and its swing, part way
+through a swing too. Its box is the card's, carried through the same pose, so a click on the card
+from its side flips it (the ray meets the card's cell first) while a click anywhere else on the
+door opens the door. The door lets a click with a card in hand through to the item
+(`ICsmDoorCard`), so no sneaking is needed to hang one. Neither module names the other's classes:
+without Building a card against a door is just a card against whatever is there.
+
+The card's cell must be free (air) in front of the door. A card on the inside of a door that
+swings in is drawn in the door's own cell while the door is shut, which is why the box, not the
+cell, decides what a click hits.
+
 ## Testing
 
 - **Emerald mode** needs nothing extra.
