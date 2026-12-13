@@ -181,10 +181,12 @@ public class BlockRoadReflector extends AbstractBlockRoadMarking {
     return state.getValue(SHAPE);
   }
 
+  /** Cutout, not solid: the lens's emissive companion is drawn over it, and only a cutout pass cuts
+   * out its clear texels (CsmEmissiveOverlay). */
   @Override
   @Nonnull
   public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.SOLID;
+    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   /**

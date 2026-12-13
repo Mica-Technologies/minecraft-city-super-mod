@@ -273,10 +273,12 @@ empty hand, right-click steps it a cell and sneak-right-click turns it through t
 and both facings. Paint continues a line through a reflector of its slope too. A reflector is a
 marking: it stacks on paint and devices stand on it. Survival cost: one reflective sheeting.
 
-Each lens texture (`lens_<colour>`) has an OptiFine `_e` emissive companion, so under OptiFine the
-lenses draw full-bright at night while the body and the lens rim stay world-lit. This is only a
-stand-in for retroreflection (the glow is the same from every angle), and it needs no tile entity
-and no code. Without OptiFine nothing references the `_e` sprites.
+Each lens texture (`lens_<colour>`) has an `_e` emissive companion, so the lenses draw full-bright
+at night while the body and the lens rim stay world-lit: OptiFine draws it, and without OptiFine
+Core's `CsmEmissiveOverlay` does (`PERFORMANCE_AND_SECURITY.md` § Emissive companions without
+OptiFine). This is only a stand-in for
+retroreflection (the glow is the same from every angle), and it needs no tile entity and no code
+in the block.
 
 ## Placing by hand
 

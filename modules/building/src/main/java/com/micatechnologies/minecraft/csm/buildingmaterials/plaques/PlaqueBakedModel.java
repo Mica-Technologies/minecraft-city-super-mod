@@ -4,6 +4,7 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.micatechnologies.minecraft.csm.buildingmaterials.plaques.PlaqueLayout.Piece;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBakedModelWrappers;
+import com.micatechnologies.minecraft.csm.codeutils.CsmEmissiveOverlay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,7 +46,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * @since 2026.11
  */
 @SideOnly(Side.CLIENT)
-public class PlaqueBakedModel extends BakedModelWrapper<IBakedModel> {
+public class PlaqueBakedModel extends BakedModelWrapper<IBakedModel>
+    implements CsmEmissiveOverlay.QuadsByState {
 
   private static final Cache<Key, List<BakedQuad>> CACHE =
       CacheBuilder.newBuilder().maximumSize(2048).build();

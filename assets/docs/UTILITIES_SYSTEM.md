@@ -254,7 +254,8 @@ tanks' OBJ quads); classes in `powergrid.water`.
 The hidden blocks are in `CsmTabUtilitiesHidden` (order -6, after every other module's hidden
 tab, so no existing hidden block moves in the registry). Nothing here ticks, has a tile entity or
 a renderer: every model is baked, and the one thing that moves (the obstruction light on a
-tank's finial) is an animated texture with its OptiFine `_e` companion.
+tank's finial) is an animated texture with its `_e` companion (OptiFine, or Core's
+`CsmEmissiveOverlay`).
 
 ### The tower is stacked; the tank is placed whole
 
@@ -539,7 +540,8 @@ quads); classes in `powergrid.sewer`.
 
 Nothing here ticks, has a tile entity or a renderer. The two things that move (the panel's alarm
 beacon and the generator's controller display) are animated textures; the beacon borrows the
-water tower's flashing obstruction light and its `_e` companion.
+water tower's flashing obstruction light and its `_e` companion (drawn by OptiFine or Core's
+`CsmEmissiveOverlay`).
 
 ### Already in Roads' Streetscape, so not here
 

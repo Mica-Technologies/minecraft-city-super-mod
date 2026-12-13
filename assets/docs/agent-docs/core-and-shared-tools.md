@@ -118,3 +118,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `check_reobf_refs.py` -- disassembles release jars and fails if they name a Minecraft member by its dev
   (MCP) name where the previous release did not: the reobfuscation gap a dev client and a green build
   both miss, and that crashed the first real launcher test of the module jars. Run it before tagging a release
+- `build_emissive_glow_demo.py --instance run-xxxxxx [--create]` -- the emissive glow demo
+  (#425) in a flat world named "Emissive Glow 425", at midnight with no light placed: follows
+  every texture in the modules' `assets/csm/emissive/<modid>.txt` lists to the blockstates that
+  wear it and places each block once per state metadata stores (less its facing), one row per
+  module. `--list` prints the blocks found without a game. A new list entry shows up with no
+  change to the script

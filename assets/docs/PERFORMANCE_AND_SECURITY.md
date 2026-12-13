@@ -499,9 +499,11 @@ invisible or patchworked under any of them. What differs, and why:
   lenses was tried (2026-11-16) and changed nothing visible under BSL 8.2 by day or night, nor
   without shaders, so they were not added; the floodlights, signal backplates, LED signs and exit
   signs keep theirs.
-- **AUSM ignores OptiFine's `emissive.properties`**, so no `_e` companion glows under AUSM. Its
-  bloom reads `_glow`, `_emissive` and `_bloom` overlays (Lumenized style) instead. Lit blocks get
-  only their block light.
+- **AUSM ignores OptiFine's `emissive.properties`**, so OptiFine's way of drawing the `_e`
+  companions does not run under AUSM. Its bloom reads `_glow`, `_emissive` and `_bloom` overlays
+  (Lumenized style) instead. Core's own overlay (`CsmEmissiveOverlay`, which runs whenever
+  OptiFine is absent) bakes a full-bright quad into the chunk mesh; whether Celeritas keeps a
+  quad's own lightmap has not been checked.
 - **AUSM replaces each terrain quad's normals with one face normal** (Iris' formula), so CSM's
   smooth-normal logs and leaf cards shade per face under AUSM shaders, as they do in Celeritas.
 - **Under a shadow-casting pack, a crown's shadow is a lattice of blobs.** Each leaves cell casts
@@ -835,8 +837,9 @@ Each rule below exists because breaking it once produced a confident wrong answe
   caching anything. A violation corrupts *other* blocks later in the frame, never shows up in a
   build or a unit test, and has been rediscovered three times.
 - **A static glow needs no tile entity.** A baked block whose lit texture has an `_e` companion
-  glows without OptiFine through `CsmEmissiveOverlay.register(textures, models)` (the OPEN signs
-  are the first user): the companion is drawn as a full-bright quad in the chunk mesh. Reach for a
+  glows without OptiFine once the texture is listed in its module's
+  `assets/csm/emissive/<modid>.txt`: Core's `CsmEmissiveOverlay` draws the companion as a
+  full-bright quad in the chunk mesh (§ Emissive companions without OptiFine). Reach for a
   renderer only when the glow moves or changes faster than a block update.
 - **Cache through `CsmDisplayListCache`,** and release a position from the tile entity's
   `invalidate()` and `onChunkUnload()`. `CsmClientLifecycleHandler` clears every cache on
@@ -922,6 +925,46 @@ rebuilt with the chunk and rasterised underneath the TESR. `EnumBlockRenderType.
 remove it, but `renderBlockDamage` draws the block-breaking crack overlay only for `MODEL`, and the
 cracks were looked at live and kept. An empty model loses them too. What is left is a token cube or
 a single quad, both visual trade-offs to cost against measured numbers before proposing.
+
+### Emissive companions without OptiFine
+
+A lit texture's `<name>_e.png` holds only its lit pixels (tubes, LEDs, a lens), and OptiFine
+draws it over the texture at full brightness (Core's `assets/minecraft/optifine/emissive.properties`
+declares the suffix). Without OptiFine, Core's `CsmEmissiveOverlay` (#423, #425) does the same in
+the ordinary chunk mesh:
+
+- **Which textures.** Each module lists its own in `assets/csm/emissive/<modid>.txt`, one
+  `blocks/...` path a line. Core reads the lists of the installed modules each time the atlas is
+  stitched, stitches each companion, and maps the base sprite to it. `EmissiveListTest` fails the
+  build on a companion in no list that is not left out on purpose, and on a listed texture
+  without its companion. Left out: the signal backplate borders, whose renderer draws their
+  retroreflection itself (`SPAN_WIRE_SYSTEM.md`).
+- **Which models.** A wrapper registered with `CsmBakedModelWrappers.registerLast` (outside every
+  other wrapper, so it sees the quads they add) goes on a CSM block model when one of its quads
+  uses a listed texture, when it shows no quads without a state (a multipart), or when it is a
+  `CsmEmissiveOverlay.QuadsByState` model that adds quads by state (the filled racks, the address
+  plaques). Every other model is left as it was.
+- **The overlay.** Each quad drawn in the world with a listed texture gets a copy after it: same
+  corners, the companion's texture at the same place, white, unshaded, and a lightmap of 15 baked
+  in. Forge's `VertexLighterFlat` keeps the brighter of a quad's own lightmap and the world's
+  (smooth lighting too), so the copy is full-bright. Copies are made once per quad and cached.
+  Nothing ticks and nothing is drawn per frame; a chunk holding a glowing block bakes a few more
+  quads.
+- **State.** A lit state that swaps its texture (`_on`, a flashing frame) glows; an unlit one
+  wears a texture with no companion and goes dark with it. An animated companion keeps step
+  with its base when both have the same `.mcmeta`, which every CSM pair does.
+- **Layers.** The copy's clear texels are cut out, which only the cutout and translucent passes
+  do; in the solid pass they would draw black over the face. A block drawn in the solid pass gets
+  no copy, and the log names it once ("is drawn in the solid pass"). The demo world found three
+  such classes, all moved to the cutout-mipped pass for it (their textures are opaque, so they
+  look the same): the road reflectors, the Micafi desk devices (`BlockDeskDeviceFactory`) and
+  the open-frame racks.
+- **What it leaves alone.** With OptiFine installed nothing is wrapped. Items are drawn plain. A
+  face a renderer draws (a TESR) gets nothing. With `forgeLightPipelineEnabled=false` the copy is
+  lit as the world is, so the face looks as it did before.
+
+To make a new lit texture glow: give it a `_e` companion (most generators write one) and add its
+path to the module's list.
 
 ## Rules for tick code
 

@@ -520,7 +520,10 @@ and applies it as a translation.
 
 Eleven backplate textures have `_e` companions in `shared_textures` -- the OptiFine emissive
 overlay for the coloured border, which is retroreflective on a real plate. They stopped taking
-effect when the drawing moved here.
+effect when the drawing moved here. Core's `CsmEmissiveOverlay`, which draws listed companions
+without OptiFine, leaves them out on purpose (`EmissiveListTest`'s left-out list): this renderer
+owns the plates, and a pass added to their chunk geometry would never be drawn
+(`PERFORMANCE_AND_SECURITY.md` § Emissive companions without OptiFine).
 
 The declaration is not what is missing. The mod never shipped an `emissive.properties` of its
 own until the work zone pavement markers needed one, so the emissive these used to show came from

@@ -1,0 +1,9 @@
+# Textures whose OptiFine emissive companion (<texture>_e.png) Core draws at full
+# brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
+# the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
+# listed here nor left out on purpose there.
+blocks/lighting/shared_textures/floodlight_lens_dsxf1_on
+blocks/lighting/shared_textures/floodlight_lens_dsxf2_on
+blocks/lighting/shared_textures/floodlight_lens_dsxf3_on
+blocks/lighting/shared_textures/floodlight_lens_efm_on
+blocks/lighting/shared_textures/floodlight_lens_tfl_on

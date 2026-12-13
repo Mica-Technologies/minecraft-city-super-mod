@@ -164,8 +164,9 @@ layout and writes it into the tab line, and places the stickers' decals 0.2 px p
   (blue), fault (red). Redstone picks between the first two: powered is charging. Read at the
   root, the bottom cell, for the two-tall chargers. A right-click with an empty hand sets a fault
   and another clears it (back to what the redstone says); while it is set redstone changes
-  nothing. The blockstate swaps the lens texture; every lens and the DC screen have an OptiFine
-  `_e` companion. No tile entity, nothing ticks: the state is worked out on a neighbour change
+  nothing. The blockstate swaps the lens texture; every lens and the DC screen have an `_e`
+  companion (OptiFine draws it; without OptiFine Core's `CsmEmissiveOverlay` does). No tile entity,
+  nothing ticks: the state is worked out on a neighbour change
   and on placing.
 - **Not done:** an "occupied" mode from an Immersive Vehicles car parked in the stall. Roads must
   not depend on Vehicles, and seeing a parked car means scanning for entities; a vehicle module
