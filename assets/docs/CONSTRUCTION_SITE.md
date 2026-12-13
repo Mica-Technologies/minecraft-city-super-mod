@@ -116,6 +116,40 @@ stored facing, as it did when it was one fixed model.
   hung over an opening is wired out to the posts beside the opening, #400), and
   the heavier terminal post with a dome cap wherever a run ends or turns; line posts get a loop
   cap the rail passes through.
+- **A chain-link run steps with the ground** (#428), the way a real stepped fence is built: where
+  it steps up or down a block, over a ledge or up a hill, the lower run's last post is a **step
+  post** that rises a block, with a half panel up to it, and the upper run carries its panel
+  across to it. Before, the run broke apart there: the upper fence stopped at its own post, the
+  lower one ran its arm, top rail and all, into the ledge's face, and a block-high hole was left
+  between them. The rule is Core's `CsmFenceJoins.stepsUp`, shared with Venues' court fence:
+  the lower fence is the **top course** of its run (so a stacked run steps from its top course),
+  the same chain-link stands one block up on that side, and the cell above the lower fence is
+  free -- air, a plant, or the lower run's barbed top. A cell the upper fence already joins (a
+  solid block, a wall, another fence) is left as it was. The lower fence draws the step: its post
+  runs on up through the cell above (`*_step_post_line|terminal`, the cap ending flush at y 32,
+  the most a JSON element may reach) with a half panel and top rail out to the step
+  (`*_step_mesh`), and its panel on that side carries its mesh on up instead of wearing the top
+  rail; the upper fence just counts the step as a side it joins. Every lookup stays within one
+  block of the fence asking, diagonals included, so a change always re-renders both ends.
+  Each side of a chain-link fence is therefore a six-way `north|east|south|west`
+  (`none`, `panel`, `wired`, `step`, `panel_step`, `wired_step`: a panel, its tension wire, a
+  step) with `up` and `terminal`, **5,184 states**; `terminal` and the wires count a step like
+  any other side. The step parts turn ambient occlusion off, as the temporary fence does, since
+  they stand in the cell above. Collision: the step post and its step panels stand a block
+  taller (2.5), and the upper fence also takes in the rest of the panel and the step post's
+  column at its own height, because an entity a block or more above the lower fence no longer
+  asks it for boxes. A drop of **two or more** blocks is not bridged: the lower fence's arm still
+  runs into the ledge's face and the upper fence stops at its post, as before. Only a step of one
+  block counts, from the lower run's top course to the course beside it a block up: a one-course
+  run beside a two-course run on a one-block ledge (tops two apart) gets a step post that meets
+  the upper run's bottom course, and the upper run's top course stops at its own post above it.
+- **The barbed-wire top steps too.** A top whose neighbour on a side is barbed wire one block
+  down, with the cell above that free (the top on the lower run, sitting on the step post), runs
+  its strands on to the step post's line and stands a sleeve and a second set of arms on the step
+  post's top (`barbed_top_step`), so the wire carries over the step. Its sides are a three-way
+  `none|join|step`; a top with nothing to join turns its arms along the fence under it
+  (`along_z`), where it always stood them along x before, which drew a lone top across a run
+  along z as a Y. **162 states.**
 - **The mesh is a zero-thickness cutout plane** through the post, from a 32 px diamond texture whose
   pitch divides the block, so mesh on neighbouring blocks and courses is one mesh. A mesh is a
   pattern of holes; a box would draw every wire twice. The temporary fence uses the same mesh.

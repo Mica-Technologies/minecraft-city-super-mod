@@ -143,6 +143,54 @@ def main():
             put(px + 1, y, pz, "csm:" + finish, W)
         sign(px, pz + 4, finish.replace("wall_", "").replace("_", " "), "outside corners")
 
+    # --- chain-link stepping a one-block ledge ---------------------------------------------------
+    CL, BT = "csm:chainlink_fence", "csm:chainlink_barbed_top"
+
+    def stepped(z, high=1, top=None, upper_first=True, lower=CL, upper=CL):
+        """A run along x at z: three fences on a one-block ledge and three on the floor."""
+        up_x, low_x = ((0, 1, 2), (3, 4, 5)) if upper_first else ((3, 4, 5), (0, 1, 2))
+        for x in up_x:
+            put(x, y0, z, "minecraft:stone")
+            for dy in range(high):
+                put(x, y0 + 1 + dy, z, upper)
+            if top:
+                put(x, y0 + 1 + high, z, top)
+        for x in low_x:
+            for dy in range(high):
+                put(x, y0 + dy, z, lower)
+            if top:
+                put(x, y0 + high, z, top)
+
+    stepped(16)                                        # the reported case
+    stepped(19, upper_first=False)                     # mirrored
+    stepped(22, high=2)                                # two courses tall
+    stepped(25, top=BT)                                # with barbed tops
+    stepped(28, lower="csm:court_fence", upper="csm:court_fence")
+    stepped(31, lower="csm:court_fence")               # court fence below Building's chain-link
+    # along z, upper run to the north
+    for z in (16, 17, 18):
+        put(10, y0, z, "minecraft:stone")
+        put(10, y0 + 1, z, CL)
+    for z in (19, 20, 21):
+        put(10, y0, z, CL)
+    # a staircase, one block a step
+    for i in range(5):
+        for dy in range(4 - i):
+            put(14 + i, y0 + dy, 16, "minecraft:stone")
+        put(14 + i, y0 + 4 - i, 16, CL)
+    # a one-block ditch between two ledges
+    for x in (14, 15, 16, 18, 19, 20):
+        put(x, y0, 20, "minecraft:stone")
+        put(x, y0 + 1, 20, CL)
+    put(17, y0, 20, CL)
+    # the lower run turns a corner at the step post
+    for x in (14, 15, 16):
+        put(x, y0, 24, "minecraft:stone")
+        put(x, y0 + 1, 24, CL)
+    for (x, z) in ((17, 24), (18, 24), (17, 25), (17, 26)):
+        put(x, y0, z, CL)
+    sign(7, 13, "Chain-link", "on a step")
+
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"
     bx = 72
