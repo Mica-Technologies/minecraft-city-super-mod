@@ -111,6 +111,21 @@ def main():
     for i in range(6):
         put(x0 + i, y0, 5, "csm:channelizing_wall_" + ("orange" if i % 2 == 0 else "white"), S)
     sign(x0 + 2, -3, "Any colour,", "one piece")
+    # containers and dumpsters, then canopy decks of two styles
+    for i, c in enumerate(("container_blue", "container_grey", "container_green")):
+        put(x0 + i, y0, 9, "csm:" + c, S)
+    for i, c in enumerate(("dumpster_blue", "dumpster_maroon")):
+        put(x0 + 4 + i, y0, 9, "csm:" + c, S)
+    for i, c in enumerate(("cityline", "cityline", "riverway", "riverway")):
+        put(x0 + i, y0 + 2, 13, "csm:canopy_deck_flat_" + c)
+
+    # --- a window run with a door set into it, at the window's front and middle depths ---------
+    for row, depth in ((-8, 0), (-12, 1)):
+        for x in (0, 1, 2, 4, 5, 6):
+            for dy in range(2):
+                put(x, y0 + dy, row, "csm:glass_window_aluminium", S | depth << 2)
+        blocks.append({"x": 3, "y": y0, "z": row, "block": "csm:door_wood_oak", "metadata": 3})
+    sign(8, -10, "Window run", "with a door")
 
     # --- wall finishes round outside corners ----------------------------------------------------
     pillars = (("wall_paint_white", 1), ("wall_tile_subway_white", 2),
