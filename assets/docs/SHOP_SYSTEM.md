@@ -263,8 +263,16 @@ signal *changing* switches it to match (powered is lit), so a switch or a daylig
 and a click overrides it until the signal next changes. `POWERED` keeps the last signal so only a
 change acts; the state mapper leaves it out of the model, so it costs no baked variant. A flip
 card turns the same way (`CLOSED`; powered shows OPEN). Lit signs give light 10 (neon) and 8 (LED),
-and each lit face has an OptiFine `_e` emissive companion; the chasing LED's face and its `_e` are
-both four frames tall with the same `.mcmeta`.
+and each lit face has an `_e` emissive companion (the tubes or LEDs alone); the chasing LED's face
+and its `_e` are both four frames tall with the same `.mcmeta`. OptiFine draws the companions
+itself. Without OptiFine, Core's `CsmEmissiveOverlay` does (`ShopSignGlow` registers the six lit
+faces and the `open_sign_*` models from the client `preInit`): it stitches each companion and wraps
+the models through `CsmBakedModelWrappers`, so a quad drawn in the world with a lit face gets a
+copy after it with the companion's texture and a lightmap of 15 baked in. Forge's block lighter
+keeps the brighter of a quad's lightmap and the world's (`VertexLighterFlat`, smooth lighting
+too), so the tubes are full-bright in the chunk mesh, with no tile entity and nothing per frame.
+An unlit sign shows its `_off` face, which has no companion; items are left plain; with OptiFine
+installed nothing is wrapped; with `forgeLightPipelineEnabled=false` the copy is lit as the world is.
 
 **On a door.** A card clicked onto a glazed swinging door (Building's storefront, half-glass,
 lite and fire doors; not the sliders or custom doors) becomes `_door`: a block in the cell in

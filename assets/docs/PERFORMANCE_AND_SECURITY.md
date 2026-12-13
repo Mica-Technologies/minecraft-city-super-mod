@@ -834,6 +834,10 @@ Each rule below exists because breaking it once produced a confident wrong answe
   in "Display lists: one texture, no cached state" in `TRAFFIC_SIGNAL_SYSTEM.md` -- read it before
   caching anything. A violation corrupts *other* blocks later in the frame, never shows up in a
   build or a unit test, and has been rediscovered three times.
+- **A static glow needs no tile entity.** A baked block whose lit texture has an `_e` companion
+  glows without OptiFine through `CsmEmissiveOverlay.register(textures, models)` (the OPEN signs
+  are the first user): the companion is drawn as a full-bright quad in the chunk mesh. Reach for a
+  renderer only when the glow moves or changes faster than a block update.
 - **Cache through `CsmDisplayListCache`,** and release a position from the tile entity's
   `invalidate()` and `onChunkUnload()`. `CsmClientLifecycleHandler` clears every cache on
   disconnect.
