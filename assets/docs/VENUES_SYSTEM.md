@@ -1696,7 +1696,7 @@ metadata): 0 green, 1 dark green, 2 blue, 3 light blue, 4 red, 5 terracotta, 6 p
 | `volleyball_net` | facing, bit 2 the women's height | 2.43 m (men's) or 2.24 m (women's) to the top of a 1 m band, posts in the end blocks' middles, an antenna over each sideline (the edge of the block next to each post). 11 blocks indoors, 10 on sand. A sneak-click with an empty hand switches the height |
 | `tennis_umpire_chair` | facing | A unit two blocks tall |
 | `court_players_bench` | facing | A run, sat on with a click |
-| `court_fence` | the windscreen: 0 none, 1 green, 2 blue, 3 black | Chain-link drawn as Building's is: a post a block, a panel to every side that meets a fence, gate, wall or solid face (CSM's one fence rule, `CsmFenceJoins`, #400), stacking with any chain-link (Building's too), the top rail on the top course |
+| `court_fence` | the windscreen: 0 none, 1 green, 2 blue, 3 black | Chain-link drawn as Building's is: a post a block, a panel to every side that meets a fence, gate, wall or solid face (CSM's one fence rule, `CsmFenceJoins`, #400), stacking with any chain-link (Building's too), the top rail on the top course; it steps as Building's does (#428, `CsmFenceJoins.stepsUp`): where a run steps up a block the lower run's top course is a step post that rises a block, with a half panel and its windscreen up to it, and the upper run carries its panel across. The curtain does not step |
 | `court_divider_curtain` | the colour: 0 green, 1 blue, 2 black, 3 grey | The same joining, mesh and a top pipe |
 | `tennis_ball_machine` | facing (the way it shoots) | Decor |
 | `court_scoreboard` | facing (towards the reader) | A unit 3 blocks wide, the board 1.5 blocks tall on two posts, the master the left post's foot. Each player's colour, serve lamp, name, games by set (the current set in amber) and points |
@@ -1811,8 +1811,9 @@ lap counter (a few coloured quads and one display list each; toggle `venueCourts
 
 **States**: `court_acrylic`, `track_surface` 16 each; `sports_sand` 1; the anchors 4 each; the
 painted cells 1 each; `tennis_net`, `pickleball_net` 80 each (facing, ends, sag); `volleyball_net`
-128; `court_fence`, `court_divider_curtain` 128 each; `court_players_bench` 16; `track_hurdle` 16;
-the other twelve fixtures 4 each. **667 states** for 27 blocks, against the thousands a
+128; `court_fence` 2,048 (a four-way side each, for the steps of #428); `court_divider_curtain`
+128; `court_players_bench` 16; `track_hurdle` 16;
+the other twelve fixtures 4 each. **2,587 states** for 27 blocks, against the thousands a
 picture-per-cell track would have needed. **Atlas**: 57 small sprites, 25,088 texels (0.07% of
 the atlas, which was already past 8192 x 4096).
 

@@ -36,6 +36,11 @@ import net.minecraft.world.IBlockAccess;
  * {@code canBeConnectedTo} through {@link #canBeConnectedTo}, so a vanilla fence or wall beside it
  * joins it too.</p>
  *
+ * <p>A fence that stacks (a stack group) also steps (#428): where a run of it steps up a block,
+ * {@link #stepsUp} makes the lower run's top course a step post rising to meet the upper run, and
+ * {@link #stepsDown} has the upper run run its panel across to it. {@link #joins} is untouched by
+ * this, so nothing else ever joins diagonally.</p>
+ *
  * @since 2026.12
  */
 public final class CsmFenceJoins {
@@ -240,6 +245,97 @@ public final class CsmFenceJoins {
     }
     Block block = world.getBlockState(pos).getBlock();
     return block instanceof ICsmFence && group.equals(((ICsmFence) block).getFenceStackGroup());
+  }
+
+  /**
+   * Whether a stacking fence run steps up one block on one side (#428). Pure: the rule the world
+   * versions below apply.
+   *
+   * <p>The lower fence is the top course of its run, the cell above it (the step cell) is not the
+   * same fence going on, and the upper fence stands diagonally above, beside the step cell, without
+   * already joining it. Then the lower fence's post rises a block as the step post, with a half
+   * panel up to it on that side, and the upper fence runs its panel across to the step post. A step
+   * cell holding air, a plant, or a barbed-wire top (which refuses fence joins) is free; one holding
+   * a solid block, a wall or another fence is joined by the upper fence instead, and stays as it
+   * was.</p>
+   *
+   * @param lowerInGroup    the lower block is a fence of the group
+   * @param cellInGroup     the step cell, above the lower fence, is a fence of the group
+   * @param upperInGroup    the block beside the step cell is a fence of the group
+   * @param upperJoinsCell  that upper fence joins whatever is in the step cell
+   *
+   * @return whether the run steps there
+   *
+   * @since 2026.12
+   */
+  public static boolean steps(boolean lowerInGroup, boolean cellInGroup, boolean upperInGroup,
+      boolean upperJoinsCell) {
+    return lowerInGroup && !cellInGroup && upperInGroup && !upperJoinsCell;
+  }
+
+  /**
+   * Whether the fence at {@code pos} is a step post on its {@code side}: it is the top course of a
+   * run of {@code group}, and the same fence stands one block up on that side, so the post rises a
+   * block to meet it (#428). Looks no further than one block from {@code pos}, diagonals included,
+   * so a change that alters the answer always re-renders the fence.
+   *
+   * @param world the world
+   * @param pos   the lower fence's position
+   * @param side  the side the run steps up toward
+   * @param group the lower fence's stack group, or null (a fence that does not stack never steps)
+   *
+   * @return whether the post rises there
+   *
+   * @since 2026.12
+   */
+  public static boolean stepsUp(IBlockAccess world, BlockPos pos, EnumFacing side,
+      @Nullable String group) {
+    if (group == null) {
+      return false;
+    }
+    BlockPos cell = pos.up();
+    BlockPos upper = cell.offset(side);
+    boolean upperInGroup = stacksWith(world, upper, group);
+    return steps(stacksWith(world, pos, group), stacksWith(world, cell, group), upperInGroup,
+        upperInGroup && joins(world, upper, side.getOpposite()));
+  }
+
+  /**
+   * Whether the fence at {@code pos} meets a step post one block down on its {@code side}: the
+   * other end of {@link #stepsUp}, asked of the upper fence, which then runs its panel across to
+   * the step post as if it joined it.
+   *
+   * @param world the world
+   * @param pos   the upper fence's position
+   * @param side  the side the run steps down toward
+   * @param group the upper fence's stack group, or null
+   *
+   * @return whether a step post is there
+   *
+   * @since 2026.12
+   */
+  public static boolean stepsDown(IBlockAccess world, BlockPos pos, EnumFacing side,
+      @Nullable String group) {
+    return stacksWith(world, pos, group)
+        && stepsUp(world, pos.offset(side).down(), side.getOpposite(), group);
+  }
+
+  /**
+   * Whether the fence of {@code group} at {@code pos} carries a panel on its {@code side}: it joins
+   * what is there, or meets a step post down there ({@link #stepsDown}).
+   *
+   * @param world the world
+   * @param pos   the fence's position
+   * @param side  the side
+   * @param group its stack group, or null
+   *
+   * @return whether a panel runs out that side
+   *
+   * @since 2026.12
+   */
+  public static boolean panelOn(IBlockAccess world, BlockPos pos, EnumFacing side,
+      @Nullable String group) {
+    return joins(world, pos, side) || stepsDown(world, pos, side, group);
   }
 
   /**

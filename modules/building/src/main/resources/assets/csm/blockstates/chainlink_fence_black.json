@@ -7,8 +7,28 @@
   "multipart": [
     {
       "when": {
-        "terminal": "false",
-        "up": "true"
+        "OR": [
+          {
+            "terminal": "false",
+            "up": "true"
+          },
+          {
+            "terminal": "false",
+            "east": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "south": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "west": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "north": "step|panel_step|wired_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_post_line"
@@ -17,7 +37,11 @@
     {
       "when": {
         "terminal": "false",
-        "up": "false"
+        "up": "false",
+        "east": "none|panel|wired",
+        "south": "none|panel|wired",
+        "west": "none|panel|wired",
+        "north": "none|panel|wired"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_post_line_top"
@@ -25,8 +49,53 @@
     },
     {
       "when": {
-        "terminal": "true",
-        "up": "true"
+        "OR": [
+          {
+            "terminal": "false",
+            "east": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "south": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "west": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "false",
+            "north": "step|panel_step|wired_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_post_line"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "terminal": "true",
+            "up": "true"
+          },
+          {
+            "terminal": "true",
+            "east": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "south": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "west": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "north": "step|panel_step|wired_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_post_terminal"
@@ -35,7 +104,11 @@
     {
       "when": {
         "terminal": "true",
-        "up": "false"
+        "up": "false",
+        "east": "none|panel|wired",
+        "south": "none|panel|wired",
+        "west": "none|panel|wired",
+        "north": "none|panel|wired"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_post_terminal_top"
@@ -43,8 +116,40 @@
     },
     {
       "when": {
-        "east": "true",
-        "up": "true"
+        "OR": [
+          {
+            "terminal": "true",
+            "east": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "south": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "west": "step|panel_step|wired_step"
+          },
+          {
+            "terminal": "true",
+            "north": "step|panel_step|wired_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_post_terminal"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "panel|wired",
+            "up": "true"
+          },
+          {
+            "east": "panel_step|wired_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_mesh"
@@ -52,37 +157,7 @@
     },
     {
       "when": {
-        "south": "true",
-        "up": "true"
-      },
-      "apply": {
-        "model": "csm:constructionsite/chainlink_black_mesh",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "west": "true",
-        "up": "true"
-      },
-      "apply": {
-        "model": "csm:constructionsite/chainlink_black_mesh",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "north": "true",
-        "up": "true"
-      },
-      "apply": {
-        "model": "csm:constructionsite/chainlink_black_mesh",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "east": "true",
+        "east": "panel|wired",
         "up": "false"
       },
       "apply": {
@@ -91,7 +166,24 @@
     },
     {
       "when": {
-        "south": "true",
+        "OR": [
+          {
+            "south": "panel|wired",
+            "up": "true"
+          },
+          {
+            "south": "panel_step|wired_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_mesh",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "panel|wired",
         "up": "false"
       },
       "apply": {
@@ -101,7 +193,24 @@
     },
     {
       "when": {
-        "west": "true",
+        "OR": [
+          {
+            "west": "panel|wired",
+            "up": "true"
+          },
+          {
+            "west": "panel_step|wired_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_mesh",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "panel|wired",
         "up": "false"
       },
       "apply": {
@@ -111,7 +220,24 @@
     },
     {
       "when": {
-        "north": "true",
+        "OR": [
+          {
+            "north": "panel|wired",
+            "up": "true"
+          },
+          {
+            "north": "panel_step|wired_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_mesh",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "panel|wired",
         "up": "false"
       },
       "apply": {
@@ -121,7 +247,7 @@
     },
     {
       "when": {
-        "wire_east": "true"
+        "east": "wired|wired_step"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_wire"
@@ -129,7 +255,7 @@
     },
     {
       "when": {
-        "wire_south": "true"
+        "south": "wired|wired_step"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_wire",
@@ -138,7 +264,7 @@
     },
     {
       "when": {
-        "wire_west": "true"
+        "west": "wired|wired_step"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_wire",
@@ -147,10 +273,45 @@
     },
     {
       "when": {
-        "wire_north": "true"
+        "north": "wired|wired_step"
       },
       "apply": {
         "model": "csm:constructionsite/chainlink_black_wire",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "step|panel_step|wired_step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_mesh"
+      }
+    },
+    {
+      "when": {
+        "south": "step|panel_step|wired_step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_mesh",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "step|panel_step|wired_step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_mesh",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "step|panel_step|wired_step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/chainlink_black_step_mesh",
         "y": 270
       }
     }

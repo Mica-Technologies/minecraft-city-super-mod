@@ -13,8 +13,10 @@ does -- a post at the centre and a panel out to each side it connects on:
 - the silt fence, black geotextile on wooden stakes;
 - permanent chain-link in galvanized and black vinyl-coated, which stacks: a tall fence is several
   one-block courses sharing one post and one mesh, with the top rail and post cap only on the top
-  course and the tension wire only along the bottom;
-- the barbed-wire top that sits on a chain-link fence: V arms and three strands a side.
+  course and the tension wire only along the bottom; where a run steps up a block (#428), the lower
+  run's top course draws a step post rising through the cell above, with a half panel up to it;
+- the barbed-wire top that sits on a chain-link fence: V arms and three strands a side, carried on
+  across a step to a second set of arms on the step post's top.
 
 The temporary fence and the chain-link share one mesh texture, drawn as a zero-thickness cutout
 plane through the post; a mesh is a pattern of holes, and a plane is the only way to draw it that
@@ -225,6 +227,27 @@ def cl_wire():
     return [box(8, 0.35, 7.85, 16, 0.65, 8.15, "#post")]
 
 
+# A step post (#428): where a run steps up a block, the lower run's top course draws its post on
+# up through the cell above, with a half panel out to the upper run, whose panel meets it there.
+# Drawn in the cell above (y 16..32), which a JSON model allows; every span lies wholly in that
+# cell, so box()'s fitted UVs shift it a whole block, and the mesh lines up with the course below.
+# The cap cannot stand proud of the post as it does at y 16 (an element past 32 fails the whole
+# model), so it ends flush with the top rail at 32.
+STEP_CAP = 30.75
+
+
+def cl_step_post(terminal):
+    a, b = TERMINAL_POST if terminal else LINE_POST
+    return [box(a, 16, a, b, STEP_CAP, b, "#post"),
+            box(a - 0.25, STEP_CAP, a - 0.25, b + 0.25, 32, b + 0.25, "#post")]
+
+
+def cl_step_mesh():
+    """The half panel up to the step post, with the top rail, a block up."""
+    return [plane(8, 16, 16, 16 + MESH_TOP, 8, "#mesh"),
+            box(8, 16 + RAIL[0], 7.4, 16, 16 + RAIL[1], 8.6, "#post")]
+
+
 # Temporary fence: panels 1.75 blocks tall in 1.2 px tube frames.
 TUBE = 1.2
 FRAME_END = 8.6           # the panel's end tube, just east of the post line
@@ -297,6 +320,27 @@ def barbed_strands():
     return els
 
 
+def _shift_x(elements, dx):
+    """The same elements moved dx along x (UVs re-fitted to the new position)."""
+    out = []
+    for el in elements:
+        f, t = el["from"], el["to"]
+        first = next(iter(el["faces"].values()))
+        uv = first["uv"] if first["texture"] == "#barb" else None
+        moved = box(f[0] + dx, f[1], f[2], t[0] + dx, t[1], t[2], first["texture"], uv=uv,
+                    faces=tuple(el["faces"].keys()),
+                    rotation=dict(el["rotation"], origin=[el["rotation"]["origin"][0] + dx]
+                                  + el["rotation"]["origin"][1:]) if "rotation" in el else None)
+        out.append(moved)
+    return out
+
+
+def barbed_step():
+    """Where a run steps down a block (#428): the strands carried on to the step post's line, a
+    block east, and a sleeve and arms on the step post's top, which is level with this one's."""
+    return _shift_x(barbed_sleeve() + barbed_arms(), 16) + _shift_x(barbed_strands(), 8)
+
+
 # --------------------------------------------------------------------------------------------
 # Models and blockstates
 # --------------------------------------------------------------------------------------------
@@ -359,6 +403,11 @@ def models():
         out[p + "mesh"] = _model(cl_mesh(False), tex, "post")
         out[p + "mesh_top"] = _model(cl_mesh(True), tex, "post")
         out[p + "wire"] = _model(cl_wire(), tex, "post")
+        # The step parts stand in the cell above, where smooth lighting has nothing of its own to
+        # interpolate (the temporary fence's trouble, below): flat lighting, as there.
+        out[p + "step_post_line"] = _model(cl_step_post(False), tex, "post", ao=False)
+        out[p + "step_post_terminal"] = _model(cl_step_post(True), tex, "post", ao=False)
+        out[p + "step_mesh"] = _model(cl_step_mesh(), tex, "post", ao=False)
         half = cl_mesh(True) + cl_wire()
         out[p + "inventory"] = _model(cl_post(True, True) + half + _mirror_x(half), tex, "post",
                                       parent="block/block")
@@ -388,6 +437,7 @@ def models():
     out["barbed_top_sleeve"] = _model(barbed_sleeve(), BARB_TEXTURES, "post")
     out["barbed_top_arms"] = _model(barbed_arms(), BARB_TEXTURES, "post")
     out["barbed_top_strands"] = _model(barbed_strands(), BARB_TEXTURES, "post")
+    out["barbed_top_step"] = _model(barbed_step(), BARB_TEXTURES, "post", ao=False)
     out["barbed_top_inventory"] = _model(
         barbed_sleeve() + barbed_arms() + barbed_strands() + _mirror_x(barbed_strands()),
         BARB_TEXTURES, "post", parent="block/block")
@@ -426,30 +476,84 @@ def _sides(model, extra=None):
     return parts
 
 
+def _turned(model, rot):
+    apply = {"model": _ref(model)}
+    if rot:
+        apply["y"] = rot
+    return apply
+
+
+# A chain-link fence's side (BlockSiteFence.ChainSide): a panel, with or without its tension wire,
+# and whether the post steps up a block there (#428).
+CL_PANEL = "panel|wired"                       # a panel, no step
+CL_STEP = "step|panel_step|wired_step"          # the post steps up
+CL_PANEL_STEP = "panel_step|wired_step"         # a panel under a step
+CL_NO_STEP = "none|panel|wired"
+CL_WIRED = "wired|wired_step"
+CL_SIDES = [side for side, _ in SIDES]
+
+
+def _cl_post_parts(p, terminal):
+    """The post, by whether it is the top course: it is not where the fence stacks on up, nor
+    where it is a step post, whose post runs on up through the cell above."""
+    t = "true" if terminal else "false"
+    kind = "terminal" if terminal else "line"
+    carries_on = [{"terminal": t, "up": "true"}] + [{"terminal": t, s: CL_STEP}
+                                                     for s in CL_SIDES]
+    top = {"terminal": t, "up": "false"}
+    top.update({s: CL_NO_STEP for s in CL_SIDES})
+    return [{"when": {"OR": carries_on}, "apply": {"model": _ref(p + "post_" + kind)}},
+            {"when": top, "apply": {"model": _ref(p + "post_%s_top" % kind)}},
+            {"when": {"OR": [{"terminal": t, s: CL_STEP} for s in CL_SIDES]},
+             "apply": {"model": _ref(p + "step_post_" + kind)}}]
+
+
+def _chainlink_parts(p):
+    parts = _cl_post_parts(p, False) + _cl_post_parts(p, True)
+    for side, rot in SIDES:
+        # The mesh carries on up where the fence stacks, and under a step; elsewhere on the top
+        # course it stops under the top rail.
+        parts.append({"when": {"OR": [{side: CL_PANEL, "up": "true"}, {side: CL_PANEL_STEP}]},
+                      "apply": _turned(p + "mesh", rot)})
+        parts.append({"when": {side: CL_PANEL, "up": "false"},
+                      "apply": _turned(p + "mesh_top", rot)})
+    # The tension wire, side by side: on a panel whose fence below does not carry the mesh on
+    # under it, so a course over an opening is wired out to the post beside it too (#400)
+    for side, rot in SIDES:
+        parts.append({"when": {side: CL_WIRED}, "apply": _turned(p + "wire", rot)})
+    # The half panel up to the step post, a block up (#428)
+    for side, rot in SIDES:
+        parts.append({"when": {side: CL_STEP}, "apply": _turned(p + "step_mesh", rot)})
+    return parts
+
+
+# A barbed-wire top's side (BlockSiteFence.BarbSide).
+BARB_ANY = "join|step"
+BARB_LONE = {"north": "none", "east": "none", "south": "none", "west": "none"}
+
+
+def _barbed_parts():
+    parts = [{"apply": {"model": _ref("barbed_top_sleeve")}},
+             {"when": {"OR": [{"east": BARB_ANY}, {"west": BARB_ANY},
+                              dict(BARB_LONE, along_z="false")]},
+              "apply": {"model": _ref("barbed_top_arms")}},
+             {"when": {"OR": [{"north": BARB_ANY}, {"south": BARB_ANY},
+                              dict(BARB_LONE, along_z="true")]},
+              "apply": {"model": _ref("barbed_top_arms"), "y": 90}}]
+    for side, rot in SIDES:
+        parts.append({"when": {side: BARB_ANY}, "apply": _turned("barbed_top_strands", rot)})
+    # On across a step down to the step post, with arms on its top (#428)
+    for side, rot in SIDES:
+        parts.append({"when": {side: "step"}, "apply": _turned("barbed_top_step", rot)})
+    return parts
+
+
 def blockstates():
     out = {}
     for name, finish in FINISH_OF.items():
         p = "chainlink_%s_" % finish
-        parts = [
-            {"when": {"terminal": "false", "up": "true"}, "apply": {"model": _ref(p + "post_line")}},
-            {"when": {"terminal": "false", "up": "false"},
-             "apply": {"model": _ref(p + "post_line_top")}},
-            {"when": {"terminal": "true", "up": "true"},
-             "apply": {"model": _ref(p + "post_terminal")}},
-            {"when": {"terminal": "true", "up": "false"},
-             "apply": {"model": _ref(p + "post_terminal_top")}},
-        ]
-        parts += _sides(p + "mesh", {"up": "true"})
-        parts += _sides(p + "mesh_top", {"up": "false"})
-        # The tension wire, side by side: on a panel whose fence below does not carry the mesh on
-        # under it, so a course over an opening is wired out to the post beside it too (#400)
-        for side, rot in SIDES:
-            apply = {"model": _ref(p + "wire")}
-            if rot:
-                apply["y"] = rot
-            parts.append({"when": {"wire_" + side: "true"}, "apply": apply})
         out[name] = {"variants": {"inventory": {"model": _ref(p + "inventory")}},
-                     "multipart": parts}
+                     "multipart": _chainlink_parts(p)}
     for name, screen in (("temp_fence", False), ("temp_fence_screened", True)):
         parts = [{"when": _along_x(), "apply": {"model": _ref("temp_fence_foot")}},
                  {"when": _along_z_only(), "apply": {"model": _ref("temp_fence_foot"), "y": 90}}]
@@ -472,11 +576,7 @@ def blockstates():
                          + _sides("silt_fence_half")}
     out["chainlink_barbed_top"] = {
         "variants": {"inventory": {"model": _ref("barbed_top_inventory")}},
-        "multipart": [{"apply": {"model": _ref("barbed_top_sleeve")}},
-                      {"when": _along_x(), "apply": {"model": _ref("barbed_top_arms")}},
-                      {"when": {"OR": [{"north": "true"}, {"south": "true"}]},
-                       "apply": {"model": _ref("barbed_top_arms"), "y": 90}}]
-        + _sides("barbed_top_strands")}
+        "multipart": _barbed_parts()}
     return out
 
 

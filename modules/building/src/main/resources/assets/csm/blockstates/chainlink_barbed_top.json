@@ -14,16 +14,17 @@
       "when": {
         "OR": [
           {
-            "east": "true"
+            "east": "join|step"
           },
           {
-            "west": "true"
+            "west": "join|step"
           },
           {
-            "north": "false",
-            "east": "false",
-            "south": "false",
-            "west": "false"
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "none",
+            "along_z": "false"
           }
         ]
       },
@@ -35,10 +36,17 @@
       "when": {
         "OR": [
           {
-            "north": "true"
+            "north": "join|step"
           },
           {
-            "south": "true"
+            "south": "join|step"
+          },
+          {
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "none",
+            "along_z": "true"
           }
         ]
       },
@@ -49,7 +57,7 @@
     },
     {
       "when": {
-        "east": "true"
+        "east": "join|step"
       },
       "apply": {
         "model": "csm:constructionsite/barbed_top_strands"
@@ -57,7 +65,7 @@
     },
     {
       "when": {
-        "south": "true"
+        "south": "join|step"
       },
       "apply": {
         "model": "csm:constructionsite/barbed_top_strands",
@@ -66,7 +74,7 @@
     },
     {
       "when": {
-        "west": "true"
+        "west": "join|step"
       },
       "apply": {
         "model": "csm:constructionsite/barbed_top_strands",
@@ -75,10 +83,45 @@
     },
     {
       "when": {
-        "north": "true"
+        "north": "join|step"
       },
       "apply": {
         "model": "csm:constructionsite/barbed_top_strands",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_step"
+      }
+    },
+    {
+      "when": {
+        "south": "step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_step",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_step",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "step"
+      },
+      "apply": {
+        "model": "csm:constructionsite/barbed_top_step",
         "y": 270
       }
     }

@@ -146,7 +146,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_fencing.py` -- the site and chain-link fences (one class, `BlockSiteFence`): temporary
   fence with and without privacy screen, silt fence, stacking chain-link in two finishes and its
   barbed-wire top. The mesh is a zero-thickness cutout plane, a panel is drawn once running east
-  and turned by the multipart blockstate; `--check` fails on drift
+  and turned by the multipart blockstate; `--check` fails on drift. The stepped run (#428) is
+  drawn here too: the chain-link step post and step panel (`*_step_post_*`, `*_step_mesh`,
+  drawn in the cell above with AO off) and the barbed top's `barbed_top_step`, and the
+  blockstates key them off the six-way chain-link and three-way barbed side values
+  (CONSTRUCTION_SITE.md, Fencing). `--check` compares bytes, so a CRLF working copy of a file it
+  writes (Core's three `barbed_top_*` parts, the two chain-link blockstates) reads as drift
+  though git sees no change
 - `gen_framing.py` -- every asset the framing family ships: the textures, the shared geometry, and
   each of the 32 blocks' models and blockstate, from one catalogue. `--check` fails on drift,
   `--fragments` prints the lang and tab-registration lines. It was made to reproduce the

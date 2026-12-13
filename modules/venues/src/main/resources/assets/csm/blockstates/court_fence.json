@@ -2,7 +2,23 @@
   "multipart": [
     {
       "when": {
-        "top": "false"
+        "OR": [
+          {
+            "top": "false"
+          },
+          {
+            "east": "step|panel_step"
+          },
+          {
+            "south": "step|panel_step"
+          },
+          {
+            "west": "step|panel_step"
+          },
+          {
+            "north": "step|panel_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:venues/courts/fence_post"
@@ -10,6 +26,10 @@
     },
     {
       "when": {
+        "east": "none|panel",
+        "south": "none|panel",
+        "west": "none|panel",
+        "north": "none|panel",
         "top": "true"
       },
       "apply": {
@@ -18,8 +38,36 @@
     },
     {
       "when": {
-        "east": "true",
-        "top": "false"
+        "OR": [
+          {
+            "east": "step|panel_step"
+          },
+          {
+            "south": "step|panel_step"
+          },
+          {
+            "west": "step|panel_step"
+          },
+          {
+            "north": "step|panel_step"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_step_post"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "east": "panel",
+            "top": "false"
+          },
+          {
+            "east": "panel_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:venues/courts/fence_arm"
@@ -27,37 +75,7 @@
     },
     {
       "when": {
-        "east": "true",
-        "top": "false",
-        "colour": "1"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen1"
-      }
-    },
-    {
-      "when": {
-        "east": "true",
-        "top": "false",
-        "colour": "2"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen2"
-      }
-    },
-    {
-      "when": {
-        "east": "true",
-        "top": "false",
-        "colour": "3"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen3"
-      }
-    },
-    {
-      "when": {
-        "east": "true",
+        "east": "panel",
         "top": "true"
       },
       "apply": {
@@ -66,7 +84,25 @@
     },
     {
       "when": {
-        "east": "true",
+        "OR": [
+          {
+            "east": "panel",
+            "top": "false",
+            "colour": "1"
+          },
+          {
+            "east": "panel_step",
+            "colour": "1"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1"
+      }
+    },
+    {
+      "when": {
+        "east": "panel",
         "top": "true",
         "colour": "1"
       },
@@ -76,7 +112,25 @@
     },
     {
       "when": {
-        "east": "true",
+        "OR": [
+          {
+            "east": "panel",
+            "top": "false",
+            "colour": "2"
+          },
+          {
+            "east": "panel_step",
+            "colour": "2"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2"
+      }
+    },
+    {
+      "when": {
+        "east": "panel",
         "top": "true",
         "colour": "2"
       },
@@ -86,7 +140,25 @@
     },
     {
       "when": {
-        "east": "true",
+        "OR": [
+          {
+            "east": "panel",
+            "top": "false",
+            "colour": "3"
+          },
+          {
+            "east": "panel_step",
+            "colour": "3"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3"
+      }
+    },
+    {
+      "when": {
+        "east": "panel",
         "top": "true",
         "colour": "3"
       },
@@ -96,8 +168,50 @@
     },
     {
       "when": {
-        "south": "true",
-        "top": "false"
+        "east": "step|panel_step"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_step_arm"
+      }
+    },
+    {
+      "when": {
+        "east": "step|panel_step",
+        "colour": "1"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1_step"
+      }
+    },
+    {
+      "when": {
+        "east": "step|panel_step",
+        "colour": "2"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2_step"
+      }
+    },
+    {
+      "when": {
+        "east": "step|panel_step",
+        "colour": "3"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3_step"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "south": "panel",
+            "top": "false"
+          },
+          {
+            "south": "panel_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:venues/courts/fence_arm",
@@ -106,40 +220,7 @@
     },
     {
       "when": {
-        "south": "true",
-        "top": "false",
-        "colour": "1"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen1",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true",
-        "top": "false",
-        "colour": "2"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen2",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true",
-        "top": "false",
-        "colour": "3"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen3",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "south": "true",
+        "south": "panel",
         "top": "true"
       },
       "apply": {
@@ -149,7 +230,26 @@
     },
     {
       "when": {
-        "south": "true",
+        "OR": [
+          {
+            "south": "panel",
+            "top": "false",
+            "colour": "1"
+          },
+          {
+            "south": "panel_step",
+            "colour": "1"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "panel",
         "top": "true",
         "colour": "1"
       },
@@ -160,7 +260,26 @@
     },
     {
       "when": {
-        "south": "true",
+        "OR": [
+          {
+            "south": "panel",
+            "top": "false",
+            "colour": "2"
+          },
+          {
+            "south": "panel_step",
+            "colour": "2"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "panel",
         "top": "true",
         "colour": "2"
       },
@@ -171,7 +290,26 @@
     },
     {
       "when": {
-        "south": "true",
+        "OR": [
+          {
+            "south": "panel",
+            "top": "false",
+            "colour": "3"
+          },
+          {
+            "south": "panel_step",
+            "colour": "3"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "panel",
         "top": "true",
         "colour": "3"
       },
@@ -182,8 +320,54 @@
     },
     {
       "when": {
-        "west": "true",
-        "top": "false"
+        "south": "step|panel_step"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_step_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "step|panel_step",
+        "colour": "1"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1_step",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "step|panel_step",
+        "colour": "2"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2_step",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "step|panel_step",
+        "colour": "3"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3_step",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "west": "panel",
+            "top": "false"
+          },
+          {
+            "west": "panel_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:venues/courts/fence_arm",
@@ -192,40 +376,7 @@
     },
     {
       "when": {
-        "west": "true",
-        "top": "false",
-        "colour": "1"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen1",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true",
-        "top": "false",
-        "colour": "2"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen2",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true",
-        "top": "false",
-        "colour": "3"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen3",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "west": "true",
+        "west": "panel",
         "top": "true"
       },
       "apply": {
@@ -235,7 +386,26 @@
     },
     {
       "when": {
-        "west": "true",
+        "OR": [
+          {
+            "west": "panel",
+            "top": "false",
+            "colour": "1"
+          },
+          {
+            "west": "panel_step",
+            "colour": "1"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "panel",
         "top": "true",
         "colour": "1"
       },
@@ -246,7 +416,26 @@
     },
     {
       "when": {
-        "west": "true",
+        "OR": [
+          {
+            "west": "panel",
+            "top": "false",
+            "colour": "2"
+          },
+          {
+            "west": "panel_step",
+            "colour": "2"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "panel",
         "top": "true",
         "colour": "2"
       },
@@ -257,7 +446,26 @@
     },
     {
       "when": {
-        "west": "true",
+        "OR": [
+          {
+            "west": "panel",
+            "top": "false",
+            "colour": "3"
+          },
+          {
+            "west": "panel_step",
+            "colour": "3"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "panel",
         "top": "true",
         "colour": "3"
       },
@@ -268,8 +476,54 @@
     },
     {
       "when": {
-        "north": "true",
-        "top": "false"
+        "west": "step|panel_step"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_step_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "step|panel_step",
+        "colour": "1"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1_step",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "step|panel_step",
+        "colour": "2"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2_step",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "step|panel_step",
+        "colour": "3"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3_step",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "panel",
+            "top": "false"
+          },
+          {
+            "north": "panel_step"
+          }
+        ]
       },
       "apply": {
         "model": "csm:venues/courts/fence_arm",
@@ -278,40 +532,7 @@
     },
     {
       "when": {
-        "north": "true",
-        "top": "false",
-        "colour": "1"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen1",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "north": "true",
-        "top": "false",
-        "colour": "2"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen2",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "north": "true",
-        "top": "false",
-        "colour": "3"
-      },
-      "apply": {
-        "model": "csm:venues/courts/fence_screen3",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "north": "true",
+        "north": "panel",
         "top": "true"
       },
       "apply": {
@@ -321,7 +542,26 @@
     },
     {
       "when": {
-        "north": "true",
+        "OR": [
+          {
+            "north": "panel",
+            "top": "false",
+            "colour": "1"
+          },
+          {
+            "north": "panel_step",
+            "colour": "1"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "panel",
         "top": "true",
         "colour": "1"
       },
@@ -332,7 +572,26 @@
     },
     {
       "when": {
-        "north": "true",
+        "OR": [
+          {
+            "north": "panel",
+            "top": "false",
+            "colour": "2"
+          },
+          {
+            "north": "panel_step",
+            "colour": "2"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "panel",
         "top": "true",
         "colour": "2"
       },
@@ -343,12 +602,70 @@
     },
     {
       "when": {
-        "north": "true",
+        "OR": [
+          {
+            "north": "panel",
+            "top": "false",
+            "colour": "3"
+          },
+          {
+            "north": "panel_step",
+            "colour": "3"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "panel",
         "top": "true",
         "colour": "3"
       },
       "apply": {
         "model": "csm:venues/courts/fence_screen3_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "step|panel_step"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_step_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "step|panel_step",
+        "colour": "1"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen1_step",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "step|panel_step",
+        "colour": "2"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen2_step",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "step|panel_step",
+        "colour": "3"
+      },
+      "apply": {
+        "model": "csm:venues/courts/fence_screen3_step",
         "y": 270
       }
     }

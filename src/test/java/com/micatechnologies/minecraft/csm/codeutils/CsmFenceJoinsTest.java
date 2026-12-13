@@ -34,6 +34,25 @@ class CsmFenceJoinsTest {
   }
 
   @Test
+  void stepsOnlyFromATopCourseToAFenceAboveThatLeavesTheCellFree() {
+    assertEquals(true, CsmFenceJoins.steps(true, false, true, false));
+    for (int bits = 0; bits < 16; bits++) {
+      boolean lower = (bits & 1) != 0;
+      boolean cell = (bits & 2) != 0;
+      boolean upper = (bits & 4) != 0;
+      boolean joinsCell = (bits & 8) != 0;
+      boolean expected = lower && !cell && upper && !joinsCell;
+      assertEquals(expected, CsmFenceJoins.steps(lower, cell, upper, joinsCell),
+          "lower=" + lower + " cell=" + cell + " upper=" + upper + " joinsCell=" + joinsCell);
+    }
+  }
+
+  @Test
+  void neverStepsForAFenceThatDoesNotStack() {
+    assertEquals(false, CsmFenceJoins.stepsUp(null, null, null, null));
+  }
+
+  @Test
   void isFenceLikeIsFalseForNull() {
     assertEquals(false, CsmFenceJoins.isFenceLike(null));
   }

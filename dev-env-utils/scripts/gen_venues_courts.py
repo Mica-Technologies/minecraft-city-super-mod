@@ -602,6 +602,17 @@ for _k in SCREENS:
     FENCE_TEX["screen%d" % _k] = T("screen_%d" % _k)
 
 
+def _raised(elements):
+    """The elements a block up (y + 16), their UVs kept as drawn in the cell."""
+    out = []
+    for el in elements:
+        el = json.loads(json.dumps(el))
+        el["from"][1] = round(el["from"][1] + 16, 3)
+        el["to"][1] = round(el["to"][1] + 16, 3)
+        out.append(el)
+    return out
+
+
 def fence_models():
     out = {"fence_post": vc.model(FENCE_TEX, [box([7.1, 0, 7.1], [8.9, 16, 8.9], "post")]),
            "fence_post_top": vc.model(FENCE_TEX, [box([7.1, 0, 7.1], [8.9, 15.5, 8.9], "post"),
@@ -617,6 +628,20 @@ def fence_models():
             out["fence_screen%d%s" % (k, t)] = vc.model(FENCE_TEX, [
                 box([8, 0, 7.6], [16, mtop - 0.6 if top else 16, 8.4], "screen%d" % k,
                     faces=("north", "south"))])
+    # A step post (#428), Building's chain-link rule: where a run steps up a block, the lower run's
+    # top course carries its post on up through the cell above, with a half panel (and its
+    # windscreen) out to the upper run. Each part is drawn in the cell and raised a block with its
+    # UVs kept, so the mesh lines up with the course below; the cap ends flush at 32, the limit.
+    out["fence_step_post"] = vc.model(FENCE_TEX, _raised(
+        [box([7.1, 0, 7.1], [8.9, 14.9, 8.9], "post"),
+         box([6.8, 14.9, 6.8], [9.2, 16, 9.2], "post")]), ao=False)
+    out["fence_step_arm"] = vc.model(FENCE_TEX, _raised(
+        [box([8, 0, 8], [16, 15.0, 8], "mesh", faces=("north", "south")),
+         box([8, 14.8, 7.4], [16, 16, 8.6], "post")]), ao=False)
+    for k in SCREENS:
+        out["fence_screen%d_step" % k] = vc.model(FENCE_TEX, _raised(
+            [box([8, 0, 7.6], [16, 14.4, 8.4], "screen%d" % k, faces=("north", "south"))]),
+            ao=False)
     out["fence_item"] = vc.model(FENCE_TEX, [box([7.1, 0, 7.1], [8.9, 16, 8.9], "post"),
                                              box([0, 0, 8], [16, 15, 8], "mesh",
                                                  faces=("north", "south")),
@@ -629,17 +654,37 @@ def fence_models():
 ARM_TURN = {"east": 0, "south": 90, "west": 180, "north": 270}
 
 
+# A court fence's side (BlockCourtFence.Side): a panel, and whether the post steps up a block
+# there (#428).
+F_STEP = "step|panel_step"
+F_NO_STEP = "none|panel"
+
+
 def fence_state():
-    rules = [{"when": {"top": "false"}, "apply": {"model": M("fence_post")}},
-             {"when": {"top": "true"}, "apply": {"model": M("fence_post_top")}}]
+    steps = [{side: F_STEP} for side in ARM_TURN]
+    level = {side: F_NO_STEP for side in ARM_TURN}
+    rules = [{"when": {"OR": [{"top": "false"}] + steps}, "apply": {"model": M("fence_post")}},
+             {"when": dict(level, top="true"), "apply": {"model": M("fence_post_top")}},
+             {"when": {"OR": steps}, "apply": {"model": M("fence_step_post")}}]
     for side, y in ARM_TURN.items():
-        for top in ("false", "true"):
-            t = "_top" if top == "true" else ""
-            rules.append({"when": {side: "true", "top": top},
-                          "apply": dict({"model": M("fence_arm" + t)}, **ys(y))})
-            for k in SCREENS:
-                rules.append({"when": {side: "true", "top": top, "colour": str(k)},
-                              "apply": dict({"model": M("fence_screen%d%s" % (k, t))}, **ys(y))})
+        # The mesh carries on up where the fence stacks, and under a step; elsewhere on the top
+        # course it stops under the top rail.
+        carries_on = [{side: "panel", "top": "false"}, {side: "panel_step"}]
+        rules.append({"when": {"OR": carries_on},
+                      "apply": dict({"model": M("fence_arm")}, **ys(y))})
+        rules.append({"when": {side: "panel", "top": "true"},
+                      "apply": dict({"model": M("fence_arm_top")}, **ys(y))})
+        for k in SCREENS:
+            rules.append({"when": {"OR": [dict(c, colour=str(k)) for c in carries_on]},
+                          "apply": dict({"model": M("fence_screen%d" % k)}, **ys(y))})
+            rules.append({"when": {side: "panel", "top": "true", "colour": str(k)},
+                          "apply": dict({"model": M("fence_screen%d_top" % k)}, **ys(y))})
+        # The half panel up to the step post, a block up (#428)
+        rules.append({"when": {side: F_STEP},
+                      "apply": dict({"model": M("fence_step_arm")}, **ys(y))})
+        for k in SCREENS:
+            rules.append({"when": {side: F_STEP, "colour": str(k)},
+                          "apply": dict({"model": M("fence_screen%d_step" % k)}, **ys(y))})
     return {"multipart": rules}
 
 
