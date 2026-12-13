@@ -616,8 +616,10 @@ public final class CsmFabricatorCosts {
     if (CsmBlockDisplayNames.hasWord(registryName, "hanger")) {
       return cost(FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
     }
-    // A garage door is steel sheet on its tracks; a grille is iron links.
-    if (CsmBlockDisplayNames.hasWord(registryName, "door")) {
+    // A garage door is steel sheet on its tracks; a grille is iron links; a roll shutter is
+    // aluminium slats in their guides.
+    if (CsmBlockDisplayNames.hasWord(registryName, "door")
+        || CsmBlockDisplayNames.hasWord(registryName, "shutter")) {
       return cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
           FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
     }

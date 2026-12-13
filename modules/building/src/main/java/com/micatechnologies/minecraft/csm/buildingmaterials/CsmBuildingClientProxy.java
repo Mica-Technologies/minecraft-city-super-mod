@@ -53,6 +53,8 @@ public class CsmBuildingClientProxy extends CsmBuildingCommonProxy {
         new TileEntityCraneHeadRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityGarageDoor.class,
         new TileEntityGarageDoorRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFoldingGrille.class,
+        new TileEntityFoldingGrilleRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityDoorSwing.class,
         new TileEntityDoorSwingRenderer());
   }

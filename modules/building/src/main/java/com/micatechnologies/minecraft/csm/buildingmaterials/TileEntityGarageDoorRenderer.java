@@ -39,6 +39,14 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
   /** The roll-up curtain's plane, z in the north-facing model: just behind the wall. */
   private static final double CURTAIN_Z0 = -1.0 / 16;
   private static final double CURTAIN_Z1 = -0.5 / 16;
+  /**
+   * A roll shutter's curtain and bottom bar, z in its north-facing model, where the wall is to the
+   * north: inside the shutter's own cell, just off the wall. SHARED with gen_garage_doors.
+   */
+  private static final double SHUTTER_Z0 = 0.5 / 16;
+  private static final double SHUTTER_Z1 = 1.0 / 16;
+  private static final double SHUTTER_BAR_Z0 = 0.25 / 16;
+  private static final double SHUTTER_BAR_Z1 = 1.75 / 16;
 
   private BufferBuilder buf;
   private World world;
@@ -79,11 +87,18 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
       Sectional s = Sectional.of(style);
       sectional(te, moved, atlas.getAtlasSprite(tex(s.face)), atlas.getAtlasSprite(tex(s.faceTop)),
           atlas.getAtlasSprite(tex(s.back)), atlas.getAtlasSprite(tex(s.backTop)));
+    } else if (block.kind() == BlockGarageDoor.Kind.SHUTTER) {
+      // SHARED with gen_garage_doors: roll_shutter_<colour> wears shutter_<colour>, and its
+      // bottom bar the same slats.
+      TextureAtlasSprite slats = atlas.getAtlasSprite(
+          tex("shutter_" + name.substring("roll_shutter_".length())));
+      coiling(te, moved, slats, slats, SHUTTER_Z0, SHUTTER_Z1, SHUTTER_BAR_Z0, SHUTTER_BAR_Z1);
     } else {
       String curtain = block.kind() == BlockGarageDoor.Kind.GRILLE ? "grille_mesh"
           : "rollup_galvanized";
       coiling(te, moved, atlas.getAtlasSprite(tex(curtain)),
-          atlas.getAtlasSprite(tex("garage_bar")));
+          atlas.getAtlasSprite(tex("garage_bar")), CURTAIN_Z0, CURTAIN_Z1, -1.75 / 16,
+          -0.25 / 16);
     }
     tessellator.draw();
     GlStateManager.enableLighting();
@@ -131,25 +146,28 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
    * curtain rather than by height.
    */
   private void coiling(TileEntityGarageDoor te, double moved, TextureAtlasSprite curtain,
-      TextureAtlasSprite bar) {
+      TextureAtlasSprite bar, double z0, double z1, double barZ0, double barZ1) {
     int width = te.getWidth();
     int height = te.getHeight();
     double length = height - moved;
+    // Lit from the open cell beside the curtain: a garage door's is the garage behind the wall; a
+    // shutter's own cell keeps the light out while it moves, so the street in front of it.
+    double lightZ = z1 > 0 ? 1.5 : z1;
     for (int i = 0; i < width; i++) {
       for (int k = 0; k < Math.ceil(length - 1e-6); k++) {
         double m0 = k;
         double m1 = Math.min(k + 1, length);
         double y0 = moved + m0;
         double y1 = moved + m1;
-        int lm = light(i + 0.5, (y0 + y1) / 2, CURTAIN_Z1);
+        int lm = light(i + 0.5, (y0 + y1) / 2, lightZ);
         float v0 = (float) (1 - (m1 - k));
         // The street face, then the inside face (mirrored, as the models' north faces are).
-        quad(curtain, i, y0, CURTAIN_Z1, i + 1, y1, CURTAIN_Z1, 0, 0, 1, 0F, 1F, v0, 1F, lm);
-        quad(curtain, i + 1, y0, CURTAIN_Z0, i, y1, CURTAIN_Z0, 0, 0, -1, 0F, 1F, v0, 1F, lm);
+        quad(curtain, i, y0, z1, i + 1, y1, z1, 0, 0, 1, 0F, 1F, v0, 1F, lm);
+        quad(curtain, i + 1, y0, z0, i, y1, z0, 0, 0, -1, 0F, 1F, v0, 1F, lm);
       }
       if (length > 1e-6) {
-        int lm = light(i + 0.5, moved + 0.5 / 16, CURTAIN_Z1);
-        box(bar, i, moved, -1.75 / 16, i + 1, moved + 1 / 16.0, -0.25 / 16, lm);
+        int lm = light(i + 0.5, moved + 0.5 / 16, lightZ);
+        box(bar, i, moved, barZ0, i + 1, moved + 1 / 16.0, barZ1, lm);
       }
     }
   }

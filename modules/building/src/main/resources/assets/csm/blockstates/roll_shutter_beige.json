@@ -1,0 +1,380 @@
+{
+  "variants": {
+    "inventory": {
+      "model": "csm:garage/roll_shutter_beige_inventory"
+    }
+  },
+  "multipart": [
+    {
+      "when": {
+        "ccw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_ccw"
+      }
+    },
+    {
+      "when": {
+        "ccw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_ccw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "ccw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_ccw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "ccw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_ccw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "cw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_cw"
+      }
+    },
+    {
+      "when": {
+        "cw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_cw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "cw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_cw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "cw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_guide_cw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "ccw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_ccw"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "ccw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_ccw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "ccw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_ccw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "ccw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_ccw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "cw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_cw"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "cw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_cw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "cw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_cw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "cw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_hood_cw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_curtain"
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_curtain",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_curtain",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_curtain",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "ccw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_ccw"
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "ccw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_ccw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "ccw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_ccw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "ccw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_ccw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "cw": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_cw"
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "cw": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_cw",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "cw": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_cw",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "cw": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_lip_cw",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "down": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_bar"
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "down": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_bar",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "down": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_bar",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "motion": "closed",
+        "down": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:garage/roll_shutter_beige_bar",
+        "y": 270
+      }
+    }
+  ]
+}

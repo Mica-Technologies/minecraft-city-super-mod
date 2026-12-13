@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "curtain": "csm:blocks/garage/shutter_beige",
+    "particle": "csm:blocks/garage/shutter_beige"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0.25
+      ],
+      "to": [
+        16,
+        1,
+        1.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#curtain",
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#curtain",
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#curtain",
+          "uv": [
+            14.25,
+            15,
+            15.75,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#curtain",
+          "uv": [
+            0.25,
+            15,
+            1.75,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#curtain",
+          "uv": [
+            0,
+            0.25,
+            16,
+            1.75
+          ]
+        },
+        "down": {
+          "texture": "#curtain",
+          "uv": [
+            0,
+            14.25,
+            16,
+            15.75
+          ]
+        }
+      }
+    }
+  ]
+}

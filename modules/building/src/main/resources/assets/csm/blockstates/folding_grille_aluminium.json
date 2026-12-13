@@ -1,0 +1,287 @@
+{
+  "variants": {
+    "inventory": {
+      "model": "csm:garage/folding_grille_aluminium_inventory"
+    }
+  },
+  "multipart": [
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_panel"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_panel_top"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_track"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "end_lo": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_lo"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "end_lo": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_lo_top"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "end_hi": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_hi"
+      }
+    },
+    {
+      "when": {
+        "shape": "x",
+        "motion": "closed",
+        "end_hi": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_hi_top"
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_panel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_panel_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_track",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "end_lo": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_lo",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "end_lo": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_lo_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "end_hi": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_hi",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "z",
+        "motion": "closed",
+        "end_hi": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_post_hi_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "ne",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner.obj"
+      }
+    },
+    {
+      "when": {
+        "shape": "ne",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_top.obj"
+      }
+    },
+    {
+      "when": {
+        "shape": "ne",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_track.obj"
+      }
+    },
+    {
+      "when": {
+        "shape": "es",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "es",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_top.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "es",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_track.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "sw",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "sw",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_top.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "sw",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_track.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "wn",
+        "motion": "closed",
+        "up": "true"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "wn",
+        "motion": "closed",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_top.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "wn",
+        "up": "false"
+      },
+      "apply": {
+        "model": "csm:garage/folding_grille_aluminium_corner_track.obj",
+        "y": 270
+      }
+    }
+  ]
+}

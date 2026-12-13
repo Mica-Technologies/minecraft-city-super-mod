@@ -34,7 +34,9 @@ of the file names by module). Read the doc itself before changing its subsystem.
 - `assets/docs/GARAGE_DOORS.md` -- Sectional, roll-up and grille garage doors built to the size
   of the opening: why a door at rest is baked models with no tile entity and only the anchor of a
   moving one has a renderer, the sectional door's path round the bend shared between its OBJ
-  ceiling runs and the renderer, the hardware, and the opener and the stackable hanger
+  ceiling runs and the renderer, the hardware, and the opener and the stackable hanger; the roll
+  shutters over windows (#427) and the side-folding mall grilles that run round corners into
+  their pockets (#426)
 - `assets/docs/DOORS.md` -- Twelve two-block doors, pairs, redstone, the Door Closer add-on and
   keypad locks: the state split between the halves, why the open model is written out rather than
   rotated, the swing drawn from the resting models by a client-only tile entity that removes

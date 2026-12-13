@@ -6,7 +6,9 @@
     python dev-env-utils/scripts/gen_garage_doors.py --fragments   # lang lines to paste
 
 Five blocks, one class (BlockGarageDoor): three sectional overhead doors (white raised panel,
-windowed, commercial steel), a galvanized roll-up door and a security grille. Each is drawn here
+windowed, commercial steel), a galvanized roll-up door and a security grille, and six roll
+shutters (#427), which stand in front of a window against the wall rather than in the opening and
+are drawn with the wall to the north instead. Each is drawn here
 with the INSIDE of the building to the north and the street to the south, and turned by the
 blockstate to the way it faces. The door hangs just behind the wall, past the opening's inside
 face (z -2.5..-0.5 of 16, outside its own cell), with its tracks on the wall beside the opening --
@@ -68,6 +70,22 @@ BLOCKS = {
     "garage_door_grille": ("grille", "grille", (
         "Security Grille", "Reja de Seguridad", "Rollgitter", "Säkerhetsgaller")),
 }
+
+# The roll shutters (#427): the roll-up door's mechanism over a window or a door, from outside.
+# colour -> (slat RGB, the colour's name in each language). Order is creative order.
+SHUTTERS = {
+    "white": ((236, 236, 230), ("White", "Blanca", "Weiß", "Vit")),
+    "beige": ((212, 196, 162), ("Beige", "Beige", "Beige", "Beige")),
+    "silver": ((178, 184, 190), ("Silver", "Plateada", "Silber", "Silver")),
+    "anthracite": ((66, 70, 74), ("Anthracite", "Antracita", "Anthrazit", "Antracit")),
+    "brown": ((104, 74, 50), ("Brown", "Marrón", "Braun", "Brun")),
+    "green": ((46, 80, 58), ("Dark Green", "Verde Oscuro", "Dunkelgrün", "Mörkgrön")),
+}
+SHUTTER_NAMES = ("Roll Shutter (%s)", "Persiana Enrollable (%s)", "Rollladen (%s)",
+                 "Fönsterrulljalusi (%s)")
+for _c, (_rgb, _names) in SHUTTERS.items():
+    BLOCKS["roll_shutter_" + _c] = ("shutter", _c, tuple(
+        fmt % n for fmt, n in zip(SHUTTER_NAMES, _names)))
 
 # The fittings that go with them: the opener (BlockGarageDoorOpener) and the hanger
 # (BlockGarageDoorHanger) that holds it and the back of a sectional door's ceiling tracks up to
@@ -220,6 +238,29 @@ def grille_mesh():
                 px[x, y] = _shift(base, 10)
             elif link:
                 px[x, y] = _shift(base, -10)
+    return img
+
+
+def shutter_slats(rgb, seed):
+    """A roll shutter's aluminium slats, four pixels each: a lit crown, the face, a shaded foot
+    and the dark joint into the next, with a pair of light slots punched in every slat."""
+    img, px, rng = _canvas(seed, rgb, 2)
+    shade = (16, 5, -4, -26)
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = _shift(rgb, shade[y % 4] + rng.uniform(-2, 2))
+        if y % 4 == 2:
+            for x in (3, 4, 11, 12):
+                px[x, y] = _shift(rgb, -40)
+    return img
+
+
+def shutter_box(rgb, seed):
+    """The shutter's box and guides: the slats' colour, plain, a seam along each edge."""
+    img, px, _ = _canvas(seed, rgb, 2)
+    for x in range(16):
+        px[x, 0] = _shift(rgb, -18)
+        px[x, 15] = _shift(rgb, -18)
     return img
 
 
@@ -392,6 +433,14 @@ def keypad_body():
 
 
 def textures():
+    out = {}
+    for i, (c, (rgb, _)) in enumerate(SHUTTERS.items()):
+        out["shutter_" + c] = shutter_slats(rgb, 20261840 + i)
+        out["shutter_%s_box" % c] = shutter_box(rgb, 20261850 + i)
+    return {**out, **_garage_textures()}
+
+
+def _garage_textures():
     return {
         "white_face": white_face(), "white_back": white_back(),
         "windowed_face_top": white_face(True), "windowed_back_top": white_back(True),
@@ -529,6 +578,46 @@ def roller_bracket():
     """The hinge bracket carrying a roller into the track, at each section joint."""
     return [box(0, 7, PZ0 - 0.75, 2, 9, PZ0, "#plate"),
             box(0, 15, PZ0 - 0.75, 2, 16, PZ0, "#plate")]
+
+
+# The roll shutter, drawn with the WALL to the north: its blocks stand in front of the opening,
+# against the wall, so everything is inside the shutter's own cells or beside and above them.
+# SHARED with BlockGarageDoor.SHUTTER_NORTH and TileEntityGarageDoorRenderer.SHUTTER_*.
+SH_Z0, SH_Z1 = 0.5, 1.0        # the curtain
+SH_BAR = (0.25, 1.75)          # the bottom bar
+SH_GUIDE_W, SH_GUIDE_D = 1.5, 2.0
+SH_BOX_H, SH_BOX_D = 7.0, 7.0  # the box on the wall over the opening
+
+
+def shutter_curtain():
+    return [box(0, 0, SH_Z0, 16, 16, SH_Z1, "#curtain", faces=("north", "south"))]
+
+
+def shutter_lip(cw):
+    """The curtain's edge in its guide."""
+    x0, x1 = (16, 17) if cw else (-1, 0)
+    return [box(x0, 0, SH_Z0, x1, 16, SH_Z1, "#curtain", faces=("north", "south"))]
+
+
+def shutter_bar():
+    return [box(0, 0, SH_BAR[0], 16, 1, SH_BAR[1], "#curtain")]
+
+
+def shutter_guide(cw):
+    x0, x1 = (16, 16 + SH_GUIDE_W) if cw else (-SH_GUIDE_W, 0)
+    return [box(x0, 0, 0, x1, 16, SH_GUIDE_D, "#box")]
+
+
+def shutter_hood():
+    """The box over the opening, its back too: against the wall it is never seen, and over glazing
+    with no wall above it would be open from behind (as the roll-up's hood, #406)."""
+    return [box(0, 16, 0, 16, 16 + SH_BOX_H, SH_BOX_D, "#box",
+                faces=("north", "south", "up", "down"))]
+
+
+def shutter_hood_end():
+    """The ccw end of the box, closing it over the guide."""
+    return [box(-SH_GUIDE_W, 16, 0, 0, 16 + SH_BOX_H, SH_BOX_D, "#box")]
 
 
 # The roll-up's hood end plates and its hand chain, on the cw side where the chain wheel is.
@@ -704,6 +793,19 @@ def models():
             out[name + "_lip_top"] = _model(panel_lip(0, 16, 16, 17), top)
             out[name + "_inventory"] = _inventory(_t(face_top), _t(back_top),
                                                   _t("garage_track"))
+        elif kind == "shutter":
+            tex = {"curtain": _t("shutter_" + style)}
+            bx = {"box": _t("shutter_%s_box" % style)}
+            out[name + "_curtain"] = _model(shutter_curtain(), tex)
+            out[name + "_lip_ccw"] = _model(shutter_lip(False), tex)
+            out[name + "_lip_cw"] = _model(shutter_lip(True), tex)
+            out[name + "_bar"] = _model(shutter_bar(), tex)
+            out[name + "_guide_ccw"] = _model(shutter_guide(False), bx)
+            out[name + "_guide_cw"] = _model(shutter_guide(True), bx)
+            out[name + "_hood"] = _model(shutter_hood(), bx)
+            out[name + "_hood_ccw"] = _model(shutter_hood_end(), bx)
+            out[name + "_hood_cw"] = _model(mirror_x(shutter_hood_end()), bx)
+            out[name + "_inventory"] = _inventory(tex["curtain"], tex["curtain"], bx["box"])
         else:
             tex = {"curtain": _t(CURTAIN_TEX[style])}
             out[name + "_curtain"] = _model(curtain(), tex)
@@ -965,6 +1067,15 @@ def state_for(name):
         for d in range(1, MAX_DEPTH + 1):
             conds.append(({"motion": "open", "up": "false", "depth": str(d)},
                           "%s_run_%d.obj" % (style, d)))
+    elif kind == "shutter":
+        conds = [({"ccw": "false"}, name + "_guide_ccw"), ({"cw": "false"}, name + "_guide_cw"),
+                 ({"up": "false"}, name + "_hood"),
+                 ({"up": "false", "ccw": "false"}, name + "_hood_ccw"),
+                 ({"up": "false", "cw": "false"}, name + "_hood_cw"),
+                 ({"motion": "closed"}, name + "_curtain"),
+                 ({"motion": "closed", "ccw": "false"}, name + "_lip_ccw"),
+                 ({"motion": "closed", "cw": "false"}, name + "_lip_cw"),
+                 ({"motion": "closed", "down": "false"}, name + "_bar")]
     else:
         conds = [({"ccw": "false"}, "guide_ccw"), ({"cw": "false"}, "guide_cw"),
                  ({"up": "false"}, "hood"),

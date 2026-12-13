@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "box": "csm:blocks/garage/shutter_anthracite_box",
+    "particle": "csm:blocks/garage/shutter_anthracite_box"
+  },
+  "elements": [
+    {
+      "from": [
+        -1.5,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        16,
+        2.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            1.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#box",
+          "uv": [
+            14.5,
+            0,
+            16.0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#box",
+          "uv": [
+            14.0,
+            0,
+            16.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            2.0,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#box",
+          "uv": [
+            14.5,
+            0,
+            16.0,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#box",
+          "uv": [
+            14.5,
+            14.0,
+            16.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

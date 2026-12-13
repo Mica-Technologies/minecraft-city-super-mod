@@ -11,13 +11,17 @@ while they are not moving.
 | Sectional Door (Commercial Steel) | `BlockGarageDoor("garage_door_sectional_commercial")` | sectional |
 | Roll-Up Door (Galvanized) | `BlockGarageDoor("garage_door_rollup_galvanized")` | coiling |
 | Security Grille | `BlockGarageDoor("garage_door_grille")` | coiling, see-through |
+| Folding Grille (Aluminium, Bronze, White) | `BlockFoldingGrille("folding_grille_<finish>")` | side-folding, along a track round corners (#426) |
+| Folding Grille Pocket (same three) | `BlockFoldingGrillePocket("folding_grille_pocket_<finish>")` | the pocket a folding grille folds into |
+| Roll Shutter (White, Beige, Silver, Anthracite, Brown, Dark Green) | `BlockGarageDoor("roll_shutter_<colour>")` | coiling, over a window or door from outside (#427) |
 | Garage Door Opener | `BlockGarageDoorOpener` | works the door its rail leads to |
 | Garage Door Hanger | `BlockGarageDoorHanger` | holds up an opener or a ceiling track |
 | Garage Door Button | `BlockGarageDoorControl("garage_door_button")` | lit wall button: start, stop, reverse |
 | Garage Door Control Station | `BlockGarageDoorControl("garage_door_station")` | OPEN / CLOSE / STOP |
 | Door Keypad | `BlockGarageDoorControl("garage_door_keypad")` | PIN code, then as the button; also locks a door (DOORS.md) |
 
-Every asset comes from `dev-env-utils/scripts/gen_garage_doors.py` (`--check` fails on drift).
+Every asset comes from `dev-env-utils/scripts/gen_garage_doors.py`, the folding grilles' from
+`gen_folding_grilles.py` (`--check` fails on drift in either).
 
 ## Building one
 
@@ -110,6 +114,61 @@ the opening, and its slats move with it: the texture is laid by distance up the 
 height. The hood has end plates, and on its clockwise side a chain wheel with a hand chain down the
 wall. The grille is the same door with an open link curtain on the cutout layer.
 
+## The roll shutter
+
+A roll shutter (#427) is the roll-up door's mechanism over a window or a door, from outside: a
+`Kind.SHUTTER` of `BlockGarageDoor`, joined, clicked, powered and linked to a wall control exactly
+as the roll-up is. What differs is where it stands. A garage door's blocks fill the opening; a
+shutter's stand in front of it, against the wall, so the window behind keeps its glass. Place them
+in the cells in front of the opening looking at the wall (sneak to face them the other way, for a
+shutter inside a window). The models are drawn with the wall to the north, everything inside the
+shutter's own cells or beside and above them: the curtain half a pixel off the wall (z 0.5..1), the
+guides on the wall either side, and the box on the wall over the top course, closed at both ends
+and at the back (#406's reason: over glazing there is no wall behind it). Six colours, each its own
+block: the slats and the box are one texture per colour, and the renderer picks the slats by
+registry name (`roll_shutter_<colour>` wears `shutter_<colour>`). A closed or moving shutter keeps
+the light out of its cell, and the renderer lights the moving curtain from the cell in front of it
+for that reason.
+
+## The folding grille
+
+The side-folding grille a mall shop closes with (#426). It is not a `BlockGarageDoor`: it runs
+along a track rather than filling a plane, and it folds sideways into a pocket rather than up.
+
+**Building one.** Place `BlockFoldingGrille` blocks along the track like a fence, and stack them to
+the opening's height. A block joins the grille blocks beside it and a pocket whose mouth faces it;
+two neighbours at a right angle make a corner, drawn as a quarter circle of radius half a block
+round the corner of the cell between them (an OBJ, since JSON elements turn only in 22.5-degree
+steps). A block with no neighbours runs across the player's view. Put a `BlockFoldingGrillePocket`
+column at one end of the run, and the whole grille folds into it; or one at each end, and it
+parts in the middle, each half folding into its own pocket (an odd block goes to the pocket at
+the lower position, so both ends agree on the split). A pocket's mouth faces the way of the pocket
+below it, else a grille beside it, else away from the wall it was placed against.
+
+**Working it.** Click a pocket, or a block of its half, and that half folds away or comes out.
+Redstone on any block of the run, and a linked wall control (button, station or keypad; a grille
+implements `CsmDoorControl.Door` and is never locked), move both halves together, a toggle taking
+both the way the first half's state says so they never go opposite ways. A run with no pocket
+says so and does not move. As a garage door, a click on a moving half stops it, part-way open,
+and the next reverses it. Wherever a moving or stopped half has folded back off a block, that
+block lets people through (`TileEntityFoldingGrille.covers`, the leading edge the renderer draws,
+asked from the cell's collision); the blocks the grille still stands across stay solid.
+
+**Costing nothing at rest.** As a garage door: a closed or open grille is baked models alone. While
+a half moves, its pocket's block on the grille's bottom course is `moving=true`, which gives it a
+`TileEntityFoldingGrille`, and every block of the half is `motion=moving`, which draws only the
+track. The tile entity holds the half's path (the pocket, the half's blocks out from it, and the
+block beyond them) and its position from the world time, as `TileEntityGarageDoor` does; when the
+move ends it sets the half to rest, and the pocket with it. `TileEntityFoldingGrilleRenderer` draws
+the half along the track's centre line, one grille texture per block of the half, squeezed
+together as it folds so the pickets bunch up, with the lead post at the leading edge. Closed, each
+texture lies over its own block, the picture the models give.
+
+**State.** Stored: `motion` (closed, open, moving) and `axis` (for a block with no neighbours).
+Actual: `shape` (x, z, ne, es, sw, wn), `end_lo` / `end_hi` (a free end, where a closed grille
+shows its lead post) and `up` (the top course carries the track). The pocket stores its facing and
+`moving`.
+
 ## The opener and the hanger
 
 The **opener** hangs in the row just above the top of the door, where a sectional door's ceiling
@@ -158,7 +217,8 @@ server to judge. Five wrong codes lock that player out of that keypad for thirty
 
 ## Cost
 
-A door is a Sheet Metal + a Fastener Kit, the grille an iron ingot + a Fastener Kit, the opener an
+A door or a roll shutter is a Sheet Metal + a Fastener Kit, a grille (security or folding, and a
+folding grille's pocket) an iron ingot + a Fastener Kit, the opener an
 Enclosure Shell + a Control Board + a Wiring Harness, and a hanger a Fastener Kit. The keypad is an
 Enclosure Shell + a Control Board, the control station an Enclosure Shell + a Wiring Harness, and
 the button a Wiring Harness.
