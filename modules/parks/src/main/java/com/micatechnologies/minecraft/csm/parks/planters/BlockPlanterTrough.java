@@ -10,44 +10,64 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
-import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
- * A linear trough planter, for a median or a plaza: troughs placed end to end along their axis
- * are one trough, capped only at the two ends of the run, planted one plant a cell like every
- * planter.
+ * A linear trough planter, for a median or a plaza: troughs placed side by side are one trough,
+ * walled only round the outside, planted one plant a cell like every planter. A trough joins
+ * another on each of its four sides ({@link #joinsTo}), so a run turns an L, branches into a T or
+ * a cross, and troughs laid two or more wide make one wide bed.
  *
- * <p>The axis is stored (two states, placed along the way the player faces); whether each end
- * continues into another trough of the same block and axis is actual state ({@link #NEG},
- * {@link #POS}), which the multipart blockstate draws a cap or an open end from
- * ({@code gen_park_plantings.py}). Eight states in all.</p>
+ * <p>Nothing is stored: every state is worked out from the neighbours ({@link #NORTH} to
+ * {@link #WEST}: a trough on that side; {@link #NE} to {@link #SW}: both sides beside that corner
+ * join and the cell diagonally past it is a trough too). The multipart blockstate draws a wall
+ * along each side that does not join and soil carried to the block line along each that does, and
+ * fills each corner from its two sides and its diagonal: an outside corner of the bed (the two
+ * walls meeting), a wall carried straight on to the block line, the post in the inside corner of
+ * an L or T (the diagonal is no trough), or soil (the diagonal is a trough: the middle of a wide
+ * bed). {@code gen_park_plantings.py} draws them. 256 states.</p>
+ *
+ * <p>Until 2026.12 a trough stored the axis it ran along (metadata 0 east-west, 1 north-south)
+ * and joined only along it. That metadata is now ignored: an old trough loads as the one state
+ * and takes its shape from its neighbours, so a run looks as it did, its end caps standing 1 px in
+ * from the block line as its side walls always have, and old troughs laid side by side now join
+ * into one bed.</p>
  *
  * @since 2026.10
  */
 public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
     ICsmTileEntityProvider, ICsmTrafficPoleBystander {
 
-  /** The axis the trough runs along. */
-  public static final PropertyEnum<EnumFacing.Axis> AXIS = PropertyEnum.create("axis",
-      EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
-  /** The run continues past the negative end (north for axis z, west for axis x). */
-  public static final PropertyBool NEG = PropertyBool.create("neg");
-  /** The run continues past the positive end (south for axis z, east for axis x). */
-  public static final PropertyBool POS = PropertyBool.create("pos");
+  /**
+   * Whether a trough joins troughs of the other material too (concrete to corten), each still
+   * drawing its own. False joins only the same block. The one place that decides it.
+   */
+  public static final boolean JOINS_ANY_MATERIAL = true;
+
+  /** The bed goes on into a trough to the north. */
+  public static final PropertyBool NORTH = PropertyBool.create("north");
+  public static final PropertyBool EAST = PropertyBool.create("east");
+  public static final PropertyBool SOUTH = PropertyBool.create("south");
+  public static final PropertyBool WEST = PropertyBool.create("west");
+  /**
+   * The north-east corner is inside the bed: north and east join and the cell diagonally to the
+   * north-east is a trough too, so the corner is soil rather than an inside corner's post.
+   */
+  public static final PropertyBool NE = PropertyBool.create("ne");
+  public static final PropertyBool SE = PropertyBool.create("se");
+  public static final PropertyBool SW = PropertyBool.create("sw");
+  public static final PropertyBool NW = PropertyBool.create("nw");
 
   private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
 
@@ -70,8 +90,10 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
     this.soil = new PlanterSoil(soil, scale, null);
     this.height = height / 16.0;
     PENDING.remove();
-    setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Z)
-        .withProperty(NEG, false).withProperty(POS, false));
+    setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
+        .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
+        .withProperty(NE, false).withProperty(SE, false).withProperty(SW, false)
+        .withProperty(NW, false));
   }
 
   private static Material stash(String registryName) {
@@ -89,55 +111,52 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    return new CsmExtendedBlockState(this, new IProperty[]{AXIS, NEG, POS}, Planters.UNLISTED);
+    return new CsmExtendedBlockState(this,
+        new IProperty[]{NORTH, EAST, SOUTH, WEST, NE, SE, SW, NW}, Planters.UNLISTED);
   }
 
+  /** Nothing is stored; the axis an old trough stored (0 or 1) is read as this one state. */
   @Override
   public int getMetaFromState(IBlockState state) {
-    return state.getValue(AXIS) == EnumFacing.Axis.X ? 0 : 1;
+    return 0;
   }
 
   @Override
   @Nonnull
   @SuppressWarnings("deprecation")
   public IBlockState getStateFromMeta(int meta) {
-    return getDefaultState().withProperty(AXIS,
-        (meta & 1) == 0 ? EnumFacing.Axis.X : EnumFacing.Axis.Z);
+    return getDefaultState();
   }
 
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return getDefaultState().withProperty(AXIS, placer.getHorizontalFacing().getAxis());
+  /**
+   * Whether a trough joins the block {@code other}: any planter trough, or only this same block if
+   * {@link #JOINS_ANY_MATERIAL} is false.
+   */
+  public boolean joinsTo(IBlockState other) {
+    return JOINS_ANY_MATERIAL ? other.getBlock() instanceof BlockPlanterTrough
+        : other.getBlock() == this;
   }
 
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState withRotation(@Nonnull IBlockState state, Rotation rot) {
-    if (rot == Rotation.CLOCKWISE_90 || rot == Rotation.COUNTERCLOCKWISE_90) {
-      return state.withProperty(AXIS, state.getValue(AXIS) == EnumFacing.Axis.X
-          ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
-    }
-    return state;
-  }
-
-  /** Whether the trough continues into the block on the given side. */
-  private boolean joins(IBlockAccess world, BlockPos pos, EnumFacing side, EnumFacing.Axis axis) {
-    IBlockState other = world.getBlockState(pos.offset(side));
-    return other.getBlock() == this && other.getValue(AXIS) == axis;
+  private boolean joins(IBlockAccess world, BlockPos pos) {
+    return joinsTo(world.getBlockState(pos));
   }
 
   @Override
   @Nonnull
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world, BlockPos pos) {
-    EnumFacing.Axis axis = state.getValue(AXIS);
-    EnumFacing neg = axis == EnumFacing.Axis.X ? EnumFacing.WEST : EnumFacing.NORTH;
-    return state.withProperty(NEG, joins(world, pos, neg, axis))
-        .withProperty(POS, joins(world, pos, neg.getOpposite(), axis));
+    boolean n = joins(world, pos.north());
+    boolean e = joins(world, pos.east());
+    boolean s = joins(world, pos.south());
+    boolean w = joins(world, pos.west());
+    // A corner's diagonal only counts where both sides beside it join: elsewhere it is drawn the
+    // same either way, and leaving it false keeps the states a world reaches few.
+    return state.withProperty(NORTH, n).withProperty(EAST, e).withProperty(SOUTH, s)
+        .withProperty(WEST, w)
+        .withProperty(NE, n && e && joins(world, pos.north().east()))
+        .withProperty(SE, s && e && joins(world, pos.south().east()))
+        .withProperty(SW, s && w && joins(world, pos.south().west()))
+        .withProperty(NW, n && w && joins(world, pos.north().west()));
   }
 
   @Override
@@ -156,10 +175,11 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
 
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    // The walls stand 1 px in from the long sides; the trough runs the full length of its cell.
-    return state.getValue(AXIS) == EnumFacing.Axis.X
-        ? new AxisAlignedBB(0, 0, 1 / 16.0, 1, height, 15 / 16.0)
-        : new AxisAlignedBB(1 / 16.0, 0, 0, 15 / 16.0, height, 1);
+    // The walls stand 1 px in from the block line; on a side that joins, the bed runs to it.
+    double in = 1 / 16.0;
+    return new AxisAlignedBB(joins(source, pos.west()) ? 0 : in, 0,
+        joins(source, pos.north()) ? 0 : in, joins(source, pos.east()) ? 1 : 1 - in, height,
+        joins(source, pos.south()) ? 1 : 1 - in);
   }
 
   @Override

@@ -17,7 +17,10 @@ belongs: a tile's bullnose cap and a beadboard's chair rail along the top course
 seen from the room, facing the wall). Paint needs none. In an inside corner the corner cell also
 draws the other wall's run on its side (left / right = corner), so a run can turn the corner; where
 the corner holds a different finish, the other run reaches into the corner cell up to its face
-instead (abut, abut_thin). No two faces in any state share a plane (see the note above _but).
+instead (abut, abut_thin). Round an outside corner, where the same finish hangs on the wall's end
+face, the one with the corner on its left draws the column that closes the corner's edge (left =
+outer) and the other runs to it as at a join. No two faces in any state share a plane (see the
+note above _but).
 
 Corner guards (BlockCornerGuard, by name) are an angle on the outside corner of a wall: one flange
 on the wall face the guard hangs on, the other round the corner on the wall's end face -- which is
@@ -511,6 +514,43 @@ def _paint():
     return {"_corner_left": [box(0, 0, d, d, 16, 16, "#face", faces=("east", "up", "down"))]}
 
 
+# An outside corner: the wall ends at this cell's left, and the same finish hangs on its end face
+# in the cell diagonally round the corner (x < 0, z < 0 here). The two panels' ends leave a column
+# of the finish's depth bare at the corner, at x -d..0, z 0..d in the open cell to the left. The
+# cell with the corner on its left draws it (left = outer); the other, with it on its right, runs
+# to the block line as at a join (right = join), so the column is drawn once. Its faces carry on
+# this panel's front (south) and the other's (west); the faces against the two panels' ends (east,
+# north) lie inside and are left off, as are the ends' own faces, which the join strips never draw.
+
+
+def _outer(kind):
+    """The corner column of an outside corner at this cell's left, by model suffix (left only)."""
+    d = DEPTH[kind]
+    out_faces = ("west", "south")
+    if kind in TRIM:
+        w, ed, h, cd = TRIM[kind]
+        tex = TRIM_TEX[kind]
+        return {
+            "_outer_left": [box(-d, 0, 0, 0, 16 - h, d, "#face", faces=out_faces + ("down",))],
+            "_outer_left_upper": [box(-d, 16 - h, 0, 0, 16, d, "#face",
+                                      faces=out_faces + ("up",))],
+            # The cap turns the corner too, its column cd square.
+            "_outer_left_top": [box(-cd, 16 - h, 0, 0, 16, cd, tex,
+                                    faces=out_faces + ("up", "down"))],
+        }
+    out = {"_outer_left": [box(-d, 0, 0, 0, 16, d, "#face", faces=out_faces + ("up", "down"))]}
+    if kind == "acoustic":
+        # The frame's lip turns the corner as an L round the column, never over it: the column's
+        # top and bottom faces lie on the frame's.
+        z0, z1 = FRAME_Z
+        fw = FRAME_W
+        for suffix, y0, y1 in (("_outer_left_top", 16 - fw, 16), ("_outer_left_bottom", 0, fw)):
+            out[suffix] = [box(-z0, y0, z0, 0, y1, z1, "#frame", faces=("south", "up", "down")),
+                           box(-z1, y0, 0, -z0, y1, z1, "#frame",
+                               faces=("west", "south", "up", "down"))]
+    return out
+
+
 def _model(elements, textures):
     t = dict(textures)
     t["particle"] = next(iter(textures.values()))
@@ -553,6 +593,8 @@ def finish_parts(kind):
         out[suffix] = elements
         if "left" in suffix:
             out[suffix.replace("left", "right")] = _mirror(elements)
+    # The outside corner's column has no right-hand twin: the left-hand finish of the pair draws it.
+    out.update(_outer(kind))
     return out
 
 
@@ -591,9 +633,11 @@ def _parts(conds):
 
 
 # What lies past each side (BlockWallFinish.End): the run ends (edge trim), joins the next cell,
-# turns an inside corner this cell draws, or reaches into a corner holding a different finish.
-GOES_ON = "join|corner|abut|abut_thin"
-NOT_CORNER = "end|join|abut|abut_thin"
+# turns an inside corner this cell draws, reaches into a corner holding a different finish, or
+# (left only: the right side has no such value, and a multipart condition naming a value its
+# property lacks fails the whole blockstate) turns an outside corner whose column it draws.
+GOES_ON = {"left": "join|corner|abut|abut_thin|outer", "right": "join|corner|abut|abut_thin"}
+NOT_CORNER = {"left": "end|join|abut|abut_thin|outer", "right": "end|join|abut|abut_thin"}
 
 
 def finish_state(name):
@@ -602,16 +646,19 @@ def finish_state(name):
     kind = FINISHES[name][0]
     abut = [v for v, _ in ABUT]
     if kind in ("paint", "wallpaper"):
-        conds = [({}, name)]
+        conds = [({}, name), ({"left": "outer"}, name + "_outer_left")]
         for s in ("left", "right"):
             conds.append(({s: "corner"}, "%s_corner_%s" % (name, s)))
             conds += [({s: v}, "%s_%s_%s" % (name, v, s)) for v in abut]
     elif kind == "acoustic":
         conds = [({}, name), ({"up": "false"}, name + "_top"),
-                 ({"down": "false"}, name + "_bottom")]
+                 ({"down": "false"}, name + "_bottom"),
+                 ({"left": "outer"}, name + "_outer_left"),
+                 ({"left": "outer", "up": "false"}, name + "_outer_left_top"),
+                 ({"left": "outer", "down": "false"}, name + "_outer_left_bottom")]
         for s in ("left", "right"):
-            conds += [({"up": "false", s: NOT_CORNER}, "%s_top_%s" % (name, s)),
-                      ({"down": "false", s: NOT_CORNER}, "%s_bottom_%s" % (name, s)),
+            conds += [({"up": "false", s: NOT_CORNER[s]}, "%s_top_%s" % (name, s)),
+                      ({"down": "false", s: NOT_CORNER[s]}, "%s_bottom_%s" % (name, s)),
                       ({s: "end"}, "%s_%s" % (name, s)),
                       ({s: "end", "up": "true"}, "%s_%s_upper" % (name, s)),
                       ({s: "end", "down": "true"}, "%s_%s_lower" % (name, s)),
@@ -623,9 +670,12 @@ def finish_state(name):
                           ({s: v, "up": "false"}, "%s_%s_%s_top" % (name, v, s)),
                           ({s: v, "down": "false"}, "%s_%s_%s_bottom" % (name, v, s))]
     else:
-        conds = [({}, name + "_body"), ({"up": "false"}, name + "_top")]
+        conds = [({}, name + "_body"), ({"up": "false"}, name + "_top"),
+                 ({"left": "outer"}, name + "_outer_left"),
+                 ({"left": "outer", "up": "true"}, name + "_outer_left_upper"),
+                 ({"left": "outer", "up": "false"}, name + "_outer_left_top")]
         for s in ("left", "right"):
-            conds += [({s: GOES_ON}, "%s_join_%s" % (name, s)),
+            conds += [({s: GOES_ON[s]}, "%s_join_%s" % (name, s)),
                       ({s: "end"}, "%s_%s" % (name, s)),
                       ({s: "end", "up": "true"}, "%s_%s_upper" % (name, s)),
                       ({s: "corner"}, "%s_corner_%s" % (name, s)),
@@ -660,7 +710,8 @@ def blockstates():
 # --------------------------------------------------------------------------------------------
 #
 # The stripe (BlockWallStripe) is a thin coloured band hung on a bare wall, at one of four
-# heights (stored), joining along the wall and turning an inside corner as the finishes do. A
+# heights (stored), joining along the wall and turning inside and outside corners as the
+# finishes do. A
 # room plate (BlockRoomPlate) is a sign plate whose number and room name its tile entity holds
 # and its baked model draws from one glyph sheet (no renderer). A nurse-station screen
 # (BlockNurseScreen) is a glass panel standing on the far edge of a counter, joining in runs with
@@ -783,6 +834,10 @@ def stripe_models(c):
         corner = [box(0, y0, STRIPE_D, STRIPE_D, y1, 16, "#stripe", faces=("east", "up", "down"))]
         out["wall_stripe_%s_%d_corner_left" % (c, h)] = _model(corner, t)
         out["wall_stripe_%s_%d_corner_right" % (c, h)] = _model(_mirror(corner), t)
+        # Round an outside corner, the band's column in the open cell to the left (see _outer).
+        outer = [box(-STRIPE_D, y0, 0, 0, y1, STRIPE_D, "#stripe",
+                     faces=("west", "south", "up", "down"))]
+        out["wall_stripe_%s_%d_outer_left" % (c, h)] = _model(outer, t)
     return out
 
 
@@ -873,8 +928,10 @@ def fitting_states():
         for h in range(len(STRIPE_Y)):
             conds.append(({"height": str(h)}, "wall_stripe_%s_%d" % (c, h)))
             for s in ("left", "right"):
-                conds.append(({"height": str(h), s: "true"},
+                conds.append(({"height": str(h), s: "corner"},
                               "wall_stripe_%s_%d_corner_%s" % (c, h, s)))
+            conds.append(({"height": str(h), "left": "outer"},
+                          "wall_stripe_%s_%d_outer_left" % (c, h)))
         out["wall_stripe_" + c] = {
             "variants": {"inventory": {"model": MODEL_REF % ("wall_stripe_%s_2" % c)}},
             "multipart": _parts(conds)}

@@ -81,7 +81,132 @@
     },
     {
       "when": {
-        "left": "join|corner|abut|abut_thin",
+        "left": "outer",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_upper"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_top"
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "left": "outer",
+        "up": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:wallfinish/wall_panel_blue_outer_left_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "left": "join|corner|abut|abut_thin|outer",
         "facing": "north"
       },
       "apply": {
@@ -90,7 +215,7 @@
     },
     {
       "when": {
-        "left": "join|corner|abut|abut_thin",
+        "left": "join|corner|abut|abut_thin|outer",
         "facing": "east"
       },
       "apply": {
@@ -100,7 +225,7 @@
     },
     {
       "when": {
-        "left": "join|corner|abut|abut_thin",
+        "left": "join|corner|abut|abut_thin|outer",
         "facing": "south"
       },
       "apply": {
@@ -110,7 +235,7 @@
     },
     {
       "when": {
-        "left": "join|corner|abut|abut_thin",
+        "left": "join|corner|abut|abut_thin|outer",
         "facing": "west"
       },
       "apply": {

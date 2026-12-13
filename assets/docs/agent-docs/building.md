@@ -58,7 +58,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `--check`, `--fragments`
 - `gen_wall_finishes.py` -- wall finishes hung on any wall (`BlockWallFinish`: paint, wallpaper,
   ceramic tile, acoustic panels, beadboard, slat wall) with caps, edge trims and frames drawn only at the
-  edges of a joined run, and the corner guards (`BlockCornerGuard`) that wrap an outside corner
+  edges of a joined run, runs turning inside corners and wrapping outside ones (the finish with the
+  corner on its left draws the column, `_outer_left*`; the stripes too), and the corner guards
+  (`BlockCornerGuard`) that wrap an outside corner
   into the next cell; `--check` fails on drift
 - `gen_doors.py` -- the doors: two halves per door, left and right hinge, and the open pose written
   as the closed model turned a quarter about the hinge pivot the swing renderer shares; the door

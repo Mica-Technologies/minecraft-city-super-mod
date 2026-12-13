@@ -917,8 +917,9 @@ A name that is not a plantable block is kept but drawn as nothing.
 | Dead bush, cactus, brown and red mushroom | `minecraft:deadbush`, `minecraft:cactus`, `minecraft:brown_mushroom`, `minecraft:red_mushroom` | 0 |
 | Wheat, carrots, potatoes, beetroot, nether wart (by command only) | `minecraft:wheat`, `carrots`, `potatoes`, `beetroots`, `nether_wart` | the crop's age |
 
-The planters' own metadata is unchanged: `BlockPlanter` and the beds store none; a trough stores
-its axis (0 = runs east-west, 1 = north-south); the flower pots store their facing (2 to 5 upright).
+The planters' own metadata is unchanged: `BlockPlanter`, the beds and the troughs store none (a
+trough's old axis bit is ignored, see "The troughs"); the flower pots store their facing (2 to 5
+upright).
 
 #### `/csmparks planter`
 
@@ -944,7 +945,7 @@ No TESR. `PlanterBakedModel` wraps each planter's baked model variant (through
 baked quads, every side's, copied with their positions scaled about the block's middle and foot
 and lifted onto the soil. The plant travels in the unlisted property `Planters.PLANT` of a
 `CsmExtendedBlockState`, the way a log's connections reach its baked model, so a planter has
-exactly the states it had before (one for a planter, sixteen for a bed, eight for a trough).
+exactly the states it had before (one for a planter, sixteen for a bed, 256 for a trough).
 
 - **Two passes.** A planter draws in the cutout and cutout-mipped passes: its own faces in its own
   pass, as before, and the plant's in the pass its block draws in (leaves are mipped, a planter is
@@ -962,12 +963,30 @@ exactly the states it had before (one for a planter, sixteen for a bed, eight fo
 #### The troughs
 
 `planter_trough_concrete` and `planter_trough_corten` (`BlockPlanterTrough`) are a long planter for
-a median or a plaza: two side walls 11 px high and soil at 9 px between them. The axis is stored,
-placed along the way the player faces; whether each end continues into a trough of the same block
-and axis is actual state (`neg`, `pos`). The multipart blockstate draws the middle always and, at
-each end, a cap across the trough where the run stops or the walls and soil carried on to the block
-line where it goes on, so a run is one trough capped only at its two ends. The middle's walls
-draw no end faces, and the end pieces meet them at 2 px, so nothing overlaps.
+a median or a plaza: walls 11 px high standing 1 px in from the block line, and soil at 9 px
+between them. A trough joins a trough on **all four sides** (#428), like a fence, so a run turns an
+L, branches into a T or a cross, and troughs laid two or more wide are one wide bed, walled only
+round the outside. **Any trough joins any trough**, concrete to corten, each drawing its own
+material; `BlockPlanterTrough.JOINS_ANY_MATERIAL` is the one switch (false: only the same block).
+
+Nothing is stored. Actual state: `north` / `east` / `south` / `west` (a trough on that side) and
+`ne` / `se` / `sw` / `nw` (both sides beside that corner join and the diagonal cell is a trough
+too), 256 states. The multipart blockstate (`gen_park_plantings.py`) treats a cell as a 3 x 3 grid:
+soil in the middle; along each side a wall where it does not join, or soil carried to the block
+line where it does; and in each corner one of five pieces, from its two sides and its diagonal:
+`outer` (neither side joins: the walls meet), `along` / `across` (one side joins: the other side's
+wall carries on to the block line, as in a straight run), `inner` (both join, the diagonal is no
+trough: a post where the two runs' walls meet, in the inside corner of an L or T) and `fill` (both
+join and the diagonal is a trough: soil, the middle of a wide bed, so no post stands in it). The
+pieces tile the cell without overlapping and no wall draws a face another piece always meets. The
+collision box runs to the block line on each joined side.
+
+**Older worlds.** Until 2026.12 a trough stored its axis (metadata 0 east-west, 1 north-south),
+joined only along it and only to the same block, and its end cap was flush with the block line.
+The metadata is now ignored: both values load as the one state and take their shape from the
+neighbours, so a straight run looks as it did except that its end caps now stand 1 px in, like its
+side walls. Old troughs laid side by side (two parallel runs), or meeting end to side, now join
+into one bed.
 
 ---
 

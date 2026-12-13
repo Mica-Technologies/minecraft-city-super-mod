@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmJoinFamilies;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -125,7 +126,7 @@ public class BlockSiteShell extends AbstractBlock implements ICsmTrafficPoleByst
   }
 
   private boolean joins(IBlockAccess world, BlockPos pos) {
-    return world.getBlockState(pos).getBlock() == this;
+    return CsmJoinFamilies.same(this, world.getBlockState(pos).getBlock());
   }
 
   @Override

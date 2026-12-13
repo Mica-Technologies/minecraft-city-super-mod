@@ -1,0 +1,50 @@
+{
+  "textures": {
+    "face": "csm:blocks/wallfinish/wall_panel_blue",
+    "trim": "csm:blocks/wallfinish/wall_panel_trim",
+    "particle": "csm:blocks/wallfinish/wall_panel_blue"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.75,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        15.5,
+        0.75
+      ],
+      "faces": {
+        "west": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0.5,
+            0.75,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#face",
+          "uv": [
+            15.25,
+            0.5,
+            16.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#face",
+          "uv": [
+            15.25,
+            15.25,
+            16.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

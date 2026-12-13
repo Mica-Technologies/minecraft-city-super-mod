@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableHZEight;
+import com.micatechnologies.minecraft.csm.codeutils.CsmJoinFamilies;
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmRoadSurfaceAware;
 import net.minecraft.block.Block;
@@ -188,8 +189,18 @@ final class WorkZoneJoins {
   private static boolean abuts(Block self, IBlockAccess access, BlockPos pos,
       EnumFacing direction) {
     BlockPos neighbourPos = pos.offset(direction);
-    return access.getBlockState(neighbourPos).getBlock() == self
+    return sameKind(self, access.getBlockState(neighbourPos).getBlock())
         && level(access, pos, neighbourPos);
+  }
+
+  /**
+   * Whether a neighbour is the same device. A wall joins its own kind in any colour, as orange and
+   * white water-filled barriers are set out in turns on a real work zone (#428); every other device
+   * joins only its own block, since its names do not end in a colour (a Type I and a Type III
+   * barricade are not one barricade).
+   */
+  private static boolean sameKind(Block self, Block other) {
+    return self instanceof BlockWorkZoneWall ? CsmJoinFamilies.same(self, other) : other == self;
   }
 
   /**
@@ -269,7 +280,7 @@ final class WorkZoneJoins {
     // cannot name that block at all.
     BlockPos neighbourPos = pos.add(direction.getOffsetX(), 0, direction.getOffsetZ());
     IBlockState neighbour = access.getBlockState(neighbourPos);
-    return neighbour.getBlock() == self
+    return sameKind(self, neighbour.getBlock())
         && neighbour.getPropertyKeys().contains(AbstractBlockRotatableHZEight.FACING)
         && neighbour.getValue(AbstractBlockRotatableHZEight.FACING) == facing
         && (!levelOnly || level(access, pos, neighbourPos));

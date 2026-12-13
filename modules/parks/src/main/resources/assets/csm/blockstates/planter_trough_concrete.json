@@ -1,26 +1,21 @@
 {
   "multipart": [
     {
-      "when": {
-        "axis": "z"
-      },
       "apply": {
         "model": "csm:parks/landscape/planter_trough_concrete_middle"
       }
     },
     {
       "when": {
-        "axis": "z",
-        "neg": "false"
+        "north": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_cap"
+        "model": "csm:parks/landscape/planter_trough_concrete_wall"
       }
     },
     {
       "when": {
-        "axis": "z",
-        "neg": "true"
+        "north": "true"
       },
       "apply": {
         "model": "csm:parks/landscape/planter_trough_concrete_open"
@@ -28,19 +23,141 @@
     },
     {
       "when": {
-        "axis": "z",
-        "pos": "false"
+        "north": "false",
+        "west": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_cap",
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_outer"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_along"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_across"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "west": "true",
+        "nw": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_inner"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "west": "true",
+        "nw": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_fill"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_wall",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_open",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_outer",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_along",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_across",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "ne": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_inner",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "north": "true",
+        "ne": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_fill",
+        "y": 90,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_wall",
         "y": 180,
         "uvlock": false
       }
     },
     {
       "when": {
-        "axis": "z",
-        "pos": "true"
+        "south": "true"
       },
       "apply": {
         "model": "csm:parks/landscape/planter_trough_concrete_open",
@@ -50,29 +167,74 @@
     },
     {
       "when": {
-        "axis": "x"
+        "south": "false",
+        "east": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_middle",
-        "y": 90,
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_outer",
+        "y": 180,
         "uvlock": false
       }
     },
     {
       "when": {
-        "axis": "x",
-        "neg": "false"
+        "south": "true",
+        "east": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_cap",
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_along",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_across",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "east": "true",
+        "se": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_inner",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "east": "true",
+        "se": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_fill",
+        "y": 180,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_wall",
         "y": 270,
         "uvlock": false
       }
     },
     {
       "when": {
-        "axis": "x",
-        "neg": "true"
+        "west": "true"
       },
       "apply": {
         "model": "csm:parks/landscape/planter_trough_concrete_open",
@@ -82,23 +244,58 @@
     },
     {
       "when": {
-        "axis": "x",
-        "pos": "false"
+        "west": "false",
+        "south": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_cap",
-        "y": 90,
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_outer",
+        "y": 270,
         "uvlock": false
       }
     },
     {
       "when": {
-        "axis": "x",
-        "pos": "true"
+        "west": "true",
+        "south": "false"
       },
       "apply": {
-        "model": "csm:parks/landscape/planter_trough_concrete_open",
-        "y": 90,
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_along",
+        "y": 270,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_across",
+        "y": 270,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "south": "true",
+        "sw": "false"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_inner",
+        "y": 270,
+        "uvlock": false
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "south": "true",
+        "sw": "true"
+      },
+      "apply": {
+        "model": "csm:parks/landscape/planter_trough_concrete_corner_fill",
+        "y": 270,
         "uvlock": false
       }
     }

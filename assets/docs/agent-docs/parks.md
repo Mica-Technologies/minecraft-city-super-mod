@@ -13,7 +13,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   change. `--fragments` prints the tab lines; `--check` fails on drift
 - `gen_park_plantings.py` -- the street-tree accessories and plantings (grates, pit fence, stakes,
   pole-fitted hanging baskets, hedges, shrubs, grasses, flower beds, ground covers, planters,
-  raised beds and the joining troughs, each planter's tab line carrying its soil height and plant
+  raised beds and the troughs (joining on all four sides: a wall or an open side
+  each side, one of five pieces each corner, `TROUGH_SIDES`), each planter's tab line carrying its soil height and plant
   scale), the regional plants, herbs and garden plants, cacti and succulents (the stacking
   saguaro, `BlockParkSaguaro`) and garden flowers with their nursery pots, and the nursery,
   garden centre and farm pieces (terracotta pots, urn, bowl, half barrel, window box, the joining

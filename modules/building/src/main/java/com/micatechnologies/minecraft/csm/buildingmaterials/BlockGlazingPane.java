@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmJoinsFences;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -52,7 +53,7 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted,
-    ICsmCentredThinWall {
+    ICsmCentredThinWall, ICsmJoinsFences {
 
   /**
    * What a pane does toward one side.

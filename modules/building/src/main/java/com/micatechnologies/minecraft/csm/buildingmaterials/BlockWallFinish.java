@@ -45,6 +45,15 @@ import net.minecraft.world.World;
  * less), and draws no edge trim there; the corner's own finish keeps its trim. All of this is
  * actual state: the facing is still the only thing stored.</p>
  *
+ * <p>An outside corner. Where a wall ends, the same finish on its end face sits in the cell
+ * diagonally round the corner from this one, facing the perpendicular way, and the cell between the
+ * two (round the corner from both) is open. The two panels' ends then leave the corner's edge bare:
+ * a column of the finish's depth just outside both cells. One of the pair draws it, so the two
+ * never draw the same faces: the one with the corner on its left ({@link End#OUTER}, which reaches
+ * the column into that open cell, cap and frame included); the other, with the corner on its
+ * right, only runs on to the block line with no edge trim ({@link End#JOIN}), which is why
+ * {@link #RIGHT} has no {@code outer} value.</p>
+ *
  * @version 1.0
  * @since 2026.9
  */
@@ -53,8 +62,12 @@ public class BlockWallFinish extends AbstractBlock {
   public static final PropertyDirection FACING = BlockHorizontal.FACING;
   /** How the run ends, or goes on, past the left of this cell (seen from the room). */
   public static final PropertyEnum<End> LEFT = PropertyEnum.create("left", End.class);
-  /** How the run ends, or goes on, past the right of this cell (seen from the room). */
-  public static final PropertyEnum<End> RIGHT = PropertyEnum.create("right", End.class);
+  /**
+   * How the run ends, or goes on, past the right of this cell (seen from the room). Never
+   * {@link End#OUTER}: the left-hand finish of an outside corner draws it, this side joins.
+   */
+  public static final PropertyEnum<End> RIGHT = PropertyEnum.create("right", End.class,
+      End.END, End.JOIN, End.CORNER, End.ABUT, End.ABUT_THIN);
   public static final PropertyBool UP = PropertyBool.create("up");
   public static final PropertyBool DOWN = PropertyBool.create("down");
 
@@ -74,7 +87,12 @@ public class BlockWallFinish extends AbstractBlock {
     /** The next cell is an inside corner holding a different finish; the panel reaches in to it. */
     ABUT("abut"),
     /** As {@link #ABUT}, against paint, which stands off its wall less. */
-    ABUT_THIN("abut_thin");
+    ABUT_THIN("abut_thin"),
+    /**
+     * Left only: an outside corner, the same finish round it on the wall's end face; this cell
+     * draws the corner column in the open cell between the two.
+     */
+    OUTER("outer");
 
     private final String name;
 
@@ -238,6 +256,18 @@ public class BlockWallFinish extends AbstractBlock {
     return null;
   }
 
+  /**
+   * Whether this finish, at {@code pos} on the wall {@code facing}, turns an outside corner past
+   * its {@code side}: the cell past that side is open, and the cell beyond it toward the wall (round
+   * the wall's end) holds the same finish, hung on the wall's end face. Both finishes of the pair
+   * ask about the same open cell, by its block alone, so they always agree.
+   */
+  private boolean outer(IBlockAccess world, BlockPos pos, EnumFacing facing, EnumFacing side) {
+    BlockPos open = pos.offset(side);
+    return !world.getBlockState(open).isFullCube()
+        && same(world, open.offset(facing), side.getOpposite());
+  }
+
   private End end(IBlockAccess world, BlockPos pos, EnumFacing facing, EnumFacing side) {
     if (corner(world, pos, facing, side)) {
       return End.CORNER;
@@ -248,6 +278,10 @@ public class BlockWallFinish extends AbstractBlock {
     BlockWallFinish other = abuts(world, pos, facing, side);
     if (other != null) {
       return thin(other.registryName) ? End.ABUT_THIN : End.ABUT;
+    }
+    if (outer(world, pos, facing, side)) {
+      // The left-hand finish of the pair draws the corner; the right-hand one runs to it.
+      return side == facing.rotateYCCW() ? End.OUTER : End.JOIN;
     }
     return End.END;
   }

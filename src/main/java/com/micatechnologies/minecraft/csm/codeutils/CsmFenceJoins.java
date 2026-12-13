@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockPane;
 import net.minecraft.block.BlockWall;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
@@ -23,6 +24,8 @@ import net.minecraft.world.IBlockAccess;
  *   ({@link BlockWall}), whatever its material -- vanilla only joins fences of the same material,
  *   which left a CSM metal fence standing apart from a CSM brick one;</li>
  *   <li>a fence gate, on the side its posts are (the side vanilla's fences join);</li>
+ *   <li>a pane: vanilla's glass panes and iron bars, CSM's glazing panes and windows
+ *   ({@link ICsmJoinsFences}), which frame their end against the fence in turn (#428);</li>
  *   <li>a block whose face there is shaped like a fence or wall post ({@code MIDDLE_POLE},
  *   {@code MIDDLE_POLE_THICK}): another mod's fences and walls;</li>
  *   <li>a solid face, except the blocks vanilla's fences do not join either (glass, leaves,
@@ -60,6 +63,11 @@ public final class CsmFenceJoins {
     GATE_OPENING,
     /** A face shaped like a fence or wall post. */
     POST_SHAPED,
+    /**
+     * A glass pane or iron bars ({@code BlockPane}), or a CSM glazing pane or window
+     * ({@link ICsmJoinsFences}): fences, hedges and panes join each other (#428).
+     */
+    PANE,
     /** A solid face. */
     SOLID,
     /** A solid face of a block vanilla fences do not join: glass, leaves, a pumpkin... */
@@ -86,6 +94,7 @@ public final class CsmFenceJoins {
       case WALL:
       case GATE_POST:
       case POST_SHAPED:
+      case PANE:
       case SOLID:
       case OPTED_IN:
         return true;
@@ -117,6 +126,9 @@ public final class CsmFenceJoins {
     }
     if (block instanceof BlockWall) {
       return Neighbour.WALL;
+    }
+    if (isPaneLike(block)) {
+      return Neighbour.PANE;
     }
     BlockFaceShape shape = other.getBlockFaceShape(world, at, face);
     if (block instanceof BlockFenceGate) {
@@ -177,6 +189,20 @@ public final class CsmFenceJoins {
   }
 
   /**
+   * Whether a block is a pane a fence joins (#428): vanilla's glass panes and iron bars, and
+   * CSM's glazing panes and windows.
+   *
+   * @param block a block
+   *
+   * @return whether it is pane-like
+   *
+   * @since 2026.12
+   */
+  public static boolean isPaneLike(@Nullable Block block) {
+    return block instanceof BlockPane || block instanceof ICsmJoinsFences;
+  }
+
+  /**
    * Forge's {@code canBeConnectedTo} for a CSM fence that is not a {@link BlockFence}: true when
    * the block asking, on {@code facing}, is a fence or wall and this fence accepts it, so vanilla
    * fences and walls join CSM's.
@@ -193,7 +219,7 @@ public final class CsmFenceJoins {
   public static boolean canBeConnectedTo(ICsmFence self, IBlockAccess world, BlockPos pos,
       EnumFacing facing) {
     Block asking = world.getBlockState(pos.offset(facing)).getBlock();
-    return isFenceLike(asking) && self.acceptsFenceJoin(world, pos, world.getBlockState(pos),
+    return (isFenceLike(asking) || isPaneLike(asking)) && self.acceptsFenceJoin(world, pos, world.getBlockState(pos),
         facing);
   }
 
