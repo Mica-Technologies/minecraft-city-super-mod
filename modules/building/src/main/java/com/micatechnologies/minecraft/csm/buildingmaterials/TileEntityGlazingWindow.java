@@ -35,6 +35,8 @@ public class TileEntityGlazingWindow extends AbstractTileEntity {
   static final String KEY_SILL = "sl";
   static final String KEY_HEAD = "hd";
   static final String KEY_PANEL = "pn";
+  /** Set only by a converted chunk: grow into the cell above on the first tick. */
+  static final String KEY_GROW = "gw";
 
   private int pattern = WindowLayout.PLAIN;
   private boolean open;
@@ -42,6 +44,16 @@ public class TileEntityGlazingWindow extends AbstractTileEntity {
   private int sill = WindowLayout.SILL_NONE;
   private int head = WindowLayout.HEAD_NONE;
   private boolean panel;
+  private boolean grow;
+
+  /** Whether this window is to grow into the cell above ({@link BlockGlazingWindow#updateTick}). */
+  boolean isGrow() {
+    return grow;
+  }
+
+  void setGrow(boolean grow) {
+    this.grow = grow;
+  }
 
   public boolean isPanel() {
     return panel;
@@ -107,6 +119,7 @@ public class TileEntityGlazingWindow extends AbstractTileEntity {
     sill = read(compound, KEY_SILL, WindowLayout.SILLS);
     head = read(compound, KEY_HEAD, WindowLayout.HEADS);
     panel = read(compound, KEY_PANEL, 2) == 1;
+    grow = read(compound, KEY_GROW, 2) == 1;
   }
 
   @Override
@@ -120,6 +133,11 @@ public class TileEntityGlazingWindow extends AbstractTileEntity {
       compound.setByte(KEY_PANEL, (byte) 1);
     } else {
       compound.removeTag(KEY_PANEL);
+    }
+    if (grow) {
+      compound.setByte(KEY_GROW, (byte) 1);
+    } else {
+      compound.removeTag(KEY_GROW);
     }
     return compound;
   }
@@ -136,7 +154,7 @@ public class TileEntityGlazingWindow extends AbstractTileEntity {
 
   /** The settings packed into an int, for the model key and its test. */
   long settingsKey() {
-    return pattern | (open ? 1 : 0) << 2 | (arch ? 1 : 0) << 3 | sill << 4 | head << 6
-        | (panel ? 1 : 0) << 8;
+    return pattern | (open ? 1 : 0) << 3 | (arch ? 1 : 0) << 4 | sill << 5 | head << 7
+        | (panel ? 1 : 0) << 9;
   }
 }

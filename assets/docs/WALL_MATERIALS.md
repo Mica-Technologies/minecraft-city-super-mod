@@ -222,10 +222,12 @@ class per form, constructed by registry name (`glass_<kind>`, `glass_pane_<kind>
 
 Framed windows that extend the Glazing set (#357), for rows of windows in a 1-thick wall and for
 brownstone bays that project a block: clear glass (the panes' own `glass_clear`) in a frame of one
-of seven finishes -- dark bronze, painted white, painted black, oak, walnut, dark oak,
-aluminium. Each finish is a straight window (`glass_window_<finish>`, "Window (Oak)") and a
-45-degree canted bay corner (`glass_window_<finish>_canted`, "Canted Bay Window (Oak)"):
-fourteen blocks, one class (`BlockGlazingWindow`), a data-only tile entity
+of eleven finishes -- dark bronze, painted white, painted black, oak, walnut, dark oak,
+aluminium, spruce, birch, jungle, acacia. Each finish is a straight window
+(`glass_window_<finish>`, "Window (Oak)") and a 45-degree canted bay corner
+(`glass_window_<finish>_canted`, "Canted Bay Window (Oak)"). The eight finishes a timber house
+uses (oak, spruce, birch, jungle, acacia, dark oak, white, black) also come as the presets below
+(**Divided, shuttered and arched presets**): fifty-six blocks, one class (`BlockGlazingWindow`), a data-only tile entity
 (`TileEntityGlazingWindow`), a pure layout (`WindowLayout`) and a baked model
 (`GlazingWindowBakedModel`). The existing `glass_*` and `glass_pane_*` blocks are unchanged; a
 pane now frames against a window beside it, as it does against another pane.
@@ -264,12 +266,34 @@ ends). The others give each cell its own sash unit in a 1.5 px frame:
 | Double-hung 1/1 | upper sash on the outer track, lower on the inner | the lower sash slid up behind the upper |
 | Double-hung 6/6 | the same, each sash three lights by two | the same |
 | Casement pair | two side-hung sashes meeting in the middle | both swung out square to the wall |
+| Divided casement | a four-light sash behind a muntin cross (`WindowLayout.divided`) | the sash swung out square to the wall |
+| Shuttered | a casement pair behind two board-and-batten shutter leaves meeting in the middle, on the outer face | the shutters stand square to the wall at each jamb, the glass shut |
 
 Over a stack the sashes are laid out in stack coordinates and clipped per block, so the meeting
 rail is halfway up the opening: the middle of a 1-tall window, the joint of a 2-tall one (the
 lower sash is the bottom block, the upper the top), the middle of a 3-tall one's middle block. A
 6/6 sash spreads its two rows over its own height. Casements run the stack's full height. An
 open window collides as a closed one: nothing passes through it either way.
+
+**Divided, shuttered and arched presets.** `glass_window_<finish>_divided` and
+`glass_window_<finish>_shuttered` are the same window, placed with the Divided casement or
+Shuttered pattern. The block's `defaultPattern` comes from its name, and the tile entity's stored
+pattern overrides it as usual, so a click on the window's middle still cycles it through every
+pattern. `glass_window_<finish>_arch` is an **arched fanlight**: a window one block tall whose
+arch is always on (`archPiece`), meant to stand on a window of the same finish. Windows stack
+and join only with the same block, so it is a stack of its own: framed across the joint, with its
+own round head. The window below keeps its own head. `BlockGlazingWindow.finishOf` (shared with
+`gen_glazing_windows.finish_of`) strips `_canted`, `_divided`, `_shuttered` and `_arch` to find
+the finish, which picks the frame texture.
+
+The pattern is stored in 3 bits. Patterns 4 and 5 set the pattern's high bit, which the packed
+shape carries at bit 30 (`WindowLayout.Shape.pack`). The settings key (`settingsKey`) is widened
+to match.
+
+**Grow** (`gw`, tile entity): a window placed with this flag set puts a copy of itself, with its
+pattern and open state, in the air above on its next tick, then clears the flag. The Macaw's
+migration (DOORS.md, **Migrating from Macaw's Doors and Windows**) uses it to make a two-tall
+window from one converted cell.
 
 **Depth** (metadata): centred (glass at 8 px), flush (the frame's face on the outer face, glass at
 1.5 px) or inset (a deep reveal, glass at 14.5 px). The outside is the way the placer looked. Two

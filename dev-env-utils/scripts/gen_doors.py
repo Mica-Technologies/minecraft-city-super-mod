@@ -9,7 +9,10 @@ Twelve doors, one class (BlockBuildingDoor), constructed by registry name: inter
 (oak, white; solid and with a vision lite), hollow metal (grey, a fire door with a wired lite, an
 exit door with a push bar), a storefront door (dark bronze and glass), and residential doors (a
 six-panel front door in three colours, a half-glass back door). And the Door Closer, an add-on
-item that fits a real-looking closer to any of them and makes it close itself.
+item that fits a real-looking closer to any of them and makes it close itself. The style doors
+(barn, Dutch, horse stall, cottage, panelled, glass, beach, tropical, saloon, modern, shoji and
+paper screen, eight finishes each, and four metal doors) come from gen_wood_doors.py, written and
+checked with these.
 
 Each door is two blocks, a lower and an upper half, drawn here with the INSIDE to the north and
 the outside to the south. Most doors hang as a vanilla door does: the leaf lies along the outside
@@ -211,6 +214,13 @@ def _cathedral():
     """The cathedral doors, tympana and panelling (gen_cathedral_doors.py), written with these."""
     import gen_cathedral_doors
     return gen_cathedral_doors
+
+
+def _wood():
+    """The style doors -- barn, Dutch, saloon, shoji and the rest, in eight finishes, and the metal
+    ones (gen_wood_doors.py), written with these."""
+    import gen_wood_doors
+    return gen_wood_doors
 
 
 def narrow(name):
@@ -746,6 +756,7 @@ def textures():
     out.update(auto_textures())
     out.update(auto_tall_textures())
     out.update(_cathedral().textures())
+    out.update(_wood().textures())
     return out
 
 # --------------------------------------------------------------------------------------------
@@ -1140,6 +1151,7 @@ def models():
     out.update(auto_models())
     out.update(auto_tall_models())
     out.update(_cathedral().models())
+    out.update(_wood().models())
     return out
 
 # --------------------------------------------------------------------------------------------
@@ -1189,6 +1201,7 @@ def blockstates():
     out.update(auto_states())
     out.update(auto_tall_states())
     out.update(_cathedral().blockstates())
+    out.update(_wood().blockstates())
     return out
 
 # --------------------------------------------------------------------------------------------
@@ -1995,6 +2008,7 @@ def lang_entries():
     out += [(k, dict(zip(LANGS, v))) for k, v in SWING_LANG.items()]
     out += [(k, dict(zip(LANGS, v))) for k, v in CUSTOM_LANG.items()]
     out += _cathedral().lang_entries(LANGS)
+    out += _wood().lang_entries(LANGS)
     return out
 
 
@@ -2016,6 +2030,7 @@ def tab_lines():
     lines.append("    initTabItem(ItemDoorSwingTool.class, fmlPreInitializationEvent);"
                  " // Door Swing Tool")
     lines += _cathedral().tab_lines()
+    lines += _wood().tab_lines()
     return lines
 
 

@@ -28,7 +28,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * ({@link #putRightLegacySwing}): the bit is cleared, so the door is not turned round, and the tile
  * entity goes.</p>
  *
- * @version 1.1
+ * @version 1.2
  * @since 2026.9
  */
 public class TileEntityDoorSwing extends AbstractTileEntity implements ITickable {
@@ -38,10 +38,29 @@ public class TileEntityDoorSwing extends AbstractTileEntity implements ITickable
   /** How long the movement takes, in ticks: a swing, or a sliding door's slide. */
   private int ticks = BlockBuildingDoor.SWING_TICKS;
 
+  /** Which halves move, {@link BlockBuildingDoor#MOVE_BOTH} unless a Dutch door's half alone. */
+  private int parts = BlockBuildingDoor.MOVE_BOTH;
+
   void begin(boolean opening, long now, int ticks) {
+    begin(opening, now, ticks, BlockBuildingDoor.MOVE_BOTH);
+  }
+
+  void begin(boolean opening, long now, int ticks, int parts) {
     this.opening = opening;
     this.startTick = now;
     this.ticks = Math.max(1, ticks);
+    this.parts = parts;
+  }
+
+  /**
+   * Which halves of the leaf are moving.
+   *
+   * @return {@link BlockBuildingDoor#MOVE_BOTH}, {@code MOVE_LOWER} or {@code MOVE_UPPER}
+   *
+   * @since 1.2
+   */
+  public int parts() {
+    return parts;
   }
 
   public boolean isOpening() {

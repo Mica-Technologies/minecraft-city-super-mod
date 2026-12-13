@@ -27,6 +27,8 @@ one class (`BlockBuildingDoor`, constructed by registry name), the **Door Closer
 | Cathedral Door (Dark Oak / Weathered Oak / Bronze), and its Arch Head | `cathedral_door_<variant>`, `cathedral_door_<variant>_arch`; variant `dark_oak`, `weathered_oak`, `bronze` |
 | Tympanum (Dark Oak / Weathered Oak / Bronze) | `cathedral_tympanum_<variant>` |
 | Carved Panelling (Dark Oak) | `panelling_carved_dark_oak` |
+| Style doors: barn, barn with glass, Dutch, horse stall, cottage, raised panel, four-panel, glass, log-framed glass, louvred beach, slatted tropical, saloon, modern flush, shoji, full shoji, paper screen, each in eight finishes | `door_<style>_<finish>`; see **Style doors** |
+| Jail Cell Door (Metal Bars), Reinforced Metal Door, Hazard-Striped Metal Door, Metal Door with Window | `door_metal_jail`, `door_metal_reinforced`, `door_metal_warning`, `door_metal_windowed` |
 | Address plaques: brass, cast iron, enamel, stone, painted wood and brushed steel plates, stand-off numerals, gold-leaf transom numbers, a lit number box | `address_plaque_<style>`, `address_numerals`, `address_transom_decal`, `address_lamp_box`; see **Address plaques** |
 
 The dark oak and cathedral doors were added for a Gothic church (2026-10), whose great west
@@ -558,6 +560,149 @@ lancet). It is stepped a pixel row at a time and rows of the same width merged, 
 up to sixteen elements of leaf and as many of stone. The tympanum's carving is one 64 px sheet
 drawn at 16 px a block, each cell's face given its window of it as explicit UVs.
 
+## Style doors
+
+Sixteen wood styles in eight finishes each -- oak, spruce, birch, jungle, acacia, dark oak, painted
+white, painted black -- and four metal doors: 132 doors, written by
+`dev-env-utils/scripts/gen_wood_doors.py`, which `gen_doors.py` imports and writes, checks and
+prints fragments for with the rest (as it does `gen_cathedral_doors.py`). They are made for
+houses, farms, cottages, beach and tropical builds, Japanese interiors, a western street and a
+jail, and stand in for Macaw's Doors in a world that had it (see **Migrating from Macaw's Doors
+and Windows**). Every one is a `BlockBuildingDoor` or one of its two subclasses, so it pairs, hinges
+either side, locks with a keypad, swings on the swing renderer and is set with the Door Swing Tool.
+
+| Style | Registry name | Class | Hardware |
+|---|---|---|---|
+| Barn Door (board and batten, a Z brace) | `door_barn_<finish>` | `BlockBuildingDoor` | black lever |
+| Barn Door with Glass | `door_barn_glass_<finish>` | `BlockBuildingDoor` | black lever |
+| Dutch Door | `door_dutch_<finish>` | `BlockDutchDoor` | black lever |
+| Horse Stall Door (a Dutch door, bars in its top) | `door_stall_<finish>` | `BlockDutchDoor` | black lever |
+| Cottage Door (boards, iron straps, a small four-light window) | `door_cottage_<finish>` | `BlockBuildingDoor` | black knob |
+| Raised Panel Door | `door_classic_<finish>` | `BlockBuildingDoor` | brass knob |
+| Four-Panel Door | `door_four_panel_<finish>` | `BlockBuildingDoor` | brass knob |
+| Glass Door (full glass in a wood frame) | `door_glass_<finish>` | `BlockBuildingDoor` | silver lever |
+| Log-Framed Glass Door (glass in a bark frame) | `door_log_glass_<finish>` | `BlockBuildingDoor` | black lever |
+| Louvred Beach Door | `door_louvred_<finish>` | `BlockBuildingDoor` | brass knob |
+| Slatted Tropical Door (open between its slats) | `door_slatted_<finish>` | `BlockBuildingDoor` | brass knob |
+| Saloon Door | `door_saloon_<finish>` | `BlockSaloonDoor` | none |
+| Modern Flush Door (a slim vision strip) | `door_modern_<finish>` | `BlockBuildingDoor` | silver lever |
+| Shoji Door, Full Shoji Door, Paper Screen Door | `door_shoji_<finish>`, `door_shoji_full_<finish>`, `door_paper_<finish>` | `BlockBuildingDoor` | none |
+| Jail Cell Door (Metal Bars), Reinforced Metal Door, Hazard-Striped Metal Door, Metal Door with Window | `door_metal_jail`, `door_metal_reinforced`, `door_metal_warning`, `door_metal_windowed` | `BlockBuildingDoor` | lever |
+
+`<finish>` is `oak`, `spruce`, `birch`, `jungle`, `acacia`, `dark_oak`, `white`, `black`
+(`gen_wood_doors.FINISHES`). All the textures are drawn by the generator, 16 px a half, original
+pixel art. Bars, slats and spindles are cut out (alpha 0) and drawn in the cutout pass; glass
+is translucent, and a door with glass says so in its name (`glazed()` matches `glass`,
+`cottage`, `modern` and `windowed`), which puts its face quads in the translucent pass.
+
+**Models.** The geometry is shared: one parent per hardware kind (lever, knob, none, saloon),
+half, hinge, swing and pose (`wooddoor_geo_<kind>_<half>_<hinge>[_out][_open]`, elements only,
+built with `gen_doors.leaf`, `lever`, `knob`, `_open` and the depth mirror). Each door's sixteen
+models (eight for a Dutch or stall door, which has no reversed set) are children that only name
+its face, edge and hardware textures. The blockstates are `gen_doors.state_for`'s multipart; the
+Dutch doors have their own (`dutch_state`).
+
+### Dutch and horse stall doors
+
+A Dutch door's top half opens on its own. `BlockDutchDoor` uses the upper half's **`reversed`**
+bit to mean "the top is open". A Dutch door therefore has no reversed swing: it always swings in,
+and the Door Swing Tool refuses it with a message (`gui.csm.door.swing_dutch`).
+
+- **Clicking the top half of a shut door** opens or shuts only the top, and the top of its pair
+  too. The block event carries which halves move (`MOVE_UPPER`), so the swing renderer turns only
+  the upper half.
+- **Clicking the bottom half** opens or shuts the whole door. Opening a door whose top is
+  already open clears the bit and swings only the lower half (`MOVE_LOWER`) to meet it.
+- **The upper half's blockstate** draws its open model while the door is open *or* its top is
+  open, and its box is the open box then.
+- **No Door Closer.** `takesCloser()` is false: the closer arm would have nothing to hold while
+  the top stands open.
+
+A horse stall door is the same block with bars in its top.
+
+### Saloon doors
+
+A pair of short leaves at chest height (the leaf runs from `SALOON_FOOT` in the lower half to
+`SALOON_TOP` in the upper, shared with `BlockSaloonDoor.LEAF_FOOT` / `LEAF_TOP`). It always hangs
+centred in its cell, and its box covers only the leaf, no taller than
+the leaf.
+
+- **It swings away from whoever pushes it.** When it is shut, a click sets its `reversed` bit by
+  the side the player stands on, on both leaves of a pair, and then opens it.
+- **It falls shut by itself** about 1.5 s (30 ticks) after it is opened. `shutsItself()` arms the
+  same deadline the Door Closer uses, with its own time (`closerTicks()`), and no closer is fitted
+  or drawn.
+- **The Door Swing Tool refuses it** (`gui.csm.door.swing_saloon`).
+
+## Migrating from Macaw's Doors and Windows
+
+A world built with Macaw's Doors (`mcwdoors`) and Macaw's Windows (`mcwwindows`) keeps its doors
+and windows when those mods are taken out and CSM: Building Materials is installed. Every one of
+their 144 blocks and 152 items has a CSM counterpart. The table is `MacawsMigration`, and
+`MacawsMigrationTest` checks it against every id in the two jars.
+
+| Macaw's | CSM |
+|---|---|
+| `<wood>_barn_door`, `_barn_glass_door` | `door_barn_<wood>`, `door_barn_glass_<wood>` |
+| `<wood>_stable_door`, `_stable_head_door` | `door_dutch_<wood>`, `door_stall_<wood>` |
+| `<wood>_cottage_door`, `_classic_door`, `_four_panel_door` | `door_cottage_<wood>`, `door_classic_<wood>`, `door_four_panel_<wood>` |
+| `<wood>_glass_door`, `_bark_glass_door` | `door_glass_<wood>`, `door_log_glass_<wood>` |
+| `<wood>_beach_door`, `_tropical_door` | `door_louvred_<wood>`, `door_slatted_<wood>` |
+| `<wood>_western_door` | `door_saloon_<wood>` |
+| `<wood>_modern_door` | `door_modern_<wood>` |
+| `<wood>_japanese_door`, `_japanese2_door`, `_paper_door` | `door_shoji_<wood>`, `door_shoji_full_<wood>`, `door_paper_<wood>` |
+| `metal_door`, `metal_hospital_door` | `door_metal_grey`, `door_hosp_metal_blue_lite` (existing CSM doors) |
+| `metal_reinforced_door`, `metal_warning_door`, `metal_windowed_door`, `jail_door` | `door_metal_reinforced`, `door_metal_warning`, `door_metal_windowed`, `door_metal_jail` |
+| `<wood>_window`, `_plank_window` (a cross of bars) | `glass_window_<wood>_divided` (pattern Divided casement) |
+| `<wood>_window2`, `_plank_window2` (plain) | `glass_window_<wood>` (pattern Casement pair) |
+| `<wood>_win_2tall`, `_planks_win_2tall`, `_window2_2tall`, `_plank_window2_2tall` | the same, two blocks tall |
+| items `print_<wood>` | `minecraft:paper` |
+| items `window_base`, `window_centre_bar_base` | `minecraft:stick` |
+
+`<wood>` is Macaw's six woods. The window finishes spell dark oak as one word (`darkoak`). Each
+Macaw's door style lacks one wood (cottage has no spruce, classic no oak, beach no jungle, paper
+no birch, four-panel no dark oak, tropical no acacia). CSM has all eight finishes of every style.
+
+**Why it is not a plain remap.** `RegistryEvent.MissingMappings` can remap an old block name to a
+new block, but Forge's `processMissingEvent` hands the old numeric id to the new block only if that
+block has no id in the world yet. A second old name onto the same block (both Macaw's plank and
+plain window become one glazing window), or one onto a block the world already holds (Macaw's
+metal door onto CSM's), only gets an alias. Its old id is left pointing at nothing, and every cell
+of it would turn to air. So `MacawsMigrationHandler` does this instead:
+
+1. **Blocks: ignored, and their ids recorded.** The handler (registered from `CsmBuilding.preInit`)
+   IGNOREs each missing Macaw's block name. Forge keeps the id reserved, so nothing else takes
+   it. It also records the old name's numeric id in the world's own data (`data/csm_macaws.dat`),
+   so the record outlives the session it was seen in.
+2. **Items: remapped by name.** An item is only ever looked up by name, so any number of old names
+   can share one new item. Stacks in chests and inventories convert as they are read.
+3. **Cells: a chunk data fixer.** `MacawsChunkFixer` is a `FixTypes.CHUNK` fixer, registered under
+   its own key per mod (`csm_mcwdoors`, `csm_mcwwindows`, version 1). It rewrites each old cell's
+   id and metadata as the chunk is first read. It works in both section layouts: the vanilla
+   `Blocks`/`Add`/`Data` arrays, which it widens with `Add`/`Add2` when the new id needs them, and
+   RoughlyEnoughIDs' `Palette` of `id << 4 | meta`. The id map is filled when the overworld loads
+   (`WorldEvent.Load`) and cleared at `FMLServerAboutToStart` / `FMLServerStopped`.
+   - **Doors** keep their facing, open, hinge and halves. Vanilla stores the lower half's facing
+     turned a quarter (`facing.rotateY()`), so the fixer turns it back. The upper half's powered
+     bit is dropped, because it would read as a fitted closer.
+   - **Windows** turn their facing round: Macaw's faces the room, a glazing window faces the
+     outside. They sit centred in the wall. The fixer adds the glazing window's tile entity, with
+     its pattern and open state. A two-tall window also gets a grow flag (`gw`) and a scheduled
+     tick, and on that tick it places its upper block in the air above.
+
+**The "ran beside Macaw's" case is covered.** A fixer only runs on a chunk whose stamp for its key
+is older than its version, and Forge stamps a chunk only for the fixers registered when it is
+saved. Each fixer is registered only while its mod is absent. So a chunk saved while Macaw's was
+still installed (even with this version of CSM beside it) carries no stamp and is converted when
+the mod goes. A chunk converted once is stamped and never converted again.
+
+**Limits.**
+- The old windows' look (bars, plank frame) maps onto the nearest glazing pattern. It is not
+  copied.
+- A Macaw's window's open state carries over, but the CSM window opens as a casement.
+- Removing only one of the two mods converts only that mod's blocks.
+- Old Macaw's recipes are gone; the CSM blocks are priced by the Fabricator.
+
 ## Placing by command
 
 Every door can be placed and set up with `/setblock` alone; none needs a GUI or a click. A door
@@ -594,6 +739,9 @@ east narrow `9`). Keypad locks are not state: link a keypad as usual, or leave t
 | `auto_door_mat` | `0` | -- | legacy; one block, on the floor beside the door |
 | `door_wood_dark_oak`, `_lite`, `door_front_dark_oak` | facing, open | hinge, closer, reversed | swing in by default |
 | `door_wood_dark_oak_fire` | facing, open | hinge, closer, reversed | swings out by default |
+| `door_<style>_<finish>`, `door_metal_jail`/`_reinforced`/`_warning`/`_windowed` | facing, open | hinge, closer, reversed | swing in by default |
+| `door_dutch_*`, `door_stall_*` | facing, open | hinge, **top open** (bit 4; closer ignored) | always swing in; upper `12` is a shut door with its top open |
+| `door_saloon_*` | facing, open | hinge, reversed = the way it swings (closer ignored) | always centred; shuts itself |
 
 No door has NBT to set: at rest no door has a tile entity (the custom door's settings are the
 exception, in its own section).
@@ -656,7 +804,9 @@ its arch head) is six planks and an iron ingot, or three Sheet Metal and two Fas
 bronze; a tympanum three planks (two Sheet Metal in bronze); carved panelling two planks. The Door Closer and the
 Door Swing Tool are items, so they have crafting recipes (`recipes/door_closer.json`,
 `recipes/door_swing_tool.json`, only while `csm_building` is loaded) instead of a Fabricator cost. The Door Workshop is four planks, two Fastener Kits and a Sheet Metal
-(a bench with a vice), priced before the door rule catches its name.
+(a bench with a vice), priced before the door rule catches its name. The style doors fall to the
+same rules: the wood ones three planks, the four metal ones (every name says "Metal") two Sheet
+Metal and a Fastener Kit.
 
 ## Traps
 

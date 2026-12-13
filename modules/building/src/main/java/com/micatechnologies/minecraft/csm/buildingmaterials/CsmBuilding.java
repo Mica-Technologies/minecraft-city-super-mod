@@ -16,6 +16,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.Logger;
 
@@ -79,6 +81,8 @@ public class CsmBuilding {
     CraneCollision.register();
     // A click that went through a door's cell does not place the held block beyond it.
     DoorClickThrough.register();
+    // A world that had Macaw's Doors or Windows: their blocks and items become CSM's.
+    MacawsMigrationHandler.register();
     // Automatic sliding doors open as a player approaches (their header sensor).
     AutoDoorSensors.register();
     // Other modules' doors (the holding cell door) link to the door controls and keypad locks.
@@ -99,5 +103,15 @@ public class CsmBuilding {
   @Mod.EventHandler
   public void init(FMLInitializationEvent event) {
     proxy.init(event);
+  }
+
+  @Mod.EventHandler
+  public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+    MacawsMigrationHandler.reset();
+  }
+
+  @Mod.EventHandler
+  public void serverStopped(FMLServerStoppedEvent event) {
+    MacawsMigrationHandler.reset();
   }
 }

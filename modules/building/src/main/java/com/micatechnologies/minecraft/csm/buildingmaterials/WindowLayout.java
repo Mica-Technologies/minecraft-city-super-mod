@@ -34,8 +34,11 @@ import java.util.List;
  * frame only where the window ends, no mullion between joined cells. The others give every cell
  * its own sash unit inside a 1.5 px frame, and a joined side half a mullion, so two cells share one
  * mullion: {@link #HUNG_1_1} and {@link #HUNG_6_6} (the upper sash on the outer track, the lower on
- * the inner one; open, the lower slides up behind the upper), and {@link #CASEMENT} (a pair of
- * side-hung sashes meeting in the middle; open, both swing out square to the wall).</p>
+ * the inner one; open, the lower slides up behind the upper), {@link #CASEMENT} (a pair of
+ * side-hung sashes meeting in the middle; open, both swing out square to the wall),
+ * {@link #DIVIDED} (one side-hung sash of four lights behind a muntin cross; open, it swings out
+ * on its west jamb) and {@link #SHUTTERED} (a fixed sash behind a pair of board shutters on the
+ * outside face; open, the shutters stand out square to the wall).</p>
  *
  * <p><b>Spandrel panels.</b> A block marked {@link Shape#panel} draws a solid stone panel in its
  * spans' plane instead of glass and sashes, so a bay's base, the spandrel at a floor line and its
@@ -55,7 +58,9 @@ public final class WindowLayout {
   public static final int HUNG_1_1 = 1;
   public static final int HUNG_6_6 = 2;
   public static final int CASEMENT = 3;
-  public static final int PATTERNS = 4;
+  public static final int DIVIDED = 4;
+  public static final int SHUTTERED = 5;
+  public static final int PATTERNS = 6;
 
   /** Depths, as stored in metadata. */
   public static final int CENTRED = 0;
@@ -205,6 +210,7 @@ public final class WindowLayout {
       k |= (long) ((height - 1) & 7) << 13;
       k |= (long) (index & 7) << 16;
       k |= (long) (pattern & 3) << 19;
+      k |= (long) (pattern >> 2 & 1) << 30;
       k |= (open ? 1L : 0L) << 21;
       k |= (arch ? 1L : 0L) << 22;
       k |= (long) (sill & 3) << 23;
@@ -227,7 +233,7 @@ public final class WindowLayout {
       s.crossS = (int) (k >> 11 & 3);
       s.height = (int) (k >> 13 & 7) + 1;
       s.index = (int) (k >> 16 & 7);
-      s.pattern = (int) (k >> 19 & 3);
+      s.pattern = (int) (k >> 19 & 3) | (int) (k >> 30 & 1) << 2;
       s.open = (k >> 21 & 1) != 0;
       s.arch = (k >> 22 & 1) != 0;
       s.sill = (int) (k >> 23 & 3);
@@ -550,6 +556,13 @@ public final class WindowLayout {
         case CASEMENT:
           casements(out, a, b, vb, vt, s.open);
           break;
+        case DIVIDED:
+          divided(out, a, b, vb, vt, s.open);
+          break;
+        case SHUTTERED:
+          sash(out, a, b, vb, vt, -0.6f, 0.6f, S, S, 0);
+          shutters(out, a, b, vb, vt, sp.wFace, s.open);
+          break;
         default:
           out.add(new PBox(u0, u1, 0, top, -0.5f, 0.5f, GLASS, W_LO | W_HI));
           break;
@@ -619,6 +632,15 @@ public final class WindowLayout {
   /** A sash from v0 to v1: stiles, rails (bottom and top heights given), glass, muntins. */
   private static void sash(List<PBox> out, float a, float b, float v0, float v1, float w0,
       float w1, float bottomRail, float topRail, boolean sixLights) {
+    sash(out, a, b, v0, v1, w0, w1, bottomRail, topRail, sixLights ? 3 : 0);
+  }
+
+  /**
+   * A sash whose glass is divided into {@code columns} lights across and two up by muntins, or
+   * left whole for none.
+   */
+  private static void sash(List<PBox> out, float a, float b, float v0, float v1, float w0,
+      float w1, float bottomRail, float topRail, int columns) {
     out.add(new PBox(a, a + S, v0, v1, w0, w1, FRAME, P_ALL));
     out.add(new PBox(b - S, b, v0, v1, w0, w1, FRAME, P_ALL));
     out.add(new PBox(a + S, b - S, v0, v0 + bottomRail, w0, w1, FRAME, P_ALL));
@@ -629,11 +651,11 @@ public final class WindowLayout {
     float gv1 = v1 - topRail;
     float gw = (w0 + w1) / 2f;
     out.add(new PBox(gu0, gu1, gv0, gv1, gw - 0.1f, gw + 0.1f, GLASS, W_LO | W_HI));
-    if (sixLights && gu1 - gu0 > 3 && gv1 - gv0 > 2) {
+    if (columns > 1 && gu1 - gu0 > 3 && gv1 - gv0 > 2) {
       float mw0 = w0 + 0.15f;
       float mw1 = w1 - 0.15f;
-      for (int k = 1; k <= 2; k++) {
-        float u = gu0 + (gu1 - gu0) * k / 3f;
+      for (int k = 1; k < columns; k++) {
+        float u = gu0 + (gu1 - gu0) * k / columns;
         out.add(new PBox(u - 0.25f, u + 0.25f, gv0, gv1, mw0, mw1, FRAME, P_ALL & ~(V_LO | V_HI)));
       }
       float v = (gv0 + gv1) / 2f;
@@ -652,6 +674,56 @@ public final class WindowLayout {
     // each sash swung out square to the wall on its hinge at the jamb
     swung(out, a, a + 1.2f, c - a, vb, vt);
     swung(out, b - 1.2f, b, c - a, vb, vt);
+  }
+
+  /**
+   * A single side-hung sash of four lights, hinged on its west jamb: shut, in the glass plane with
+   * its muntin cross; open, swung out square to the wall.
+   */
+  private static void divided(List<PBox> out, float a, float b, float vb, float vt,
+      boolean open) {
+    if (!open) {
+      sash(out, a, b, vb, vt, -0.6f, 0.6f, S, S, 2);
+      return;
+    }
+    swung(out, a, a + 1.2f, b - a, vb, vt);
+  }
+
+  /** A shutter's board thickness, and the battens' that stand proud of it. */
+  private static final float BOARD = 0.75f;
+  private static final float BATTEN = 0.5f;
+
+  /**
+   * A pair of board shutters on the wall's outside face ({@code wFace}, negative: outward from the
+   * glass), hinged at the jambs: shut, the two meet over the middle of the opening; open, each
+   * stands out square to the wall at its jamb. Two battens across each leaf, a third of the way
+   * in from its ends.
+   */
+  private static void shutters(List<PBox> out, float a, float b, float vb, float vt, float wFace,
+      boolean open) {
+    float w1 = Math.min(wFace, -1.5f);
+    float w0 = w1 - BOARD;
+    float c = (a + b) / 2f;
+    float width = c - a;
+    float h = vt - vb;
+    if (!open) {
+      for (float[] leaf : new float[][]{{a, c - 0.05f}, {c + 0.05f, b}}) {
+        out.add(new PBox(leaf[0], leaf[1], vb, vt, w0, w1, FRAME, P_ALL));
+        for (float at : new float[]{vb + h / 6f, vt - h / 6f - 1f}) {
+          out.add(new PBox(leaf[0] + 0.5f, leaf[1] - 0.5f, at, at + 1f, w0 - BATTEN, w0, FRAME,
+              P_ALL & ~W_HI));
+        }
+      }
+      return;
+    }
+    for (float u : new float[]{a, b - BOARD}) {
+      out.add(new PBox(u, u + BOARD, vb, vt, w1 - width, w1, FRAME, P_ALL));
+      for (float at : new float[]{vb + h / 6f, vt - h / 6f - 1f}) {
+        float side = u == a ? u - BATTEN : u + BOARD;
+        out.add(new PBox(side, side + BATTEN, at, at + 1f, w1 - width + 0.5f, w1 - 0.5f, FRAME,
+            P_ALL));
+      }
+    }
   }
 
   /** An open casement: the sash lying from the glass plane outward, between u0 and u1. */

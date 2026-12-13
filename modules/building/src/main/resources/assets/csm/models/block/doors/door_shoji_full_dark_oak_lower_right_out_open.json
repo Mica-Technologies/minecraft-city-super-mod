@@ -1,0 +1,9 @@
+{
+  "parent": "csm:block/doors/wooddoor_geo_none_lower_right_out_open",
+  "textures": {
+    "face": "csm:blocks/doors/door_shoji_full_dark_oak_lower",
+    "edge": "csm:blocks/doors/door_shoji_full_dark_oak_edge",
+    "hw": "csm:blocks/doors/door_black",
+    "particle": "csm:blocks/doors/door_shoji_full_dark_oak_lower"
+  }
+}

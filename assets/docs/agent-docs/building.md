@@ -66,7 +66,17 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   as the closed model turned a quarter about the hinge pivot the swing renderer shares; the door
   closer's parts and item; and, through `gen_cathedral_doors.py`, the cathedral doors (a leaf's
   cells, the arch head stepped a pixel row at a time, geometry parents shared by the three
-  variants), the tympana and the carved panelling; `--check` fails on drift
+  variants), the tympana and the carved panelling; and, through `gen_wood_doors.py`, the style
+  doors (#429): sixteen wood styles x eight finishes and four metal doors, original 16 px faces,
+  geometry parents per hardware kind (`wooddoor_geo_*`) and per-door texture-only children, the
+  Dutch doors' own blockstate (the upper half open while `open` or `reversed`, their "top open"
+  bit), lang in four languages and tab lines naming `BlockBuildingDoor`, `BlockDutchDoor` or
+  `BlockSaloonDoor`; `SALOON_FOOT`/`SALOON_TOP` are shared with `BlockSaloonDoor`;
+  `--check` fails on drift
+- `build_doors_windows_demo.py` -- a demo of the style doors and the new windows (#429) through the
+  MCMCP orchestrator: every style door in every finish, a paired double door, Dutch doors (one
+  with its top open), a saloon pair, the four metal doors, and each timber finish's window,
+  divided, shuttered and arched windows, plus a run of windows
 - `gen_address_plaques.py` -- the address plaques (#364, `buildingmaterials/plaques/`): the glyph
   sheet (four fonts at a 52 px cap, on a square 1024 sheet, three of them OFL faces fetched into the gitignored
   `_font_cache/` as `gen_ads.py` does, the fourth Mica Open Highway Series C), the body sheet of
@@ -102,8 +112,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   bullet-resistant, frosted) as blocks and panes that join into one window with a frame only
   around its outside. One-way glass is two textures on two faces, since the back of a face is
   never drawn; a pane arm is drawn east and west, never turned 180; `--check` fails on drift
-- `gen_glazing_windows.py` -- the glazing windows (#357): seven frame finishes, each a straight
-  window and a 45-degree canted bay corner. Writes the frame and stone textures (named
+- `gen_glazing_windows.py` -- the glazing windows (#357): eleven frame finishes, each a straight
+  window and a 45-degree canted bay corner, and for the eight timber finishes (`TIMBER`) a divided,
+  a shuttered and an arched-fanlight preset (#429). Writes the frame and stone textures (named
   `window_frame_*` / `window_stone`, never `glass_*`, which would put them in the translucent
   pass), an empty base model per finish (particle only), the twelve-variant facing x depth
   blockstates, the inventory icons and item models; `--fragments` prints the lang lines (blocks,

@@ -63,7 +63,7 @@ public class GlazingWindowBakedModel extends BakedModelWrapper<IBakedModel> {
 
   /** The finishes, SHARED with gen_glazing_windows.FINISHES; the index is in the cache key. */
   static final String[] FINISHES = {"bronze", "white", "black", "oak", "walnut", "darkoak",
-      "aluminium"};
+      "aluminium", "spruce", "birch", "jungle", "acacia"};
 
   private static final Cache<Long, Quads> CACHE =
       CacheBuilder.newBuilder().maximumSize(4096).build();

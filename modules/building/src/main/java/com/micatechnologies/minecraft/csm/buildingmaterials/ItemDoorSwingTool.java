@@ -81,6 +81,13 @@ public class ItemDoorSwingTool extends AbstractItem {
         player.sendStatusMessage(new TextComponentTranslation("gui.csm.door.swing_sliding"),
             true);
         return EnumActionResult.FAIL;
+      case DUTCH:
+        player.sendStatusMessage(new TextComponentTranslation("gui.csm.door.swing_dutch"), true);
+        return EnumActionResult.FAIL;
+      case SALOON:
+        player.sendStatusMessage(new TextComponentTranslation("gui.csm.door.swing_saloon"),
+            true);
+        return EnumActionResult.FAIL;
       default:
         player.sendStatusMessage(new TextComponentTranslation("gui.csm.door.swing_fixed"), true);
         return EnumActionResult.FAIL;
