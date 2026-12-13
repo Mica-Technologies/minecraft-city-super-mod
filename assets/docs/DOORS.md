@@ -671,9 +671,14 @@ metal door onto CSM's), only gets an alias. Its old id is left pointing at nothi
 of it would turn to air. So `MacawsMigrationHandler` does this instead:
 
 1. **Blocks: ignored, and their ids recorded.** The handler (registered from `CsmBuilding.preInit`)
-   IGNOREs each missing Macaw's block name. Forge keeps the id reserved, so nothing else takes
-   it. It also records the old name's numeric id in the world's own data (`data/csm_macaws.dat`),
-   so the record outlives the session it was seen in.
+   IGNOREs each missing Macaw's block name. For a world read from disk, Forge then keeps every
+   name still missing as a dummy block holding its old id (`GameData.injectSnapshot`,
+   `markDummy`), and writes it back to `level.dat`. On later loads the name is a dummy from the
+   start and the event does not fire again. So the old ids are in the block registry before any
+   chunk is read. Each fixer resolves itself from there on the first chunk it is handed, so a
+   chunk read before the world's load event (a chunk-loading mod's tickets, say) is converted
+   too. The handler also records the ids in the world's own data (`data/csm_macaws.dat`) and adds
+   that record when the overworld loads.
 2. **Items: remapped by name.** An item is only ever looked up by name, so any number of old names
    can share one new item. Stacks in chests and inventories convert as they are read.
 3. **Cells: a chunk data fixer.** `MacawsChunkFixer` is a `FixTypes.CHUNK` fixer, registered under

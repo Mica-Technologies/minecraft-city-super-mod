@@ -314,6 +314,37 @@ class MacawsMigrationTest {
   }
 
   @Test
+  void aChunkReadBeforeTheWorldLoadsResolvesTheFixerFirst() {
+    byte[] blocks = new byte[4096];
+    byte[] add = new byte[2048];
+    int lower = cell(0, 0, 0);
+    blocks[lower] = (byte) (OLD_DOOR & 255);
+    MacawsChunkFixer.setNibble(add, lower, OLD_DOOR >> 8);
+    NBTTagCompound section = new NBTTagCompound();
+    section.setByte("Y", (byte) 0);
+    section.setByteArray("Blocks", blocks);
+    section.setByteArray("Data", new byte[2048]);
+    section.setByteArray("Add", add);
+    NBTTagCompound root = chunk(section);
+
+    MacawsChunkFixer fixer = new MacawsChunkFixer("mcwdoors");
+    int[] asked = {0};
+    fixer.setResolver(() -> {
+      asked[0]++;
+      fixer.set(map(), "minecraft:tileentityglazingwindow");
+    });
+    fixer.fixTagCompound(root);
+    fixer.fixTagCompound(chunk(new NBTTagCompound()));
+    assertEquals(1, asked[0], "resolved once, on the first chunk");
+    assertEquals(NEW_DOOR & 255, root.getCompoundTag("Level").getTagList("Sections", 10)
+        .getCompoundTagAt(0).getByteArray("Blocks")[lower] & 255);
+
+    fixer.clear();   // a new world: asked again
+    fixer.fixTagCompound(chunk(new NBTTagCompound()));
+    assertEquals(2, asked[0]);
+  }
+
+  @Test
   void aChunkWithNoneIsLeftAlone() {
     NBTTagCompound section = new NBTTagCompound();
     section.setByte("Y", (byte) 0);

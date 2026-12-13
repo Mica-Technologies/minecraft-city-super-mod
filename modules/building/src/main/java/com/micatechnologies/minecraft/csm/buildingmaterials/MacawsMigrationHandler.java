@@ -39,6 +39,13 @@ import org.apache.logging.log4j.Logger;
  * metadata, as each chunk is first read. Items are only ever looked up by name, so they are
  * remapped.</p>
  *
+ * <p><b>Where the ids come from.</b> Forge keeps every block name a world is missing as a dummy
+ * block with its old id (GameData.injectSnapshot), so the old ids are in the block registry from
+ * the moment the world's registry data is read, before any chunk. Each fixer resolves itself from
+ * there on the first chunk it is handed (and from the names seen missing this start), so a chunk
+ * read before the world's load event is converted too; the record in the world's data adds any
+ * the registry no longer has.</p>
+ *
  * <p><b>When.</b> Each mod's fixer is registered only while that mod is absent: a chunk saved with
  * the mod installed is not stamped, so it is converted whenever the mod goes, even if this version
  * of CSM ran beside it for a while.</p>
@@ -72,6 +79,7 @@ public final class MacawsMigrationHandler {
         continue;
       }
       MacawsChunkFixer fixer = new MacawsChunkFixer(mod);
+      fixer.setResolver(MacawsMigrationHandler::resolveFromRegistry);
       ModFixs fixs = FMLCommonHandler.instance().getDataFixer()
           .init("csm_" + mod, MacawsChunkFixer.VERSION);
       fixs.registerFix(FixTypes.CHUNK, fixer);
@@ -88,8 +96,32 @@ public final class MacawsMigrationHandler {
   public static void reset() {
     PENDING.clear();
     for (MacawsChunkFixer f : FIXERS.values()) {
-      f.set(Collections.emptyMap(), windowTileId());
+      f.clear();
     }
+  }
+
+  /**
+   * Sets every fixer from the old names' ids as the block registry holds them now (dummy blocks
+   * for a world loaded from disk) and the names seen missing this start. Asked by a fixer on its
+   * first chunk.
+   */
+  static synchronized void resolveFromRegistry() {
+    apply(collect());
+  }
+
+  /** The old names' ids the registry holds now, and the names seen missing this start. */
+  private static Map<String, Integer> collect() {
+    Map<String, Integer> ids = new HashMap<>(PENDING);
+    for (String name : MacawsMigration.blocks().keySet()) {
+      ResourceLocation key = new ResourceLocation(name);
+      if (FIXERS.containsKey(key.getNamespace()) && ForgeRegistries.BLOCKS.containsKey(key)) {
+        Block dummy = ForgeRegistries.BLOCKS.getValue(key);
+        if (dummy != null && key.equals(dummy.getRegistryName())) {
+          ids.putIfAbsent(name, Block.getIdFromBlock(dummy));
+        }
+      }
+    }
+    return ids;
   }
 
   /**
@@ -151,7 +183,7 @@ public final class MacawsMigrationHandler {
     Data data = (Data) storage.getOrLoadData(Data.class, DATA_NAME);
     if (data == null) {
       if (PENDING.isEmpty()) {
-        reset();
+        resolveFromRegistry();
         return;
       }
       data = new Data(DATA_NAME);
@@ -162,13 +194,14 @@ public final class MacawsMigrationHandler {
       data.markDirty();
       LOG.info("Converting {} Macaw's door and window block ids to CSM's as chunks load",
           PENDING.size());
-      PENDING.clear();
     }
-    apply(data.ids);
+    Map<String, Integer> all = new HashMap<>(data.ids);
+    all.putAll(collect());
+    apply(all);
   }
 
   /** Sets each fixer from a record of old names and their ids. */
-  private static void apply(Map<String, Integer> ids) {
+  private static synchronized void apply(Map<String, Integer> ids) {
     Map<String, Map<Integer, MacawsChunkFixer.Resolved>> byMod = new HashMap<>();
     for (Map.Entry<String, Integer> e : ids.entrySet()) {
       MacawsMigration.Target t = MacawsMigration.block(e.getKey());
