@@ -37,6 +37,7 @@ from PIL import Image
 import gen_cmu
 import gen_logistics
 import gen_scaffold as sc
+import corner_elements as ce  # noqa: E402
 import model_depth  # noqa: E402
 
 REPO = sc.REPO
@@ -715,7 +716,9 @@ def blockstates():
 # room plate (BlockRoomPlate) is a sign plate whose number and room name its tile entity holds
 # and its baked model draws from one glyph sheet (no renderer). A nurse-station screen
 # (BlockNurseScreen) is a glass panel standing on the far edge of a counter, joining in runs with
-# a post at each end.
+# a post at each end, and turning L and T corners by itself as the nurse station counter under it
+# does (one shape property, Core's CsmRunShape, #428): round the outside of the counter's corner
+# or inside it, the glass meeting at a corner post.
 
 STRIPES = {
     "blue": ((44, 98, 182), ("Blue", "Azul", "Blau", "Blå")),
@@ -903,9 +906,18 @@ def screen_models(kind):
             box(0, 1, 0.75, 16, 11, 1.25, "#glass", faces=("north", "south", "up"))]
     left = [box(0, 1, z0, 1, SCREEN_TOP, z1, "#post", faces=_but("down"))]
     end_left = [box(0, 0, z0, 0.01, 1, z1, "#post", faces=("west",))]
+    # The corners (#428): the screen's shoe and glass cut and turned into an L (corner_elements),
+    # with a post where the two meet, turning right; mirrored, turning left.
+    post = [box(16 - z1, 1, z0, 16 - z0, SCREEN_TOP, z1, "#post", faces=_but("down"))]
+    outer = ce.outer_corner(body) + post
+    inner = ce.inner_corner(body) + post
     out = {"nurse_screen_%s_body" % kind: _model(body, t),
            "nurse_screen_%s_left" % kind: _model(left + end_left, t),
            "nurse_screen_%s_right" % kind: _model(_mirror(left + end_left), t),
+           "nurse_screen_%s_outer" % kind: _model(outer, t),
+           "nurse_screen_%s_outer_left" % kind: _model(ce.mirror_x(outer), t),
+           "nurse_screen_%s_inner" % kind: _model(inner, t),
+           "nurse_screen_%s_inner_left" % kind: _model(ce.mirror_x(inner), t),
            "nurse_screen_%s" % kind: _model(body + left + _mirror(left), t)}
     return out
 
@@ -944,9 +956,13 @@ def fitting_states():
             variants["facing=" + side] = v
         out["room_plate_" + c] = {"variants": variants}
     for k in SCREENS:
-        conds = [({}, "nurse_screen_%s_body" % k),
-                 ({"left": "false"}, "nurse_screen_%s_left" % k),
-                 ({"right": "false"}, "nurse_screen_%s_right" % k)]
+        conds = [({"shape": ce.SHAPE_STRAIGHT}, "nurse_screen_%s_body" % k),
+                 ({"shape": ce.SHAPE_ENDS_LEFT}, "nurse_screen_%s_left" % k),
+                 ({"shape": ce.SHAPE_ENDS_RIGHT}, "nurse_screen_%s_right" % k),
+                 ({"shape": "outer_right|outer_right_end"}, "nurse_screen_%s_outer" % k),
+                 ({"shape": "outer_left|outer_left_end"}, "nurse_screen_%s_outer_left" % k),
+                 ({"shape": "inner_right|inner_right_end"}, "nurse_screen_%s_inner" % k),
+                 ({"shape": "inner_left|inner_left_end"}, "nurse_screen_%s_inner_left" % k)]
         out["nurse_screen_" + k] = {
             "variants": {"inventory": {"model": MODEL_REF % ("nurse_screen_" + k)}},
             "multipart": _parts(conds)}

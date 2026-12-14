@@ -61,7 +61,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   edges of a joined run, runs turning inside corners and wrapping outside ones (the finish with the
   corner on its left draws the column, `_outer_left*`; the stripes too), and the corner guards
   (`BlockCornerGuard`) that wrap an outside corner
-  into the next cell; `--check` fails on drift
+  into the next cell, and the wall fittings: stripes, room signs and the nurse station glass
+  screen, whose runs turn L and T corners keyed on Core's `shape` (`screen_models`: corner pieces
+  cut and turned from the screen's shoe and glass by `corner_elements.py`, a post where they
+  meet); `--check` fails on drift
 - `gen_doors.py` -- the doors: two halves per door, left and right hinge, and the open pose written
   as the closed model turned a quarter about the hinge pivot the swing renderer shares; the door
   closer's parts and item; and, through `gen_cathedral_doors.py`, the cathedral doors (a leaf's

@@ -269,10 +269,19 @@ Added for a hospital build (2026-10), on the same generator.
   `/setblock` with its NBT.
 - **Nurse station glass screen** (`BlockNurseScreen`, `nurse_screen_clear`,
   `nurse_screen_frosted`): a glass panel in an aluminium shoe, 11.75 px high, standing on the far
-  edge of the counter it is placed on (the edge the player looked toward). Screens of a kind side
-  by side join into one run, glass and shoe running on and a post only at each end. Glass in the
-  translucent pass, shoe and posts in the cutout pass (`ICsmGlassFronted`); the frosted screen is
-  frosted below a clear band at the top.
+  edge of the counter it is placed on (the edge the player looked toward). Screens side by side
+  join into one run, clear and frosted alike (`CsmJoinFamilies.same`), glass and shoe running on
+  and a post only at each end. The run turns L and T corners by itself, as stairs do, following
+  the counter under it (#428): the screen keeps one `shape` property (Core's `CsmRunShape` from
+  `CsmRunCorners`, actual state; see BLOCK_AND_ITEM_BASE_CLASSES.md "Runs that turn corners") in
+  place of `left` and `right`. With another screen behind it facing across, a screen is an outside
+  corner, its glass running along its own edge and down the side; with one in front facing
+  across, an inside corner, a short elbow meeting the other run. Either way the panes meet at a
+  corner post, and the corner is the straight screen's shoe and glass cut and turned
+  (`corner_elements.py`), drawn turning right and mirrored for left. The box follows the glass:
+  the block less the inside gap round an outside corner, the elbow inside one. Screens facing
+  opposite ways never join. Glass in the translucent pass, shoe and posts in the cutout pass
+  (`ICsmGlassFronted`); the frosted screen is frosted below a clear band at the top.
 
 ## Placing by command
 
@@ -285,7 +294,7 @@ horizontal index, **S 0, W 1, N 2, E 3**.
 | `corner_guard_*` | bits 0-1 facing (the way to the wall), bit 2 (4) the right-hand edge | -- | 8 |
 | `wall_stripe_<colour>` | bits 0-1 facing (the way to the wall), bits 2-3 height: 0 at 2..4 px, 1 at 6..8, 2 at 10..12, 3 at 13..15 | -- | 96 |
 | `room_plate_<colour>` | facing: the way to the wall | `num` (int, 0-9999, -1 for none), `name` (0 none, 1 EXAM, 2 PATIENT, 3 SOILED UTILITY, 4 CLEAN UTILITY, 5 NOURISHMENT, 6 STAFF ONLY, 7 MED ROOM, 8 STORAGE) | 4 |
-| `nurse_screen_<kind>` | facing: the side of its cell it stands on (the way to the customer side) | -- | 16 |
+| `nurse_screen_<kind>` | facing: the side of its cell it stands on (the way to the customer side) | -- | 48 |
 
 For example, a room sign on the north wall of a corridor (the wall to the north of the cell):
 `/setblock ~ ~ ~ csm:room_plate_blue 2` then `/blockdata ~ ~ ~ {num:214,name:2}`. A new plate,

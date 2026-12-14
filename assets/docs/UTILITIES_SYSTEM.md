@@ -178,7 +178,10 @@ json --folder utilities/meters --mounted` checks it.
 electric bank's end flanges, and on the gas bank the header's cap at the left end and the supply
 riser with its shut-off and service regulator at the right end (the header's last stub is drawn
 only when the bank carries on, so the riser is where the header ends). A lone bank position is a
-whole one-meter bank.
+whole one-meter bank. A bank does not turn a corner (#428 left it straight): a meter centre is a
+factory-built straight enclosure and a gas bank hangs off one straight header, so two banks that
+meet in a room's corner are two banks, each with its end; and a bank round the outside corner of
+a wall would need its neighbour diagonally behind it, which Core's `CsmRunCorners` does not read.
 
 **A picture on a round part is a plane.** Rounds are regular octagons made of four rectangles, two
 turned 45 degrees; an end cap drawn by a turned rectangle shows its texture turned 45 degrees, which
