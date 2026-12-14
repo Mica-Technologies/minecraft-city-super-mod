@@ -1110,19 +1110,14 @@ def settee_end():
     return [box([0, 2.5, 3], [1.6, 11, 16], "v"), box([0, 11, 3], [1.6, 11.5, 13], "c")]
 
 
+# The straights turn L and T corners by themselves too (BlockBowlingSettee's shape property,
+# #428): a square outside corner wraps the seat round the outside of the L, the backs meeting
+# inside it, and an inside one runs the backs round the outside, the seats meeting inside. The
+# curved corner below stays the way to round a horseshoe off.
 C.add("bowling_settee", 'new BlockBowlingSettee("bowling_settee", false)',
       ("Bowling Settee", "Bowling-Sitzbank", "Banco de Bolera", "Bowlingsoffa"),
-      {"settee": vc.model(SETTEE_TEX, settee_parts()),
-       "settee_end_l": vc.model(SETTEE_TEX, settee_end()),
-       "settee_end_r": vc.model(SETTEE_TEX, [vc.mirror_x(e) for e in settee_end()]),
-       "settee_item": vc.model(SETTEE_TEX, settee_parts() + settee_end()
-                               + [vc.mirror_x(e) for e in settee_end()])},
-      {"multipart": [r for f, y in FACINGS for r in (
-          {"when": {"facing": f}, "apply": dict({"model": M("settee")}, **ys(y))},
-          {"when": {"facing": f, "end_l": "true"},
-           "apply": dict({"model": M("settee_end_l")}, **ys(y))},
-          {"when": {"facing": f, "end_r": "true"},
-           "apply": dict({"model": M("settee_end_r")}, **ys(y))})]},
+      vc.corner_run_models("settee", SETTEE_TEX, settee_parts(), settee_end()),
+      {"multipart": vc.corner_run_state("settee", M)},
       item=item_of("settee_item", 0.625), tab=TAB)
 
 
@@ -1382,12 +1377,11 @@ def counter_end():
 C.add("bowling_shoe_counter",
       'new BlockArenaRun("bowling_shoe_counter", BlockArenaRun.Kind.SHOE_COUNTER)',
       ("Shoe Counter", "Schuhtheke", "Mostrador de Zapatos", "Skodisk"),
-      {"counter": vc.model(COUNTER_TEX, counter_parts()),
-       "counter_end_l": vc.model(COUNTER_TEX, counter_end()),
-       "counter_end_r": vc.model(COUNTER_TEX, [vc.mirror_x(e) for e in counter_end()]),
-       "counter_item": vc.model(COUNTER_TEX, counter_parts() + counter_end()
-                                + [vc.mirror_x(e) for e in counter_end()])},
-      run_state("counter"), item=item_of("counter_item", 0.625), tab=TAB)
+      # a counter, so it turns L and T corners by itself (BlockArenaRun's shape, #428): the
+      # top and the front wrap round an outside corner and meet in an inside one
+      vc.corner_run_models("counter", COUNTER_TEX, counter_parts(), counter_end()),
+      {"multipart": vc.corner_run_state("counter", M)}, item=item_of("counter_item", 0.625),
+      tab=TAB)
 
 SHOE_COLOURS = [(170, 30, 36), (26, 50, 120), (150, 110, 70), (30, 120, 70)]
 

@@ -29,8 +29,10 @@ The blocks (the Sports & Venues - Arena tab, CsmTabVenuesArena):
   * the hockey goal, the portable basketball stanchion (OBJ, rim at 10 ft), the ice resurfacer
     and the ice plant: multi-block units drawn by their master (BlockVenueUnit) with invisible
     venue_unit_part cells; the player and penalty benches and the scorer's table, which join
-    into runs (BlockArenaRun); the scorer's table LED front and the shot clock are animated
-    textures, so nothing ticks.
+    into runs (BlockArenaRun) and turn L and T corners by themselves as stairs do (#428): an
+    outside corner wraps the seat or the LED front round the outside of the L, an inside one
+    meets itself inside it, cut from the body by gen_venues_common's corner helpers; the
+    scorer's table LED front and the shot clock are animated textures, so nothing ticks.
 
 Every model faces north: a board's ice side, a bench's sitter, a goal's mouth, a stanchion's
 court. Brands are invented or absent; no league, team or sponsor appears.
@@ -1616,7 +1618,8 @@ C.add("venue_unit_part", "new BlockVenueUnitPart()",
 
 
 # ------------------------------------------------------------------------------------------
-# Benches and the scorer's table (BlockArenaRun): runs closed by end pieces (actual state)
+# Benches and the scorer's table (BlockArenaRun): runs closed by end pieces that turn L and T
+# corners by themselves (the shape property, actual state)
 # ------------------------------------------------------------------------------------------
 C.textures["bench_frame"] = lambda: vc.brushed((150, 154, 160), 57)
 C.textures["table_top"] = lambda: vc.swatch((66, 68, 72), 58, grain=2)
@@ -1689,12 +1692,14 @@ def table_end():
     return [box([0, 0, 0.5], [1, 13, 15], "panel")]
 
 
-def run_models(prefix, parts, end, item_extra=None):
-    left = end
-    return {prefix: vc.model(RUN_TEX, parts),
-            prefix + "_end_l": vc.model(RUN_TEX, left),
-            prefix + "_end_r": vc.model(RUN_TEX, [vc.mirror_x(e) for e in left]),
-            prefix + "_item": vc.model(RUN_TEX, parts + left + [vc.mirror_x(e) for e in left])}
+def run_models(prefix, parts, end):
+    """A run that turns L and T corners by itself (the bench or table's shape property): the
+    body, its ends, and the corner pieces gen_venues_common cuts from the body."""
+    return vc.corner_run_models(prefix, RUN_TEX, parts, end)
+
+
+def corner_state(prefix):
+    return {"multipart": vc.corner_run_state(prefix, M)}
 
 
 def run_item(prefix):
@@ -1704,15 +1709,15 @@ def run_item(prefix):
 C.add("player_bench", 'new BlockArenaRun("player_bench", BlockArenaRun.Kind.PLAYER_BENCH)',
       ("Player Bench", "Spielerbank", "Banquillo de Jugadores", "Spelarbänk"),
       run_models("player_bench", bench_parts(False), bench_end(False)),
-      run_state("player_bench"), item=run_item("player_bench"), tab=ARENA)
+      corner_state("player_bench"), item=run_item("player_bench"), tab=ARENA)
 C.add("penalty_bench", 'new BlockArenaRun("penalty_bench", BlockArenaRun.Kind.PENALTY_BENCH)',
       ("Penalty Box Bench", "Strafbank", "Banco de Castigo", "Utvisningsbänk"),
       run_models("penalty_bench", bench_parts(True), bench_end(True)),
-      run_state("penalty_bench"), item=run_item("penalty_bench"), tab=ARENA)
+      corner_state("penalty_bench"), item=run_item("penalty_bench"), tab=ARENA)
 C.add("scorers_table", 'new BlockArenaRun("scorers_table", BlockArenaRun.Kind.SCORERS_TABLE)',
       ("Scorer's Table", "Kampfrichtertisch", "Mesa de Anotadores", "Sekretariatsbord"),
       run_models("scorers_table", table_parts(), table_end()),
-      run_state("scorers_table"), item=run_item("scorers_table"), tab=ARENA)
+      corner_state("scorers_table"), item=run_item("scorers_table"), tab=ARENA)
 
 # ------------------------------------------------------------------------------------------
 # Messages and the tab

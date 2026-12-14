@@ -7,9 +7,14 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 
 - `gen_venues_common.py` -- what the Sports & Venues generators share (not run on its own): the Life
   Safety catalogue pointed at `modules/venues` (writing, `--check`, `--fragments`, `model_depth.py`
-  over what it writes), the arena palette's swatches, `tinted` and `mirror_x` element helpers, and a
+  over what it writes), the arena palette's swatches, `tinted` and `mirror_x` element helpers, a
   minimal OBJ writer (polygons, posts, sheared rails and bars, glass planes) for what a JSON element
-  cannot turn to
+  cannot turn to, and the runs that turn corners by themselves (#428): `turn_y` and `clip_axis`
+  (an element turned a quarter and cut along x or z, its uv windows cut with it),
+  `outer_corner`/`inner_corner` (a corner piece cut from a run's straight body, facing north
+  turning right), `corner_run_models` (body, ends, both corners and their mirror images, item)
+  and `corner_run_state` (the multipart keyed on `shape`, the office's `RUN_SHAPE_RULES` table).
+  Every venues generator imports it: run every `gen_venues_*.py --check` after changing it
 - `gen_venues_seating.py` -- the seating bowl (Sports & Venues): the stadium seat's parts (seat
   down and folded, 2-deep and 1-deep, the boundary standard with armrest and cupholder, end
   standards and plates) as one grey set tinted per colour, the multipart blockstates of the ten
@@ -23,7 +28,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   crosses), the rink and court floors, every painted marking drawn on a (u, v) plane in metres
   (numpy, supersampled) and cut into deduplicated 32 px cell textures, the hockey goal, the
   stanchion (OBJ, five blocks tall, an animated shot clock), the resurfacer, ice plant, benches
-  and the scorer's table (an animated LED front with its `_e`). Writes `ArenaFloorLayouts.java`
+  and the scorer's table (an animated LED front with its `_e`; runs that turn corners, their
+  corner pieces cut from the body). Writes `ArenaFloorLayouts.java`
   (which cell sits where round each anchor) and `DasherShapes.java` (the curve and corner
   collision boxes) from the same geometry, and the units' footprints into their tab lines;
   `--check` (the Java too), `--fragments`, `--doc`
@@ -37,13 +43,14 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (OBJ, cabinets curled in a J), the camera platform and the catwalk multipart; the colour,
   pattern and editor lang; `--check` (the Java too), `--fragments`
 - `gen_venues_concourse.py` -- the arena's concourse and premium spaces (Sports & Venues):
-  concession counters, corner and back counter (multipart, a model per finish, end panels by
-  actual state), the concession sign's icon (the sign is Core's wayfinding panel), the digital
+  concession counters, corner and back counter (multipart, a model per finish, ends and
+  corners by the actual `shape`: the counter's outside corner is the corner block's model and its
+  mirror image, its inside corner cut from the body), the concession sign's icon (the sign is Core's wayfinding panel), the digital
   menu board's four 256 px menus with their food pictograms and prices, the five countertop
   machines as a model on and off (popping, glistening sausages, glowing warmers as animated
   textures), the beer kiosk and the tripod turnstile as OBJ (arms mutually square on a hub
   tilted 54.7 degrees, at rest and indexed 60 degrees), the ticket scanner, the Venue Ticket's
-  sprite, the suite bar and drink rail, and the team store fixtures with garments on tint 0 and
+  sprite, the suite bar and drink rail (runs that turn corners), and the team store fixtures with garments on tint 0 and
   1; unit footprints written into the tab lines from their boxes; `--check`, `--fragments`.
   `gen_venues_sounds.py` synthesises the scanner's accept and refuse tones and the turnstile's
   ratchet (numpy to ffmpeg to OGG)
@@ -63,7 +70,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   turns) or a picture; pictures deduplicated (a mirror reuses an existing picture where one is its
   mirror) and owned by anchors (the small markings first, then the home area and cutouts, then
   the arc in greedy segments within a painted cell's seven-block reach); `BallparkLayouts.java`;
-  the mound's heightfield OBJ cells; the fixtures, dugout, nets, wall (the 45 degree one a band
+  the mound's heightfield OBJ cells; the fixtures, dugout (bench, rail and canopy runs that turn
+  corners), nets, wall (the 45 degree one a band
   past its cell), pole, scoreboards and machine. `--layout baseball|softball` prints a field's
   blocks (and checks every painted cell shows the drawing through its anchors as the Java finds
   them), `--doc` the anchors and offsets; `--check`, `--fragments`
@@ -74,7 +82,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   the field, one tone, the west and east of a stripe edge, the end zone) cut into rectangles of
   one picture texture; anchors on a grid each owning the picture cells nearest it within 12;
   `FieldLayouts.java`; the goal post (gooseneck OBJ at real size), goals and nets, sideline
-  pieces, end zone lettering and scoreboards. `--layout football|soccer` prints a field's blocks
+  pieces (the team bench and substitutes' shelter turn corners), end zone lettering and
+  scoreboards. `--layout football|soccer` prints a field's blocks
   (checked as the Java finds them), `--commands X Y Z [--east] [--zone N]` as an mcfunction's
   lines; `--doc`, `--check`, `--fragments`
 - `gen_venues_bowling.py` -- the Bowling tab (Sports & Venues): the lane and approach pictures
@@ -82,9 +91,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   samples a texel where they fall, a 64 px half lane each, the right half the left mirrored),
   the lane, deck and approach geometry and their multipart blockstates by actual `mark`, the
   bumpers, lathed OBJ pins standing and fallen, the pinsetter and masking unit (four invented
-  graphics with `_e` companions), the ball return, the settee and its curved corner (OBJ), the
-  console, the scoring monitors' casing (its face shared with
-  `TileEntityBowlingMonitorRenderer`), ball rack, shoe counter, cubbies and spray.
+  graphics with `_e` companions), the ball return, the settee (its straights turn square corners by themselves) and its curved
+  corner (OBJ), the console, the scoring monitors' casing (its face shared with
+  `TileEntityBowlingMonitorRenderer`), ball rack, shoe counter (turns corners), cubbies and
+  spray.
   `--layout [--lanes N]` prints a whole centre, `--commands X Y Z` as an mcfunction's lines;
   `--check`, `--fragments`. `gen_venues_sounds.py` synthesises the ball's roll and the strike
 - `venues_lines.py` -- the courts' and track's line art engine (not run on its own): layouts as
@@ -100,7 +110,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_venues_courts.py` -- the Courts, Track & Pool tab's courts (Sports & Venues): the surface
   sprites both families share, the plain, anchor and painted cell blocks, the tennis,
   pickleball and volleyball nets (runs; the volleyball net OBJ), the umpire chair, players'
-  bench, chain-link fence with windscreen (Building's look, drawn again) and divider curtain,
+  bench (a run that turns corners; `run_models`/`run_state` stay for the straight runs pool,
+  golf and skate import), chain-link fence with windscreen (Building's look, drawn again) and divider curtain,
   ball machine, the courtside scoreboard (its face shared with `TileEntityCourtBoardRenderer`)
   and the pole-mounted hoop; writes `LineArtMaterials.java`, `CourtLayouts.java` and the
   `CourtSamples` that `LinePainterTest` holds the Java painter to. `--layout NAME --commands X Y Z

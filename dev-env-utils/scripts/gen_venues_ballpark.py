@@ -834,7 +834,8 @@ C.add("pitchers_rubber",
 
 
 # ------------------------------------------------------------------------------------------
-# The dugout: bench, rail and canopy runs (BlockArenaRun), racks and the water cooler
+# The dugout: bench, rail and canopy runs (BlockArenaRun, turning L and T corners by
+# themselves), racks and the water cooler
 # ------------------------------------------------------------------------------------------
 C.textures["alu"] = lambda: vc.brushed((200, 204, 206), 730)
 C.textures["frame_green"] = lambda: vc.swatch(PAD_GREEN, 731, grain=2)
@@ -901,21 +902,15 @@ def canopy_end():
 
 
 def run_models(prefix, parts, end):
-    return {prefix: vc.model(RUN_TEX, parts),
-            prefix + "_end_l": vc.model(RUN_TEX, end),
-            prefix + "_end_r": vc.model(RUN_TEX, [vc.mirror_x(e) for e in end]),
-            prefix + "_item": vc.model(RUN_TEX, parts + end + [vc.mirror_x(e) for e in end])}
+    """A run that turns L and T corners by itself (BlockArenaRun's shape property, #428): the
+    body, its ends, and the corner pieces gen_venues_common cuts from the body. An outside
+    corner wraps the bench's seat, the rail or the canopy's fascia round the outside of the L;
+    an inside one meets itself inside it."""
+    return vc.corner_run_models(prefix, RUN_TEX, parts, end)
 
 
 def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+    return {"multipart": vc.corner_run_state(prefix, M)}
 
 
 for _reg, _kind, _names, _parts, _end in (

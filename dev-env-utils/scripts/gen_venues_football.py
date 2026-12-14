@@ -830,7 +830,8 @@ fixture("fourth_official_board", "BOARD", ("Fourth Official's Board", "Auswechse
 
 
 # ------------------------------------------------------------------------------------------
-# Runs: the team bench and the substitutes' shelter (BlockArenaRun)
+# Runs: the team bench and the substitutes' shelter (BlockArenaRun), which turn L and T
+# corners by themselves
 # ------------------------------------------------------------------------------------------
 RUN_TEX = {"alu": T("aluminium"), "steel": T("steel_dark"), "black": T("black"),
            "acrylic": T("acrylic"), "particle": T("aluminium")}
@@ -879,21 +880,16 @@ def _clear_faces(els):
 
 
 def run_models(prefix, parts, end):
-    return {prefix: vc.model(RUN_TEX, parts),
-            prefix + "_end_l": vc.model(RUN_TEX, end),
-            prefix + "_end_r": vc.model(RUN_TEX, [vc.mirror_x(e) for e in end]),
-            prefix + "_item": vc.model(RUN_TEX, parts + end + [vc.mirror_x(e) for e in end])}
+    """A run that turns L and T corners by itself (BlockArenaRun's shape property, #428): the
+    body, its ends, and the corner pieces gen_venues_common cuts from the body. An outside
+    corner wraps the seats (and the shelter's roof fascia) round the outside of the L, the
+    backs meeting inside it; an inside one runs the backs and the shelter's back panel round
+    the outside, the seats meeting inside."""
+    return vc.corner_run_models(prefix, RUN_TEX, parts, end)
 
 
 def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+    return {"multipart": vc.corner_run_state(prefix, M)}
 
 
 for _reg, _kind, _names, _parts, _end, _scale in (
