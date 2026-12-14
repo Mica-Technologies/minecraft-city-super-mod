@@ -195,6 +195,44 @@ def cut(elements, axis, lo, hi, origin=None):
     return out
 
 
+def turn_y(elements, quarters=1):
+    """The same elements turned ``quarters`` quarter turns clockwise seen from above about the
+    cell's middle (north to east), as a blockstate's y: 90 turns a whole model: a run's piece
+    drawn facing north, turned to stand as the other run of a corner. Each face goes with its
+    side (the north face becomes the east one) and the standard UVs are refitted; a face showing
+    the whole of a texture keeps it. Elements with a rotation of their own are not turned."""
+    turned = list(elements)
+    for _ in range(quarters % 4):
+        nxt = []
+        for e in turned:
+            if "rotation" in e:
+                raise ValueError("turn_y: an element with its own rotation")
+            e = copy.deepcopy(e)
+            (x0, y0, z0), (x1, y1, z1) = e["from"], e["to"]
+            e["from"] = [round(16 - z1, 3), y0, x0]
+            e["to"] = [round(16 - z0, 3), y1, x1]
+            side = {"north": "east", "east": "south", "south": "west", "west": "north"}
+            e["faces"] = {side.get(f, f): fc for f, fc in e["faces"].items()}
+            nxt.append(refit(e))
+        turned = nxt
+    return turned
+
+
+def turn_group(elements, angle, centre, to):
+    """The same elements moved so ``centre`` (x, z) lands on ``to`` and turned together ``angle``
+    degrees about y round that point (one of -45, -22.5, 22.5, 45). Vanilla turns a positive
+    angle anticlockwise seen from above: a face looking south (+z) at 45 looks south-east. Each
+    element takes the same origin, so the group turns as one piece. Elements with a rotation of
+    their own are not turned."""
+    out = []
+    for e in shift(elements, to[0] - centre[0], 0, to[1] - centre[1]):
+        if "rotation" in e:
+            raise ValueError("turn_group: an element with its own rotation")
+        mid_y = (e["from"][1] + e["to"][1]) / 2.0
+        out.append(rot(e, "y", angle, [to[0], mid_y, to[1]]))
+    return out
+
+
 def model(textures, elements, display=None, ao=True):
     m = hc.model(textures, elements, ao=ao)
     if display:
