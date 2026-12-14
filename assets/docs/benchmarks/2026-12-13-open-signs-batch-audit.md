@@ -47,6 +47,13 @@ and Furniture (the corner pieces). Every new block with more than a few dozen st
 multipart blockstate, so none of them adds a Forge variant per state, which is what costs launch
 time.
 
+## Atlas
+
+`atlas_budget.py`: 7,871 CSM sprites (45.77 Mpx padded) on `main`, 8,480 (45.98 Mpx) on the
+branch; the block atlas stays 8192 x 8192 and fills 68.9% against 68.5%. The overlay now stitches
+the `_e` companions without OptiFine as well, which is the "under OptiFine" figure (47.98 Mpx),
+still the same atlas size.
+
 ## Runtime
 
 - **Corners.** A 48 x 48 floor of kitchen cabinets with a layer of sofas on it (4,608 blocks
