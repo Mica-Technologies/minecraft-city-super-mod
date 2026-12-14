@@ -42,6 +42,7 @@ import com.micatechnologies.minecraft.csm.furniture.residential.BlockHandDryer;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenCabinet;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenCorner;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenLight;
+import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenRun;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenSink;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockLargeTelevision;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockLaundryAppliance;
@@ -202,22 +203,22 @@ public class CsmTabResidential extends CsmTab {
 
     // ---- Kitchen ----
     // Kitchen Base Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_base_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_base_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_base_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_base_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_base_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_base_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_base_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_base_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
 
     // Kitchen Drawer Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_drawer_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_drawer_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_drawer_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_drawer_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_drawer_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_drawer_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_drawer_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_drawer_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
 
     // Kitchen Door and Drawer Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_door_drawer_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_door_drawer_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_door_drawer_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_door_drawer_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_door_drawer_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_door_drawer_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_door_drawer_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_door_drawer_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
 
     // Kitchen Corner Cabinet
     initTabBlock(new BlockKitchenCorner("kitchen_corner_cabinet_oak"));
@@ -232,10 +233,10 @@ public class CsmTabResidential extends CsmTab {
     initTabBlock(new BlockKitchenSink("kitchen_sink_cabinet_cherry"));
 
     // Louvred Buffet Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_louvred_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_louvred_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_louvred_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_louvred_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_louvred_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_louvred_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_louvred_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_louvred_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DOORS));
 
     // Kitchen Island
     initTabBlock(new BlockKitchenCabinet("kitchen_island_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.ISLAND, 18, KitchenFront.DOORS));
@@ -244,16 +245,16 @@ public class CsmTabResidential extends CsmTab {
     initTabBlock(new BlockKitchenCabinet("kitchen_island_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.ISLAND, 18, KitchenFront.DOORS));
 
     // Kitchen Wall Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_cabinet_oak", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_cabinet_walnut", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_cabinet_white", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_cabinet_cherry", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_cabinet_oak", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_cabinet_walnut", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_cabinet_white", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_cabinet_cherry", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 9, KitchenFront.DOORS));
 
     // Open Kitchen Shelf
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_shelf_oak", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_shelf_walnut", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_shelf_white", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
-    initTabBlock(new BlockKitchenCabinet("kitchen_wall_shelf_cherry", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_shelf_oak", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_shelf_walnut", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_shelf_white", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
+    initTabBlock(new BlockKitchenRun("kitchen_wall_shelf_cherry", new int[]{0, 0, 8, 16, 16, 16}, KitchenLine.WALL, 0, KitchenFront.OPEN));
 
     // Range Hood
     initTabBlock(new BlockKitchenLight("range_hood_stainless", new int[]{0, 0, 6, 16, 16, 16}, 13));
@@ -277,10 +278,10 @@ public class CsmTabResidential extends CsmTab {
     initTabBlock(new BlockBuiltInAppliance("kitchen_range_white", new int[]{0, 0, 0, 16, 16, 16}, KitchenAppliances.OVEN, KitchenLine.BASE));
 
     // Kitchen Cooktop Cabinet
-    initTabBlock(new BlockKitchenCabinet("kitchen_cooktop_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_cooktop_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_cooktop_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("kitchen_cooktop_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_cooktop_cabinet_oak", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_cooktop_cabinet_walnut", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_cooktop_cabinet_white", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockKitchenRun("kitchen_cooktop_cabinet_cherry", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, 18, KitchenFront.DRAWERS));
 
     // Wall Oven
     initTabBlock(new BlockBuiltInAppliance("wall_oven_stainless", new int[]{0, 0, 0, 16, 16, 16}, KitchenAppliances.OVEN, null));

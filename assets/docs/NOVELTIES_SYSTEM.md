@@ -205,17 +205,42 @@ nudge as the design.
 
 The kitchen follows in the same tab, drawn by `gen_furniture_kitchen.py`:
 
-- `BlockKitchenCabinet` (a `BlockResidentialStorage`): base cabinets (two doors, drawer bank,
-  door and drawer), islands, wall cabinets and open shelves. Each has a `KitchenLine` (base,
-  wall, island) and joins any cabinet of its line and finish, whatever its front, so a drawer
-  bank and a sink base share one countertop. `acceptsRun(state, side, runFacing)` is how a
-  neighbour asks whether a run continues through a block. `KitchenFront` picks the sound (doors,
-  drawers, or an open shelf with no slots and no tile entity).
-- `BlockKitchenCorner` turns a base run like the sofa corner (`left`, `front`): both joined is a
-  blind corner (countertop over an L of carcass, as a real one is), one joined is that run's end
-  with an end panel, alone it is a plain base. Corners accept each other, so two make a U.
-- `BlockKitchenSink`: an empty bucket or glass bottle fills at the tap (vanilla fill sounds);
-  anything else opens the nine slots under it.
+- `BlockKitchenCabinet` (a `BlockResidentialStorage`): the cabinet base class, with a
+  `KitchenLine` (base, wall, island, vanity, desk, reception) and a `KitchenFront` (the sound:
+  doors, drawers, or an open shelf with no slots and no tile entity). On its own it is the
+  island, which joins islands of its finish left and right (`left`, `right`) and turns no
+  corner: it is finished on both sides. `acceptsRun(state, side, runFacing)` is how a
+  neighbour asks whether a run continues through a block.
+- `BlockKitchenRun` (a `BlockKitchenCabinet`): base cabinets (two doors, drawer bank, door and
+  drawer, louvred, the sink base and the cooktop base), wall cabinets and open shelves, and the
+  vanity and the office desk on lines of their own. They join every `BlockKitchenRun` of their
+  line in any finish, whatever its front, so a drawer bank and a sink base share one countertop
+  (each block draws its own finish's top), and turn L and T corners by themselves, as stairs do
+  (#428): one actual-state property, `shape` (Core's `CsmRunShape`, from `CsmRunCorners`, see
+  "Runs that turn corners" in `BLOCK_AND_ITEM_BASE_CLASSES.md`), in place of `left` and
+  `right`. A base cabinet with another behind it facing across it is an outside corner, two
+  pairs of doors wrapping round the L under the countertop and a stile at the joint (`outer`);
+  one with another in front facing across it is an inside corner, the corner base's blind
+  corner (`inner`, the mirror image of `CORNER_BLIND`); the corners turning left are their
+  mirror images (`outer_left`, `inner_left`). A corner of any base kind is the base cabinet's
+  in that finish: the drawers, the sink's bowl and tap and the cooktop stay on the straight
+  blocks, and a sink at a corner opens only its doors. Wall cabinets turn the same way, a door
+  on each front (an inside corner leaves a crevice between them, an outside one wraps a
+  chimney breast with a stile at the joint), and open shelves simply turn. A base cabinet never
+  joins a wall cabinet. A fitting (`IKitchenFitting`: the range, the dishwasher) never turns a
+  corner; a cabinet beside one that takes its run counts that side as joined. Two runs back to
+  back, or side by side facing opposite ways, stay apart. A straight piece keeps its box; an
+  inside corner covers the block across, an outside corner the square where the two runs'
+  depths cross. Only the facing is stored, so worlds saved with the left/right cabinets load
+  unchanged; states go from 16 to 48 a block.
+- `BlockKitchenCorner` (kept: worlds hold `kitchen_corner_cabinet_*`) turns a base run of its
+  own finish like the sofa corner (`left`, `front`): both joined is a blind corner (countertop
+  over an L of carcass, as a real one is), one joined is that run's end with an end panel,
+  alone it is a plain base. Corners accept each other, so two make a U. A cabinet beside one
+  that takes its run counts that side as joined and takes the corner's run in turn, only on a
+  side its shape joins (`BlockKitchenRun#acceptsRun(world, pos, ...)`).
+- `BlockKitchenSink` (a `BlockKitchenRun`): an empty bucket or glass bottle fills at the tap
+  (vanilla fill sounds); anything else opens the nine slots under it.
 - `BlockKitchenLight` (range hoods, under-cabinet light): stored `lit`, toggled by right-click,
   its lens texture swapped by the blockstate. The chimney hood sits in the wall-cabinet row with
   its canopy dipping below the block; the under-cabinet hood and light hang at the top of the
@@ -257,7 +282,8 @@ The kitchen's appliances, the things on its counters and the tableware follow, d
   dishwasher also carries the countertop of the cabinet beside it (`counter`, actual state:
   granite beside oak, quartz beside walnut and white, tan granite beside cherry, its own top
   alone). The cooktop cabinet is
-  a drawer bank with a glass cooktop in its countertop.
+  a drawer bank with a glass cooktop in its countertop, a `BlockKitchenRun` whose corner is the
+  base cabinet's.
 - `BlockCounterPiece` (tableware, chopping board, kettle, mixer), `BlockCounterAppliance` and
   `BlockCookieJar` stand on whatever is under them: `rest` (actual state, `SurfaceRest`) picks a
   model drawn that far down -- 1.5 px on a countertop, 4 on a dining table, 9 on a coffee table --
@@ -299,10 +325,14 @@ The bathroom, a commercial restroom's fittings and the laundry follow, drawn by
   have one. An appliance that uses water standing beside any of them is plumbed
   (`KitchenAppliances.nextToSink` now asks for an `IWaterTap`), so a washing machine beside a
   laundry tub never runs dry, as a dishwasher beside a sink does not.
-- `BlockBathroomVanity` is a `BlockKitchenCabinet` on a line of its own (`KitchenLine.VANITY`):
-  vanities of one finish join under one stone top with a basin and tap in every block, end
-  panels only where the run stops, and never run on into a kitchen. Nine slots under each; its
-  top is at a countertop's height, so small pieces rest on it.
+- `BlockBathroomVanity` is a `BlockKitchenRun` on a line of its own (`KitchenLine.VANITY`):
+  vanities of any finish join under one stone top with a basin and tap in every block, end
+  panels only where the run stops, and never run on into a kitchen. They turn L and T corners
+  by themselves as the kitchen's base cabinets do; a corner is a plain vanity top over the
+  cabinet, no basin and no tap, a door on each front. Nine slots under each; its top is at a
+  countertop's height, so small pieces rest on it. The trough sink (`BlockTroughSink`) joins in
+  either finish and turns corners the same way, its lip, floor and back wall turning round the L
+  into one trough with no faucet (and no tap or sensor) over a corner.
 - `BlockToilet` sits (Core's seat) when the seat is clicked and flushes when the cistern is: a
   click in the back fifth of the block, or above the seat, plays the synthesised flush and
   swirls water in the bowl. The urinal (`BlockBathroomFixture` with a click sound) flushes on
@@ -427,7 +457,8 @@ station, from the same generator: generic fittings with no maker's name or logo 
     tile entity.
 - **Lavatories.** `BlockSensorBasin` (the wall-hung lavatory, its rim at 0.86 m with the trap and
   supplies exposed under it) and `BlockTroughSink` (a `BlockResidentialRun` that joins into one
-  long trough, end caps only where it stops, a faucet over every block, in white porcelain,
+  long trough in either finish, end caps only where it stops, and turns L and T corners by
+  itself with one `shape` property, a faucet over every straight block, in white porcelain,
   plain like the other white fixtures, or stainless) both have `sensor_faucet()`'s spout. A bucket or a bottle is filled at it
   (`IWaterTap`, so an appliance beside one is plumbed in), and an empty hand held under it runs
   it once (`SensorFaucet`: a short stream of water from the outlet, a splash, the shower spray
@@ -660,7 +691,7 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
 `furniture/office/`), in the `furniture.office` package and on the Residential classes:
 
 - **Desks.** Office desks and desks with a drawer pedestal are `BlockOfficeDesk`s (a
-  `BlockKitchenCabinet` on a line of its own, `KitchenLine.DESK`): any desk joins any other, plain
+  `BlockKitchenRun` on a line of its own, `KitchenLine.DESK`): any desk joins any other, plain
   or with a pedestal, in any laminate, into one desktop, a T-leg only where the run stops (the
   pedestal holds 18 slots with drawer sounds, the plain desk none). They turn L and T corners by
   themselves, as stairs do (#428): one actual-state property, `shape` (Core's `CsmRunShape`, from
@@ -676,7 +707,7 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   sides it is the L, a modesty panel along both backs and a leg in the back corner, and it turns
   only a run of its own laminate. A desk beside one that takes its run counts that side as joined
   (no T-leg against it), and takes the corner's run in turn only on a side its shape joins
-  (`BlockOfficeDesk#acceptsRun(world, pos, ...)`). The reception desk is a `BlockReceptionDesk`
+  (`BlockKitchenRun#acceptsRun(world, pos, ...)`). The reception desk is a `BlockReceptionDesk`
   on `KitchenLine.RECEPTION`: a transaction counter a block high over the front panel, the work
   surface behind at desk height and a drawer bank (9 slots) facing the receptionist, side panels
   only at the ends. It joins any reception desk in any laminate and turns corners the same way,

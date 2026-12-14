@@ -27,14 +27,26 @@ under-cabinet light and the under-cabinet hood hang at the top of that block).
 
 What joins, and how (the Java classes compute these as actual state, nothing is stored):
 
-  * base cabinets of any kind -- two doors, drawers, door and drawer, sink -- join left and
-    right when they share a finish and a facing: the countertop runs on through, and the end
-    panels and the countertop's cut ends show only where the run stops;
-  * the corner base turns a run: it is open on its left and at its front like the sofa corner,
-    and a run meeting either side continues. With both sides joined it is a blind corner (the
-    countertop and a notch of face frame, as a real one is); with one side joined it is the end
-    of that run and closes itself with an end panel; alone it is a plain two-door base;
-  * wall cabinets and open wall shelves join each other the same way; islands join islands.
+  * base cabinets of any kind -- two doors, drawers, door and drawer, louvred, sink, and the
+    cooktop base (gen_furniture_appliances.py) -- join left and right in any finish when they
+    share a facing: the countertop runs on through, and the end panels and the countertop's cut
+    ends show only where the run stops. They turn L and T corners by themselves as stairs do
+    (BlockKitchenRun, one shape property; R.RUN_SHAPE_RULES): a run behind facing across makes
+    an outside corner, two pairs of doors wrapping round the L under the countertop; a run in
+    front facing across makes an inside corner, the corner base's blind corner. A corner of any
+    base kind is the base cabinet's (corner_piece's corners_from): the drawers, the sink's bowl
+    and the cooktop stay on the straight blocks. The range and the dishwasher stand in the run
+    and turn no corner; a cabinet beside one draws no end panel against it;
+  * the corner base (kept for the worlds that hold it) turns a run of its own finish: it is
+    open on its left and at its front like the sofa corner, and a run meeting either side
+    continues. With both sides joined it is a blind corner (the countertop and a notch of face
+    frame, as a real one is); with one side joined it is the end of that run and closes itself
+    with an end panel; alone it is a plain two-door base;
+  * wall cabinets and open wall shelves join each other the same way and turn corners too, an
+    inside corner (a room's corner) with a door on each front and a crevice between them, an
+    outside corner (round a chimney breast) with a door on each front and a stile at the joint;
+    a wall cabinet never joins a base cabinet;
+  * islands join islands left and right and turn no corner: they are finished on both sides.
 
 The refrigerator is two blocks tall. It is drawn whole, up to 1.81 m, and cut at the block
 line into a lower and an upper model, so each half is lit and culled in its own block.
@@ -381,6 +393,91 @@ SHELF_END = [board([0, 0, 9], [0.75, 16, 16], grain="v", faces=("west", "east", 
 
 
 # ------------------------------------------------------------------------------------------
+# Corners. Base cabinets, wall cabinets, wall shelves and vanities turn L and T corners by
+# themselves (BlockKitchenRun, one shape property; R.RUN_SHAPE_RULES). Each corner piece is drawn
+# facing north turning right (R.inner_corner, R.outer_corner): the carcass, kick and countertop
+# are the body's turned round the L, and the doors are set by hand on the two fronts, so no
+# scrap of a door shows where the fronts meet.
+# ------------------------------------------------------------------------------------------
+def _front_span(a, b, rhythm=True):
+    """The doors across a front from a to b: a pair split where a run's pair splits (7.9 and
+    8.1) when both halves are a reasonable width, otherwise one door."""
+    if rhythm and a < 7.9 - 4.5 and b > 8.1 + 4.5:
+        return [(a, 7.9), (8.1, b)]
+    return [(a, b)]
+
+
+def _doors(spans, zf, y0, y1, pull_y, pull_side, min_door=0.0):
+    """Shaker doors over spans on a north front whose face is at zf, with a pull on each: at the
+    meeting stiles of a pair, and on a single door at its pull_side edge ("lo" or "hi"). A span
+    narrower than min_door is a plain filler panel, no door and no pull."""
+    out = []
+    for i, (a, b) in enumerate(spans):
+        if b - a < min_door:
+            out.append(board([a, y0, zf], [b, y1, zf + 0.5], grain="v",
+                             faces=("north", "east", "west", "up", "down")))
+            continue
+        out += shaker(a, b, y0, y1, zf)
+        if len(spans) == 2:
+            x = b - 1.2 if i == 0 else a + 0.8
+        else:
+            x = b - 1.2 if pull_side == "hi" else a + 0.8
+        out += bar_v(x, pull_y[0], pull_y[1], zf)
+    return out
+
+
+def backless(specs):
+    """specs without their backs (south faces). An outside corner turns the other run's back to
+    the side its own run goes on, where the next block or the end panel covers it."""
+    out = []
+    for s in specs:
+        n = copy.deepcopy(s)
+        n["faces"] = tuple(f for f in s["faces"] if f != "south")
+        if n["faces"]:
+            out.append(n)
+    return out
+
+
+def outer_fronts(zf, y0, y1, pull_y):
+    """The doors of an outer corner whose fronts (faces at zf, half a pixel thick) wrap round the
+    north and east sides, and a stile closing the joint where they meet."""
+    c = 16 - zf - 0.5  # where the east front's doors stand
+    north = _doors(_front_span(0.5, c - 0.25), zf, y0, y1, pull_y, "hi")
+    east = turn(_doors(_front_span(zf + 0.75, 15.5), zf, y0, y1, pull_y, "lo"), 90)
+    stile = [board([c - 0.25, y0 - 0.5, zf], [16 - zf, y1 + 0.5, zf + 0.75], grain="v",
+                   faces=("north", "east", "up", "down"))]
+    return north + east + stile
+
+
+def inner_fronts(zf, y0, y1, pull_y):
+    """The doors of an inner corner: on the block's own front from the other run's front to its
+    right-hand side, and on the other run's front (facing east) from the north side to the
+    block's own front, a crevice left between them in the inside of the L. A front too narrow
+    for a door (under 5 px, the vanity's) is a plain filler panel."""
+    own = _doors(_front_span(16 - zf + 0.25, 15.5, rhythm=False), zf, y0, y1, pull_y, "lo",
+                 min_door=5.0)
+    other = turn(_doors(_front_span(0.5, zf - 0.25, rhythm=False), zf, y0, y1, pull_y, "hi",
+                        min_door=5.0), 90)
+    return own + other
+
+
+# Base cabinets: an outside corner wraps two pairs of doors round the L (the corner of any base
+# kind is a door cabinet: a drawer bank, the sink's bowl or the cooktop do not turn a corner);
+# an inside corner is the corner cabinet's blind corner, whose backs run along +Z and +X (it
+# turns left), mirrored to turn right.
+BASE_OUTER = (R.outer_corner(backless(KICK + CARCASS + COUNTER))
+              + outer_fronts(ZF, 2, 13.25, (9.5, 12.5)))
+BASE_INNER = mirror_x(CORNER_BLIND)
+# Wall cabinets: one door on each front of the corner.
+WALL_CARCASS = WALL_BODY[:1]
+WALL_OUTER = R.outer_corner(backless(WALL_CARCASS)) + outer_fronts(WZ, 0.5, 15.5, (1.5, 4.5))
+WALL_INNER = R.inner_corner(WALL_CARCASS) + inner_fronts(WZ, 0.5, 15.5, (1.5, 4.5))
+# Open shelves: the shelves and the back simply turn the corner.
+SHELF_OUTER = R.outer_corner(backless(SHELF_BODY))
+SHELF_INNER = R.inner_corner(SHELF_BODY)
+
+
+# ------------------------------------------------------------------------------------------
 # Lights and hoods (stainless). The lens texture is swapped for the lit one by the blockstate.
 # ------------------------------------------------------------------------------------------
 # The under-cabinet light: an aluminium strip at the top of the block below a wall cabinet,
@@ -524,20 +621,49 @@ def run_piece(body, end, java):
             "item": body + end + mirror_x(end), "rules": run_rules(), "java": java}
 
 
+def corner_piece(body, end, java, outer=None, inner=None, corners_from=None):
+    """A run that turns corners (R.corner_run): with its own corner pieces, or, with
+    corners_from, the corner pieces of that piece in the same finish (a drawer bank's corner is
+    the base cabinet's), so its blockstate names that piece's models and writes none of its
+    own."""
+    if corners_from is None:
+        return R.corner_run(body, end, java, outer, inner)
+    spec = R.corner_run(body, end, java, [], [])
+    for part in R.CORNER_PARTS:
+        del spec["parts"][part]
+    spec["corners_from"] = corners_from
+    return spec
+
+
+def part_models(spec, fid):
+    """The model each part of a run in finish fid takes from another piece, by part, or None."""
+    src = spec.get("corners_from")
+    if not src:
+        return None
+    return {part: MODEL + "%s_%s_%s" % (src, fid, part) for part in R.CORNER_PARTS}
+
+
 CABINET = 'new BlockKitchenCabinet("%%s", new int[]{%s}, KitchenLine.%s, %d, KitchenFront.%s)'
+RUN = 'new BlockKitchenRun("%%s", new int[]{%s}, KitchenLine.%s, %d, KitchenFront.%s)'
 BOX_BASE = "0, 0, 0, 16, 15, 16"
 BOX_WALL = "0, 0, 8, 16, 16, 16"
+BASE_CORNERS = "kitchen_base_cabinet"
 
 RUNS = {
-    "kitchen_base_cabinet": run_piece(BASE_BODY, BASE_END,
-                                      CABINET % (BOX_BASE, "BASE", 18, "DOORS")),
-    "kitchen_drawer_cabinet": run_piece(DRAWER_BODY, BASE_END,
-                                        CABINET % (BOX_BASE, "BASE", 18, "DRAWERS")),
-    "kitchen_door_drawer_cabinet": run_piece(DOOR_DRAWER_BODY, BASE_END,
-                                             CABINET % (BOX_BASE, "BASE", 18, "DOORS")),
-    "kitchen_louvred_cabinet": run_piece(FRAME + LOUVRED_DOORS, BASE_END,
-                                         CABINET % (BOX_BASE, "BASE", 18, "DOORS")),
-    "kitchen_sink_cabinet": run_piece(SINK_BODY, BASE_END, 'new BlockKitchenSink("%s")'),
+    "kitchen_base_cabinet": corner_piece(BASE_BODY, BASE_END,
+                                         RUN % (BOX_BASE, "BASE", 18, "DOORS"),
+                                         BASE_OUTER, BASE_INNER),
+    "kitchen_drawer_cabinet": corner_piece(DRAWER_BODY, BASE_END,
+                                           RUN % (BOX_BASE, "BASE", 18, "DRAWERS"),
+                                           corners_from=BASE_CORNERS),
+    "kitchen_door_drawer_cabinet": corner_piece(DOOR_DRAWER_BODY, BASE_END,
+                                                RUN % (BOX_BASE, "BASE", 18, "DOORS"),
+                                                corners_from=BASE_CORNERS),
+    "kitchen_louvred_cabinet": corner_piece(FRAME + LOUVRED_DOORS, BASE_END,
+                                            RUN % (BOX_BASE, "BASE", 18, "DOORS"),
+                                            corners_from=BASE_CORNERS),
+    "kitchen_sink_cabinet": corner_piece(SINK_BODY, BASE_END, 'new BlockKitchenSink("%s")',
+                                         corners_from=BASE_CORNERS),
     "kitchen_corner_cabinet": {
         "parts": {"north": CORNER_NORTH, "west": CORNER_WEST, "blind": CORNER_BLIND,
                   "end_right": CORNER_END_RIGHT, "end_left": CORNER_END_LEFT,
@@ -546,10 +672,12 @@ RUNS = {
         "rules": corner_rules(), "java": 'new BlockKitchenCorner("%s")'},
     "kitchen_island": run_piece(ISLAND_BODY, ISLAND_END,
                                 CABINET % (BOX_BASE, "ISLAND", 18, "DOORS")),
-    "kitchen_wall_cabinet": run_piece(WALL_BODY, WALL_END,
-                                      CABINET % (BOX_WALL, "WALL", 9, "DOORS")),
-    "kitchen_wall_shelf": run_piece(SHELF_BODY, SHELF_END,
-                                    CABINET % (BOX_WALL, "WALL", 0, "OPEN")),
+    "kitchen_wall_cabinet": corner_piece(WALL_BODY, WALL_END,
+                                         RUN % (BOX_WALL, "WALL", 9, "DOORS"),
+                                         WALL_OUTER, WALL_INNER),
+    "kitchen_wall_shelf": corner_piece(SHELF_BODY, SHELF_END,
+                                       RUN % (BOX_WALL, "WALL", 0, "OPEN"),
+                                       SHELF_OUTER, SHELF_INNER),
 }
 
 RUN_NAMES = [
@@ -622,10 +750,11 @@ def entries():
 # ------------------------------------------------------------------------------------------
 # Output
 # ------------------------------------------------------------------------------------------
-def multipart_state(reg, rules):
+def multipart_state(reg, rules, models=None):
+    """A multipart blockstate picking reg's part models, or, for a part in models, that model."""
     parts = []
     for part, when, r in rules:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
+        apply = {"model": (models or {}).get(part, MODEL + "%s_%s" % (reg, part))}
         if r:
             apply["y"] = r
         parts.append({"when": when, "apply": apply} if when else {"apply": apply})
@@ -702,7 +831,7 @@ def generate(assets):
                       "textures": dict(ftex)})
             dump("models/item/%s.json" % reg,
                  {"parent": "csm:block/%s/base/%s_item" % (SUB, piece), "textures": dict(ftex)})
-            state = multipart_state(reg, spec["rules"])
+            state = multipart_state(reg, spec["rules"], part_models(spec, reg[len(piece) + 1:]))
         elif kind == "light":
             state = light_state(piece, ftex)
         elif kind == "fridge":

@@ -14,6 +14,8 @@ Rows, west to east, each headed by a sign:
   water-filled barriers.
 - Wall finishes and stripes wrapping the outside corners of stone pillars.
 - Planter troughs: alone, a run, an L, a T, a plus, a 2x2, a 3x3, and concrete joined to corten.
+- Every cornering run family (office, healthcare, kitchen base and wall cabinets, the sink and
+  cooktop bases, vanities, trough sinks): straight, outer L, inner L, T, back to back.
 """
 
 import argparse
@@ -54,7 +56,7 @@ def main():
     if not motd.endswith(" - " + WORLD):
         sys.exit("refusing: the loaded world is %r, not %r" % (motd, WORLD))
 
-    o.call("server_pregen_chunks", instance=server, x=-16, z=-80, toX=96, toZ=48,
+    o.call("server_pregen_chunks", instance=server, x=-16, z=-96, toX=96, toZ=48,
            chunksPerTick=4)
     player = o.call("server_list_players", instance=server)["players"][0]["name"]
     for cmd in ("/difficulty peaceful", "/gamerule doMobSpawning false",
@@ -63,9 +65,9 @@ def main():
         o.call("server_run_command", instance=server, command=cmd)
     time.sleep(2)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:air", x=-8,
-           y=FLOOR + 1, z=-74, toX=90, toY=FLOOR + 10, toZ=30, load=True)
+           y=FLOOR + 1, z=-88, toX=90, toY=FLOOR + 10, toZ=30, load=True)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:concrete",
-           metadata=8, x=-8, y=FLOOR, z=-74, toX=90, toY=FLOOR, toZ=30, load=True)
+           metadata=8, x=-8, y=FLOOR, z=-88, toX=90, toY=FLOOR, toZ=30, load=True)
 
     blocks, signs = [], []
     y0 = FLOOR + 1
@@ -234,6 +236,11 @@ def main():
         ("csm:lab_bench", "csm:lab_bench_sink"),
         ("csm:nurse_station_counter", "csm:nurse_station_counter"),
         ("csm:waiting_beam_chair_blue", "csm:waiting_beam_chair_teal"),
+        ("csm:kitchen_base_cabinet_oak", "csm:kitchen_drawer_cabinet_walnut"),
+        ("csm:kitchen_sink_cabinet_white", "csm:kitchen_cooktop_cabinet_cherry"),
+        ("csm:kitchen_wall_cabinet_oak", "csm:kitchen_wall_shelf_white"),
+        ("csm:bathroom_vanity_oak", "csm:bathroom_vanity_cherry"),
+        ("csm:trough_sink_white", "csm:trough_sink_stainless"),
     ]
     for i, (block, other) in enumerate(families):
         z = -30 - 5 * i
@@ -255,9 +262,9 @@ def main():
         z = -30 - 5 * i
         corner_set(block, other, z, x0=30)
         sign(27, z, block.split(":")[1].replace("_", " "), "")
-    corner_set("csm:nurse_station_counter", "csm:nurse_station_counter", -70)
-    corner_set("csm:nurse_screen_clear", "csm:nurse_screen_frosted", -70, dy=1)
-    sign(-3, -70, "nurse screen", "on counter")
+    corner_set("csm:nurse_station_counter", "csm:nurse_station_counter", -70, x0=30)
+    corner_set("csm:nurse_screen_clear", "csm:nurse_screen_frosted", -70, x0=30, dy=1)
+    sign(27, -70, "nurse screen", "on counter")
 
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"

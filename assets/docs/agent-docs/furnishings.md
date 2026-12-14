@@ -15,7 +15,12 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   sofa corners in four fabrics and brown leather (`UPHOLSTERY`; `FABRICS`, which the bedroom
   and outdoor generators import, stays the four fabrics). Joining pieces use multipart blockstates driven by actual state
   (a model parent must be `csm:block/...`; a blockstate may drop the `block/`); writes its own
-  lang lines by key; `--check`, `--fragments`
+  lang lines by key; `--check`, `--fragments`. It also holds the helpers every furniture
+  generator shares for runs that turn corners (#428): `clip`, `RUN_SHAPE_RULES` (the multipart
+  rules on Core's `shape` property), `corner_run` (body, ends, a corner piece turning right,
+  `outer`/`inner`, and its mirror image turning left, `outer_left`/`inner_left`),
+  `outer_corner` and `inner_corner` (a corner from a body whose elements run the block's
+  width) and `CORNER_PARTS`
 - `gen_furniture_kitchen.py` -- the Residential tab's kitchen, importing
   `gen_furniture_residential.py`'s helpers and finishes: base cabinets (doors, drawers, door and
   drawer, sink with a working tap), the louvred buffet base, the corner base that turns a run,
@@ -23,11 +28,20 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `WOODS` adds cherry under tan granite, which the cooktop cabinet, the dishwasher's counter and
   the bathroom vanity follow; `KitchenCountertop.TAN_GRANITE` in Java); range hoods and the under-cabinet light (lit
   lens by blockstate), the two-block refrigerator (drawn whole, cut at the block line into two
-  models) and the chest freezer; `--check`, `--fragments`. `gen_furniture_sounds.py`
+  models) and the chest freezer; `--check`, `--fragments`. Base cabinets, wall cabinets and
+  shelves turn L and T corners by themselves (#428, `BlockKitchenRun`, the shared
+  `R.corner_run`): `corner_piece` makes a cornering run with its own corners or, with
+  `corners_from`, another piece's in the same finish (`part_models`; every base kind and the
+  cooktop take the base cabinet's), `BASE_OUTER` wraps two pairs of doors round the L
+  (`outer_fronts`, `backless`), `BASE_INNER` is the corner base's `CORNER_BLIND` mirrored, and
+  the wall cabinet's corners set a door on each front (`outer_fronts`, `inner_fronts`), which
+  the vanity borrows; the island stays a left/right run (`run_piece`) and the corner base keeps
+  `corner_rules`. `gen_furniture_sounds.py`
   synthesises the cabinet, drawer and refrigerator door sounds (numpy to ffmpeg to OGG)
 - `gen_furniture_appliances.py` -- the kitchen's appliances and tableware, importing the
   residential and kitchen generators: range, wall oven, dishwasher (carrying the neighbouring
-  cabinet's countertop), cooktop cabinet, the countertop appliances (microwave, toaster, air
+  cabinet's countertop), cooktop cabinet (a cornering base run whose corners are the base
+  cabinet's, `K.corner_piece`), the countertop appliances (microwave, toaster, air
   fryer, blender, coffee machine, kettle, stand mixer), cookie jar, chopping board, plates, mugs,
   a glass, cake stands, and the toast / smoothie / coffee item sprites. Each countertop piece is
   drawn once per surface it can stand on (`SurfaceRest`, dropped to sit on a counter or table),
@@ -43,7 +57,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   heights must match `BedLayout.java`
 - `gen_furniture_bathroom.py` -- the bathroom, commercial restroom and laundry, importing the
   residential, kitchen, bedroom and appliance generators: toilet, pedestal sink, vanities that
-  join under one top (own `KitchenLine`), mirror cabinets, the two-block bathtub (cut into cells
+  join under one top (own `KitchenLine`) and turn corners (`VANITY_OUTER`/`VANITY_INNER`: a
+  plain top over `VANITY_FRAME` turned round the L, a door on each front from the kitchen's
+  `outer_fronts`/`inner_fronts`), mirror cabinets, the two-block bathtub (cut into cells
   like a bed, its water a part shown while full), the two-tall shower enclosure (translucent
   glass), shower head, towel rails, radiator, wastebaskets, bath mats (the bedroom's rug geometry
   in terry), urinal, dispensers, grab bar, the fold-down changing station, the washing machine
@@ -56,7 +72,7 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   that stack to any height, shoes on the bottom cell and headrail on the top, a cell on a
   door making a floor-to-ceiling stall with a transom; panel cells on the floor behind a front
   deepen a stall; pilasters beside a door widen it with no divider; the door stays two tall,
-  its open pose written out swung about its hinge; see NOVELTIES_SYSTEM.md), the wall-hung lavatory and the joining trough sink with sensor faucets, two hand
+  its open pose written out swung about its hinge; see NOVELTIES_SYSTEM.md), the wall-hung lavatory and the joining trough sink with sensor faucets (it turns corners, `TROUGH_SHELL` round the L, no faucet on a corner), two hand
   dryers, the jumbo roll and seat cover dispensers and the napkin bin; `--check`, `--fragments`.
   `gen_furniture_sounds.py` synthesises the flush, flushometer flush, hand dryer, shower,
   washer, dryer and iron sounds
@@ -65,10 +81,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `KitchenLine.DESK`) and the L-desk corner block (`BlockKitchenCorner`), the reception desk
   (`RECEPTION`, `BlockReceptionDesk`); the desks, the reception desk and the waiting bench turn
   L and T corners by themselves (#428), one `shape` property from Core's `CsmRunCorners`, through
-  `corner_run` and `RUN_SHAPE_RULES`: body, ends, a corner piece turning right (`outer`,
-  `inner`) and its mirror image turning left (`outer_left`, `inner_left`); `outer_corner` and
-  `inner_corner` build a corner from a body whose elements run the block's width (the bench,
-  the desk's outside corner), the reception desk keeps its hand-drawn `RECEPTION_OUTER` /
+  the residential generator's shared `corner_run` and `RUN_SHAPE_RULES` (aliased here): body,
+  ends, a corner piece turning right (`outer`, `inner`) and its mirror image turning left
+  (`outer_left`, `inner_left`); `outer_corner` and `inner_corner` build a corner from a body
+  whose elements run the block's width (the bench, the desk's outside corner), the reception
+  desk keeps its hand-drawn `RECEPTION_OUTER` /
   `RECEPTION_INNER` (the store counters copy all four base models) and the desk's inside corner
   is the L-desk's `DESK_BLIND`; lockers, the trophy case, the shelving and the pew stay straight
   runs; filing

@@ -10,7 +10,10 @@ import net.minecraft.world.IBlockAccess;
  * island, drawn by {@code gen_furniture_kitchen.py}. Cabinets of the same {@link KitchenLine}
  * and finish join into one run whatever their fronts -- a drawer bank, a sink base and a
  * two-door base side by side share one countertop -- with the end panels and the countertop's
- * cut ends only where the run stops. A {@link BlockKitchenCorner} turns a base run.
+ * cut ends only where the run stops. A {@link BlockKitchenCorner} turns a base run. This class
+ * keeps left and right joins and turns no corner (the double-sided island); the cabinets that
+ * turn L and T corners by themselves, joining their line in any finish, are
+ * {@link BlockKitchenRun}.
  *
  * <p>Closed cabinets hold things (nine or eighteen slots a block) and sound their doors or
  * drawers; an open shelf holds nothing.</p>

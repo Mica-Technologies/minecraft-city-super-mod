@@ -728,44 +728,29 @@ def _closed(spec, face):
     return out
 
 
-def _sliver(piece, whole, axis, min_cut):
-    """Whether clip cut piece from whole down to less than min_cut along axis: a scrap of a
-    door or a pull that would show at the corner as a stub."""
-    return (min_cut > 0 and piece["to"][axis] - piece["from"][axis] < min_cut
-            and piece["to"][axis] - piece["from"][axis] < whole["to"][axis] - whole["from"][axis])
-
-
-def inner_corner(body, min_cut=0):
+def inner_corner(body):
     """An inner corner from a run's body, every element of which runs the block's width: the
     other run (the body turned to face east) comes in from the north and runs through to the
     back of each element, and the block's own run butts against it from the east. Seen from
-    above the two meet in an L of each element, whose inside is the front right. With min_cut,
-    a piece the cut leaves narrower than that (a scrap of a door or a pull) is dropped."""
+    above the two meet in an L of each element, whose inside is the front right."""
     out = []
     for s in body:
         z0, z1 = s["from"][2], s["to"][2]
-        out += [a for a in clip([s], 0, 16 - z0, 16) if not _sliver(a, s, 0, min_cut)]
-        t = turn([s], 90)[0]
-        for a in clip([t], 2, 0, z1):
-            if _sliver(a, t, 2, min_cut):
-                continue
+        out += clip([s], 0, 16 - z0, 16)
+        for a in clip(turn([s], 90), 2, 0, z1):
             out.append(_closed(a, "south") if a["to"][2] < s["to"][0] else a)
     return out
 
 
-def outer_corner(body, min_cut=0):
+def outer_corner(body):
     """An outer corner from a run's body: the other run (the body turned to face east) comes in
     from the south and runs through to the front of each element, and the block's own run butts
-    against it from the west, so the front wraps round the north and east sides. min_cut as for
-    inner_corner."""
+    against it from the west, so the front wraps round the north and east sides."""
     out = []
     for s in body:
         z0, z1 = s["from"][2], s["to"][2]
-        out += [a for a in clip([s], 0, 0, 16 - z1) if not _sliver(a, s, 0, min_cut)]
-        t = turn([s], 90)[0]
-        for a in clip([t], 2, z0, 16):
-            if _sliver(a, t, 2, min_cut):
-                continue
+        out += clip([s], 0, 0, 16 - z1)
+        for a in clip(turn([s], 90), 2, z0, 16):
             out.append(_closed(a, "north") if a["from"][2] > s["from"][0] else a)
     return out
 
