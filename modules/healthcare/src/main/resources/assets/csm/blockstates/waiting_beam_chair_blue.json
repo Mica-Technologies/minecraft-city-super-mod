@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_body",
@@ -12,7 +13,7 @@
     {
       "when": {
         "facing": "north",
-        "east": "false"
+        "shape": "single|end_right"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_east",
@@ -22,7 +23,7 @@
     {
       "when": {
         "facing": "north",
-        "west": "false"
+        "shape": "single|end_left"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_west",
@@ -31,7 +32,58 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "north",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end|inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_table",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_north",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_south",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|inner_right"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_east",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|inner_left"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_west",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_body",
@@ -41,7 +93,7 @@
     {
       "when": {
         "facing": "east",
-        "east": "false"
+        "shape": "single|end_right"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_east",
@@ -51,7 +103,7 @@
     {
       "when": {
         "facing": "east",
-        "west": "false"
+        "shape": "single|end_left"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_west",
@@ -60,7 +112,58 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "east",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end|inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_table",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_north",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|inner_right"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|inner_left"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_body",
@@ -70,7 +173,7 @@
     {
       "when": {
         "facing": "south",
-        "east": "false"
+        "shape": "single|end_right"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_east",
@@ -80,7 +183,7 @@
     {
       "when": {
         "facing": "south",
-        "west": "false"
+        "shape": "single|end_left"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_west",
@@ -89,7 +192,58 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "south",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end|inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_table",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_north",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|inner_right"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|inner_left"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_body",
@@ -99,7 +253,7 @@
     {
       "when": {
         "facing": "west",
-        "east": "false"
+        "shape": "single|end_right"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_east",
@@ -109,10 +263,60 @@
     {
       "when": {
         "facing": "west",
-        "west": "false"
+        "shape": "single|end_left"
       },
       "apply": {
         "model": "csm:healthcare/patient/waiting_beam_chair_blue_end_west",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end|inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_table",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left|inner_left_end|inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_north",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end|outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_south",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|inner_right"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|inner_left"
+      },
+      "apply": {
+        "model": "csm:healthcare/patient/waiting_beam_chair_beam_west",
         "y": 270
       }
     }
