@@ -15,7 +15,10 @@ Rows, west to east, each headed by a sign:
 - Wall finishes and stripes wrapping the outside corners of stone pillars.
 - Planter troughs: alone, a run, an L, a T, a plus, a 2x2, a 3x3, and concrete joined to corten.
 - Every cornering run family (office, healthcare, kitchen base and wall cabinets, the sink and
-  cooktop bases, vanities, trough sinks): straight, outer L, inner L, T, back to back.
+  cooktop bases, vanities, trough sinks; sofas, outdoor sofas, TV stands, sideboards, desks,
+  bookcases and office shelving stacked two high): straight, outer L, inner L, T, back to back;
+  a kitchen cabinet between a dishwasher and a run behind (a T, not a corner); sofas meeting a
+  hand-placed sofa corner.
 """
 
 import argparse
@@ -265,6 +268,37 @@ def main():
     corner_set("csm:nurse_station_counter", "csm:nurse_station_counter", -70, x0=30)
     corner_set("csm:nurse_screen_clear", "csm:nurse_screen_frosted", -70, x0=30, dy=1)
     sign(27, -70, "nurse screen", "on counter")
+
+    # residential: sofas, storage runs, bookcases (stacked two high), then the kitchen T beside a
+    # dishwasher and a sofa run meeting a hand-placed sofa corner
+    families3 = [
+        ("csm:sofa_red", "csm:sofa_navy", 1),
+        ("csm:outdoor_sofa_sand", "csm:outdoor_sofa_teal", 1),
+        ("csm:tv_stand_oak", "csm:tv_stand_walnut", 1),
+        ("csm:sideboard_oak", "csm:sideboard_white", 1),
+        ("csm:desk_oak", "csm:desk_walnut", 1),
+        ("csm:bookcase_oak", "csm:bookcase_white", 2),
+        ("csm:office_shelving_white", "csm:office_shelving_grey", 2),
+    ]
+    for i, (block, other, layers) in enumerate(families3):
+        z = -30 - 5 * i
+        for dy in range(layers):
+            corner_set(block, other, z, x0=60, dy=dy)
+        sign(57, z, block.split(":")[1].replace("_", " "), "")
+    z = -30 - 5 * len(families3)
+    kb, dw = "csm:kitchen_base_cabinet_oak", "csm:dishwasher_stainless"
+    # the cabinet beside the dishwasher stays straight, the run behind butting against its back
+    run([(0, 0, kb, N), (1, 0, dw, N), (0, 1, kb, E), (0, 2, kb, E)], 60, z)
+    # the same with the dishwasher's place taken by a cabinet: an outside corner
+    run([(0, 0, kb, N), (1, 0, kb, N), (0, 1, kb, E), (0, 2, kb, E)], 66, z)
+    sign(57, z, "kitchen T", "by dishwasher")
+    z -= 5
+    # sofas either side of a hand-placed corner block: one facing its way on its left, one facing
+    # its left in front of it
+    run([(0, 0, "csm:sofa_corner_red", N), (-1, 0, "csm:sofa_navy", N),
+         (-2, 0, "csm:sofa_navy", N), (0, -1, "csm:sofa_red", W), (0, -2, "csm:sofa_red", W)],
+        62, z)
+    sign(57, z, "sofa corner", "block")
 
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"

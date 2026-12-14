@@ -13,7 +13,7 @@ import com.micatechnologies.minecraft.csm.furniture.office.BlockWaitingBench;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockWallBoard;
 import com.micatechnologies.minecraft.csm.furniture.office.OfficeAppliances;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathroomFixture;
-import com.micatechnologies.minecraft.csm.furniture.residential.BlockBookcase;
+import com.micatechnologies.minecraft.csm.furniture.residential.BlockBookcaseRun;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBuiltInAppliance;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCloset;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCounterLight;
@@ -104,9 +104,9 @@ public class CsmTabCommercialOffice extends CsmTab {
     initTabBlock(new BlockResidentialTall("filing_cabinet_walnut", new int[]{0, 0, 2, 16, 21, 16}, false, 27, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
 
     // Office Shelving
-    initTabBlock(new BlockBookcase("office_shelving_white", new int[]{0, 0, 10, 16, 16, 16}));
-    initTabBlock(new BlockBookcase("office_shelving_grey", new int[]{0, 0, 10, 16, 16, 16}));
-    initTabBlock(new BlockBookcase("office_shelving_walnut", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("office_shelving_white", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("office_shelving_grey", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("office_shelving_walnut", new int[]{0, 0, 10, 16, 16, 16}));
 
     // Conference Table
     initTabBlock(new BlockDiningTable("conference_table_white"));

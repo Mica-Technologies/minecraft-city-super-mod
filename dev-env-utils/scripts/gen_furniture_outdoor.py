@@ -723,6 +723,15 @@ OCORNER_CAPS = ([el([0, 1, 1.5], [0.01, 4.5, 15.5], "slats", ("west",)),
                 + [el([0, 1, 0], [1.5, 4.5, 1.5], "slats", ("north", "west", "down")),
                    el([0.1, 4.5, 0.1], [2, 7.25, 2], "fabric", ("north", "west", "up"))])
 
+# The outdoor sofa's own corners (#428): inside, the corner block's body (backs along +Z and +X,
+# so it turns left) mirrored to turn right; outside, cut and turned from the sofa's body, the two
+# runs' backs meeting in a post behind a seat open round the outside.
+OSOFA_OUTER = R.outer_corner(OSOFA_BODY)
+OSOFA_INNER = R.mirror_x(OCORNER_BODY)
+OSOFA_PARTS = {"body": OSOFA_BODY, "left": OSOFA_ARM, "right": R.mirror_x(OSOFA_ARM),
+               "outer": OSOFA_OUTER, "outer_left": R.mirror_x(OSOFA_OUTER),
+               "inner": OSOFA_INNER, "inner_left": R.mirror_x(OSOFA_INNER)}
+
 # --- umbrellas: a square canopy 2.25 m across, its edge 2.05 m up -----------------------------
 CANOPY_HALF = 18.0
 CANOPY_EDGE = 17.0
@@ -1345,9 +1354,8 @@ def base_models():
                                    for s in R.turn(parts["apron"] + parts["leg"], r)]
             out.append(("%s_item" % piece, geometry(item, particle)))
         elif kind == "sofa":
-            out.append(("%s_body" % piece, geometry(OSOFA_BODY, particle)))
-            out.append(("%s_left" % piece, geometry(OSOFA_ARM, particle)))
-            out.append(("%s_right" % piece, geometry(R.mirror_x(OSOFA_ARM), particle)))
+            for part, geo in OSOFA_PARTS.items():
+                out.append(("%s_%s" % (piece, part), geometry(geo, particle)))
             out.append(("%s_item" % piece, geometry(OSOFA_BODY + OSOFA_ARM
                                                     + R.mirror_x(OSOFA_ARM), particle)))
         elif kind == "corner":
@@ -1446,7 +1454,8 @@ def multipart(reg, rules):
     return {"multipart": parts}
 
 
-SOFA_RULES = R.faced([("body", {}), ("left", {"left": "false"}), ("right", {"right": "false"})])
+# The sofa turns corners by itself (BlockSofa's shape property, #428).
+SOFA_RULES = R.faced(R.RUN_SHAPE_RULES)
 CORNER_RULES = R.faced([("body", {}), ("left", {"left": "false", "front": "true"}),
                         ("front", {"front": "false", "left": "true"}),
                         ("caps", {"left": "false", "front": "false"})])
@@ -1583,7 +1592,7 @@ def generate(assets):
             copy_model(item, "%s_item" % piece, ftex)
             state = multipart(reg, R.table_rules())
         elif kind == "sofa":
-            for part in ("body", "left", "right"):
+            for part in OSOFA_PARTS:
                 copy_model(blk % part, "%s_%s" % (piece, part), ftex)
             copy_model(item, "%s_item" % piece, ftex)
             state = multipart(reg, SOFA_RULES)

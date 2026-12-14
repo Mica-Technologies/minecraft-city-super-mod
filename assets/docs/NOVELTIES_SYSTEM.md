@@ -173,9 +173,39 @@ drawn by `gen_furniture_residential.py`, in the `furniture.residential` package:
 
 - `BlockResidentialFurniture`: single pieces facing the placer; chairs, stools and armchairs sit
   on Core's `EntityCsmSeat` like the park bench (sneak-click does not sit).
-- `BlockResidentialRun` (`LEFT`/`RIGHT`, same block and facing), `BlockBookcase` (adds `UP`/`DOWN`
-  so a stack shares one top and plinth), `BlockSofa` (also joins a same-fabric corner) and
-  `BlockSofaCorner`: runs drawn as one piece, end parts only at the ends. All actual state.
+- `BlockResidentialRun` (`LEFT`/`RIGHT`, same block and facing) and `BlockBookcase` (adds
+  `UP`/`DOWN` so a stack shares one top and plinth; the market's gondolas extend it and keep
+  left and right): runs drawn as one piece, end parts only at the ends. All actual state.
+- **Runs that turn corners (#428).** The sofa (`BlockSofa`), the bookcase (`BlockBookcaseRun`,
+  a `BlockBookcase`) and the TV stand, sideboard and desk (`BlockStorageRun`, a
+  `BlockResidentialStorage`) keep Core's one `shape` property (`CsmRunCorners`) in place of left
+  and right, and join their own kind in any finish or fabric (`CsmJoinFamilies.same`: sofas with
+  sofas, outdoor sofas with outdoor sofas, never one with the other). One with another in front
+  of it facing across it is an inside corner, one with another behind it facing across it an
+  outside corner; two back to back, or side by side facing opposite ways, stay apart. A sofa's
+  inside corner is the sofa corner block's body mirrored (`SOFA_INNER`), the corner seat of an
+  L-shaped sofa; its outside corner is cut from the sofa's body (`outer_corner`), the two runs'
+  backs meeting in a post behind a seat open round the outside. Every block is a seat, a corner
+  too. A TV stand, sideboard or desk corner is cut and turned from a plain body
+  (`storage_run`): a closed carcass under the top with plain panels set a tenth of a pixel back
+  on its fronts (a desk's: its top over the modesty panel and a plain apron), so the doors,
+  drawers and pulls stay on the straight blocks; it still holds its slots. An outside sideboard
+  or desk corner stands on a leg under its outside corner. A bookcase corner is cut from each
+  stack part (`bookcase_run`: the body, plinth, stacked shelf and top, each with `_outer`,
+  `_outer_left`, `_inner` and `_inner_left` forms), and each layer of a stack works out its
+  corner from its own layer, so a stack of Ls turns as one; the office shelving copies the
+  bookcase's parts and rules and corners with it. A straight piece keeps its box; a corner's is
+  `BlockKitchenRun.cornerBox`. Only the facing is stored, so saved worlds load unchanged. States:
+  the sofa, TV stand, sideboard and desk go from 16 to 48 a block, the bookcase and office
+  shelving from 64 to 192. The dresser and the mirror cabinet stay `BlockResidentialStorage`:
+  each is drawn whole with its own sides (the dresser on its own legs), never joined a run, and
+  a corner would cut a drawer or a framed door in two.
+- `BlockSofaCorner` (kept: worlds hold `sofa_corner_*` and `outdoor_sofa_corner_*`) turns a run of
+  sofas of its kind, in any fabric (`left`, `front`). A sofa beside one whose open side meets it
+  counts that side as its run going on (`ResidentialRunCorners`), so it draws no arm there and,
+  with a run behind it, stays straight rather than wrapping an outside corner into the corner
+  block; the corner asks the sofa's own shape whether its run comes on into it, so the two
+  agree.
 - `BlockDiningTable`: no facing; joins N/E/S/W in world directions into any rectangle, legs only
   at the outer corners.
 - `BlockResidentialStorage` (TV stand 9 slots, sideboard 18): `TileEntityResidentialStorage` holds
@@ -228,7 +258,12 @@ The kitchen follows in the same tab, drawn by `gen_furniture_kitchen.py`:
   on each front (an inside corner leaves a crevice between them, an outside one wraps a
   chimney breast with a stile at the joint), and open shelves simply turn. A base cabinet never
   joins a wall cabinet. A fitting (`IKitchenFitting`: the range, the dishwasher) never turns a
-  corner; a cabinet beside one that takes its run counts that side as joined. Two runs back to
+  corner; a cabinet beside one that takes its run counts that side as joined, and counts it as
+  its run going on when its corner is worked out (`ResidentialRunCorners`, which the cabinets,
+  the run behind them included, all ask): so a cabinet with a dishwasher on one side and a run
+  behind it facing across toward the dishwasher stays straight, the run behind butting against
+  it with its end panel, rather than wrapping an outside corner into the dishwasher. A
+  hand-placed corner base beside a cabinet counts the same way. Two runs back to
   back, or side by side facing opposite ways, stay apart. A straight piece keeps its box; an
   inside corner covers the block across, an outside corner the square where the two runs'
   depths cross. Only the facing is stored, so worlds saved with the left/right cabinets load
@@ -309,8 +344,8 @@ The bedroom, study and nursery follow, drawn by `gen_furniture_bedroom.py`:
   optional storage: the refrigerator now extends it, as do the dresser with mirror, wardrobe
   (27), vanity (9) and standing mirror (none). `BlockCloset` adds left/right joining.
 - The nightstand (9), dresser (27), blanket chest (18), cradle with drawers and changing table
-  (9 each) are `BlockResidentialStorage` with drawer or door sounds; the desk joins into runs,
-  9 slots a block. Small counter pieces rest on the nightstand, dresser, desk and blanket chest
+  (9 each) are `BlockResidentialStorage` with drawer or door sounds; the desk joins into runs
+  and turns their corners (`BlockStorageRun`, above), 9 slots a block. Small counter pieces rest on the nightstand, dresser, desk and blanket chest
   (`SurfaceRest` maps them onto the side table, sideboard, table and coffee table heights).
 - The desk chair, rocking chair and vanity stool sit on `EntityCsmSeat`; the crib is decorative.
 - `BlockRug`: a sixteenth thick, joins on all four sides; the bound border and its corners are
@@ -324,7 +359,9 @@ The bathroom, a commercial restroom's fittings and the laundry follow, drawn by
   `BlockBathroomVanity`, `BlockBasin` (the pedestal sink and the laundry tub) and the bathtub
   have one. An appliance that uses water standing beside any of them is plumbed
   (`KitchenAppliances.nextToSink` now asks for an `IWaterTap`), so a washing machine beside a
-  laundry tub never runs dry, as a dishwasher beside a sink does not.
+  laundry tub never runs dry, as a dishwasher beside a sink does not. A sink base, vanity or
+  trough sink drawn as a corner has no bowl and no tap (`IWaterTap#hasTap` is false there), so
+  plumbs nothing beside it.
 - `BlockBathroomVanity` is a `BlockKitchenRun` on a line of its own (`KitchenLine.VANITY`):
   vanities of any finish join under one stone top with a basin and tap in every block, end
   panels only where the run stops, and never run on into a kitchen. They turn L and T corners
@@ -584,7 +621,8 @@ this is a house's own patio and garden.
   lounger (`BlockSunLounger`) is two blocks long on `WidePieces`, its backrest raised at the end
   it was placed from; a click on either block sits you just past the backrest's hinge, looking
   to the foot. The outdoor sofa and corner are `BlockSofa` and `BlockSofaCorner` with their own
-  teak-framed models, joining as the living room's do; outdoor rugs are `BlockRug`s.
+  teak-framed models, joining and turning corners as the living room's do (an inside corner is
+  the outdoor corner block's body mirrored, `OSOFA_INNER`), never joining an indoor sofa; outdoor rugs are `BlockRug`s.
 - **Umbrellas.** `BlockPatioUmbrella` is a `BlockResidentialTall` on a weighted base, its square
   canopy 2.25 m across with its edge at 2.05 m; `BlockTableUmbrella` is one block set on a patio
   table, its pole drawn down through the table top to a base on the ground and its canopy at the
@@ -648,7 +686,8 @@ quartz on walnut and white, speckled tan granite on cherry. Cherry (`_cherry`) i
 generator's own finish, not the living room's: the base, wall and buffet cabinets, island, sink,
 cooktop cabinet and bathroom vanity come in it, so a granite top is a cherry block, and nothing
 else does. A finish id is one word, because `getFinish()` is the last word of the registry name
-(the sofa, the corner and the cabinets join only within a finish). The armchair, sofa and sofa
+(a sofa corner block joins sofas of its kind in any fabric; the island and the other straight
+runs join only within a finish). The armchair, sofa and sofa
 corner also come in brown leather (`_leather`, `UPHOLSTERY` in the residential generator, kept
 out of `FABRICS` so beds and desk chairs do not get it); the single, double and king beds also
 in forest green (`_forest`) and in white bedding with a forest-green cross-pattern throw over
@@ -732,9 +771,9 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   reception desk's work surface. Neither module depends on the other. (Until #396 they stood at
   the bottom of their block on every desk, by an earlier choice the user then reversed.)
 - The filing cabinet is a `BlockResidentialTall` (1.3 m, four drawers, 27 slots, drawer sounds).
-  The office shelving is a `BlockBookcase` whose part models are the living room's bookcase with
-  binders for books; it shares the bookcase's class and parts, so it turns no corner unless the
-  bookcase does (#428). The conference table is a `BlockDiningTable` with its own top and steel legs.
+  The office shelving is a `BlockBookcaseRun` whose part models are the living room's bookcase
+  with binders for books; it shares the bookcase's class, parts and rules, so it stacks and turns
+  L and T corners as the bookcase does (#428), joining office shelving in any laminate. The conference table is a `BlockDiningTable` with its own top and steel legs.
 - **Cubicle panels** (`BlockCubiclePanel`, full and half height, three fabrics) join like a fence
   but thin: each side is `panel` (towards another panel or a solid wall), `end` (the panel runs to
   the block's edge and stops in an end post) or `none`, all actual state. A post stands in the

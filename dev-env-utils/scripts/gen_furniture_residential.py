@@ -765,6 +765,76 @@ def corner_run(body, end, java, outer, inner):
             "rules": faced(RUN_SHAPE_RULES), "java": java}
 
 
+# A run with a stile drawn on each side it is joined along its own run (the TV stand, the
+# sideboard): on a straight piece joined there, and on a corner whose own run goes on that way.
+STILE_RULES = [
+    ("stile_left", {"shape": "end_right|straight|outer_right|inner_left"}),
+    ("stile_right", {"shape": "end_left|straight|outer_left|inner_right"}),
+]
+
+
+def storage_run(body, end, plain, java, stile=None, outer_extra=()):
+    """A storage run that turns corners (BlockStorageRun): its corners are cut and turned from
+    plain, the body with its doors and drawers swapped for plain panels, so no door or pull is cut
+    in two and the doors and drawers stay on the straight blocks; outer_extra adds what an
+    outside corner needs that no run's end gives it (a leg under its outside corner)."""
+    run = corner_run(body, end, java, outer_corner(plain) + list(outer_extra),
+                     inner_corner(plain))
+    if stile:
+        run["parts"]["stile_left"] = stile
+        run["parts"]["stile_right"] = mirror_x(stile)
+        run["rules"] = faced(RUN_SHAPE_RULES + STILE_RULES)
+    return run
+
+
+def bookcase_run(parts_when, sides, java):
+    """The bookcase: each stack part (body, plinth, stacked shelf, top) on a straight piece and,
+    cut and turned from it, on each corner, keyed on its own up or down condition and the shape;
+    the side panels where the run stops, short under the top or full height up a stack."""
+    parts, rules = {}, []
+    corner_shapes = [(name, when) for name, when in RUN_SHAPE_RULES
+                     if name in CORNER_PARTS]
+    straight = dict(RUN_SHAPE_RULES)["body"]
+    for name, geo, when in parts_when:
+        outer, inner = outer_corner(geo), inner_corner(geo)
+        parts[name] = geo
+        parts[name + "_outer"] = outer
+        parts[name + "_outer_left"] = mirror_x(outer)
+        parts[name + "_inner"] = inner
+        parts[name + "_inner_left"] = mirror_x(inner)
+        rules.append((name, dict(when, **straight)))
+        for corner, cwhen in corner_shapes:
+            rules.append(("%s_%s" % (name, corner), dict(when, **cwhen)))
+    ends = dict(RUN_SHAPE_RULES)
+    for name, geo, side, when in sides:
+        parts[name] = geo
+        rules.append((name, dict(when, **ends[side])))
+    return {"parts": parts, "rules": faced(rules), "java": java}
+
+
+# The bookcase's stack parts and its side panels, which the office shelving copies.
+BOOKCASE_RUN = bookcase_run(
+    [("body", BOOKCASE_BODY, {}), ("plinth", BOOKCASE_PLINTH, {"down": "false"}),
+     ("stacked", BOOKCASE_STACKED, {"down": "true"}), ("top", BOOKCASE_TOP, {"up": "false"})],
+    [("left", BOOKCASE_SIDE_SHORT, "left", {"up": "false"}),
+     ("left_full", BOOKCASE_SIDE_FULL, "left", {"up": "true"}),
+     ("right", mirror_x(BOOKCASE_SIDE_SHORT), "right", {"up": "false"}),
+     ("right_full", mirror_x(BOOKCASE_SIDE_FULL), "right", {"up": "true"})],
+    'new BlockBookcaseRun("%s", new int[]{0, 0, 10, 16, 16, 16})')
+
+# The TV stand's, sideboard's and sofa's corners. A storage corner is a closed carcass with
+# plain panels on its fronts, set a little back so they meet no end panel or stile face to face. The sofa's inside corner is the sofa corner block's body (backs
+# along +Z and +X, so it turns left), mirrored to turn right; its outside corner is cut from the
+# sofa's body, the two runs' backs meeting in a post behind a seat open round the outside.
+TV_PLAIN = TV_BODY[:4] + [board([0, 1.25, 9.1], [16, 7, 9.5], grain="v", faces=("north",))]
+SIDEBOARD_PLAIN = SIDEBOARD_BODY[:3] + [
+    board([0, 10.25, 9.1], [16, 12.75, 9.5], faces=("north",)),
+    board([0, 4, 9.1], [16, 10, 9.5], grain="v", faces=("north",))]
+SIDEBOARD_CORNER_LEG = [leg([5.75, 0, 9.25], [7, 3, 10.5])]
+SOFA_OUTER = outer_corner(SOFA_BODY)
+SOFA_INNER = mirror_x(CORNER_BODY)
+
+
 def table_rules():
     rules = [("top", {}, 0)]
     for side, r in ROT.items():
@@ -786,48 +856,25 @@ MULTI = {
         "rules": table_rules(), "particle": "wood",
         "java": 'new BlockDiningTable("%s")',
     },
-    "bookcase": {
-        "parts": {"body": BOOKCASE_BODY, "plinth": BOOKCASE_PLINTH,
-                  "stacked": BOOKCASE_STACKED, "top": BOOKCASE_TOP,
-                  "left": BOOKCASE_SIDE_SHORT, "left_full": BOOKCASE_SIDE_FULL,
-                  "right": mirror_x(BOOKCASE_SIDE_SHORT),
-                  "right_full": mirror_x(BOOKCASE_SIDE_FULL)},
-        "item": (BOOKCASE_BODY + BOOKCASE_PLINTH + BOOKCASE_TOP + BOOKCASE_SIDE_SHORT
-                 + mirror_x(BOOKCASE_SIDE_SHORT)),
-        "rules": faced([("body", {}), ("plinth", {"down": "false"}),
-                        ("stacked", {"down": "true"}), ("top", {"up": "false"}),
-                        ("left", {"left": "false", "up": "false"}),
-                        ("left_full", {"left": "false", "up": "true"}),
-                        ("right", {"right": "false", "up": "false"}),
-                        ("right_full", {"right": "false", "up": "true"})]),
-        "particle": "wood", "java": 'new BlockBookcase("%s", new int[]{0, 0, 10, 16, 16, 16})',
-    },
-    "tv_stand": {
-        "parts": {"body": TV_BODY, "left": TV_END, "right": mirror_x(TV_END),
-                  "stile_left": TV_STILE, "stile_right": mirror_x(TV_STILE)},
-        "item": TV_BODY + TV_END + mirror_x(TV_END),
-        "rules": faced([("body", {}), ("left", {"left": "false"}), ("right", {"right": "false"}),
-                        ("stile_left", {"left": "true"}), ("stile_right", {"right": "true"})]),
-        "particle": "wood",
-        "java": 'new BlockResidentialStorage("%s", new int[]{0, 0, 9, 16, 8, 16}, 9)',
-    },
-    "sideboard": {
-        "parts": {"body": SIDEBOARD_BODY, "left": SIDEBOARD_END,
-                  "right": mirror_x(SIDEBOARD_END), "stile_left": SIDEBOARD_STILE,
-                  "stile_right": mirror_x(SIDEBOARD_STILE)},
-        "item": SIDEBOARD_BODY + SIDEBOARD_END + mirror_x(SIDEBOARD_END),
-        "rules": faced([("body", {}), ("left", {"left": "false"}), ("right", {"right": "false"}),
-                        ("stile_left", {"left": "true"}), ("stile_right", {"right": "true"})]),
-        "particle": "wood",
-        "java": 'new BlockResidentialStorage("%s", new int[]{0, 0, 8, 16, 14, 16}, 18)',
-    },
-    "sofa": {
-        "parts": {"body": SOFA_BODY, "left": SOFA_ARM, "right": mirror_x(SOFA_ARM)},
-        "item": SOFA_BODY + SOFA_ARM + mirror_x(SOFA_ARM),
-        "rules": faced([("body", {}), ("left", {"left": "false"}),
-                        ("right", {"right": "false"})]),
-        "particle": "fabric", "java": 'new BlockSofa("%s", new int[]{0, 0, 1, 16, 14, 16})',
-    },
+    "bookcase": dict(
+        BOOKCASE_RUN, particle="wood",
+        item=(BOOKCASE_BODY + BOOKCASE_PLINTH + BOOKCASE_TOP + BOOKCASE_SIDE_SHORT
+              + mirror_x(BOOKCASE_SIDE_SHORT))),
+    "tv_stand": dict(
+        storage_run(TV_BODY, TV_END, TV_PLAIN,
+                    'new BlockStorageRun("%s", new int[]{0, 0, 9, 16, 8, 16}, 9)',
+                    stile=TV_STILE),
+        particle="wood"),
+    "sideboard": dict(
+        storage_run(SIDEBOARD_BODY, SIDEBOARD_END, SIDEBOARD_PLAIN,
+                    'new BlockStorageRun("%s", new int[]{0, 0, 8, 16, 14, 16}, 18)',
+                    stile=SIDEBOARD_STILE, outer_extra=SIDEBOARD_CORNER_LEG),
+        particle="wood"),
+    # every block a seat, a corner too
+    "sofa": dict(
+        corner_run(SOFA_BODY, SOFA_ARM, 'new BlockSofa("%s", new int[]{0, 0, 1, 16, 14, 16})',
+                   SOFA_OUTER, SOFA_INNER),
+        particle="fabric"),
     "sofa_corner": {
         "parts": {"body": CORNER_BODY, "left": SOFA_ARM, "front": CORNER_ARM_FRONT,
                   "caps": CORNER_CAPS},

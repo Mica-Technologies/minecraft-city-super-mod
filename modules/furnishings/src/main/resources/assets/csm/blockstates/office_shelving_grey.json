@@ -2,6 +2,7 @@
   "multipart": [
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
         "facing": "north"
       },
       "apply": {
@@ -10,7 +11,44 @@
     },
     {
       "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer"
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer_left"
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner"
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner_left"
+      }
+    },
+    {
+      "when": {
         "down": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "north"
       },
       "apply": {
@@ -19,7 +57,48 @@
     },
     {
       "when": {
+        "down": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer_left"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner_left"
+      }
+    },
+    {
+      "when": {
         "down": "true",
+        "shape": "single|end_left|end_right|straight",
         "facing": "north"
       },
       "apply": {
@@ -28,7 +107,48 @@
     },
     {
       "when": {
+        "down": "true",
+        "shape": "outer_right|outer_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "outer_left|outer_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer_left"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_right|inner_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_left|inner_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner_left"
+      }
+    },
+    {
+      "when": {
         "up": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "north"
       },
       "apply": {
@@ -37,8 +157,48 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer_left"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner_left"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "north"
       },
       "apply": {
@@ -47,8 +207,8 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "true",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "north"
       },
       "apply": {
@@ -57,8 +217,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "false",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "north"
       },
       "apply": {
@@ -67,8 +227,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "true",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "north"
       },
       "apply": {
@@ -77,6 +237,7 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
         "facing": "east"
       },
       "apply": {
@@ -86,7 +247,48 @@
     },
     {
       "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "down": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "east"
       },
       "apply": {
@@ -96,7 +298,52 @@
     },
     {
       "when": {
+        "down": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "down": "true",
+        "shape": "single|end_left|end_right|straight",
         "facing": "east"
       },
       "apply": {
@@ -106,7 +353,52 @@
     },
     {
       "when": {
+        "down": "true",
+        "shape": "outer_right|outer_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "outer_left|outer_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_right|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_left|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "up": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "east"
       },
       "apply": {
@@ -116,8 +408,52 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "east"
       },
       "apply": {
@@ -127,8 +463,8 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "true",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "east"
       },
       "apply": {
@@ -138,8 +474,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "false",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "east"
       },
       "apply": {
@@ -149,8 +485,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "true",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "east"
       },
       "apply": {
@@ -160,6 +496,7 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
         "facing": "south"
       },
       "apply": {
@@ -169,7 +506,48 @@
     },
     {
       "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "down": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "south"
       },
       "apply": {
@@ -179,7 +557,52 @@
     },
     {
       "when": {
+        "down": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "down": "true",
+        "shape": "single|end_left|end_right|straight",
         "facing": "south"
       },
       "apply": {
@@ -189,7 +612,52 @@
     },
     {
       "when": {
+        "down": "true",
+        "shape": "outer_right|outer_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "outer_left|outer_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_right|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_left|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "up": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "south"
       },
       "apply": {
@@ -199,8 +667,52 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "south"
       },
       "apply": {
@@ -210,8 +722,8 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "true",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "south"
       },
       "apply": {
@@ -221,8 +733,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "false",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "south"
       },
       "apply": {
@@ -232,8 +744,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "true",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "south"
       },
       "apply": {
@@ -243,6 +755,7 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
         "facing": "west"
       },
       "apply": {
@@ -252,7 +765,48 @@
     },
     {
       "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_body_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "down": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "west"
       },
       "apply": {
@@ -262,7 +816,52 @@
     },
     {
       "when": {
+        "down": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_plinth_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "down": "true",
+        "shape": "single|end_left|end_right|straight",
         "facing": "west"
       },
       "apply": {
@@ -272,7 +871,52 @@
     },
     {
       "when": {
+        "down": "true",
+        "shape": "outer_right|outer_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "outer_left|outer_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_right|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "shape": "inner_left|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_stacked_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
         "up": "false",
+        "shape": "single|end_left|end_right|straight",
         "facing": "west"
       },
       "apply": {
@@ -282,8 +926,52 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "false",
+        "shape": "outer_right|outer_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "outer_left|outer_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_right|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "inner_left|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/office/office_shelving_grey_top_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "west"
       },
       "apply": {
@@ -293,8 +981,8 @@
     },
     {
       "when": {
-        "left": "false",
         "up": "true",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "west"
       },
       "apply": {
@@ -304,8 +992,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "false",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "west"
       },
       "apply": {
@@ -315,8 +1003,8 @@
     },
     {
       "when": {
-        "right": "false",
         "up": "true",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "west"
       },
       "apply": {

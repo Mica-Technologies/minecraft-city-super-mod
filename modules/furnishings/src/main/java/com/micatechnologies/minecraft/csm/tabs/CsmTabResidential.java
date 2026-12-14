@@ -22,7 +22,7 @@ import com.micatechnologies.minecraft.csm.furniture.residential.BlockBasin;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathroomFixture;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathroomVanity;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathtub;
-import com.micatechnologies.minecraft.csm.furniture.residential.BlockBookcase;
+import com.micatechnologies.minecraft.csm.furniture.residential.BlockBookcaseRun;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBuiltInAppliance;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCandle;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCeilingFan;
@@ -62,6 +62,7 @@ import com.micatechnologies.minecraft.csm.furniture.residential.BlockShower;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockShowerHead;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockSofa;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockSofaCorner;
+import com.micatechnologies.minecraft.csm.furniture.residential.BlockStorageRun;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockStereo;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockTelevision;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockToilet;
@@ -166,19 +167,19 @@ public class CsmTabResidential extends CsmTab {
     initTabBlock(new BlockResidentialFurniture("bar_stool_white", new int[]{4, 0, 4, 12, 12, 12}, false, 12, 0, 0));
 
     // Bookcase
-    initTabBlock(new BlockBookcase("bookcase_oak", new int[]{0, 0, 10, 16, 16, 16}));
-    initTabBlock(new BlockBookcase("bookcase_walnut", new int[]{0, 0, 10, 16, 16, 16}));
-    initTabBlock(new BlockBookcase("bookcase_white", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("bookcase_oak", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("bookcase_walnut", new int[]{0, 0, 10, 16, 16, 16}));
+    initTabBlock(new BlockBookcaseRun("bookcase_white", new int[]{0, 0, 10, 16, 16, 16}));
 
     // TV Stand
-    initTabBlock(new BlockResidentialStorage("tv_stand_oak", new int[]{0, 0, 9, 16, 8, 16}, 9));
-    initTabBlock(new BlockResidentialStorage("tv_stand_walnut", new int[]{0, 0, 9, 16, 8, 16}, 9));
-    initTabBlock(new BlockResidentialStorage("tv_stand_white", new int[]{0, 0, 9, 16, 8, 16}, 9));
+    initTabBlock(new BlockStorageRun("tv_stand_oak", new int[]{0, 0, 9, 16, 8, 16}, 9));
+    initTabBlock(new BlockStorageRun("tv_stand_walnut", new int[]{0, 0, 9, 16, 8, 16}, 9));
+    initTabBlock(new BlockStorageRun("tv_stand_white", new int[]{0, 0, 9, 16, 8, 16}, 9));
 
     // Sideboard
-    initTabBlock(new BlockResidentialStorage("sideboard_oak", new int[]{0, 0, 8, 16, 14, 16}, 18));
-    initTabBlock(new BlockResidentialStorage("sideboard_walnut", new int[]{0, 0, 8, 16, 14, 16}, 18));
-    initTabBlock(new BlockResidentialStorage("sideboard_white", new int[]{0, 0, 8, 16, 14, 16}, 18));
+    initTabBlock(new BlockStorageRun("sideboard_oak", new int[]{0, 0, 8, 16, 14, 16}, 18));
+    initTabBlock(new BlockStorageRun("sideboard_walnut", new int[]{0, 0, 8, 16, 14, 16}, 18));
+    initTabBlock(new BlockStorageRun("sideboard_white", new int[]{0, 0, 8, 16, 14, 16}, 18));
 
     // Armchair
     initTabBlock(new BlockResidentialFurniture("armchair_charcoal", new int[]{1, 0, 1, 15, 14, 15}, true, 7.25, 1.9, 0));
@@ -419,9 +420,9 @@ public class CsmTabResidential extends CsmTab {
     initTabBlock(new BlockResidentialStorage("blanket_chest_white", new int[]{1, 0, 4, 15, 7, 13}, 18, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE));
 
     // Desk
-    initTabBlock(new BlockResidentialStorage("desk_oak", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
-    initTabBlock(new BlockResidentialStorage("desk_walnut", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
-    initTabBlock(new BlockResidentialStorage("desk_white", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
+    initTabBlock(new BlockStorageRun("desk_oak", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
+    initTabBlock(new BlockStorageRun("desk_walnut", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
+    initTabBlock(new BlockStorageRun("desk_white", new int[]{0, 0, 3, 16, 12, 16}, 9, FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE));
 
     // Desk Chair
     initTabBlock(new BlockResidentialFurniture("desk_chair_charcoal", new int[]{3, 0, 3, 13, 16, 14}, true, 8, 0.5, 0));
