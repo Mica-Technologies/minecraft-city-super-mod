@@ -72,8 +72,8 @@ nothing else will do.**
   settings, the now-serving display's number and desk, and the wayfinding cell's sign and place.
   Everything else is metadata and actual state.
 - **Every block uses `CsmBlockStateContainer`**, and every property was weighed against its state
-  product. The largest are the station counter with monitors (1,024: the master panel's six room
-  lamps over the counter's facings and ends, below), the curtain panel (288: cloth x drawn x its
+  product. The largest are the station counter with monitors (3,072: the master panel's six room
+  lamps over the counter's facings and its twelve run shapes, below), the curtain panel (288: cloth x drawn x its
   shape), the master panel
   (256: six lamp bits and the alarm, actual state over four facings), the curtain track (162) and
   the shared bed foot (144). Most blocks are 4 to 16.
@@ -192,16 +192,54 @@ wheeled over a table; nothing reserves the table's cells.
 ## Joining runs
 
 The nurses' station counters (`BlockNurseStation`), the lab benches (`BlockLabBench`) and the run
-pieces (`BlockHealthcareRun`: beam seating, parallel bars, lecture seating) draw their ends only
-where a run stops, so pieces side by side read as one. The ends are actual state, never stored,
-named in model space as the corridor rail's are: `east` is the end at the left of someone facing
-the piece. A run piece joins another of its `group` facing the same way (any colour of beam
-seating joins any other); a station piece joins any station piece; the station's corner turns an
-outside corner. Lab benches put the worktop at the top of the cell, so a bench-top instrument goes
+pieces (`BlockHealthcareRun`: beam seating, parallel bars, lecture seating, the OR scrub sink) draw
+their ends only where a run stops, so pieces side by side read as one. Everything is actual state,
+never stored: only the facing is, so worlds saved before any of this load unchanged.
+
+**Corners (#428).** The station counters (with or without monitors), the lab benches and the beam
+seating (`healthcare.patient.BlockBeamSeating`) also turn L and T corners by themselves, as
+vanilla's stairs do. Each keeps one `shape` property from Core's `CsmRunCorners` (see "Runs that
+turn corners" in BLOCK_AND_ITEM_BASE_CLASSES.md) in place of its two ends: a run behind a piece,
+facing across it, makes an outside corner, one in front an inside corner, and a piece facing the
+other way is never joined, beside it or behind it, so two rows back to back stay two rows. What
+joins: any station piece (the hand-placed corner included) joins any other; any lab bench, sink or
+not, any other; any colour of beam seating any other.
+
+- **Station counter**: the outside corner wraps the ledge and front panel round the outside of the
+  L (the hand-placed corner's geometry); the inside corner meets the other run's front and ledge
+  in a small square at the front, the work surfaces flush. The counter with monitors keeps its two
+  screens where they are on a straight run and on an inside corner; on an outside corner, where the
+  wrapped ledge leaves only a square of work surface inside the L, the pair and a keyboard turn 45
+  degrees there as one piece, toward the nurse (turned, never mirrored, so the room numbers still
+  read 1-3 on the left screen and 4-6 on the right).
+- **Lab bench**: the cabinets wrap round the outside corner with doors on both fronts, and meet in
+  a blind corner inside one; the reagent shelf follows the backs, a square where two runs' shelves
+  meet behind an outside corner and an L round both backs of an inside one. The sink bench keeps
+  its basin and tap on a corner.
+- **Beam seating**: the corner block is a corner table on the meeting of the two beams, with a
+  pedestal under it and a length of beam out to each side it joins. A table is not sat on, and
+  its box fills the block.
+- **The hand-placed corner** (`nurse_station_corner`, now `BlockNurseStationCorner`) stays
+  registered and in the tab; it stores only its facing and is always the same outside corner.
+  Counters read its facing as any station piece's, so the old layout (a counter with its facing
+  on its east, one facing `facing.rotateYCCW()` on its south) still joins it.
+
+The run pieces that stay straight (`BlockHealthcareRun`'s `east` and `west`, named in model space:
+`east` is the end at the left of someone facing the piece) are the parallel bars (a rehab aid,
+never L-shaped), the OR scrub sink (a straight trough against a wall; a corner bay would need a
+cornered basin and splashback no real scrub sink has) and lecture seating (tiered rows on risers,
+which step back rather than turn square corners). Each joins another of its `group` facing the
+same way. Lab benches put the worktop at the top of the cell, so a bench-top instrument goes
 in the cell above with no height offset, and the reagent shelf is drawn over the back of that
 cell. Lecture seating adds a stored `raised` flag: a half-block riser, so rows alternate floor and
 riser and climb a block every two rows, and its collision leaves the front of the cell free so a
 sitter gets off into the legroom.
+
+The corridor rails keep their own joins (`BlockCorridorRail`'s `east` and `west`: end, join, inner,
+outer): they already turn both the inside corner where two walls meet and the outside corner round
+the end of a wall. A rail's outside corner is diagonal to it (the wall stands behind the rail), and
+a rail capping a one-block wall turns an outside corner at both ends, neither of which the twelve
+run shapes hold, so the rail is not on `CsmRunCorners`.
 
 ## Nurse call
 
@@ -441,7 +479,9 @@ hospital generators depend on this table.
   Healthcare's lights light their own cell and place no light-up air.
 - **Pairs**: a wide pair's second cell is `first.offset(facing.rotateYCCW())`, the viewer's right
   (bit 2 on the floor, bit 3 on a wall); a tall pair's upper cell is above (bit 2). Set both cells.
-- **Run pieces** join left and right (actual state) with the same group facing the same way.
+- **Run pieces** join left and right (actual state) with the same group facing the same way;
+  the station counters, lab benches and beam seating also turn L and T corners (actual state,
+  "Joining runs" above). Place only the facing.
 
 ### Patient rooms and wards
 
@@ -472,9 +512,9 @@ hospital generators depend on this table.
 | `icu_ventilator`, `crash_cart`, `defibrillator`, `workstation_on_wheels`, `triage_desk`, `autoclave` | floor | bits 0-1 facing, bit 2 screen on | |
 | `ultrasound_cart` | floor | bits 0-1 facing (the console and screen face the sonographer), bit 2 screen on | the image is an animated texture; a click switches it. Probe holders on the left, the gel bottle on the right, both just past the collision box |
 | `medication_cart`, `medication_fridge`, `case_cart`, `walker`, `wheelchair` (seat), `wheelchair_storage_rack` | floor | bits 0-1 facing | |
-| `nurse_station_counter` | floor | bits 0-1 facing (front towards the corridor) | joins any station piece left and right |
-| `nurse_station_counter_monitors` | floor | bits 0-1 facing (front towards the corridor) | joins any station piece left and right; TE `rooms` (byte, bit i = room i + 1 of its panel calling), set by the network: link it with `nursecall link <panel> <counter>` rather than writing it |
-| `nurse_station_corner` | floor | bits 0-1 facing | an outside corner, front along its north and west (model) sides: a counter with the same facing joins on its east, one facing `facing.rotateYCCW()` on its south |
+| `nurse_station_counter` | floor | bits 0-1 facing (front towards the corridor) | joins any station piece and turns L and T corners (`shape`, actual state) |
+| `nurse_station_counter_monitors` | floor | bits 0-1 facing (front towards the corridor) | joins any station piece and turns corners as the counter does (its monitors turn 45 degrees on an outside corner); TE `rooms` (byte, bit i = room i + 1 of its panel calling), set by the network: link it with `nursecall link <panel> <counter>` rather than writing it |
+| `nurse_station_corner` | floor | bits 0-1 facing | the hand-placed outside corner (counters now turn their own), front along its north and west (model) sides: a counter with the same facing joins on its east, one facing `facing.rotateYCCW()` on its south |
 | `medication_dispensing_cabinet`, `blanket_warming_cabinet`, `scrub_attire_dispenser`, `patient_lift_mobile` | floor, 2 tall | bits 0-1 facing, bit 2 upper cell | |
 | `patient_status_board` | wall, 2 wide | bits 0-2 facing, bit 3 second cell | |
 | `decontamination_shower` | wall, 2 tall | bits 0-2 facing, bit 3 upper cell | pairs with Life Safety's `decon_sink` |
@@ -515,7 +555,7 @@ south: +x to west, +z to north; west: +x to north, +z to east).
 | `morgue_cabinet` | floor, 2 tall | bits 0-1 facing, bit 2 upper cell, bit 3 this cell's door open | click opens or shuts that cell's door; the tray slides half out in front, no collision |
 | `c_arm_monitor_cart`, `chemistry_analyser`, `haematology_analyser` | floor | bits 0-1 facing, bit 2 screen on | |
 | `lab_centrifuge`, `lab_microscope` | floor (bench top) | bits 0-1 facing | in the cell above a lab bench |
-| `lab_bench`, `lab_bench_sink` | floor | bits 0-1 facing | joins any lab bench left and right; worktop at the top of the cell |
+| `lab_bench`, `lab_bench_sink` | floor | bits 0-1 facing | joins any lab bench and turns L and T corners (`shape`, actual state); worktop at the top of the cell |
 | `lab_co2_incubator` | floor, 2 tall | bits 0-1 facing, bit 2 upper cell, bit 3 this chamber's door open | one chamber a cell; click opens or shuts that chamber's outer door, which swings into the cell in front with no collision; the display is an animated texture |
 | `lab_ult_freezer`, `vivarium_cage_rack` | floor, 2 tall | bits 0-1 facing, bit 2 upper cell | the freezer's -80 panel is an animated texture; the cage rack is double-sided, its air handling unit on top |
 | `lab_ln2_dewar` | floor | bits 0-1 facing | on its rolling dolly |
@@ -533,7 +573,7 @@ south: +x to west, +z to north; west: +x to north, +z to east).
 | `nicu_incubator` | floor | bits 0-1 facing, bit 2 monitor on | |
 | `kids_chair_red`, `_blue`, `_green` | floor, seat | bits 0-1 facing (the way the sitter faces) | |
 | `parallel_bars` | floor, run | bits 0-1 facing | walk-through; posts and bevelled ends where the run stops |
-| `waiting_beam_chair_blue`, `_teal`, `_charcoal` | floor, run, seat | bits 0-1 facing (the way the sitter faces) | colours join each other |
+| `waiting_beam_chair_blue`, `_teal`, `_charcoal` | floor, run, seat | bits 0-1 facing (the way the sitter faces) | colours join each other and turn L and T corners round a corner table (`shape`, actual state; the table is not a seat) |
 | `lecture_hall_seat` | floor, run, seat | bits 0-1 facing, bit 2 raised (half-block riser) | front row on the floor (0), the row behind raised (1), the next on a full block one up (0), and so on |
 | `treatment_plinth` (seat), `exercise_stairs`, `dissection_table` | floor, 2 wide | bits 0-1 facing, bit 2 second cell | the stairs collide as steps |
 | `skeleton_stand` | floor, 2 tall | bits 0-1 facing, bit 2 upper cell | |
@@ -689,6 +729,12 @@ the ultrasound cart (8) three blocks and 72 states, so the module is 162 blocks 
 states**; both are multiparts or Forge
 blockstates of small parts, and the set added seven textures of 16 and 32 px (the atlas stayed at
 95.4%).
+
+**Corners (#428, 2026-12):** the shape property took the station counter from 16 states to 48,
+the counter with monitors from 1,024 to 3,072, each lab bench from 16 to 48 and each beam seating
+colour from 16 to 48; the hand-placed station corner lost its unused ends and went from 16 to 4.
+That is 2,228 states more, with no new textures: 35 new JSON models (the corner pieces, the
+monitors' turned set, the corner table and its beams), all multipart parts.
 
 **Blocks and models** (`/csm memstats dump`, the module's row, before the above): 150 blocks, **2,176 states**,
 1,060 model locations, 34,727 quads (5.6 MB), about 6.7 MB in all. The most states are the curtain
