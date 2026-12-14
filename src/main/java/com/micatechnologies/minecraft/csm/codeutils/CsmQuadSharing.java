@@ -470,6 +470,12 @@ public final class CsmQuadSharing {
     if (ownModels && type == BakedItemModel.class) {
       packItemQuads((BakedItemModel) model);
     }
+    if (model instanceof CsmEmissiveOverlay.Model) {
+      // The glow overlay goes on round a model before this walk and adds no quads of its own
+      // at bake: share the model it wraps, or every glowing block's quads stay unshared.
+      visit(((CsmEmissiveOverlay.Model) model).parent(), depth + 1);
+      return;
+    }
     String name = type.getName();
     if (!name.startsWith("net.minecraft.") && !name.startsWith("net.minecraftforge.")) {
       // CSM's own and other mods' baked models build and cache quads their own way.
