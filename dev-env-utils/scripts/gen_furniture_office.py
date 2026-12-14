@@ -1796,72 +1796,10 @@ def run(body, end, java, extra=None):
     return {"parts": parts, "item": item, "rules": R.faced(rules), "java": java}
 
 
-# Runs that turn corners by themselves, as stairs do (#428): the Java class keeps one shape
-# property (Core's CsmRunShape, worked out by CsmRunCorners from the neighbours), and the
-# multipart picks the body on a straight piece, an end where the run stops, and on a corner the
-# corner piece turning right or its mirror image turning left, all at the block's own facing.
-# An outer corner has the other run behind it facing across, its front wrapping round the
-# outside of the L; an inner one has it in front, the two fronts meeting inside the L. Each
-# corner piece is drawn facing north turning right: outer, the other run behind facing east and
-# its own run going on to the west; inner, the other run in front facing east and its own run
-# going on to the east. A corner's _end form adds the end on its own run's side (a short L).
-RUN_SHAPE_RULES = [
-    ("body", {"shape": "single|end_left|end_right|straight"}),
-    ("left", {"shape": "single|end_left|outer_right_end|inner_left_end"}),
-    ("right", {"shape": "single|end_right|outer_left_end|inner_right_end"}),
-    ("outer", {"shape": "outer_right|outer_right_end"}),
-    ("outer_left", {"shape": "outer_left|outer_left_end"}),
-    ("inner", {"shape": "inner_right|inner_right_end"}),
-    ("inner_left", {"shape": "inner_left|inner_left_end"}),
-]
-
-
-def _closed(spec, face):
-    """spec with face drawn too: the end a corner cut left open. A board's cut end is its edge."""
-    if face in spec["faces"]:
-        return spec
-    out = copy.deepcopy(spec)
-    out["faces"] = tuple(spec["faces"]) + (face,)
-    if "edge" in spec["per"].values():
-        out["per"][face] = "edge"
-    return out
-
-
-def inner_corner(body):
-    """An inner corner from a run's body, every element of which runs the block's width: the
-    other run (the body turned to face east) comes in from the north and runs through to the
-    back of each element, and the block's own run butts against it from the east. Seen from
-    above the two meet in an L of each element, whose inside is the front right."""
-    out = []
-    for s in body:
-        z0, z1 = s["from"][2], s["to"][2]
-        out += clip([s], 0, 16 - z0, 16)
-        for a in clip(turn([s], 90), 2, 0, z1):
-            out.append(_closed(a, "south") if a["to"][2] < s["to"][0] else a)
-    return out
-
-
-def outer_corner(body):
-    """An outer corner from a run's body: the other run (the body turned to face east) comes in
-    from the south and runs through to the front of each element, and the block's own run butts
-    against it from the west, so the front wraps round the north and east sides."""
-    out = []
-    for s in body:
-        z0, z1 = s["from"][2], s["to"][2]
-        out += clip([s], 0, 0, 16 - z1)
-        for a in clip(turn([s], 90), 2, z0, 16):
-            out.append(_closed(a, "north") if a["from"][2] > s["from"][0] else a)
-    return out
-
-
-def corner_run(body, end, java, outer, inner):
-    """A run that turns corners: body, ends, and the corner pieces turning right and their mirror
-    images turning left, picked by the one shape property."""
-    parts = {"body": body, "left": end, "right": mirror_x(end),
-             "outer": outer, "outer_left": mirror_x(outer),
-             "inner": inner, "inner_left": mirror_x(inner)}
-    return {"parts": parts, "item": body + end + mirror_x(end),
-            "rules": R.faced(RUN_SHAPE_RULES), "java": java}
+# Runs that turn corners by themselves, as stairs do (#428): the shape rules and the corner
+# helpers are shared (gen_furniture_residential.py).
+RUN_SHAPE_RULES = R.RUN_SHAPE_RULES
+inner_corner, outer_corner, corner_run = R.inner_corner, R.outer_corner, R.corner_run
 
 
 # The office desk's corners. Outside: the desktop and the rail under its front wrap round the

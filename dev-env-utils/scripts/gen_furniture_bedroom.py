@@ -334,37 +334,8 @@ def mirror_about(specs, cx):
             for s in specs]
 
 
-LO_FACE = {0: "west", 1: "down", 2: "north"}
-HI_FACE = {0: "east", 1: "up", 2: "south"}
-
-
-def clip(specs, axis, lo, hi):
-    """The part of each element between lo and hi along axis; the faces on a cut are dropped,
-    being inside the piece. A turned element is not cut: it goes whole to the cell its middle
-    is in."""
-    out = []
-    for s in specs:
-        a0, a1 = s["from"][axis], s["to"][axis]
-        if s["rot"]:
-            if lo <= (a0 + a1) / 2 < hi:
-                out.append(s)
-            continue
-        if a1 <= lo or a0 >= hi:
-            continue
-        n = copy.deepcopy(s)
-        faces = list(s["faces"])
-        if a0 < lo:
-            n["from"][axis] = lo
-            faces = [f for f in faces if f != LO_FACE[axis]]
-        if a1 > hi:
-            n["to"][axis] = hi
-            faces = [f for f in faces if f != HI_FACE[axis]]
-        if (a0, a1) != (n["from"][axis], n["to"][axis]):
-            n["uv"] = {}
-        n["faces"] = tuple(faces)
-        if faces:
-            out.append(n)
-    return out
+# The part of each element between two planes (gen_furniture_residential.py, shared).
+LO_FACE, HI_FACE, clip = R.LO_FACE, R.HI_FACE, R.clip
 
 
 def cut_cells(specs, cells):
