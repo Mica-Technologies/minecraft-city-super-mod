@@ -26,7 +26,8 @@ import net.minecraft.world.World;
  * and which corner it turns, the lip, floor and back wall turning round the L into one trough.
  * Two troughs back to back, or side by side facing opposite ways, stay apart. Every straight
  * block's faucet fills a bucket or a bottle ({@link IWaterTap}) and runs for a moment for an
- * empty hand ({@link SensorFaucet}); a corner has no faucet. An appliance beside it is plumbed.
+ * empty hand ({@link SensorFaucet}); a corner has no faucet. An appliance beside a straight block is plumbed; one beside a corner is
+ * not.
  * Only the facing is stored, as it was when the trough joined only left and right, so a world
  * saved then loads unchanged.
  *
@@ -98,5 +99,11 @@ public class BlockTroughSink extends BlockResidentialRun implements IWaterTap {
   @Nonnull
   public BlockRenderLayer getBlockRenderLayer() {
     return BlockRenderLayer.CUTOUT;
+  }
+
+  /** A corner has no bowl and no tap, so plumbs nothing beside it. */
+  @Override
+  public boolean hasTap(IBlockAccess world, BlockPos pos) {
+    return world.getBlockState(pos).getActualState(world, pos).getValue(SHAPE).isStraight();
   }
 }

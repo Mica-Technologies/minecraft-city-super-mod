@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceRecipeBoo
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceSpec;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import javax.annotation.Nonnull;
+import net.minecraft.block.Block;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
@@ -104,6 +105,7 @@ public final class KitchenAppliances {
   /**
    * Whether the appliance at {@code pos} stands beside a block with a tap (a kitchen sink base,
    * a bathroom vanity, a pedestal sink, a laundry tub: an {@link IWaterTap}), and so is plumbed.
+   * A sink base, vanity or trough drawn as a corner has no tap ({@link IWaterTap#hasTap}).
    *
    * @param world the world
    * @param pos   the appliance
@@ -112,7 +114,9 @@ public final class KitchenAppliances {
    */
   public static boolean nextToSink(World world, BlockPos pos) {
     for (EnumFacing side : EnumFacing.HORIZONTALS) {
-      if (world.getBlockState(pos.offset(side)).getBlock() instanceof IWaterTap) {
+      BlockPos at = pos.offset(side);
+      Block block = world.getBlockState(at).getBlock();
+      if (block instanceof IWaterTap && ((IWaterTap) block).hasTap(world, at)) {
         return true;
       }
     }

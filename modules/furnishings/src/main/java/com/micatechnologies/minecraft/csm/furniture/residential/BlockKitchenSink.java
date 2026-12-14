@@ -5,6 +5,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -12,8 +13,8 @@ import net.minecraft.world.World;
  * joins a countertop run like any base cabinet, and turns its corners
  * ({@link BlockKitchenRun}). Right-click with an empty bucket or a glass bottle to fill it at the
  * tap, as at the water dispenser; with anything else the doors under the sink open on nine slots.
- * At a corner it is drawn as the base cabinet's corner, with no bowl and no tap, and opens only
- * its doors.
+ * At a corner it is drawn as the base cabinet's corner, with no bowl and no tap: it opens only
+ * its doors and plumbs no dishwasher or coffee machine beside it.
  *
  * @since 2026.9
  */
@@ -36,5 +37,11 @@ public class BlockKitchenSink extends BlockKitchenRun implements IWaterTap {
     return (!isCorner(state.getActualState(world, pos))
         && IWaterTap.fillAtTap(world, pos, player, hand))
         || super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
+  }
+
+  /** A corner has no bowl and no tap, so plumbs nothing beside it. */
+  @Override
+  public boolean hasTap(IBlockAccess world, BlockPos pos) {
+    return !isCorner(world.getBlockState(pos).getActualState(world, pos));
   }
 }

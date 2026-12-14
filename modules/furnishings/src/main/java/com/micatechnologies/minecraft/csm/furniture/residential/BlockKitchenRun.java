@@ -30,7 +30,9 @@ import net.minecraft.world.IBlockAccess;
  * {@link IKitchenFitting}) never turns a corner itself, but a cabinet beside one that takes its
  * run counts that side as joined, so draws no end panel against it. So does a cabinet beside a
  * hand-placed corner block ({@link BlockKitchenCorner}, kept for the worlds that hold it) of its
- * own line and finish that takes its run, and the corner takes the cabinet's run in turn.</p>
+ * own line and finish that takes its run, and the corner takes the cabinet's run in turn. Such a
+ * side also counts as the run going on when the corner is worked out, so a cabinet between a
+ * dishwasher and the end of a run behind it stays straight, the run behind butting against it.</p>
  *
  * <p>Only the facing is stored, as it was when these cabinets joined only left and right, so a
  * world saved then loads unchanged. A straight piece keeps the cabinet's box; an inside corner,
@@ -71,8 +73,10 @@ public class BlockKitchenRun extends BlockKitchenCabinet {
 
   /**
    * The shape of the cabinet at {@code pos} facing {@code f}: its corner and joins among its
-   * line's cornering cabinets, and a side joined to a fitting or a corner block that takes its
-   * run.
+   * line's cornering cabinets, a fitting or a corner block that takes its run beside it counted
+   * as its run going on ({@link ResidentialRunCorners}). So a cabinet with a dishwasher on one
+   * side and another run behind it, facing across toward the dishwasher, is a straight piece the
+   * run behind butts against (a T), not an outside corner wrapping into the dishwasher.
    *
    * @param world the world
    * @param pos   this cabinet
@@ -81,25 +85,34 @@ public class BlockKitchenRun extends BlockKitchenCabinet {
    * @return its shape
    */
   protected CsmRunShape shape(IBlockAccess world, BlockPos pos, EnumFacing f) {
-    CsmRunShape shape = CsmRunCorners.shape(world, pos, this, FACING, BlockKitchenRun::sameKind);
-    return joinedTo(shape, joinsOther(world, pos, f.rotateYCCW(), f),
-        joinsOther(world, pos, f.rotateY(), f));
+    return ResidentialRunCorners.shape(
+        CsmRunCorners.runs(world, this, FACING, BlockKitchenRun::sameKind),
+        (at, side, g) -> carriesOn(world, at, side, g), pos, f);
   }
 
   /**
-   * Whether the run facing {@code f} goes on past {@code side} into a fitting or a corner block:
-   * the neighbours that are not cornering cabinets but still carry a run on. Only these are
-   * asked, so two cornering cabinets never ask each other round in a circle.
+   * Whether the block at {@code at}, past {@code side} of a cabinet of this line facing
+   * {@code g}, is a fitting (the range, the dishwasher) or a corner block of this line and
+   * finish that takes the cabinet's run. Neither is asked its own shape, so two cornering
+   * cabinets never ask each other round in a circle.
    */
-  private boolean joinsOther(IBlockAccess world, BlockPos pos, EnumFacing side, EnumFacing f) {
-    Block b = world.getBlockState(pos.offset(side)).getBlock();
-    return (b instanceof IKitchenFitting || b instanceof BlockKitchenCorner)
-        && joins(world, pos, side, f);
+  private boolean carriesOn(IBlockAccess world, BlockPos at, EnumFacing side, EnumFacing g) {
+    IBlockState s = world.getBlockState(at);
+    Block b = s.getBlock();
+    if (b instanceof IKitchenFitting) {
+      return ((IKitchenFitting) b).fitsRun(s, side.getOpposite(), g, getLine());
+    }
+    if (b instanceof BlockKitchenCorner) {
+      BlockKitchenCorner corner = (BlockKitchenCorner) b;
+      return corner.getLine() == getLine() && corner.getFinish().equals(getFinish())
+          && corner.acceptsRun(world, at, s, side.getOpposite(), g);
+    }
+    return false;
   }
 
   /**
    * {@code shape} with its run joined on the left, the right or both where it would have ended
-   * there.
+   * there ({@link ResidentialRunCorners#joinedTo}).
    *
    * @param shape the shape among its kind
    * @param left  whether the run goes on to the left
@@ -108,40 +121,7 @@ public class BlockKitchenRun extends BlockKitchenCabinet {
    * @return the shape
    */
   public static CsmRunShape joinedTo(CsmRunShape shape, boolean left, boolean right) {
-    CsmRunShape s = shape;
-    if (left && s.endsLeft()) {
-      switch (s) {
-        case SINGLE:
-          s = CsmRunShape.END_RIGHT;
-          break;
-        case END_LEFT:
-          s = CsmRunShape.STRAIGHT;
-          break;
-        case OUTER_RIGHT_END:
-          s = CsmRunShape.OUTER_RIGHT;
-          break;
-        default:
-          s = CsmRunShape.INNER_LEFT;
-          break;
-      }
-    }
-    if (right && s.endsRight()) {
-      switch (s) {
-        case SINGLE:
-          s = CsmRunShape.END_LEFT;
-          break;
-        case END_RIGHT:
-          s = CsmRunShape.STRAIGHT;
-          break;
-        case OUTER_LEFT_END:
-          s = CsmRunShape.OUTER_LEFT;
-          break;
-        default:
-          s = CsmRunShape.INNER_RIGHT;
-          break;
-      }
-    }
-    return s;
+    return ResidentialRunCorners.joinedTo(shape, left, right);
   }
 
   /**
