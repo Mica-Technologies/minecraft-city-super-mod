@@ -11,7 +11,8 @@ the lead apron rack and the radiology reading workstation; the X-RAY IN USE and 
 over a door (lit by redstone, the Lighting conventions), the four MRI zone signs and a radiation
 warning sign (the trefoil, which is not a protected emblem).
 
-Laboratory: lab benches with a reagent shelf (plain and with a sink) that join into one bench,
+Laboratory: lab benches with a reagent shelf (plain and with a sink) that join into one bench
+and turn L and T corners by themselves,
 the chemistry analyser, the bench-top haematology analyser, centrifuge and microscope, the fume
 hood and the biosafety cabinet, the blood bank refrigerator, the specimen pass-through and the
 pneumatic tube station. Pharmacy: the sterile compounding hood, bin shelving and the unit-dose
@@ -1071,32 +1072,71 @@ SINK_TOP = [el([0, 14.5, 0], [16, 16, 3], "epoxy",
                                                            "metal")]
 
 
-def bench_state(body):
+def bench_shapes(prefix):
+    """The lab benches' shapes (BlockLabBench, one shape property from Core's CsmRunCorners,
+    #428): (model, shapes). The body on a straight run, an end panel where the run stops (east is
+    the block's right, facing.rotateY()), and on a corner the body's corner piece at the block's
+    own facing; every _end shape adds the end panel on the corner's own side."""
+    return [(prefix, "single|end_left|end_right|straight"),
+            ("lab_bench_end_west", "single|end_left|outer_right_end|inner_left_end"),
+            ("lab_bench_end_east", "single|end_right|outer_left_end|inner_right_end"),
+            (prefix + "_outer_left", "outer_left|outer_left_end"),
+            (prefix + "_outer_right", "outer_right|outer_right_end"),
+            (prefix + "_inner_right", "inner_right|inner_right_end"),
+            (prefix + "_inner_left", "inner_left|inner_left_end")]
+
+
+def bench_state(prefix):
     out = []
     for f, y in hc.ROT_Y.items():
-        out.append({"when": {"facing": f}, "apply": {"model": M(body), "y": y}})
-        out.append({"when": {"facing": f, "east": "false"},
-                    "apply": {"model": M("lab_bench_end_east"), "y": y}})
-        out.append({"when": {"facing": f, "west": "false"},
-                    "apply": {"model": M("lab_bench_end_west"), "y": y}})
+        for name, shapes in bench_shapes(prefix):
+            out.append({"when": {"facing": f, "shape": shapes},
+                        "apply": {"model": M(name), "y": y}})
     return {"multipart": out}
+
+
+# The corners, each drawn turning right (its mirror image turns left). Outside: the other run is
+# behind, facing east, its cabinets x 0..15 (the base turned 90); the doors wrap round the north
+# and east sides, and the reagent shelves of the two runs meet in a square at the back corner.
+# Inside: the other run is in front, facing east; the cabinets meet in a blind corner, only a
+# notch of the worktop's overhang at the front right, and the shelf runs round both backs, along
+# the west side (the other run's shelf, turned) and the south (this run's).
+BENCH_BASE_OUTER = [el([0, 0, 1], [15, 14.5, 16], "cab", faces=("north", "east", "down"),
+                       per={"north": "doors", "east": "doors"})]
+BENCH_SHELF_OUTER = [el([0, 23, 12], [4, 23.8, 16], "grey"),
+                     el([0, 29.2, 12], [4, 30, 16], "grey"),
+                     el([3, 16, 12], [4, 30, 13], "grey")]
+BENCH_BASE_INNER = [el([0, 0, 0], [15, 14.5, 16], "cab", faces=("east", "west", "south", "down")),
+                    el([15, 0, 1], [16, 14.5, 16], "cab", faces=("north", "south", "down"))]
+BENCH_SHELF_INNER = BENCH_SHELF + hw.cut(hw.turn_y(BENCH_SHELF), 2, 0, 12)
+
+
+def bench_models(prefix, top):
+    """A bench's body and its four corners: the base, ``top`` and the shelf for each."""
+    outer = BENCH_BASE_OUTER + top + BENCH_SHELF_OUTER
+    inner = BENCH_BASE_INNER + top + BENCH_SHELF_INNER
+    return {prefix: model(LAB_TEX, BENCH_BASE + top + BENCH_SHELF),
+            prefix + "_outer_right": model(LAB_TEX, outer),
+            prefix + "_outer_left": model(LAB_TEX, hw.mirror_x(outer)),
+            prefix + "_inner_right": model(LAB_TEX, inner),
+            prefix + "_inner_left": model(LAB_TEX, hw.mirror_x(inner))}
 
 
 C.add("lab_bench", 'new BlockLabBench("lab_bench")',
       ("Lab Bench with Reagent Shelf", "Laborbank mit Reagenzienregal",
        "Mesa de laboratorio con estante de reactivos", "Labbänk med reagenshylla"),
-      {"lab_bench": model(LAB_TEX, BENCH_BASE + BENCH_TOP + BENCH_SHELF),
-       "lab_bench_end_east": model(LAB_TEX, BENCH_END),
-       "lab_bench_end_west": model(LAB_TEX, hw.mirror_x(BENCH_END)),
-       "lab_bench_item": model(LAB_TEX, BENCH_BASE + BENCH_TOP + BENCH_SHELF + BENCH_END
-                               + hw.mirror_x(BENCH_END), display=ITEM_TALL)},
+      dict(bench_models("lab_bench", BENCH_TOP),
+           lab_bench_end_east=model(LAB_TEX, BENCH_END),
+           lab_bench_end_west=model(LAB_TEX, hw.mirror_x(BENCH_END)),
+           lab_bench_item=model(LAB_TEX, BENCH_BASE + BENCH_TOP + BENCH_SHELF + BENCH_END
+                                + hw.mirror_x(BENCH_END), display=ITEM_TALL)),
       bench_state("lab_bench"), item={"parent": MI("lab_bench_item")}, tab=CL)
 C.add("lab_bench_sink", 'new BlockLabBench("lab_bench_sink")',
       ("Lab Bench with Sink", "Laborbank mit Spüle", "Mesa de laboratorio con fregadero",
        "Labbänk med diskho"),
-      {"lab_bench_sink": model(LAB_TEX, BENCH_BASE + SINK_TOP + BENCH_SHELF),
-       "lab_bench_sink_item": model(LAB_TEX, BENCH_BASE + SINK_TOP + BENCH_SHELF + BENCH_END
-                                    + hw.mirror_x(BENCH_END), display=ITEM_TALL)},
+      dict(bench_models("lab_bench_sink", SINK_TOP),
+           lab_bench_sink_item=model(LAB_TEX, BENCH_BASE + SINK_TOP + BENCH_SHELF + BENCH_END
+                                     + hw.mirror_x(BENCH_END), display=ITEM_TALL)),
       bench_state("lab_bench_sink"), item={"parent": MI("lab_bench_sink_item")}, tab=CL)
 
 # the chemistry analyser: a floor-standing cabinet, its lid over the reagent carousel, a
