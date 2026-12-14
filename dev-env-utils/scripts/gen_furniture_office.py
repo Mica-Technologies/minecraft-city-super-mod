@@ -41,12 +41,15 @@ things on a desk at about one and a quarter times real size, as the kitchen's ar
 
 What joins (the Java classes compute it as actual state; nothing is stored):
 
-  * office desks and pedestals of one laminate join left and right into one desktop, a T-leg
-    only where the run stops; the L-desk corner turns the run as the kitchen corner turns a
-    countertop, a corner leg under the L;
-  * reception desks join into one counter, side panels only at the ends, and turn corners by
-    themselves as stairs do, the counter wrapping round an outside corner and meeting itself in
-    an inside one;
+  * office desks and pedestals of any laminate join left and right into one desktop, a T-leg
+    only where the run stops, and turn L and T corners by themselves as stairs do
+    (BlockOfficeDesk, one shape property): the desktop wrapping round an outside corner over a
+    corner leg, or the L-desk corner's blind corner inside one; the L-desk corner block still
+    turns a run of its own laminate as the kitchen corner turns a countertop, a corner leg
+    under the L;
+  * reception desks join into one counter in any laminate, side panels only at the ends, and
+    turn corners by themselves the same way (BlockReceptionDesk), the counter wrapping round an
+    outside corner and meeting itself in an inside one;
   * conference tables join in any direction like the dining table, legs at the outer corners;
   * the office shelving joins and stacks like the bookcase;
   * cubicle panels join in any plan: an arm towards each panel or wall, a post only at a
@@ -56,9 +59,12 @@ What joins (the Java classes compute it as actual state; nothing is stored):
   * whiteboards, chalkboards and cork boards join left and right and stack up and down into
     one board of any size, the frame only round its outside, the tray along its bottom row and
     the markers or chalk at that row's end, the surface unbroken across the joins;
-  * the waiting-room bench joins into a row of seats on one beam, legs and arms at its ends;
-  * lockers and trophy cases join into a row, end panels only at its ends;
-  * pews join into one long pew, the solid ends only where the row stops.
+  * the waiting-room bench joins into a row of seats on one beam, legs and arms at its ends,
+    in any fabric, and turns L and T corners by itself (BlockWaitingBench, one shape property);
+  * lockers and trophy cases join into a row, end panels only at its ends, and turn no corner
+    (a row of lockers or a glass case keeps its end panels);
+  * pews join into one long pew, the solid ends only where the row stops, and turn no corner
+    (the raked back is a turned element, and two of them cannot meet cleanly in boxes).
 
 Usage:
     python gen_furniture_office.py              # write everything
@@ -1790,23 +1796,89 @@ def run(body, end, java, extra=None):
     return {"parts": parts, "item": item, "rules": R.faced(rules), "java": java}
 
 
-CAB = 'new BlockKitchenCabinet("%%s", new int[]{%s}, KitchenLine.%s, %d, KitchenFront.%s)'
+# Runs that turn corners by themselves, as stairs do (#428): the Java class keeps one shape
+# property (Core's CsmRunShape, worked out by CsmRunCorners from the neighbours), and the
+# multipart picks the body on a straight piece, an end where the run stops, and on a corner the
+# corner piece turning right or its mirror image turning left, all at the block's own facing.
+# An outer corner has the other run behind it facing across, its front wrapping round the
+# outside of the L; an inner one has it in front, the two fronts meeting inside the L. Each
+# corner piece is drawn facing north turning right: outer, the other run behind facing east and
+# its own run going on to the west; inner, the other run in front facing east and its own run
+# going on to the east. A corner's _end form adds the end on its own run's side (a short L).
+RUN_SHAPE_RULES = [
+    ("body", {"shape": "single|end_left|end_right|straight"}),
+    ("left", {"shape": "single|end_left|outer_right_end|inner_left_end"}),
+    ("right", {"shape": "single|end_right|outer_left_end|inner_right_end"}),
+    ("outer", {"shape": "outer_right|outer_right_end"}),
+    ("outer_left", {"shape": "outer_left|outer_left_end"}),
+    ("inner", {"shape": "inner_right|inner_right_end"}),
+    ("inner_left", {"shape": "inner_left|inner_left_end"}),
+]
+
+
+def _closed(spec, face):
+    """spec with face drawn too: the end a corner cut left open. A board's cut end is its edge."""
+    if face in spec["faces"]:
+        return spec
+    out = copy.deepcopy(spec)
+    out["faces"] = tuple(spec["faces"]) + (face,)
+    if "edge" in spec["per"].values():
+        out["per"][face] = "edge"
+    return out
+
+
+def inner_corner(body):
+    """An inner corner from a run's body, every element of which runs the block's width: the
+    other run (the body turned to face east) comes in from the north and runs through to the
+    back of each element, and the block's own run butts against it from the east. Seen from
+    above the two meet in an L of each element, whose inside is the front right."""
+    out = []
+    for s in body:
+        z0, z1 = s["from"][2], s["to"][2]
+        out += clip([s], 0, 16 - z0, 16)
+        for a in clip(turn([s], 90), 2, 0, z1):
+            out.append(_closed(a, "south") if a["to"][2] < s["to"][0] else a)
+    return out
+
+
+def outer_corner(body):
+    """An outer corner from a run's body: the other run (the body turned to face east) comes in
+    from the south and runs through to the front of each element, and the block's own run butts
+    against it from the west, so the front wraps round the north and east sides."""
+    out = []
+    for s in body:
+        z0, z1 = s["from"][2], s["to"][2]
+        out += clip([s], 0, 0, 16 - z1)
+        for a in clip(turn([s], 90), 2, z0, 16):
+            out.append(_closed(a, "north") if a["from"][2] > s["from"][0] else a)
+    return out
+
+
+def corner_run(body, end, java, outer, inner):
+    """A run that turns corners: body, ends, and the corner pieces turning right and their mirror
+    images turning left, picked by the one shape property."""
+    parts = {"body": body, "left": end, "right": mirror_x(end),
+             "outer": outer, "outer_left": mirror_x(outer),
+             "inner": inner, "inner_left": mirror_x(inner)}
+    return {"parts": parts, "item": body + end + mirror_x(end),
+            "rules": R.faced(RUN_SHAPE_RULES), "java": java}
+
+
+# The office desk's corners. Outside: the desktop and the rail under its front wrap round the
+# north and east sides, the modesty panels meet in the back corner, and a leg stands under the
+# outside corner, where no run's end leg reaches. Inside: the L-desk corner's blind corner,
+# whose backs run along +Z and +X (it turns left); its mirror image turns right.
+DESK_OUTER = (outer_corner(DESK_BODY)
+              + [el([12.5, 0.5, 2], [14, 10.5, 3.5], "frame", SIDES),
+                 el([12, 0, 1.5], [14.5, 0.5, 4], "frame", NO_DOWN)])
+DESK_INNER = mirror_x(DESK_BLIND)
 
 
 def reception_run():
-    """The reception desk: a run, whose body gives way to a corner piece where it turns one."""
-    spec = run(RECEPTION_BODY, RECEPTION_END, 'new BlockReceptionDesk("%s")')
-    spec["parts"].update(outer=RECEPTION_OUTER, inner=RECEPTION_INNER)
-    # A corner pins left (inner) or right (outer) true, the side it never ends on, so the
-    # end panels need no corner condition.
-    spec["rules"] = R.faced([("body", {"corner": "none"}), ("left", {"left": "false"}),
-                             ("right", {"right": "false"}), ("outer", {"corner": "outer"}),
-                             ("inner", {"corner": "inner"})])
-    # The corners' mirror images, for the store's counters (gen_furniture_market.py), which turn
-    # either way at their own facing rather than turning the facing: base models only.
-    spec["base_only"] = {"outer_left": mirror_x(RECEPTION_OUTER),
-                         "inner_left": mirror_x(RECEPTION_INNER)}
-    return spec
+    """The reception desk: a run, whose body gives way to a corner piece where it turns one.
+    The store's counters (gen_furniture_market.py) copy these parts."""
+    return corner_run(RECEPTION_BODY, RECEPTION_END, 'new BlockReceptionDesk("%s")',
+                      RECEPTION_OUTER, RECEPTION_INNER)
 
 # Every piece: (piece, kind, finishes, names, spec). kinds:
 #   run: a multipart run (spec has parts, item, rules, java)
@@ -1826,11 +1898,14 @@ def reception_run():
 PIECES = [
     ("office_desk", "run", LAMINATES,
      ("Office Desk", "Bürotisch", "Escritorio de oficina", "Kontorsskrivbord"),
-     run(DESK_BODY, DESK_END, CAB % ("0, 0, 0, 16, 12, 16", "DESK", 0, "OPEN"))),
+     corner_run(DESK_BODY, DESK_END, 'new BlockOfficeDesk("%s", 0, KitchenFront.OPEN)',
+                DESK_OUTER, DESK_INNER)),
     ("office_desk_pedestal", "run", LAMINATES,
      ("Office Desk with Pedestal", "Bürotisch mit Schubladenelement",
       "Escritorio con cajonera", "Skrivbord med lådhurts"),
-     run(PEDESTAL_BODY, DESK_END, CAB % ("0, 0, 0, 16, 12, 16", "DESK", 18, "DRAWERS"))),
+     # a corner is the plain desk's: the pedestal stays on the straight blocks
+     corner_run(PEDESTAL_BODY, DESK_END, 'new BlockOfficeDesk("%s", 18, KitchenFront.DRAWERS)',
+                DESK_OUTER, DESK_INNER)),
     ("office_desk_corner", "corner", LAMINATES,
      ("L-Desk Corner", "Winkelschreibtisch-Eckteil", "Esquina de escritorio en L",
       "Hörnskrivbord"),
@@ -1893,8 +1968,9 @@ PIECES = [
      {"geo": GAMING_CHAIR, "particle": "vinyl", "seat": (8, 0.5, 0), "upholstered": True}),
     ("waiting_bench", "run", SEAT_FABRICS,
      ("Waiting Room Bench", "Wartebank", "Banco de sala de espera", "Väntrumsbänk"),
-     run(BENCH_BODY, BENCH_END,
-         'new BlockResidentialRun("%s", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75)')),
+     corner_run(BENCH_BODY, BENCH_END,
+                'new BlockWaitingBench("%s", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75)',
+                outer_corner(BENCH_BODY), inner_corner(BENCH_BODY))),
     # ---- boards ----
     ("whiteboard", "board",
      [fin("aluminium", {"trim": T("stainless")}, "Aluminium", "Aluminium", "aluminio",
@@ -2196,8 +2272,7 @@ def base_models():
                                                     display=big(geo))))
         elif kind in ("run", "corner", "table"):
             particle = "fabric" if piece == "waiting_bench" else "wood"
-            parts = list(spec["parts"].items()) + list(spec.get("base_only", {}).items())
-            for part, geo in parts:
+            for part, geo in spec["parts"].items():
                 out.append(("%s_%s" % (piece, part), geometry(geo, particle)))
             out.append(("%s_item" % piece, geometry(spec["item"], particle)))
         elif kind == "tall":

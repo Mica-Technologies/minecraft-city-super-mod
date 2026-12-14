@@ -61,14 +61,20 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `gen_furniture_sounds.py` synthesises the flush, flushometer flush, hand dryer, shower,
   washer, dryer and iron sounds
 - `gen_furniture_office.py` -- the Commercial & Office tab, importing the residential, kitchen,
-  bedroom and appliance generators: office desks, pedestals and the L-desk corner (their own
-  `KitchenLine.DESK`, turned by `BlockKitchenCorner`), the reception desk (`RECEPTION`,
-  `BlockReceptionDesk`: `RECEPTION_OUTER` / `RECEPTION_INNER` corner parts it turns by itself,
-  and their mirror images `reception_desk_outer_left` / `_inner_left`, written as base models
-  only, for the store counters), filing
+  bedroom and appliance generators: office desks and pedestals (`BlockOfficeDesk`, their own
+  `KitchenLine.DESK`) and the L-desk corner block (`BlockKitchenCorner`), the reception desk
+  (`RECEPTION`, `BlockReceptionDesk`); the desks, the reception desk and the waiting bench turn
+  L and T corners by themselves (#428), one `shape` property from Core's `CsmRunCorners`, through
+  `corner_run` and `RUN_SHAPE_RULES`: body, ends, a corner piece turning right (`outer`,
+  `inner`) and its mirror image turning left (`outer_left`, `inner_left`); `outer_corner` and
+  `inner_corner` build a corner from a body whose elements run the block's width (the bench,
+  the desk's outside corner), the reception desk keeps its hand-drawn `RECEPTION_OUTER` /
+  `RECEPTION_INNER` (the store counters copy all four base models) and the desk's inside corner
+  is the L-desk's `DESK_BLIND`; lockers, the trophy case, the shelving and the pew stay straight
+  runs; filing
   cabinet, office shelving (the bookcase's parts with binders), conference table, cubicle panels
   (`BlockCubiclePanel`: arms and posts from the neighbours, stacking, a shelf per face), office
-  seating and the waiting bench, the whiteboard, chalkboard and cork board (`BlockWallBoard`:
+  seating and the waiting bench (`BlockWaitingBench`), the whiteboard, chalkboard and cork board (`BlockWallBoard`:
   join both ways into one N x M board, frame round the outside, tray on the bottom row, all from
   actual state) and projector screen, the school desk, teacher's desk and lockers, the school
   set (tablet-arm desk, stacking chair, lectern, podium, desk globe, pencil sharpener, pull-down

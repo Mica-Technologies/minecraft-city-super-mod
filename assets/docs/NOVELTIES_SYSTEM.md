@@ -659,34 +659,40 @@ The Commercial & Office tab (`CsmTabCommercialOffice`, `tabcommercialoffice`) ho
 of offices, schools and studios, drawn by `gen_furniture_office.py` (textures and models under
 `furniture/office/`), in the `furniture.office` package and on the Residential classes:
 
-- **Desks.** Office desks and desks with a drawer pedestal are `BlockKitchenCabinet`s on a line of
-  their own, `KitchenLine.DESK`: desks of one laminate join into one desktop, a T-leg only where
-  the run stops (the pedestal holds 18 slots with drawer sounds, the plain desk none). The L-desk
-  corner is a `BlockKitchenCorner` on the same line (its new constructor takes the line, box,
-  slots and front): with runs on both open sides it is the L, a modesty panel along both backs
-  and a leg in the back corner. The reception desk is a `BlockReceptionDesk` on
-  `KitchenLine.RECEPTION`: a transaction counter a block high over the front panel, the work
+- **Desks.** Office desks and desks with a drawer pedestal are `BlockOfficeDesk`s (a
+  `BlockKitchenCabinet` on a line of its own, `KitchenLine.DESK`): any desk joins any other, plain
+  or with a pedestal, in any laminate, into one desktop, a T-leg only where the run stops (the
+  pedestal holds 18 slots with drawer sounds, the plain desk none). They turn L and T corners by
+  themselves, as stairs do (#428): one actual-state property, `shape` (Core's `CsmRunShape`, from
+  `CsmRunCorners`, see "Runs that turn corners" in `BLOCK_AND_ITEM_BASE_CLASSES.md`). A desk with
+  another behind it facing across it is an outside corner: the desktop and the rail under its
+  front wrap round the outside of the L, the modesty panels meet in the back corner and a leg
+  stands under the outside corner (`outer`, from the body by `outer_corner`). One with another in
+  front facing across it is an inside corner, the L-desk corner's blind corner (`inner`, the
+  mirror image of `DESK_BLIND`). The corners turning left are the mirror images (`outer_left`,
+  `inner_left`), and a corner is the plain desk's whichever desk it is: the pedestal stays on the
+  straight blocks. The L-desk corner (`office_desk_corner_*`) is still a `BlockKitchenCorner` on
+  the same line (its constructor takes the line, box, slots and front): with runs on both open
+  sides it is the L, a modesty panel along both backs and a leg in the back corner, and it turns
+  only a run of its own laminate. A desk beside one that takes its run counts that side as joined
+  (no T-leg against it), and takes the corner's run in turn only on a side its shape joins
+  (`BlockOfficeDesk#acceptsRun(world, pos, ...)`). The reception desk is a `BlockReceptionDesk`
+  on `KitchenLine.RECEPTION`: a transaction counter a block high over the front panel, the work
   surface behind at desk height and a drawer bank (9 slots) facing the receptionist, side panels
-  only at the ends. It turns corners by itself, as stairs do, with no corner block: `corner`
-  (actual state, `none`/`outer`/`inner`) is `outer` when the desk behind it faces across it (the
-  counter, its band and the front panel wrap round the outside of the L) and `inner` when the desk
-  in front of it does (the two counters meet inside the L), unless the side the turn leaves free
-  carries the run on straight (a T stays straight). The corner is read from the neighbours'
-  stored facings only, and the actual state turns a corner to the one facing that has the other
-  arm on its right, pinning `left` (inner) or `right` (outer) true, so the two corner parts add
-  only eight drawn states to the run's sixteen. Its arms join it through
-  `BlockKitchenCabinet#acceptsRun(world, pos, ...)`, the world-aware overload a cabinet asks of
-  its neighbour. The teacher's desk is a double-pedestal `BlockResidentialStorage` (18). Desks,
-  pedestals, corners and the teacher's desk are a table's height in `SurfaceRest` (TABLE), so the
-  things on a desk rest on them. So is a reception desk: what is set on it drops past the counter
-  onto the receptionist's work surface (12/16), as a front desk's computer and phone sit, wherever
-  in the block it is set. The service desk and pharmacy counters, on the same line but
-  `BlockStoreCounter`s (Market & Store), keep their pieces on the counter top (FLOOR).
-
-  The office reception desk still turns its corners its own way (`CORNER` plus `LEFT`/`RIGHT`,
-  the actual state turning its facing to one handedness). The store counters drawn from the same
-  parts do it through Core's `CsmRunCorners` and one `shape` property (#428); moving the
-  reception desk onto it is a later step.
+  only at the ends. It joins any reception desk in any laminate and turns corners the same way,
+  with one `shape` property: the counter, its band and the front panel wrap round the outside of
+  an L (`outer`, `RECEPTION_OUTER`) or the two counters meet inside it (`inner`,
+  `RECEPTION_INNER`), and their mirror images turn left. Only the facing is stored for both, as
+  before (the reception desk kept `corner`, `left` and `right`, the desks `left` and `right`, all
+  actual state), so old worlds load unchanged. State counts: the reception desk 48 before (facing,
+  left, right, corner) and 48 now (facing x 12 shapes); the desks 16 before and 48 now. The
+  teacher's desk is a double-pedestal `BlockResidentialStorage` (18), a freestanding desk that
+  joins nothing. Desks, pedestals, corners and the teacher's desk are a table's height in
+  `SurfaceRest` (TABLE), so the things on a desk rest on them. So is a reception desk: what is set
+  on it drops past the counter onto the receptionist's work surface (12/16), as a front desk's
+  computer and phone sit, wherever in the block it is set. The service desk and pharmacy
+  counters, on the same line but `BlockStoreCounter`s (Market & Store), keep their pieces on the
+  counter top (FLOOR), and neither joins the reception desk.
 - **Other modules' desk pieces rest on these surfaces too.** `CsmFurnishings` registers
   `SurfaceRest.under(world, pos).getDrop()` with Core's `CsmSurfaceRest`; the Technology module's
   desk devices, monitors, computers and radios implement Core's `ICsmSurfaceRested` and are drawn
@@ -696,7 +702,8 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   the bottom of their block on every desk, by an earlier choice the user then reversed.)
 - The filing cabinet is a `BlockResidentialTall` (1.3 m, four drawers, 27 slots, drawer sounds).
   The office shelving is a `BlockBookcase` whose part models are the living room's bookcase with
-  binders for books. The conference table is a `BlockDiningTable` with its own top and steel legs.
+  binders for books; it shares the bookcase's class and parts, so it turns no corner unless the
+  bookcase does (#428). The conference table is a `BlockDiningTable` with its own top and steel legs.
 - **Cubicle panels** (`BlockCubiclePanel`, full and half height, three fabrics) join like a fence
   but thin: each side is `panel` (towards another panel or a solid wall), `end` (the panel runs to
   the block's edge and stops in an end post) or `none`, all actual state. A post stands in the
@@ -734,9 +741,15 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   within 0.2 of it is moved by `model_depth.py`, which once pushed it in front of the print);
   `CubicleSignStyle` repeats the generator's `NAMED_STYLES` numbers, so change both together.
 - **Seating** on Core's `EntityCsmSeat`: the task, guest, conference and gaming chairs
-  (`BlockResidentialFurniture`) and the waiting-room bench (`BlockResidentialRun`, a seat in every
-  block on one beam, legs and arms at the ends); the school desk and chair sits too, facing its
-  desk top.
+  (`BlockResidentialFurniture`) and the waiting-room bench (`BlockWaitingBench`, a
+  `BlockResidentialRun`: a seat in every block on one beam, legs and arms at the ends); the school
+  desk and chair sits too, facing its desk top. The waiting bench joins any waiting bench in any
+  fabric and turns L and T corners by itself as the desks do (one `shape` property, 16 states
+  before, 48 now; only the facing stored): an inside corner, as benches meet round the walls of a
+  waiting room, has the other row's seat and back run through and its own butt against them
+  (`inner_corner`); an outside corner has the backs meet behind it (`outer_corner`). A corner is
+  still a seat, facing the bench's way, and its box covers the whole block across at the bench's
+  height. Benches back to back stay two rows.
 - **Boards**: the whiteboard, chalkboard and cork board are `BlockWallBoard`s (a
   `BlockResidentialRun` that also knows `up` and `down`, the same board facing the same way above
   and below; all four actual state, nothing stored, so boards placed before keep their metadata
@@ -757,7 +770,8 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   `BlockFoldingFixture`s (click to let it down or roll it up); the map is an invented world in
   pastel political colours on a 64 px sheet drawn squashed to its 14 x 24 face, rolled on a roller
   in brackets with a slat and a pull ring. Lockers are `BlockCloset`s (two blocks tall, joining
-  into a row, 9 slots each) with the locker door sounds.
+  into a row, 9 slots each) with the locker door sounds. They turn no corner: a row of lockers
+  keeps its end panels (#428).
 - **School**: the tablet-arm desk (the stacking chair with a writing tablet on an arm at the
   sitter's right and a wire book rack) and the stacking classroom chair (a moulded seat and back
   with a hand slot, on steel tube) are `BlockResidentialFurniture` seats. The lectern (reading desk
@@ -765,7 +779,8 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   and the podium (wider, a raised panel to the audience, a gooseneck microphone) face whoever
   places them, so the speaker stands on the placing side; their slope is one element turned
   22.5 degrees. The trophy case (`BlockTrophyCase`, a `BlockCloset`, glass-fronted as the coolers
-  are, 18 slots in its cupboard) joins into a row with glass sides only at its ends; its
+  are, 18 slots in its cupboard) joins into a row with glass sides only at its ends, and turns no
+  corner (a glass case keeps its ends, #428); its
   trophies (cups, figures, plaques) are a part drawn two ways that the multipart picks between by
   position, as the cork board's notes are. The desk globe is a counter piece; the wall pencil
   sharpener a `BlockBathroomFixture` that grinds (`pencil_sharpener`, synthesised); the classroom
