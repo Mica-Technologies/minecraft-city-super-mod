@@ -39,6 +39,9 @@ two pixels.
 **Joining.** The range and the dishwasher stand in a base-cabinet run: a cabinet beside one hides
 its end panel (Java, IKitchenFitting), and the dishwasher carries the countertop of the cabinet
 beside it (granite, quartz or tan granite, "counter" actual state), or its own top when it stands alone.
+Neither turns a corner. The cooktop base is a base cabinet that turns L and T corners by itself
+(BlockKitchenRun): at a corner it takes the base cabinet's corner pieces in its finish
+(gen_furniture_kitchen.py), the cooktop staying on the straight blocks.
 
 Usage:
     python gen_furniture_appliances.py              # write everything
@@ -768,7 +771,7 @@ BUILT_IN = {
 
 COOKTOP_NAMES = ("Kitchen Cooktop Cabinet", "Küchen-Unterschrank mit Kochfeld",
                  "Mueble bajo con placa de cocción", "Bänkskåp med häll")
-COOKTOP_JAVA = ('new BlockKitchenCabinet("%s", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, '
+COOKTOP_JAVA = ('new BlockKitchenRun("%s", new int[]{0, 0, 0, 16, 15, 16}, KitchenLine.BASE, '
                 '18, KitchenFront.DRAWERS)')
 
 FOODS = [
@@ -905,7 +908,10 @@ def base_models():
     return out
 
 
-COOKTOP_RUN = K.run_piece(COOKTOP_BODY, K.BASE_END, COOKTOP_JAVA)
+# A base run piece that turns corners; at a corner it is the base cabinet's corner (the cooktop
+# stays on the straight blocks).
+COOKTOP_RUN = K.corner_piece(COOKTOP_BODY, K.BASE_END, COOKTOP_JAVA,
+                             corners_from=K.BASE_CORNERS)
 
 
 # ------------------------------------------------------------------------------------------
@@ -1017,7 +1023,8 @@ def generate(assets):
                       "textures": dict(ftex)})
             dump("models/item/%s.json" % reg,
                  {"parent": "csm:block/%s/base/%s_item" % (SUB, piece), "textures": dict(ftex)})
-            state = K.multipart_state(reg, COOKTOP_RUN["rules"])
+            state = K.multipart_state(reg, COOKTOP_RUN["rules"],
+                                      K.part_models(COOKTOP_RUN, reg[len(piece) + 1:]))
         # a property that only swaps textures: one multipart location (forge_multipart)
         state = FM.convert_if_texture_only(reg, state, MODEL[:-1], dump)
         dump("blockstates/%s.json" % reg, state)

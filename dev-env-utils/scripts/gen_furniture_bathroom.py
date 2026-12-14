@@ -39,7 +39,10 @@ above the floor's.
 What joins or changes (the Java classes compute joins as actual state; the rest is stored):
 
   * the vanity joins left and right like kitchen base cabinets, one stone top over a run,
-    end panels only where it stops (its own KitchenLine, so it never joins a kitchen);
+    end panels only where it stops (its own KitchenLine, so it never joins a kitchen), in any
+    finish, and turns L and T corners by itself as they do (BlockKitchenRun, one shape
+    property; R.RUN_SHAPE_RULES): a corner is a plain vanity top over the cabinet, with no
+    basin, a door on each front;
   * the bathtub is two blocks, drawn whole and cut into cells like a bed, with its water
     surface a separate part shown while it is full;
   * the shower enclosure is two blocks tall, cut like the refrigerator;
@@ -52,7 +55,10 @@ What joins or changes (the Java classes compute joins as actual state; the rest 
     cells behind a front, to any depth; their stall panels drawn on the line between two
     blocks, through their own cell and on into the toilet's, left and right from the
     neighbours, the door written out shut and swung open;
-  * the trough sink joins left and right like the vanity, end caps only where it stops.
+  * the trough sink joins left and right like the vanity, end caps only where it stops, in
+    either finish, and turns L and T corners by itself (BlockTroughSink, one shape property):
+    the lip, floor and back wall turn round the L into one trough, with no faucet over a
+    corner.
 
 Usage:
     python gen_furniture_bathroom.py              # write everything
@@ -965,7 +971,11 @@ TROUGH_BODY = ([el([0, 10.5, 3], [16, TROUGH_TOP, 4.25], "solid", ("north", "sou
                + sensor_faucet(8, TROUGH_TOP, 13.9))
 TROUGH_END = [el([0, 10.5, 3], [0.75, TROUGH_TOP, 16], "solid", ("west", "east", "north", "up",
                                                                   "down"))]
-TROUGH = K.run_piece(TROUGH_BODY, TROUGH_END, None)
+# Its corners: the front lip, the basin floor and the back wall (the elements that run the
+# block's width) turned round the L into one L-shaped trough; no faucet over a corner.
+TROUGH_SHELL = TROUGH_BODY[:3]
+TROUGH = K.corner_piece(TROUGH_BODY, TROUGH_END, None, R.outer_corner(TROUGH_SHELL),
+                        R.inner_corner(TROUGH_SHELL))
 
 # --- hand dryers: a classic warm-air dryer with a push button and a nozzle turned down, its
 # body at 0.66 to 1.19 m; and a hands-in blade dryer, the slot's lips at 1.03 m -----------------
@@ -1598,7 +1608,15 @@ def full_uv(specs):
 
 TUB_ITEM = full_uv(B.centred(TUB_BODY))
 SHOWER_LOWER, SHOWER_UPPER = K.split_y(SHOWER)
-VANITY = K.run_piece(VANITY_BODY, VANITY_END, None)
+# The vanity's corners: a plain top (no basin, no tap) over the carcass turned round the L,
+# and a door on each front (gen_furniture_kitchen.py's corner helpers).
+VANITY_FRAME = [el([0, 0, 5.5], [16, 1.5, 16], "edge", ("north",)),
+                board([0, 1.5, 5], [16, 13.75, 16], grain="v", faces=("north", "south")),
+                el([0, 13.75, 3.5], [16, 14.5, 16], "counter", ("north", "south", "up", "down"))]
+VANITY_OUTER = (R.outer_corner(K.backless(VANITY_FRAME))
+                + K.outer_fronts(VZ, 2, 13.25, (9.5, 12.5)))
+VANITY_INNER = R.inner_corner(VANITY_FRAME) + K.inner_fronts(VZ, 2, 13.25, (9.5, 12.5))
+VANITY = K.corner_piece(VANITY_BODY, VANITY_END, None, VANITY_OUTER, VANITY_INNER)
 
 
 def _height_when(part_kind, bottom, top):
