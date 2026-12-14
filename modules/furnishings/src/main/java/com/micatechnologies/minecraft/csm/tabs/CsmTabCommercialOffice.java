@@ -5,9 +5,11 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCafeteriaTable;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCubiclePanel;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockCubiclePanelNamed;
+import com.micatechnologies.minecraft.csm.furniture.office.BlockOfficeDesk;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockReceptionDesk;
 import com.micatechnologies.minecraft.csm.furniture.office.CubicleSignStyle;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockTrophyCase;
+import com.micatechnologies.minecraft.csm.furniture.office.BlockWaitingBench;
 import com.micatechnologies.minecraft.csm.furniture.office.BlockWallBoard;
 import com.micatechnologies.minecraft.csm.furniture.office.OfficeAppliances;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathroomFixture;
@@ -18,7 +20,6 @@ import com.micatechnologies.minecraft.csm.furniture.residential.BlockCounterLigh
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCounterPiece;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockDiningTable;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockFoldingFixture;
-import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenCabinet;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenCorner;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenLight;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockResidentialFurniture;
@@ -78,14 +79,14 @@ public class CsmTabCommercialOffice extends CsmTab {
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
     // ---- Office ----
     // Office Desk
-    initTabBlock(new BlockKitchenCabinet("office_desk_white", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 0, KitchenFront.OPEN));
-    initTabBlock(new BlockKitchenCabinet("office_desk_grey", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 0, KitchenFront.OPEN));
-    initTabBlock(new BlockKitchenCabinet("office_desk_walnut", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 0, KitchenFront.OPEN));
+    initTabBlock(new BlockOfficeDesk("office_desk_white", 0, KitchenFront.OPEN));
+    initTabBlock(new BlockOfficeDesk("office_desk_grey", 0, KitchenFront.OPEN));
+    initTabBlock(new BlockOfficeDesk("office_desk_walnut", 0, KitchenFront.OPEN));
 
     // Office Desk with Pedestal
-    initTabBlock(new BlockKitchenCabinet("office_desk_pedestal_white", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("office_desk_pedestal_grey", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 18, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("office_desk_pedestal_walnut", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockOfficeDesk("office_desk_pedestal_white", 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockOfficeDesk("office_desk_pedestal_grey", 18, KitchenFront.DRAWERS));
+    initTabBlock(new BlockOfficeDesk("office_desk_pedestal_walnut", 18, KitchenFront.DRAWERS));
 
     // L-Desk Corner
     initTabBlock(new BlockKitchenCorner("office_desk_corner_white", new int[]{0, 0, 0, 16, 12, 16}, KitchenLine.DESK, 0, KitchenFront.OPEN));
@@ -160,9 +161,9 @@ public class CsmTabCommercialOffice extends CsmTab {
     initTabBlock(new BlockResidentialFurniture("gaming_chair_red", new int[]{1, 0, 2, 15, 21, 14}, true, 8, 0.5, 0));
 
     // Waiting Room Bench
-    initTabBlock(new BlockResidentialRun("waiting_bench_charcoal", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
-    initTabBlock(new BlockResidentialRun("waiting_bench_navy", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
-    initTabBlock(new BlockResidentialRun("waiting_bench_red", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
+    initTabBlock(new BlockWaitingBench("waiting_bench_charcoal", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
+    initTabBlock(new BlockWaitingBench("waiting_bench_navy", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
+    initTabBlock(new BlockWaitingBench("waiting_bench_red", new int[]{0, 0, 3, 16, 14, 13}, true, 7.25, 0.75));
 
     // ---- Boards ----
     // Whiteboard
