@@ -12,8 +12,9 @@ tab, so nothing here repeats it. What is here, and the class that places each (p
 transit.airport unless another is named):
 
 - **Check-in**: the check-in desk (BlockCheckinDesk: joins into a run with the bag drop scale
-  beside it, end panels only at the run's ends, and a lit airline panel a click steps through the
-  four invented airlines), the bag drop scale (BlockAirportCounter) and the self check-in kiosk
+  beside it, end panels only at the run's ends, turns L and T corners by itself as stairs do, and
+  a lit airline panel a click steps through the four invented airlines), the bag drop scale
+  (BlockBagDropScale, part of the run but drawn the same everywhere) and the self check-in kiosk
   (BlockSelfCheckinKiosk, which prints a Boarding Pass for a flight off the boards), and the
   same kiosk drawn a third bigger again, two blocks tall.
 - **The queue**: stanchions whose retractable belts reach to every stanchion beside them
@@ -22,16 +23,18 @@ transit.airport unless another is named):
   join into one lane) and security trays (BlockSecurityTray, which drop onto the lane below them).
   The walk-through metal detector is Life Safety's (the Emergency Services tab's, which already
   works), so there is none here.
-- **The gate**: the gate desk (BlockAirportCounter, joining), the boarding pass scanner
-  (BlockBoardingPassScanner), beam seating (transit.platform.BlockPlatformBench, whose seats it
-  shares) and the hanging gate sign (BlockGateSign: A1 to D20, clicked like the platform number).
+- **The gate**: the gate desk (BlockAirportCounter, joining and turning corners as the check-in
+  desk does), the boarding pass scanner (BlockBoardingPassScanner), beam seating
+  (transit.platform.BlockPlatformBench, whose seats and corner table it shares: rows join in
+  either colour and turn corners round a corner table) and the hanging gate sign (BlockGateSign: A1 to D20, clicked like the platform number).
 - **The flight information boards** (BlockFlightBoard, TileEntityFlightBoardRenderer): departures
   and arrivals monitors that list a made-up daily schedule off the world's clock; a bank of them
   side by side lists one page after another. The large boards (BlockFlightBoardLarge) are cells
   that join into one screen up to 8 x 5, drawn by their renderer from the small board's texture.
 - **Baggage claim**: the carousel (BlockBaggageCarousel), whose pieces join on four sides into a
   loop of any size, the belt drawn moving round it clockwise.
-- **Luggage carts**: a cart, and a rack of nested carts that joins into a row (BlockPlatformRun).
+- **Luggage carts**: a cart, and a rack of nested carts that joins into a row (BlockPlatformRun;
+  a straight row: nested carts do not turn a corner).
 - **Wayfinding**: hanging signs for gates, arrivals, check-in, baggage claim and ground transport,
   with generic pictograms, their arrows reversed on the back so they point the same way from
   either side; and the large hanging sign (transit.wayfinding.BlockWayfindingPanel), whose name,
@@ -53,6 +56,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lc  # noqa: E402
 import gen_transit_platforms as gp  # noqa: E402
+import corner_elements as ce  # noqa: E402
 import sign_texture_size as sts  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -788,19 +792,40 @@ def agent_monitor(x0=1.8):
 
 def counter_parts(front_tex, depth=15.4, extra=()):
     """A desk one block of a run: its customer face and ledge, the agent's work top and cabinet,
-    and end panels only where the run stops (BlockAirportCounter's LEFT and RIGHT)."""
-    F = False
-    body = [B((0, 0, 1.6), (16, 15, 2.6), "front", ("north",), uv={"north": [0, 0, 16, 16]}),
+    and end panels only where the run stops. The run turns L and T corners by itself, as stairs
+    do (BlockAirportCounter's one shape property, Core's CsmRunShape, #428): on a corner the desk
+    is its body's corner piece (corner_elements), the customer face wrapping round the outside
+    of an L or meeting the other run's inside one, turning right or, mirrored, left, at the
+    desk's own facing; a corner that is also the end of its own run (a short L) adds its end
+    panel. The equipment on the work top (`extra`) stands on the straight pieces only."""
+    core = [B((0, 0, 1.6), (16, 15, 2.6), "front", ("north",), uv={"north": [0, 0, 16, 16]}),
             B((0, 15, 1.0), (16, 15.8, 5.5), "top", ("north", "up", "down", "south")),
             B((0, 0, 2.6), (16, 11, depth), "back", ("south",), uv={"south": [0, 0, 16, 16]}),
             B((0, 11, 2.6), (16, 11.6, depth + 0.2), "top", ("up", "south"))]
-    body += list(extra)
+    body = core + list(extra)
+    outer, inner = ce.outer_corner(core), ce.inner_corner(core)
 
     def end(x0, x1, face):
         return [B((x0, 0, 1.0), (x1, 15.8, depth + 0.2), "end", ALL)]
-    return [("body", {}, body),
-            ("end_left", {"left": F}, end(0, 0.8, "west")),
-            ("end_right", {"right": F}, end(15.2, 16, "east"))]
+    return [("body", {"shape": ce.SHAPE_STRAIGHT}, body),
+            ("end_left", {"shape": ce.SHAPE_ENDS_LEFT}, end(0, 0.8, "west")),
+            ("end_right", {"shape": ce.SHAPE_ENDS_RIGHT}, end(15.2, 16, "east")),
+            ("outer", {"shape": "outer_right|outer_right_end"}, outer),
+            ("outer_left", {"shape": "outer_left|outer_left_end"}, ce.mirror_x(outer)),
+            ("inner", {"shape": "inner_right|inner_right_end"}, inner),
+            ("inner_left", {"shape": "inner_left|inner_left_end"}, ce.mirror_x(inner))]
+
+
+def counter_item(parts, textures, display):
+    """A desk's item: its straight body with both end panels (and the first airline's panel)."""
+    els = []
+    for name, cond, e in parts:
+        if name in ("body", "end_left", "end_right", "panel_0"):
+            els += e
+    m = lc.model(textures, els)
+    if display:
+        m["display"] = display
+    return m
 
 
 def checkin():
@@ -817,13 +842,13 @@ def checkin():
     panel = [B((11.9, 11.6, 14.2), (12.7, 19.5, 15.0), "post", SIDES),
              B((8.8, 19.5, 13.4), (15.8, 24.5, 14.2), "post", ALL, per={"north": "panel"},
                uv={"north": win(64, 46, 64)})]
-    parts.append(("panel_0", {"airline": 0}, panel))
+    # (on the straight desks only: a corner has the work top but no agent's position)
+    parts.append(("panel_0", {"airline": 0, "shape": ce.SHAPE_STRAIGHT}, panel))
     for i, entry in enumerate(AIRLINES[1:], 1):
-        parts.append(("panel_%d" % i, {"airline": i},
+        parts.append(("panel_%d" % i, {"airline": i, "shape": ce.SHAPE_STRAIGHT},
                       ("panel_0", {"panel": C.T("airline_" + entry[0])})))
     models, state = multipart(parts, "airport_checkin_desk", tex)
-    item = item_of(parts, tex, keep=lambda c: all(v is False or v == 0 for v in c.values()),
-                   display=gui_display(0.5, -1.0))
+    item = counter_item(parts, tex, gui_display(0.5, -1.0))
     C.add("airport_checkin_desk",
           'new BlockCheckinDesk("airport_checkin_desk", new double[]{0, 0, 1, 16, 16, 15.6})',
           names_of("Check-In Desk", "Check-in-Schalter", "Mostrador de Facturación",
@@ -850,8 +875,10 @@ def checkin():
            "stainless": C.T("stainless"), "curtain": C.T("curtain"), "black": C.T("black"),
            "display": C.T("weight_display"), "particle": C.T("stainless")}
     models, state = multipart([("body", {}, els)], "airport_checkin_scale", tex)
+    # (BlockBagDropScale: one of the check-in run for the desks beside it, which join it, but
+    # drawn the same whatever its neighbours, so it keeps no shape)
     C.add("airport_checkin_scale",
-          'new BlockAirportCounter("airport_checkin_scale", "checkin", '
+          'new BlockBagDropScale("airport_checkin_scale", '
           'new double[]{0.4, 0, 1, 15.6, 12.2, 16})',
           names_of("Bag Drop Scale", "Gepäckwaage", "Báscula de Equipaje", "Bagagevåg"),
           models, state, item=item_of([("body", {}, els)], tex, display=gui_display(0.6)),
@@ -871,7 +898,7 @@ def checkin():
           'new double[]{0, 0, 1, 16, 16, 13.2})',
           names_of("Gate Desk", "Flugsteigschalter", "Mostrador de Puerta de Embarque",
                    "Gatedisk"),
-          models, state, item=item_of(parts, tex, display=gui_display(0.5, -1.0)), tab=TAB)
+          models, state, item=counter_item(parts, tex, gui_display(0.5, -1.0)), tab=TAB)
 
 
 KIOSK_LARGE = 32.0 / 24.0    # the large kiosk: the kiosk drawn this much bigger, two blocks tall
@@ -1172,9 +1199,14 @@ def seating():
         tex = {"beam": C.T("beam"), "chrome": C.T("chrome"), "seat": C.T("seat_" + colour),
                "pad": C.T("black"), "particle": C.T("seat_" + colour)}
         parts = seating_parts()
+        item = item_of(parts, tex)
+        # rows join in either colour and turn corners round a corner table (BlockPlatformBench,
+        # gen_transit_platforms.beam_corner_parts)
+        parts = gp.beam_run_parts(parts, gp.beam_corner_parts((3.2, 4.6), (8.2, 9.6), "beam",
+                                                              "beam", "seat", (6.6, 7.8)))
         models, state = multipart(parts, reg, tex)
         C.add(reg, 'new BlockPlatformBench("%s", new double[]{0, 0, 2.8, 16, 15, 11})' % reg,
-              names, models, state, item=item_of(parts, tex), tab=TAB)
+              names, models, state, item=item, tab=TAB)
 
 
 # ------------------------------------------------------------------------------------------

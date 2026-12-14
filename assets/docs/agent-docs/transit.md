@@ -60,18 +60,22 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_transit_platforms.py` -- the station and platform fit-out (Transit), made to complement
   RCMC's stations rather than repeat them (no platform, edge, speaker, board or track piece):
   tactile paving overlays (domes and bars, two drawings and a turn per block like
-  `gen_flooring.py`), the joining platform bench and perch, the help point and emergency point,
+  `gen_flooring.py`), the joining platform bench (whose rows turn corners round a corner table:
+  `beam_corner_parts` and `beam_run_parts`, which the airport's gate seating uses too) and the
+  straight perch, the help point and emergency point,
   CCTV, the hanging clock (hands by renderer), the clear-bag bin, the stepped number and station
   name signs (a texture per value), hanging wayfinding signs with mirrored arrows on their backs,
   the gap warning and network map, subway tile with agency frieze bands, stacking columns, the
   four-way canopy and the ticket validator; `--check`, `--fragments`.
   `gen_transit_sounds.py` synthesises the help point chime and the validator's tones
 - `gen_transit_airport.py` -- the airport terminal pieces (Transit; terminal only, no aircraft
-  or airside): check-in desks and bag drop scales that join into one counter, the airline panel
+  or airside): check-in desks and bag drop scales that join into one counter and, with the gate
+  desk, turn L and T corners by themselves (`counter_parts`: corner pieces cut and turned from the
+  desk's body by `corner_elements.py`, keyed on Core's `shape`), the airline panel
   stepped by metadata, the self check-in kiosk, queue stanchions whose belts reach every
   neighbour, the security lane (X-ray with an animated belt, rollers, divesting table) and trays
   that drop onto it, the gate desk, boarding pass scanner, beam seating on the platform bench's
-  seats, the departures and arrivals boards (screen texture only: the rows are the renderer's,
+  seats and corner table, the departures and arrivals boards (screen texture only: the rows are the renderer's,
   its layout numbers shared with `TileEntityFlightBoardRenderer`), the baggage carousel (sixteen
   tops by open sides, the plates animated clockwise), carts and the cart rack, the gate sign
   (letter and number cells, 24 textures for 80 gates) and five hanging wayfinding signs with

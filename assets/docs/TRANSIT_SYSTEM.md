@@ -1101,13 +1101,24 @@ divides the texture, so a run of blocks has no seam.
 Every piece faces the player who places it; a wall piece has the wall behind it.
 
 - **Bench** (`BlockPlatformBench`): two perforated steel seats a block on a beam on one
-  pedestal, with armrests between and at the ends. Benches side by side facing the same way join
-  (`left`, `right`, actual state): the beam runs through, an armrest stands at every joint, and
-  the end armrests are drawn only at the bench's ends. A click sits the player in the nearer seat
-  through Core's `EntityCsmSeat`, one person a seat. It is a platform bench, not Parks' timber
-  park bench.
+  pedestal, with armrests between and at the ends. Benches side by side facing the same way join:
+  the beam runs through, an armrest stands at every joint, and the end armrests are drawn only at
+  the bench's ends. Rows turn L and T corners by themselves, as stairs do (#428): the bench keeps
+  one `shape` property (Core's `CsmRunShape` from `CsmRunCorners`, actual state; see
+  BLOCK_AND_ITEM_BASE_CLASSES.md "Runs that turn corners") in place of `left` and `right`, and
+  where two rows meet at right angles the corner block is a **corner table** (perforated steel
+  top on a leg at the meeting of the two beams) with a length of beam out to each side it joins:
+  behind it for an outside corner, in front for an inside one, and along its own row unless the
+  row stops there, the table being its end. Each corner is drawn turning right and mirrored for
+  left, at the bench's own facing. Rows facing opposite ways (back to back or side by side) never
+  join. A click sits the player in the nearer seat through Core's `EntityCsmSeat`, one person a
+  seat; a corner table is not sat on, and its box covers the block across. Only the facing is
+  stored, so saved worlds load unchanged; 16 states became 48. It is a platform bench, not Parks'
+  timber park bench.
 - **Perch** (`BlockPlatformRun`): a lean rail, a padded bar tilted forward over a stainless rail
-  on one post a block, joining the same way, capped only at its ends.
+  on one post a block, joining the same way, capped only at its ends. It stays a straight run
+  (`left`, `right`): its pad is raked, and a raked element cannot be cut and mitred into a corner
+  from boxes.
 - **Help point** (`BlockPlatformHelpPoint`): a column two blocks tall under a lit HELP POINT
   header (light 4), with a green information button over a speaker grille and a guarded red
   emergency button. A click plays `help_point_chime`, three struck bars rising, and says on the
@@ -1362,7 +1373,7 @@ the world: an install without Life Safety simply has no detector.
 | Block | Registry name | Class |
 |---|---|---|
 | Check-In Desk | `csm:airport_checkin_desk` | `BlockCheckinDesk` |
-| Bag Drop Scale | `csm:airport_checkin_scale` | `BlockAirportCounter` |
+| Bag Drop Scale | `csm:airport_checkin_scale` | `BlockBagDropScale` |
 | Gate Desk | `csm:airport_gate_desk` | `BlockAirportCounter` |
 | Self Check-In Kiosk | `csm:airport_self_checkin_kiosk` | `BlockSelfCheckinKiosk` |
 | Large Self Check-In Kiosk | `csm:airport_self_checkin_kiosk_large` | `BlockSelfCheckinKiosk` |
@@ -1519,12 +1530,28 @@ large one beside it (the small board is unchanged): `airport_flight_board_large_
   kick plate, the agent's work top, monitor and bag-tag printer behind, and a lit airline panel on
   a post. A click with an empty hand steps the airline, a sneaking click back; the airline is kept
   in the two metadata bits above the facing, so the desk has no tile entity.
-- **Bag drop scale** (`BlockAirportCounter`, family `checkin`): a low weighing belt between two
-  stainless guards, running into a rubber curtain under a hood, its weight read out on the
-  customer's side. Desks and scales facing the same way join into one counter (`left`, `right`):
-  a desk draws its end panel only where the run stops, so desk, scale, desk reads as one.
+- **Bag drop scale** (`BlockBagDropScale`, a `BlockAirportCounter` of family `checkin`): a low
+  weighing belt between two stainless guards, running into a rubber curtain under a hood, its
+  weight read out on the customer's side. Desks and scales facing the same way join into one
+  counter: a desk draws its end panel only where the run stops, so desk, scale, desk reads as
+  one. The scale is drawn the same wherever it stands, so it keeps no shape (4 states, the facing
+  only; it had 16, its `left` and `right` read by nothing).
 - **Gate desk** (`BlockAirportCounter`, family `gate`): the same counter in charcoal with a lit
   strip and a boarding pass reader set in the ledge; gate desks join with each other only.
+- **Corners** (#428): check-in and gate desks turn L and T corners by themselves, as stairs do.
+  `BlockAirportCounter` keeps one `shape` property (Core's `CsmRunShape` from `CsmRunCorners`,
+  actual state; see BLOCK_AND_ITEM_BASE_CLASSES.md "Runs that turn corners") in place of `left`
+  and `right`, joining pieces of its own family (`sameFamily`). With another run of its family
+  behind it facing across, a desk is an outside corner, the customer face and ledge wrapping round
+  the outside of the L; with one in front facing across, an inside corner, the two customer faces
+  meeting inside the L. A corner is the desk's body cut and turned (`corner_elements.py`), drawn
+  turning right and mirrored for left at the desk's own facing, plus its end panel where its own
+  run stops (a short L). The monitor, printer, reader and airline panel stand on the straight
+  desks only. A corner's box fills the block. Desks back to back, or side by side facing opposite
+  ways, stay apart. Only the facing (and the airline) is stored, so saved worlds load unchanged:
+  the gate desk went from 16 states to 48, the check-in desk from 64 to 192 (four airlines). A
+  scale is part of the run but never draws a corner, so a desk beside a scale standing where a
+  corner would be draws no end panel toward it.
 - **Self check-in kiosk** (`BlockSelfCheckinKiosk`): a pedestal with a tilted touchscreen over the
   card and passport readers and the pass slot, under a lit CHECK-IN header on a stem. A click
   prints a **Boarding Pass** for one of the next six departures at least 45 minutes off and not
@@ -1589,7 +1616,10 @@ where a player means them to be. Not onto the X-ray, whose housing stands over i
   texture set a child model under `states/<block>/`, one model location a block instead of 320.
 - **Airport seating**: beam seating with upholstered seats, chrome armrests and a T leg, black or
   blue. It is `BlockPlatformBench` with its own model: the seats are in the platform bench's places
-  (`SEATS`), so the bench's sitting code works unchanged, and seats side by side join the same way.
+  (`SEATS`), so the bench's sitting code works unchanged, and seats side by side join the same way
+  and turn corners round the same corner table (its top in the seat's colour, on a leg of the beam's steel). The
+  black and blue seating join each other (`CsmJoinFamilies.same`); neither joins the platform
+  bench.
 
 ### Baggage claim
 
@@ -1608,7 +1638,7 @@ follows from where the loop's edge is.
 - **Luggage cart**: a ribbed bed on four small wheels, a nose stop and a ladder frame up to a red
   grip. **Cart rack** (`BlockPlatformRun`): nested carts, three a block, between two blue guide
   rails, running along the player's left and right; a hoop at one end of a row and a post with
-  the CARTS sign at the other.
+  the CARTS sign at the other. A row stays straight: nested carts do not turn a corner.
 - **Wayfinding signs**: hanging panels 24 units wide (reaching four past each side of their
   block), yellow capitals on charcoal with a black pictogram on a yellow square and an arrow:
   GATES (a plane taking off), ARRIVALS (a plane landing), CHECK-IN (a figure at a desk), BAGGAGE

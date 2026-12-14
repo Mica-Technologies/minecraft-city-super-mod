@@ -19,7 +19,8 @@ import net.minecraft.world.World;
  * scales and the other desks beside it) with a lit panel on a post behind it carrying one of the
  * four invented airlines. A click with an empty hand steps the airline, a sneaking click steps it
  * back; {@link #AIRLINE} is kept in the two bits of metadata above the facing, so the desk needs
- * no tile entity.
+ * no tile entity. Its run turns corners as every counter piece's does ({@link #SHAPE}, actual
+ * state); the airline panel and the agent's equipment stand on the straight desks only.
  *
  * @since 2026.9
  */
@@ -43,7 +44,7 @@ public class BlockCheckinDesk extends BlockAirportCounter {
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, FACING, LEFT, RIGHT, AIRLINE);
+    return new CsmBlockStateContainer(this, FACING, SHAPE, AIRLINE);
   }
 
   @Override
