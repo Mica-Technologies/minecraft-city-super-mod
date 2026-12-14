@@ -11,6 +11,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -23,6 +24,22 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public interface IWaterTap {
+
+  /**
+   * Whether the block at {@code pos} has its tap: true for most, false for a run block drawn as
+   * a corner (a sink base, a vanity or a trough sink turning a corner has no bowl and no tap), so
+   * an appliance beside that block is not plumbed by it.
+   *
+   * @param world the world
+   * @param pos   this block
+   *
+   * @return whether it has a working tap there
+   *
+   * @since 2026.12
+   */
+  default boolean hasTap(IBlockAccess world, BlockPos pos) {
+    return true;
+  }
 
   /**
    * Fills the empty bucket or glass bottle in the player's hand at the tap at {@code pos}, with

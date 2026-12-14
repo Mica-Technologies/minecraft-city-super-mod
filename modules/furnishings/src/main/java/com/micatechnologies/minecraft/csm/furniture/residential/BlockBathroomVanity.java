@@ -5,6 +5,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -13,7 +14,7 @@ import net.minecraft.world.World;
  * ({@link KitchenLine#VANITY}, a line of their own, so a vanity never runs on into a kitchen):
  * one vanity top across them, end panels only where the run stops. They turn L and T corners
  * by themselves ({@link BlockKitchenRun}); a corner is a plain vanity
- * top over the cabinet, with no basin and no tap. Right-click with an empty bucket or a glass
+ * top over the cabinet, with no basin and no tap, and plumbs no appliance beside it. Right-click with an empty bucket or a glass
  * bottle to fill it at the tap ({@link IWaterTap}), on any block but a corner; with anything else
  * the doors open on nine slots.
  *
@@ -38,5 +39,11 @@ public class BlockBathroomVanity extends BlockKitchenRun implements IWaterTap {
     return (!isCorner(state.getActualState(world, pos))
         && IWaterTap.fillAtTap(world, pos, player, hand))
         || super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
+  }
+
+  /** A corner has no bowl and no tap, so plumbs nothing beside it. */
+  @Override
+  public boolean hasTap(IBlockAccess world, BlockPos pos) {
+    return !isCorner(world.getBlockState(pos).getActualState(world, pos));
   }
 }
