@@ -54,7 +54,7 @@ def main():
     if not motd.endswith(" - " + WORLD):
         sys.exit("refusing: the loaded world is %r, not %r" % (motd, WORLD))
 
-    o.call("server_pregen_chunks", instance=server, x=-16, z=-32, toX=96, toZ=48,
+    o.call("server_pregen_chunks", instance=server, x=-16, z=-64, toX=96, toZ=48,
            chunksPerTick=4)
     player = o.call("server_list_players", instance=server)["players"][0]["name"]
     for cmd in ("/difficulty peaceful", "/gamerule doMobSpawning false",
@@ -63,9 +63,9 @@ def main():
         o.call("server_run_command", instance=server, command=cmd)
     time.sleep(2)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:air", x=-8,
-           y=FLOOR + 1, z=-28, toX=90, toY=FLOOR + 10, toZ=30, load=True)
+           y=FLOOR + 1, z=-62, toX=90, toY=FLOOR + 10, toZ=30, load=True)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:concrete",
-           metadata=8, x=-8, y=FLOOR, z=-28, toX=90, toY=FLOOR, toZ=30, load=True)
+           metadata=8, x=-8, y=FLOOR, z=-62, toX=90, toY=FLOOR, toZ=30, load=True)
 
     blocks, signs = [], []
     y0 = FLOOR + 1
@@ -214,6 +214,27 @@ def main():
     run([(0, 0, SD, N), (1, 0, SDR, N), (1, 1, SDR, E), (3, 0, PD, N), (4, 0, PP, N),
          (5, 0, SD, N)], 45, cz)                                                  # colours, kinds
     sign(20, cz - 3, "Store counters", "turn corners")
+
+    # --- every other cornering family: straight, outer L, inner L, T, back to back, one row each
+    def corner_set(block, other, z):
+        run([(0, 0, block, N), (1, 0, other, N), (2, 0, block, N)], 0, z)
+        run([(-1, 0, block, N), (0, 0, block, N), (0, 1, other, E), (0, 2, block, E)], 6, z)
+        run([(0, 0, block, N), (1, 0, block, N), (0, -1, other, E), (0, -2, block, E)], 10, z)
+        run([(0, 0, block, N), (1, 0, block, N), (2, 0, block, N), (1, 1, other, E)], 14, z)
+        run([(0, 0, block, N), (1, 0, block, N), (0, 1, other, S), (1, 1, other, S)], 19, z)
+
+    families = [
+        ("csm:reception_desk_white", "csm:reception_desk_walnut"),
+        ("csm:office_desk_white", "csm:office_desk_pedestal_grey"),
+        ("csm:waiting_bench_navy", "csm:waiting_bench_red"),
+        ("csm:lab_bench", "csm:lab_bench_sink"),
+        ("csm:nurse_station_counter", "csm:nurse_station_counter"),
+        ("csm:waiting_beam_chair_blue", "csm:waiting_beam_chair_teal"),
+    ]
+    for i, (block, other) in enumerate(families):
+        z = -30 - 5 * i
+        corner_set(block, other, z)
+        sign(-3, z, block.split(":")[1].replace("_", " "), "")
 
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"
