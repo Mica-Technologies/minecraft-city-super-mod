@@ -29,6 +29,7 @@ import com.micatechnologies.minecraft.csm.furniture.market.BlockFittingRoom;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockGondola;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketRun;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketTall;
+import com.micatechnologies.minecraft.csm.furniture.market.BlockStoreCounter;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockVerifoneMx915;
 import com.micatechnologies.minecraft.csm.furniture.market.StoreAppliances;
 import com.micatechnologies.minecraft.csm.furniture.market.pawn.BlockPawnCounter;
@@ -44,11 +45,8 @@ import com.micatechnologies.minecraft.csm.furniture.market.shop.ShopDisplay;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBathroomFixture;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCounterAppliance;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockCounterPiece;
-import com.micatechnologies.minecraft.csm.furniture.residential.BlockKitchenCabinet;
 import com.micatechnologies.minecraft.csm.furniture.residential.FixtureMaterial;
 import com.micatechnologies.minecraft.csm.furniture.residential.ItemResidentialFood;
-import com.micatechnologies.minecraft.csm.furniture.residential.KitchenFront;
-import com.micatechnologies.minecraft.csm.furniture.residential.KitchenLine;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -330,8 +328,8 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockMarketTall("self_checkout_grey", new int[]{0, 0, 2, 16, 31, 15}, 7, FurnishingsSounds.SCANNER_BEEP));
 
     // Customer Service Desk
-    initTabBlock(new BlockKitchenCabinet("service_desk_blue", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("service_desk_red", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
+    initTabBlock(new BlockStoreCounter("service_desk_blue"));
+    initTabBlock(new BlockStoreCounter("service_desk_red"));
 
     // Checkout Candy Rack
     initTabBlock(new BlockBathroomFixture("impulse_rack_black", new int[]{1, 0, 5, 15, 21, 13}, FixtureMaterial.METAL));
@@ -353,12 +351,12 @@ public class CsmTabMarketStore extends CsmTab {
 
     // ---- Pharmacy ----
     // Pharmacy Drop-Off Counter
-    initTabBlock(new BlockKitchenCabinet("pharmacy_dropoff_teal", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("pharmacy_dropoff_walnut", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
+    initTabBlock(new BlockStoreCounter("pharmacy_dropoff_teal", "pharmacy"));
+    initTabBlock(new BlockStoreCounter("pharmacy_dropoff_walnut", "pharmacy"));
 
     // Pharmacy Pick-Up Counter
-    initTabBlock(new BlockKitchenCabinet("pharmacy_pickup_teal", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
-    initTabBlock(new BlockKitchenCabinet("pharmacy_pickup_walnut", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS));
+    initTabBlock(new BlockStoreCounter("pharmacy_pickup_teal", "pharmacy"));
+    initTabBlock(new BlockStoreCounter("pharmacy_pickup_walnut", "pharmacy"));
 
     // Pharmacy Shelf Wall
     initTabBlock(new BlockMarketRun("pharmacy_shelf_white", new int[]{0, 0, 8, 16, 16, 16}, "pharmacy_shelf", BlockRenderLayer.CUTOUT));

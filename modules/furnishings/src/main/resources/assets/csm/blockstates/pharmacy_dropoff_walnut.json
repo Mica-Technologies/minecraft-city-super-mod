@@ -2,6 +2,7 @@
   "multipart": [
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
         "facing": "north"
       },
       "apply": {
@@ -10,7 +11,7 @@
     },
     {
       "when": {
-        "left": "false",
+        "shape": "single|end_left|outer_right_end|inner_left_end",
         "facing": "north"
       },
       "apply": {
@@ -19,7 +20,7 @@
     },
     {
       "when": {
-        "right": "false",
+        "shape": "single|end_right|outer_left_end|inner_right_end",
         "facing": "north"
       },
       "apply": {
@@ -28,93 +29,43 @@
     },
     {
       "when": {
-        "facing": "east"
+        "shape": "outer_right|outer_right_end",
+        "facing": "north"
       },
       "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
-        "y": 90
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer"
       }
     },
     {
       "when": {
-        "left": "false",
-        "facing": "east"
+        "shape": "outer_left|outer_left_end",
+        "facing": "north"
       },
       "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
-        "y": 90
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer_left"
       }
     },
     {
       "when": {
-        "right": "false",
-        "facing": "east"
+        "shape": "inner_right|inner_right_end",
+        "facing": "north"
       },
       "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
-        "y": 90
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner"
       }
     },
     {
       "when": {
-        "facing": "south"
+        "shape": "inner_left|inner_left_end",
+        "facing": "north"
       },
       "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
-        "y": 180
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner_left"
       }
     },
     {
       "when": {
-        "left": "false",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "right": "false",
-        "facing": "south"
-      },
-      "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "west"
-      },
-      "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "left": "false",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "right": "false",
-        "facing": "west"
-      },
-      "apply": {
-        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
-        "y": 270
-      }
-    },
-    {
-      "when": {
+        "shape": "single|end_left|end_right|straight|outer_left|outer_left_end|outer_right|outer_right_end",
         "facing": "north"
       },
       "apply": {
@@ -123,6 +74,77 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|outer_right_end|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_right|outer_left_end|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|end_right|straight|outer_left|outer_left_end|outer_right|outer_right_end",
         "facing": "east"
       },
       "apply": {
@@ -132,6 +154,77 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|outer_right_end|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_right|outer_left_end|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|end_right|straight|outer_left|outer_left_end|outer_right|outer_right_end",
         "facing": "south"
       },
       "apply": {
@@ -141,6 +234,77 @@
     },
     {
       "when": {
+        "shape": "single|end_left|end_right|straight",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|outer_right_end|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_right|outer_left_end|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_right|outer_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "outer_left|outer_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_right|inner_right_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "inner_left|inner_left_end",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:furniture/market/pharmacy_dropoff_walnut_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shape": "single|end_left|end_right|straight|outer_left|outer_left_end|outer_right|outer_right_end",
         "facing": "west"
       },
       "apply": {

@@ -1802,6 +1802,10 @@ def reception_run():
     spec["rules"] = R.faced([("body", {"corner": "none"}), ("left", {"left": "false"}),
                              ("right", {"right": "false"}), ("outer", {"corner": "outer"}),
                              ("inner", {"corner": "inner"})])
+    # The corners' mirror images, for the store's counters (gen_furniture_market.py), which turn
+    # either way at their own facing rather than turning the facing: base models only.
+    spec["base_only"] = {"outer_left": mirror_x(RECEPTION_OUTER),
+                         "inner_left": mirror_x(RECEPTION_INNER)}
     return spec
 
 # Every piece: (piece, kind, finishes, names, spec). kinds:
@@ -2192,7 +2196,8 @@ def base_models():
                                                     display=big(geo))))
         elif kind in ("run", "corner", "table"):
             particle = "fabric" if piece == "waiting_bench" else "wood"
-            for part, geo in spec["parts"].items():
+            parts = list(spec["parts"].items()) + list(spec.get("base_only", {}).items())
+            for part, geo in parts:
                 out.append(("%s_%s" % (piece, part), geometry(geo, particle)))
             out.append(("%s_item" % piece, geometry(spec["item"], particle)))
         elif kind == "tall":

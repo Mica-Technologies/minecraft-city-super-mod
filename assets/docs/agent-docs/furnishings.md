@@ -63,7 +63,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_furniture_office.py` -- the Commercial & Office tab, importing the residential, kitchen,
   bedroom and appliance generators: office desks, pedestals and the L-desk corner (their own
   `KitchenLine.DESK`, turned by `BlockKitchenCorner`), the reception desk (`RECEPTION`,
-  `BlockReceptionDesk`: `RECEPTION_OUTER` / `RECEPTION_INNER` corner parts it turns by itself), filing
+  `BlockReceptionDesk`: `RECEPTION_OUTER` / `RECEPTION_INNER` corner parts it turns by itself,
+  and their mirror images `reception_desk_outer_left` / `_inner_left`, written as base models
+  only, for the store counters), filing
   cabinet, office shelving (the bookcase's parts with binders), conference table, cubicle panels
   (`BlockCubiclePanel`: arms and posts from the neighbours, stacking, a shelf per face), office
   seating and the waiting bench, the whiteboard, chalkboard and cork board (`BlockWallBoard`:
@@ -111,7 +113,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   shelving stocked six ways and bare (bookcase-style stacking); produce stands (the produce
   crates' beds on a tilted board), the scale, bulk bins; the checkout lane (animated belt with
   its `.mcmeta`), registers, printer, card terminal, self-checkout, the customer service desk
-  (the office's reception desk parts in store colours plus a sign), candy rack; carts, the cart
+  (the office's reception desk parts in store colours plus a sign; a `BlockStoreCounter`, one
+  `shape` property from Core's `CsmRunCorners`, so it turns L and T corners with the reception
+  desk's corner pieces and their mirror images: `COUNTER_PARTS` / `COUNTER_RULES`), candy rack;
+  carts, the cart
   corral, basket stacks, security gates, the numbered aisle sign, magazine rack, bottle return;
   the fresh departments: butcher and seafood cases on the deli case's section (so the three
   join as one counter, a scale on each), bread racks, the self-serve pastry case, the hot food
@@ -119,7 +124,7 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   planes in octagon buckets), and the coffee station (coffee bar and cup counter that join, the
   brewer and fountain drink machine on the appliance framework, the fountain drink's sprite);
   the front of the store: pharmacy drop-off and pick-up counters (the reception desk's parts
-  with a sign on a post), a stacking shelf wall and hanging PHARMACY and CONSULTATION signs (an
+  with a sign on a post, cornering as the service desk does), a stacking shelf wall and hanging PHARMACY and CONSULTATION signs (an
   Rx and a capsule, never a cross), the wall-hung tobacco case, the lottery dispenser and
   terminal (an invented lottery), the ice merchandiser, propane exchange cage and firewood rack,
   and the coin, photo and movie kiosks, every sign a 4:1 band of one of seven shared 64 px
