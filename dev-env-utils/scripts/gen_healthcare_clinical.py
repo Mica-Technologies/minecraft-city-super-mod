@@ -4,8 +4,9 @@ gen_healthcare_clinical.py -- the Healthcare module's ICU, emergency department,
 and surgery support pieces.
 
 The ventilator, the ICU pendant and the drop column every ceiling-hung piece shares, the crash
-cart and the rolling defibrillator, the nurses' station counters (straight, with monitors, and the
-outside corner, joining like the furniture reception desk), the patient status board, the
+cart and the rolling defibrillator, the nurses' station counters (straight and with monitors,
+turning L and T corners by themselves, and the hand-placed outside corner), the patient status
+board, the
 workstation on wheels, the portable ultrasound cart, the automated dispensing cabinet, medication cart and medication fridge,
 the wheelchair, its storage rack and corral sign, the walker, the mobile and ceiling patient
 lifts, the triage desk, the trauma bay exam light, the decontamination shower (Life Safety has
@@ -966,15 +967,53 @@ def _station_call_lit():
     return _call_screen(True, False)
 
 
-def station_state(parts):
+# The counters' shapes (BlockNurseStation, one shape property from Core's CsmRunCorners, #428):
+# the body on a straight run, an end panel where the run stops (east is the block's right,
+# facing.rotateY(), as the run has always named it), and on a corner its own piece at the
+# block's own facing. ST_OUTER wraps the ledge and front round the outside of an L turning left
+# (the hand-placed corner's geometry, its front stopping at the side panel); its mirror image
+# turns right. ST_INNER meets the other run's front in the inside of an L at the front right; its
+# mirror image at the front left. Every _end shape adds the end panel on the corner's own side.
+ST_OUTER = [el([1.5, 0, 1.5], [16, 15, 2.5], "front", faces=("north", "south", "west")),
+            el([1.5, 0, 2.5], [2.5, 15, 16], "front", faces=("west", "east")),
+            el([0, 15, 0], [16, 16, 6], "top"),
+            el([0, 15, 6], [6, 16, 16], "top"),
+            el([6, 11, 5.5], [16, 15, 6], "carcass", faces=("south",)),
+            el([5.5, 11, 6], [6, 15, 16], "carcass", faces=("east",)),
+            el([2.5, 11, 6], [5.5, 11.75, 16], "top"),
+            el([2.5, 11, 2.5], [16, 11.75, 6], "top"),
+            el([6, 11, 6], [16, 11.75, 16], "top")]
+# Inside: the other run is in front, facing east (its front at x 13.5..14.5, its ledge x 10..16,
+# its work surface x 1..13.5: the body turned 90); the two fronts and ledges meet in the
+# north-east corner, the work surfaces flush, the drawer bank under this run's.
+ST_INNER = [el([13.5, 0, 1.5], [16, 15, 2.5], "front", faces=("north", "south", "west")),
+            el([13.5, 0, 0], [14.5, 15, 1.5], "front", faces=("east", "west")),
+            el([10, 15, 0], [16, 16, 6], "top"),
+            el([10, 11, 5.5], [16, 15, 6], "carcass", faces=("south",)),
+            el([10, 11, 0], [10.5, 15, 5.5], "carcass", faces=("west",)),
+            el([1, 11, 0], [13.5, 11.75, 15], "top"),
+            el([13.5, 11, 2.5], [16, 11.75, 15], "top"),
+            el([10, 0, 3], [15.5, 11, 14], "carcass", per={"south": "drawers"},
+               uv={"south": FULL})]
+ST_RULES = [
+    ("station_body", "single|end_left|end_right|straight"),
+    ("station_end_west", "single|end_left|outer_right_end|inner_left_end"),
+    ("station_end_east", "single|end_right|outer_left_end|inner_right_end"),
+    ("station_outer_left", "outer_left|outer_left_end"),
+    ("station_outer_right", "outer_right|outer_right_end"),
+    ("station_inner_right", "inner_right|inner_right_end"),
+    ("station_inner_left", "inner_left|inner_left_end"),
+]
+
+
+def station_parts(rules):
+    """Multipart parts: each (model, shapes) of ``rules`` for every facing, turned."""
     out = []
     for f, y in hc.ROT_Y.items():
-        out.append({"when": {"facing": f}, "apply": {"model": M(parts[0]), "y": y}})
-        out.append({"when": {"facing": f, "east": "false"},
-                    "apply": {"model": M("station_end_east"), "y": y}})
-        out.append({"when": {"facing": f, "west": "false"},
-                    "apply": {"model": M("station_end_west"), "y": y}})
-    return {"multipart": out}
+        for name, shapes in rules:
+            out.append({"when": {"facing": f, "shape": shapes},
+                        "apply": {"model": M(name), "y": y}})
+    return out
 
 
 ST_NAMES = {
@@ -990,45 +1029,74 @@ ST_NAMES = {
 ST_BOX = (0, 0, 0, 16, 16, 16)
 st_tex = dict(ST_TEX, kbd=T("keyboard"))
 C.add("nurse_station_counter",
-      'new BlockNurseStation("nurse_station_counter", %s, false)' % B(*ST_BOX),
+      'new BlockNurseStation("nurse_station_counter", %s)' % B(*ST_BOX),
       ST_NAMES["nurse_station_counter"],
       {"station_body": model(st_tex, ST_BODY),
        "station_end_east": model(st_tex, ST_END),
        "station_end_west": model(st_tex, mirror_x(ST_END)),
+       "station_outer_left": model(st_tex, ST_OUTER),
+       "station_outer_right": model(st_tex, mirror_x(ST_OUTER)),
+       "station_inner_right": model(st_tex, ST_INNER),
+       "station_inner_left": model(st_tex, mirror_x(ST_INNER)),
        "station_item": model(st_tex, ST_BODY + ST_END + mirror_x(ST_END), display=ITEM_SMALL)},
-      station_state(["station_body"]), item={"parent": MI("station_item")}, tab=CL)
+      {"multipart": station_parts(ST_RULES)}, item={"parent": MI("station_item")}, tab=CL)
 # The counter with monitors shows its master panel's calls (BlockNurseStationMonitors): the
 # room lamps are actual state from its tile entity, room1..room6 as the panel's. With no call the
 # screens chart; with any, both show the CALL screen, and each calling room's cell is lit by an
-# overlay part.
+# overlay part. It takes the counter's shapes, and its monitors follow them: on a straight run
+# and an inside corner (whose ledge is only the corner's) they stand as on the body; on an
+# outside corner the wrapped ledge leaves a square of work surface in the inside of the L, so
+# the pair and a keyboard turn 45 degrees there as one piece, toward the nurse. Turned, never
+# mirrored, so the screens and their room numbers still read left to right.
+ST_MON_MIDDLE = (8, 10)  # the middle of the pair of monitors on the body
+ST_KBD_TURNED = [el([5, 11.75, 11.5], [11, 12.1, 13.5], "body", per={"up": "kbd"},
+                    uv={"up": FULL})]
+# (suffix, shapes, angle, where the pair's middle goes); a None angle leaves it as drawn
+ST_MON_POSES = (
+    ("", "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|"
+         "inner_right_end", None, None),
+    ("_outer_left", "outer_left|outer_left_end", 45, (10.8, 10.8)),
+    ("_outer_right", "outer_right|outer_right_end", -45, (5.2, 10.8)),
+)
+
+
 def monitors_models():
     call_tex = dict(st_tex, call=T("station_call"), lit=T("station_call_lit"))
-    out = {"station_monitors": model(st_tex, st_monitor_body(1.5) + st_monitor_body(8.5)
-                                     + ST_KBD),
-           "station_monitors_chart": model(st_tex, [st_screen(0, "chart"),
-                                                    st_screen(1, "chart")]),
-           "station_monitors_call": model(call_tex, [st_screen(0, "call", [0, 0, 16, 8]),
-                                                     st_screen(1, "call", [0, 8, 16, 16])]),
-           "station_monitors_item": model(st_tex, ST_BODY + ST_END + mirror_x(ST_END) + ST_MON,
+    out = {"station_monitors_item": model(st_tex, ST_BODY + ST_END + mirror_x(ST_END) + ST_MON,
                                           display=ITEM_SMALL)}
-    for i in range(6):
-        out["station_call_room%d" % (i + 1)] = model(call_tex, [st_room_overlay(i)])
+    for suffix, _shapes, angle, to in ST_MON_POSES:
+        def pose(els, a=angle, t=to):
+            return els if a is None else hw.turn_group(els, a, ST_MON_MIDDLE, t)
+        kbd = ST_KBD if angle is None else ST_KBD_TURNED
+        out["station_monitors" + suffix] = model(st_tex, pose(
+            st_monitor_body(1.5) + st_monitor_body(8.5) + kbd))
+        out["station_monitors_chart" + suffix] = model(st_tex, pose(
+            [st_screen(0, "chart"), st_screen(1, "chart")]))
+        out["station_monitors_call" + suffix] = model(call_tex, pose(
+            [st_screen(0, "call", [0, 0, 16, 8]), st_screen(1, "call", [0, 8, 16, 16])]))
+        for i in range(6):
+            out["station_call_room%d%s" % (i + 1, suffix)] = model(call_tex,
+                                                                   pose([st_room_overlay(i)]))
     return out
 
 
 def monitors_state():
-    parts = station_state(["station_body"])["multipart"]
-    for f, y in hc.ROT_Y.items():
-        parts.append({"when": {"facing": f}, "apply": {"model": M("station_monitors"), "y": y}})
-        quiet = {"facing": f}
-        quiet.update({"room%d" % (i + 1): "false" for i in range(6)})
-        parts.append({"when": quiet, "apply": {"model": M("station_monitors_chart"), "y": y}})
-        parts.append({"when": {"OR": [{"facing": f, "room%d" % (i + 1): "true"}
-                                      for i in range(6)]},
-                      "apply": {"model": M("station_monitors_call"), "y": y}})
-        for i in range(6):
-            parts.append({"when": {"facing": f, "room%d" % (i + 1): "true"},
-                          "apply": {"model": M("station_call_room%d" % (i + 1)), "y": y}})
+    parts = station_parts(ST_RULES)
+    for suffix, shapes, _angle, _to in ST_MON_POSES:
+        for f, y in hc.ROT_Y.items():
+            parts.append({"when": {"facing": f, "shape": shapes},
+                          "apply": {"model": M("station_monitors" + suffix), "y": y}})
+            quiet = {"facing": f, "shape": shapes}
+            quiet.update({"room%d" % (i + 1): "false" for i in range(6)})
+            parts.append({"when": quiet,
+                          "apply": {"model": M("station_monitors_chart" + suffix), "y": y}})
+            parts.append({"when": {"OR": [{"facing": f, "shape": shapes,
+                                           "room%d" % (i + 1): "true"} for i in range(6)]},
+                          "apply": {"model": M("station_monitors_call" + suffix), "y": y}})
+            for i in range(6):
+                parts.append({"when": {"facing": f, "shape": shapes, "room%d" % (i + 1): "true"},
+                              "apply": {"model": M("station_call_room%d%s" % (i + 1, suffix)),
+                                        "y": y}})
     return {"multipart": parts}
 
 
@@ -1038,6 +1106,8 @@ C.add("nurse_station_counter_monitors",
       monitors_models(), monitors_state(),
       item={"parent": MI("station_monitors_item")}, tab=CL)
 
+# The hand-placed outside corner (BlockNurseStationCorner): kept for the worlds that hold it now
+# that counters turn their corners by themselves. It stores its facing and nothing else.
 ST_CORNER = [el([0, 0, 1.5], [16, 15, 2.5], "front", faces=("north", "south", "east")),
              el([1.5, 0, 2.5], [2.5, 15, 16], "front", faces=("west", "east"),
                 per={"west": "front", "east": "front"}),
@@ -1049,11 +1119,10 @@ ST_CORNER = [el([0, 0, 1.5], [16, 15, 2.5], "front", faces=("north", "south", "e
              el([2.5, 11, 2.5], [16, 11.75, 6], "top"),
              el([6, 11, 6], [16, 11.75, 16], "top")]
 C.add("nurse_station_corner",
-      'new BlockNurseStation("nurse_station_corner", %s, true)' % B(*ST_BOX),
+      'new BlockNurseStationCorner("nurse_station_corner", %s)' % B(*ST_BOX),
       ST_NAMES["nurse_station_corner"],
       {"station_corner": model(st_tex, ST_CORNER, display=ITEM_SMALL)},
-      hc.facing_state(M("station_corner"), {"east": {"false": {}, "true": {}},
-                                            "west": {"false": {}, "true": {}}}), tab=CL)
+      hc.facing_state(M("station_corner")), tab=CL)
 
 # ==========================================================================================
 # Status board, workstation on wheels, dispensing, medication

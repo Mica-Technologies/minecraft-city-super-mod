@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_body",
@@ -12,7 +13,17 @@
     {
       "when": {
         "facing": "north",
-        "east": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_end_west",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_end_east",
@@ -22,16 +33,47 @@
     {
       "when": {
         "facing": "north",
-        "west": "false"
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:healthcare/clinical/station_end_west",
+        "model": "csm:healthcare/clinical/station_outer_left",
         "y": 0
       }
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "north",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_body",
@@ -41,7 +83,17 @@
     {
       "when": {
         "facing": "east",
-        "east": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_end_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_end_east",
@@ -51,16 +103,47 @@
     {
       "when": {
         "facing": "east",
-        "west": "false"
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:healthcare/clinical/station_end_west",
+        "model": "csm:healthcare/clinical/station_outer_left",
         "y": 90
       }
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_body",
@@ -70,7 +153,17 @@
     {
       "when": {
         "facing": "south",
-        "east": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_end_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_end_east",
@@ -80,16 +173,47 @@
     {
       "when": {
         "facing": "south",
-        "west": "false"
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:healthcare/clinical/station_end_west",
+        "model": "csm:healthcare/clinical/station_outer_left",
         "y": 180
       }
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_body",
@@ -99,7 +223,17 @@
     {
       "when": {
         "facing": "west",
-        "east": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_end_west",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_end_east",
@@ -109,16 +243,47 @@
     {
       "when": {
         "facing": "west",
-        "west": "false"
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:healthcare/clinical/station_end_west",
+        "model": "csm:healthcare/clinical/station_outer_left",
         "y": 270
       }
     },
     {
       "when": {
-        "facing": "north"
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_monitors",
@@ -128,6 +293,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "false",
         "room2": "false",
         "room3": "false",
@@ -145,26 +311,32 @@
         "OR": [
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room1": "true"
           },
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room2": "true"
           },
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room3": "true"
           },
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room4": "true"
           },
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room5": "true"
           },
           {
             "facing": "north",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room6": "true"
           }
         ]
@@ -177,6 +349,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "true"
       },
       "apply": {
@@ -187,6 +360,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room2": "true"
       },
       "apply": {
@@ -197,6 +371,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room3": "true"
       },
       "apply": {
@@ -207,6 +382,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room4": "true"
       },
       "apply": {
@@ -217,6 +393,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room5": "true"
       },
       "apply": {
@@ -227,6 +404,7 @@
     {
       "when": {
         "facing": "north",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room6": "true"
       },
       "apply": {
@@ -236,7 +414,8 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_monitors",
@@ -246,6 +425,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "false",
         "room2": "false",
         "room3": "false",
@@ -263,26 +443,32 @@
         "OR": [
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room1": "true"
           },
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room2": "true"
           },
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room3": "true"
           },
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room4": "true"
           },
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room5": "true"
           },
           {
             "facing": "east",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room6": "true"
           }
         ]
@@ -295,6 +481,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "true"
       },
       "apply": {
@@ -305,6 +492,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room2": "true"
       },
       "apply": {
@@ -315,6 +503,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room3": "true"
       },
       "apply": {
@@ -325,6 +514,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room4": "true"
       },
       "apply": {
@@ -335,6 +525,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room5": "true"
       },
       "apply": {
@@ -345,6 +536,7 @@
     {
       "when": {
         "facing": "east",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room6": "true"
       },
       "apply": {
@@ -354,7 +546,8 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_monitors",
@@ -364,6 +557,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "false",
         "room2": "false",
         "room3": "false",
@@ -381,26 +575,32 @@
         "OR": [
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room1": "true"
           },
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room2": "true"
           },
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room3": "true"
           },
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room4": "true"
           },
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room5": "true"
           },
           {
             "facing": "south",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room6": "true"
           }
         ]
@@ -413,6 +613,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "true"
       },
       "apply": {
@@ -423,6 +624,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room2": "true"
       },
       "apply": {
@@ -433,6 +635,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room3": "true"
       },
       "apply": {
@@ -443,6 +646,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room4": "true"
       },
       "apply": {
@@ -453,6 +657,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room5": "true"
       },
       "apply": {
@@ -463,6 +668,7 @@
     {
       "when": {
         "facing": "south",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room6": "true"
       },
       "apply": {
@@ -472,7 +678,8 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_monitors",
@@ -482,6 +689,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "false",
         "room2": "false",
         "room3": "false",
@@ -499,26 +707,32 @@
         "OR": [
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room1": "true"
           },
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room2": "true"
           },
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room3": "true"
           },
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room4": "true"
           },
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room5": "true"
           },
           {
             "facing": "west",
+            "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
             "room6": "true"
           }
         ]
@@ -531,6 +745,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room1": "true"
       },
       "apply": {
@@ -541,6 +756,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room2": "true"
       },
       "apply": {
@@ -551,6 +767,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room3": "true"
       },
       "apply": {
@@ -561,6 +778,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room4": "true"
       },
       "apply": {
@@ -571,6 +789,7 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room5": "true"
       },
       "apply": {
@@ -581,10 +800,1067 @@
     {
       "when": {
         "facing": "west",
+        "shape": "single|end_left|end_right|straight|inner_left|inner_left_end|inner_right|inner_right_end",
         "room6": "true"
       },
       "apply": {
         "model": "csm:healthcare/clinical/station_call_room6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room1": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room2": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room3": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room4": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room5": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_left|outer_left_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_left",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room1": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room2": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room3": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room4": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room5": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_left|outer_left_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room1": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room2": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room3": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room4": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room5": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_left|outer_left_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room1": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room2": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room3": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room4": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room5": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_left|outer_left_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room1": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room2": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room3": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room4": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room5": "true"
+          },
+          {
+            "facing": "north",
+            "shape": "outer_right|outer_right_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_right",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room1": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room2": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room3": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room4": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room5": "true"
+          },
+          {
+            "facing": "east",
+            "shape": "outer_right|outer_right_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room1": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room2": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room3": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room4": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room5": "true"
+          },
+          {
+            "facing": "south",
+            "shape": "outer_right|outer_right_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room1": "false",
+        "room2": "false",
+        "room3": "false",
+        "room4": "false",
+        "room5": "false",
+        "room6": "false"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_chart_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room1": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room2": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room3": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room4": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room5": "true"
+          },
+          {
+            "facing": "west",
+            "shape": "outer_right|outer_right_end",
+            "room6": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_monitors_call_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room1": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room1_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room2": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room2_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room3": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room3_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room4": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room4_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room5": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room5_outer_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end",
+        "room6": "true"
+      },
+      "apply": {
+        "model": "csm:healthcare/clinical/station_call_room6_outer_right",
         "y": 270
       }
     }
