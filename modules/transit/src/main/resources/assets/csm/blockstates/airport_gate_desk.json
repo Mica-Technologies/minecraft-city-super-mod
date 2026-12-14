@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_body"
@@ -10,7 +11,8 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_body",
@@ -19,7 +21,8 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_body",
@@ -28,7 +31,8 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_body",
@@ -38,7 +42,7 @@
     {
       "when": {
         "facing": "north",
-        "left": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_left"
@@ -47,7 +51,7 @@
     {
       "when": {
         "facing": "east",
-        "left": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_left",
@@ -57,7 +61,7 @@
     {
       "when": {
         "facing": "south",
-        "left": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_left",
@@ -67,7 +71,7 @@
     {
       "when": {
         "facing": "west",
-        "left": "false"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_left",
@@ -77,7 +81,7 @@
     {
       "when": {
         "facing": "north",
-        "right": "false"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_right"
@@ -86,7 +90,7 @@
     {
       "when": {
         "facing": "east",
-        "right": "false"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_right",
@@ -96,7 +100,7 @@
     {
       "when": {
         "facing": "south",
-        "right": "false"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_right",
@@ -106,10 +110,166 @@
     {
       "when": {
         "facing": "west",
-        "right": "false"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:transit/airport/airport_gate_desk_end_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_gate_desk_inner_left",
         "y": 270
       }
     }

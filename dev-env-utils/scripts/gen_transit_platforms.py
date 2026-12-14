@@ -19,8 +19,10 @@ track. What is here, and the class that places each (package transit.platform):
   running the way they were laid.
 - **Furniture**: a platform bench of perforated steel seats with armrests on a beam
   (BlockPlatformBench: benches join into one, an armrest at each joint and end armrests only at
-  its ends), a lean perch (BlockPlatformRun), a help point column with an information and an
-  emergency button and a red wall emergency point (BlockPlatformHelpPoint), CCTV (a ceiling dome
+  its ends, and turn L and T corners by themselves round a corner table, as beam seating does),
+  a lean perch (BlockPlatformRun: a straight run, its raked pad cannot be mitred), a help point
+  column with an information and an emergency button and a red wall emergency point
+  (BlockPlatformHelpPoint), CCTV (a ceiling dome
   and a camera on a wall bracket), a hanging double-faced clock (BlockPlatformClock, whose hands
   are its renderer's) and a clear-bag litter bin.
 - **Signs**: the hanging platform number sign (BlockPlatformNumberSign, 1 to 20, a texture per
@@ -51,6 +53,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lc  # noqa: E402
+import corner_elements as ce  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSETS = os.path.join(REPO, "modules", "transit", "src", "main", "resources", "assets", "csm")
@@ -925,15 +928,66 @@ def perch_parts():
                                          rail(15, 15.4, rail_faces + ("east",))])]
 
 
+# --- beam seating that turns corners (#428) -----------------------------------------------------
+# BlockPlatformBench keeps one shape property (Core's CsmRunShape, from CsmRunCorners) in place of
+# left and right: rows of a bench join along the row and turn L and T corners by themselves, as
+# beam seating does, round a corner table. On a straight piece the bench draws as it always has
+# (body, a joint or an end each side); the corner block is a table on the meeting of the two
+# beams, on a leg, with a length of beam out to each side it joins: behind it for an outside
+# corner (the other row behind, facing across), in front for an inside one, and along its own row
+# unless the row stops there (the table is its end). Each corner is drawn turning right, its
+# mirror image turning left, at the block's own facing. The seat backs are raked elements, so the
+# seats themselves cannot be cut and turned into a corner seat.
+def beam_corner_parts(beam_y, beam_z, beam_tex, leg_tex, table_tex, table_y):
+    """The eight corner pieces of beam seating whose beam runs y beam_y, z beam_z facing north:
+    [(part name, shape, elements)]."""
+    y0, y1 = beam_y
+    z0, z1 = beam_z
+    bx0, bx1 = 16 - z1, 16 - z0          # the other row's beam, which faces east
+    cx, cz = (bx0 + bx1) / 2, (z0 + z1) / 2
+    along_x = ("north", "south", "up", "down")
+    along_z = ("east", "west", "up", "down")
+    table = [B((1.5, table_y[0], 1.5), (14.5, table_y[1], 14.5), table_tex),
+             B((cx - 1, y1, cz - 1), (cx + 1, table_y[0], cz + 1), leg_tex, SIDES),
+             B((cx - 1, 0.5, cz - 1), (cx + 1, y0, cz + 1), leg_tex, SIDES),
+             B((cx - 2, 0, cz - 2), (cx + 2, 0.5, cz + 2), leg_tex, SIDES + ("up",))]
+    back = [B((bx0, y0, z0), (bx1, y1, 16), beam_tex, along_z)]
+    front = [B((bx0, y0, 0), (bx1, y1, z1), beam_tex, along_z)]
+    own_left = [B((0, y0, z0), (bx0, y1, z1), beam_tex, along_x)]
+    own_right = [B((bx1, y0, z0), (16, y1, z1), beam_tex, along_x)]
+    right = [("corner_outer", "outer_right", table + back + own_left),
+             ("corner_outer_end", "outer_right_end", table + back),
+             ("corner_inner", "inner_right", table + front + own_right),
+             ("corner_inner_end", "inner_right_end", table + front)]
+    left = [(name + "_left", shape.replace("right", "left"), ce.mirror_x(els))
+            for name, shape, els in right]
+    return right + left
+
+
+def beam_run_parts(parts, corners):
+    """A bench's straight parts (conditions on left and right, as bench_parts gives them), keyed
+    on the shape instead, and its corner pieces."""
+    shapes = {(): ce.SHAPE_STRAIGHT, (("left", True),): ce.SHAPE_JOINS_LEFT,
+              (("right", True),): ce.SHAPE_JOINS_RIGHT,
+              (("left", False),): ce.SHAPE_STRAIGHT_ENDS_LEFT,
+              (("right", False),): ce.SHAPE_STRAIGHT_ENDS_RIGHT}
+    out = [(name, {"shape": shapes[tuple(sorted(cond.items()))]}, els)
+           for name, cond, els in parts]
+    return out + [(name, {"shape": shape}, els) for name, shape, els in corners]
+
+
 def seating():
     tex = {"steel": C.T("steel"), "seat": C.T("seat"), "pad": C.T("pad"),
            "particle": C.T("seat")}
     parts = bench_parts()
+    item = item_of(parts, tex)
+    parts = beam_run_parts(parts, beam_corner_parts((4, 5.5), (8.5, 10), "steel", "steel",
+                                                    "seat", (6.6, 7.75)))
     models, state = multipart(parts, "platform_bench", tex)
     C.add("platform_bench",
           'new BlockPlatformBench("platform_bench", new double[]{0, 0, 3, 16, 15, 11})',
           names_of("Platform Bench", "Bahnsteigbank", "Banco de Andén", "Plattformsbänk"),
-          models, state, item=item_of(parts, tex), tab=TAB)
+          models, state, item=item, tab=TAB)
     parts = perch_parts()
     tex = {"steel": C.T("steel"), "pad": C.T("pad"), "stainless": C.T("stainless"),
            "particle": C.T("pad")}

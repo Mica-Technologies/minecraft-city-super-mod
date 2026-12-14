@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.transit.airport.BlockAirfieldLight;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockAirfieldSign;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockHelipadMarking;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockAirportCounter;
+import com.micatechnologies.minecraft.csm.transit.airport.BlockBagDropScale;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockBaggageCarousel;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockBoardingPassScanner;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockCheckinDesk;
@@ -285,7 +286,7 @@ public class CsmTabTransit extends CsmTab {
     // Airport terminal (gen_transit_airport.py --fragments): check-in, the queue, security, the
     // gate, the flight information boards, baggage claim, carts and wayfinding
     initTabBlock(new BlockCheckinDesk("airport_checkin_desk", new double[]{0, 0, 1, 16, 16, 15.6}));
-    initTabBlock(new BlockAirportCounter("airport_checkin_scale", "checkin", new double[]{0.4, 0, 1, 15.6, 12.2, 16}));
+    initTabBlock(new BlockBagDropScale("airport_checkin_scale", new double[]{0.4, 0, 1, 15.6, 12.2, 16}));
     initTabBlock(new BlockAirportCounter("airport_gate_desk", "gate", new double[]{0, 0, 1, 16, 16, 13.2}));
     initTabBlock(new BlockSelfCheckinKiosk("airport_self_checkin_kiosk", new double[]{3, 0, 4, 13, 16, 13}));
     initTabBlock(new BlockSelfCheckinKiosk("airport_self_checkin_kiosk_large", new double[]{1.33, 0, 2.5, 14.67, 32, 14.5}));
