@@ -1112,6 +1112,35 @@ The traps:
   every shape but an inner corner, whose top is only the corner's. A corner's box fills the
   block; a straight piece keeps the counter's 15/16. Only the facing is stored, as before, so a
   world saved when these were plain cabinets loads unchanged.
+- **The store fixtures that turn corners (#428).** `BlockMarketCornerRun` is a
+  `BlockMarketRun` with the same one `shape` property in place of `left` and `right`, joining
+  its group as before (a coffee bar and a cup counter are one station, oak and walnut bread racks
+  one rack): the coffee bar and cup counter, the bread racks, the pastry cases, the bulk bins,
+  the seasonal and folded clothes tables, and along a wall the pharmacy shelf wall and the
+  tobacco cases (an inside corner where two walls meet, an outside one round a wall's corner).
+  The generator cuts each group's corner pieces from its body (`corner_pieces`): every element
+  that runs the block's width (the carcass, the shelves, the tops, the glass) is cut and turned
+  by the office's `outer_corner` and `inner_corner`, and each group of touching elements that
+  does not (a stock column, a bin with its front, lid and scoop, a stack of folded tees) stays
+  whole on whichever run it fits on, untouched on the block's own run or turned a quarter onto
+  the other, and is left out where it would be cut or would meet the other run's. A turned
+  element keeps the texture window it showed, its top turned with it (a face `rotation`), so a
+  picture of stock stays the same picture. The coffee station's corner is its counter alone
+  (`DRINK_CORNER`), the same whichever block turns it; the tobacco case's has one smoked pane
+  across it (`TOBACCO_CORNER`) for the two sliding doors and their stile. The mirror images
+  (`outer_left`, `inner_left`) keep each face's window, so a sign still reads the right way
+  round. A corner's box covers both runs of its L at the fixture's own depth and height (a
+  counter's fills the block, a wall shelf's outside corner is the quarter behind it); 16 states
+  before, 48 now, only the facing stored. Straight on purpose: the checkout lane (a belt that
+  cannot turn, ending in the bagging counter), the produce stands (a tilted bed, whose turned
+  copy would be a hip no box can mitre), the clothes rail (a rolling rack on two end stands),
+  the ice merchandiser, propane cage, firewood rack and cart corral (free-standing units set
+  side by side, never wrapped round a corner), the gondolas and end caps (a gondola run ends in
+  an end cap), the curved-glass display cases and the glass-door coolers (#428's rule), and the
+  shops' wall shelf, display case and the pawn counter: the shop's goods are drawn by its
+  renderer at the straight shelf's places, which a corner would leave floating, and the display
+  case and pawn counter are the deli case's section with its curved glass, joining the deli,
+  butcher and seafood cases.
 - **The store counters no longer join the office's reception desk.** Cabinets used to join by
   line and finish, so a walnut pharmacy counter ran on into a walnut reception desk. A
   `BlockStoreCounter` joins only store counters (its kind in any colour, its group), and answers
