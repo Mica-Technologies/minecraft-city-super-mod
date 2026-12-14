@@ -103,8 +103,12 @@ public class BlockKitchenRun extends BlockKitchenCabinet {
       return ((IKitchenFitting) b).fitsRun(s, side.getOpposite(), g, getLine());
     }
     if (b instanceof BlockKitchenCorner) {
+      // The cabinet whose run it would carry is the one beside it, which is not always the one
+      // asking: a cabinet also asks this about its neighbours' sides.
+      Block run = world.getBlockState(at.offset(side.getOpposite())).getBlock();
+      BlockKitchenCabinet owner = run instanceof BlockKitchenRun ? (BlockKitchenRun) run : this;
       BlockKitchenCorner corner = (BlockKitchenCorner) b;
-      return corner.getLine() == getLine() && corner.getFinish().equals(getFinish())
+      return corner.getLine() == owner.getLine() && corner.getFinish().equals(owner.getFinish())
           && corner.acceptsRun(world, at, s, side.getOpposite(), g);
     }
     return false;
