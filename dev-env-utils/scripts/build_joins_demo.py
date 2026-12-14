@@ -59,7 +59,7 @@ def main():
     if not motd.endswith(" - " + WORLD):
         sys.exit("refusing: the loaded world is %r, not %r" % (motd, WORLD))
 
-    o.call("server_pregen_chunks", instance=server, x=-16, z=-96, toX=96, toZ=48,
+    o.call("server_pregen_chunks", instance=server, x=-48, z=-96, toX=96, toZ=48,
            chunksPerTick=4)
     player = o.call("server_list_players", instance=server)["players"][0]["name"]
     for cmd in ("/difficulty peaceful", "/gamerule doMobSpawning false",
@@ -67,10 +67,10 @@ def main():
                 "/weather clear", "/time set 6000", "/kill @e[type=!player]"):
         o.call("server_run_command", instance=server, command=cmd)
     time.sleep(2)
-    o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:air", x=-8,
+    o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:air", x=-40,
            y=FLOOR + 1, z=-88, toX=90, toY=FLOOR + 10, toZ=30, load=True)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:concrete",
-           metadata=8, x=-8, y=FLOOR, z=-88, toX=90, toY=FLOOR, toZ=30, load=True)
+           metadata=8, x=-40, y=FLOOR, z=-88, toX=90, toY=FLOOR, toZ=30, load=True)
 
     blocks, signs = [], []
     y0 = FLOOR + 1
@@ -289,7 +289,7 @@ def main():
     kb, dw = "csm:kitchen_base_cabinet_oak", "csm:dishwasher_stainless"
     # the cabinet beside the dishwasher stays straight, the run behind butting against its back
     run([(0, 0, kb, N), (1, 0, dw, N), (0, 1, kb, E), (0, 2, kb, E)], 60, z)
-    # the same with the dishwasher's place taken by a cabinet: an outside corner
+    # the same with a cabinet in the dishwasher's place: also straight, as the run goes on there
     run([(0, 0, kb, N), (1, 0, kb, N), (0, 1, kb, E), (0, 2, kb, E)], 66, z)
     sign(57, z, "kitchen T", "by dishwasher")
     z -= 5
@@ -299,6 +299,27 @@ def main():
          (-2, 0, "csm:sofa_navy", N), (0, -1, "csm:sofa_red", W), (0, -2, "csm:sofa_red", W)],
         62, z)
     sign(57, z, "sofa corner", "block")
+
+    # market fixtures, in a column west of the rest
+    families4 = [
+        ("csm:coffee_bar_grey", "csm:cup_counter_walnut"),
+        ("csm:bread_rack_oak", "csm:bread_rack_walnut"),
+        ("csm:pastry_case_white", "csm:pastry_case_walnut"),
+        ("csm:bulk_bins_nuts", "csm:bulk_bins_candy"),
+        ("csm:seasonal_table_summer", "csm:seasonal_table_harvest"),
+        ("csm:apparel_table_oak", "csm:apparel_table_white"),
+        ("csm:pharmacy_shelf_white", "csm:pharmacy_shelf_white"),
+        ("csm:tobacco_case_black", "csm:tobacco_case_walnut"),
+    ]
+    for i, (block, other) in enumerate(families4):
+        z = -30 - 5 * i
+        corner_set(block, other, z, x0=-32)
+        sign(-35, z, block.split(":")[1].replace("_", " "), "")
+    # a walnut run beside a walnut corner block, an oak run behind: the oak end stays drawn
+    wb = "csm:kitchen_base_cabinet_walnut"
+    run([(0, 0, wb, N), (1, 0, "csm:kitchen_corner_cabinet_walnut", N),
+         (0, 1, kb, E), (0, 2, kb, E)], -32, -72)
+    sign(-35, -72, "corner block", "other finish")
 
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"
