@@ -11,8 +11,9 @@ import net.minecraft.world.IBlockAccess;
 
 /**
  * The corner of an L-shaped sofa: a seat with its back along two sides (behind it and to its
- * right), open on the other two -- its left and its front -- where sofas of the same fabric join
- * it. A sofa to its left faces the way the corner does; a sofa in front of it faces the corner's
+ * right), open on the other two -- its left and its front -- where sofas of its kind, in any
+ * fabric, join it. Sofas turn their own corners now ({@link BlockSofa}); this block stays
+ * registered and working for the worlds that hold it. A sofa to its left faces the way the corner does; a sofa in front of it faces the corner's
  * left, its back running on from the corner's right-hand back.
  *
  * <p>{@link #LEFT} and {@link #FRONT} say whether such a sofa is there (actual state). Where an
@@ -57,15 +58,24 @@ public class BlockSofaCorner extends BlockResidentialFurniture {
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world, BlockPos pos) {
     IBlockState s = super.getActualState(state, world, pos);
     EnumFacing g = s.getValue(FACING);
-    return s.withProperty(LEFT, sofa(world, pos.offset(g.rotateYCCW()), g))
-        .withProperty(FRONT, sofa(world, pos.offset(g), g.rotateYCCW()));
+    return s.withProperty(LEFT, sofa(world, pos, g.rotateYCCW(), g))
+        .withProperty(FRONT, sofa(world, pos, g, g.rotateYCCW()));
   }
 
-  /** Whether a sofa of this corner's fabric is at {@code at}, facing {@code facing}. */
-  private boolean sofa(IBlockAccess world, BlockPos at, EnumFacing facing) {
+  /**
+   * Whether a sofa of this corner's kind, in any fabric, is past {@code side} of the corner at
+   * {@code pos}, facing {@code facing}, its run going on into the corner: a straight sofa, or a
+   * sofa turning a corner of its own whose run goes on this way. The sofa decides it
+   * ({@link BlockSofa#shape}) and reads only this corner's stored facing, so the two agree.
+   */
+  private boolean sofa(IBlockAccess world, BlockPos pos, EnumFacing side, EnumFacing facing) {
+    BlockPos at = pos.offset(side);
     IBlockState other = world.getBlockState(at);
-    return other.getBlock() instanceof BlockSofa
-        && ((BlockSofa) other.getBlock()).getFinish().equals(getFinish())
-        && other.getValue(FACING) == facing;
+    if (!(other.getBlock() instanceof BlockSofa) || other.getValue(FACING) != facing) {
+      return false;
+    }
+    BlockSofa sofa = (BlockSofa) other.getBlock();
+    return sofa.isCornerOfKind(this)
+        && sofa.shape(world, at, facing).joins(facing, side.getOpposite());
   }
 }

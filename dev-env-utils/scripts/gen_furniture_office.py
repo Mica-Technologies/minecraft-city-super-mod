@@ -1860,7 +1860,7 @@ PIECES = [
                              + DRAWERS + ')'}),
     ("office_shelving", "shelving", LAMINATES,
      ("Office Shelving", "Büroregal", "Estantería de oficina", "Kontorshylla"),
-     {"java": 'new BlockBookcase("%s", new int[]{0, 0, 10, 16, 16, 16})'}),
+     {"java": 'new BlockBookcaseRun("%s", new int[]{0, 0, 10, 16, 16, 16})'}),
     ("conference_table", "table", LAMINATES,
      ("Conference Table", "Konferenztisch", "Mesa de reuniones", "Konferensbord"),
      {"parts": {"top": CT_TOP, "apron": CT_APRON, "leg": CT_LEG, "apron_a": CT_APRON_A,

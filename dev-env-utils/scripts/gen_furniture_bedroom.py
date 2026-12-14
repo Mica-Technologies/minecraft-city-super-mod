@@ -35,7 +35,8 @@ as the kitchen's refrigerator.
 
 What joins (the Java classes compute it as actual state; nothing is stored):
 
-  * the desk joins left and right into one long desk, a side panel only where it stops;
+  * the desk joins left and right into one long desk, a side panel only where it stops,
+    and turns L and T corners by itself (#428);
   * the closet joins left and right into a wall of closets, end panels only at its ends;
   * the rug joins on all four sides into a rug of any size: its bound border runs only along
     an open side, so a 3 x 4 patch is one rug with one border.
@@ -590,6 +591,12 @@ DESK_BODY = ([board([0, 11.25, 3.5], [16, 12, 16]),
              + shaker(3, 13, 9.4, 11.15, 4.0, grain="h", frame=0.6)
              + bar_h(8, 10.1, 4.0, w=3.0))
 DESK_END = [board([0, 0, 3.75], [1, 11.25, 15.75], grain="v")]
+# Desks turn corners by themselves (BlockStorageRun, #428). A corner is the top over the modesty
+# panel and a plain apron, the drawer staying on the straight blocks; an outside corner stands on
+# a leg under its outside corner, where no run's end panel reaches.
+DESK_PLAIN = DESK_BODY[:2] + [board([0, 9.5, 4], [16, 11.25, 4.5], faces=("north", "down"))]
+DESK_RUN = R.storage_run(DESK_BODY, DESK_END, DESK_PLAIN, None,
+                         outer_extra=[leg([11.25, 0, 3.75], [12.25, 11.25, 4.75])])
 
 # --- desk chair: a swivel chair on four casters, upholstered seat and back ------------------
 DESK_CHAIR = ([el([2.5, 1, 7.25], [13.5, 2, 8.75], "metal_black"),
@@ -902,7 +909,7 @@ def entries():
         by_piece[piece] = rows
     by_piece["desk"] = [
         ("desk_%s" % fid, "desk", "desk", dict(ftex), names_with(DESK_NAMES, fnames),
-         'new BlockResidentialStorage("desk_%s", new int[]{0, 0, 3, 16, 12, 16}, 9, %s)'
+         'new BlockStorageRun("desk_%s", new int[]{0, 0, 3, 16, 12, 16}, 9, %s)'
          % (fid, DRAWERS))
         for fid, ftex, *fnames in WOODS]
     fid, ftex, *fnames = [w for w in WOODS if w[0] == "white"][0]
@@ -983,9 +990,8 @@ def base_models():
         out.append(("%s_item" % piece, geometry(geo, "wood")))
     for piece, kind, geo, *_ in SINGLES:
         out.append((piece, geometry(geo, "wood" if kind == "wood" else "fabric")))
-    out.append(("desk_body", geometry(DESK_BODY, "wood")))
-    out.append(("desk_left", geometry(DESK_END, "wood")))
-    out.append(("desk_right", geometry(mirror_x(DESK_END), "wood")))
+    for part, geo in DESK_RUN["parts"].items():
+        out.append(("desk_" + part, geometry(geo, "wood")))
     out.append(("desk_item", geometry(DESK_BODY + DESK_END + mirror_x(DESK_END), "wood")))
     body_l, body_u = split_halves(CLOSET_BODY)
     left_l, left_u = split_halves(CLOSET_END)
@@ -1059,11 +1065,10 @@ def generate(assets):
             copy_model(item, "%s_item" % piece, ftex)
             state = multipart_state(reg, R.faced([("body", {})]))
         elif kind == "desk":
-            for part in ("body", "left", "right"):
+            for part in DESK_RUN["parts"]:
                 copy_model(blk % part, "desk_%s" % part, ftex)
             copy_model(item, "desk_item", ftex)
-            state = multipart_state(reg, R.faced([("body", {}), ("left", {"left": "false"}),
-                                                  ("right", {"right": "false"})]))
+            state = multipart_state(reg, DESK_RUN["rules"])
         elif kind == "closet":
             for side in ("body", "left", "right"):
                 for half in ("lower", "upper"):

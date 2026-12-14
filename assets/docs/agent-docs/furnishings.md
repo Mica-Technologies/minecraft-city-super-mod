@@ -20,7 +20,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   rules on Core's `shape` property), `corner_run` (body, ends, a corner piece turning right,
   `outer`/`inner`, and its mirror image turning left, `outer_left`/`inner_left`),
   `outer_corner` and `inner_corner` (a corner from a body whose elements run the block's
-  width) and `CORNER_PARTS`
+  width) and `CORNER_PARTS`; and for its own runs, `storage_run` (the TV stand's, sideboard's and,
+  from the bedroom generator, the desk's corners cut from a plain body, `TV_PLAIN`,
+  `SIDEBOARD_PLAIN`, with `STILE_RULES` drawing a stile on each side joined along the run) and
+  `bookcase_run` (each stack part, body, plinth, stacked shelf and top, on a straight piece and on
+  each corner, keyed on up or down and the shape: `BOOKCASE_RUN`, which the office shelving
+  copies). The sofa's inside corner is the sofa corner block's body mirrored (`SOFA_INNER`), its
+  outside corner cut from its body (`SOFA_OUTER`)
 - `gen_furniture_kitchen.py` -- the Residential tab's kitchen, importing
   `gen_furniture_residential.py`'s helpers and finishes: base cabinets (doors, drawers, door and
   drawer, sink with a working tap), the louvred buffet base, the corner base that turns a run,
@@ -52,8 +58,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   finishes; single, double and king also in forest green and in white with a forest-green
   throw, `BED_FABRICS`, the throw beds on their own base models) drawn whole in `BedLayout`'s
   frame and cut at the block lines into one model per cell, the two-block pieces (dresser with mirror, wardrobe, standing mirror, vanity, the
-  joining white closet) cut into halves, the one-block storage and seats, and rugs whose border
-  is drawn only on an open side (multipart `OR` corners); `--check`, `--fragments`. The mattress
+  joining white closet) cut into halves, the one-block storage and seats, the desk that turns
+  corners (`DESK_RUN`, the residential `storage_run` from `DESK_PLAIN` with a leg under an
+  outside corner), and rugs whose border is drawn only on an open side (multipart `OR`
+  corners); `--check`, `--fragments`. The mattress
   heights must match `BedLayout.java`
 - `gen_furniture_bathroom.py` -- the bathroom, commercial restroom and laundry, importing the
   residential, kitchen, bedroom and appliance generators: toilet, pedestal sink, vanities that
@@ -87,8 +95,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   whose elements run the block's width (the bench, the desk's outside corner), the reception
   desk keeps its hand-drawn `RECEPTION_OUTER` /
   `RECEPTION_INNER` (the store counters copy all four base models) and the desk's inside corner
-  is the L-desk's `DESK_BLIND`; lockers, the trophy case, the shelving and the pew stay straight
-  runs; filing
+  is the L-desk's `DESK_BLIND`; the office shelving copies the residential bookcase's
+  `BOOKCASE_RUN` parts and rules, so it corners with it; lockers, the trophy case and the pew
+  stay straight runs; filing
   cabinet, office shelving (the bookcase's parts with binders), conference table, cubicle panels
   (`BlockCubiclePanel`: arms and posts from the neighbours, stacking, a shelf per face), office
   seating and the waiting bench (`BlockWaitingBench`), the whiteboard, chalkboard and cork board (`BlockWallBoard`:
@@ -117,8 +126,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `// ---- Lodge ----` block for the end of `CsmTabResidential`)
 - `gen_furniture_outdoor.py` -- the Residential tab's outdoor and backyard section, importing the
   residential, bedroom, appliance and living generators: the patio set (a slatted table joining
-  like the dining table, chairs, Adirondack chairs, two-block sun loungers, an outdoor sofa and
-  corner, rugs), umbrellas (free-standing, two blocks, and one for a table's middle; a square
+  like the dining table, chairs, Adirondack chairs, two-block sun loungers, an outdoor sofa that
+  turns corners, `OSOFA_PARTS` with `SOFA_RULES` on the shape, its inside corner the corner
+  block's body mirrored, and the corner block, rugs), umbrellas (free-standing, two blocks, and one for a table's middle; a square
   canopy of strips narrowing to the top, open or furled), the gas and charcoal grills (the
   appliance framework), fire pits, a cooler, a stacking chimney, the picket fence and gate
   (vanilla fence and gate behaviour), stepping stones (layouts picked by position), string
