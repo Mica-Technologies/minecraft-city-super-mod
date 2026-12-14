@@ -1,68 +1,80 @@
 package com.micatechnologies.minecraft.csm.healthcare.clinical;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmRunCorners;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRunShape;
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcare;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 
 /**
- * A nurses' station counter ({@code nurse_station_counter}, {@code nurse_station_counter_monitors},
- * {@code nurse_station_corner}): a transaction ledge over a front panel facing the corridor, a
- * work surface behind it at desk height. Counters side by side join into one counter, with an
- * end panel only where the run stops; the corner turns the run round an outside corner.
+ * A nurses' station counter ({@code nurse_station_counter}, and the counter with monitors): a
+ * transaction ledge over a front panel facing the corridor, a work surface behind it at desk
+ * height. Counters side by side join into one counter, with an end panel only where the run
+ * stops, and turn L and T corners by themselves as stairs do (#428): the ledge and front wrap
+ * round the outside of an L, or meet inside one.
  *
  * <p><b>Metadata</b>: bits 0-1 the facing (S 0, W 1, N 2, E 3), the way the front faces, towards
- * the corridor. The ends ({@link #EAST}, {@link #WEST}, actual state) are named in model space as
- * the corridor rail's are: {@code east} is the end at the left of someone facing the counter from
- * the corridor ({@code facing.rotateY()} in the world). An end is joined when the next cell that
- * way holds any station piece. The corner draws the front along its north and west sides (model
- * space), so a counter facing the same way joins it on its east side, and a counter facing the
- * corner's {@code facing.rotateYCCW()} (west, model space) joins it on its south side.</p>
+ * the corridor. Its one {@link #SHAPE} property (actual state, never stored) comes from
+ * {@link CsmRunCorners}: a counter joins any station piece that faces the same way beside it or
+ * turns a corner into it, and never one facing the other way, so two counters back to back stay
+ * two counters. Only the facing is stored, as it was when the ends were left and right booleans,
+ * so a world saved then loads unchanged.</p>
+ *
+ * <p>The hand-placed corner ({@code nurse_station_corner}, {@link BlockNurseStationCorner}) is a
+ * station piece too: counters read its facing as any other's, so a counter facing the same way
+ * joins it on its east side (model space) and one facing its {@code rotateYCCW()} joins it on its
+ * south side, as before.</p>
  *
  * @since 2026.10
  */
 public class BlockNurseStation extends BlockHealthcare {
 
-  /** Joined at the model's east end. */
-  public static final PropertyBool EAST = PropertyBool.create("east");
-  /** Joined at the model's west end. */
-  public static final PropertyBool WEST = PropertyBool.create("west");
+  /** The counter's shape (actual state). */
+  public static final PropertyEnum<CsmRunShape> SHAPE = CsmRunCorners.SHAPE;
 
-  private static final IProperty<?>[] ACTUAL = {EAST, WEST};
-
-  private final boolean corner;
+  private static final IProperty<?>[] ACTUAL = {SHAPE};
 
   /**
-   * Constructs a station piece.
+   * Constructs a station counter.
    *
    * @param registryName its registry name
    * @param box          its box facing north, in sixteenths
-   * @param corner       whether it is the outside corner (which has no ends of its own)
    */
-  public BlockNurseStation(String registryName, int[] box, boolean corner) {
+  public BlockNurseStation(String registryName, int[] box) {
     super(registryName, box, HealthcareMaterial.WOOD, Mount.FLOOR, true);
-    this.corner = corner;
   }
 
   @Override
   protected IProperty<?>[] actualProperties() {
-    // read while constructing, before {@code corner} is set: every piece has the two ends, the
-    // corner simply never draws them
     return ACTUAL;
   }
 
   @Override
   protected IBlockState defaultExtras(IBlockState state) {
-    return state.withProperty(EAST, false).withProperty(WEST, false);
+    return state.getPropertyKeys().contains(SHAPE)
+        ? state.withProperty(SHAPE, CsmRunShape.SINGLE) : state;
   }
 
-  private static boolean station(IBlockAccess world, BlockPos pos) {
-    return world.getBlockState(pos).getBlock() instanceof BlockNurseStation;
+  /**
+   * Whether a neighbouring block is a station piece: the counters, the counter with monitors and
+   * the hand-placed corner all join one another.
+   *
+   * @param self  the piece asking
+   * @param other its neighbour
+   *
+   * @return whether they join
+   *
+   * @since 2026.12
+   */
+  public static boolean sameKind(Block self, @Nullable Block other) {
+    return other instanceof BlockNurseStation;
   }
 
   @Override
@@ -71,11 +83,10 @@ public class BlockNurseStation extends BlockHealthcare {
   public IBlockState getActualState(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
       @Nonnull BlockPos pos) {
     IBlockState s = super.getActualState(state, world, pos);
-    if (corner) {
+    if (!s.getPropertyKeys().contains(SHAPE)) {
       return s;
     }
-    EnumFacing facing = s.getValue(FACING);
-    return s.withProperty(EAST, station(world, pos.offset(facing.rotateY())))
-        .withProperty(WEST, station(world, pos.offset(facing.rotateYCCW())));
+    return s.withProperty(SHAPE, CsmRunCorners.shape(world, pos, this, FACING,
+        BlockNurseStation::sameKind));
   }
 }

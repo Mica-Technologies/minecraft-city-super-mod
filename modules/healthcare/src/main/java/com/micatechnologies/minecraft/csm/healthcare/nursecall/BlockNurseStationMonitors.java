@@ -24,7 +24,9 @@ import net.minecraft.world.World;
  * two charting screens give way to a flashing CALL screen with the panel's six room numbers, rooms
  * 1-3 on the left screen and 4-6 on the right, each lit while that room calls.
  *
- * <p>It is a counter like the others (it joins them, and its ends are actual state) with the
+ * <p>It is a counter like the others (it joins them and turns their corners, its shape actual
+ * state; on an outside corner the two monitors stand turned toward the nurse in the inside of
+ * the L, where the wrapped ledge leaves room for them) with the
  * master panel's room lamps added: its tile entity's {@code rooms} byte, one bit a room as the
  * panel's, read into the actual state ({@link BlockNurseCallMasterPanel#ROOM}) for the baked
  * multipart model. Nothing ticks and nothing is drawn by a renderer: the network sets the byte when
@@ -44,10 +46,9 @@ public class BlockNurseStationMonitors extends BlockNurseStation implements
   private static final IProperty<?>[] ACTUAL = actual();
 
   private static IProperty<?>[] actual() {
-    IProperty<?>[] out = new IProperty<?>[2 + BlockNurseCallMasterPanel.ROOMS];
-    out[0] = EAST;
-    out[1] = WEST;
-    System.arraycopy(BlockNurseCallMasterPanel.ROOM, 0, out, 2, BlockNurseCallMasterPanel.ROOMS);
+    IProperty<?>[] out = new IProperty<?>[1 + BlockNurseCallMasterPanel.ROOMS];
+    out[0] = SHAPE;
+    System.arraycopy(BlockNurseCallMasterPanel.ROOM, 0, out, 1, BlockNurseCallMasterPanel.ROOMS);
     return out;
   }
 
@@ -57,7 +58,7 @@ public class BlockNurseStationMonitors extends BlockNurseStation implements
    * @param box its box facing north, in sixteenths
    */
   public BlockNurseStationMonitors(int[] box) {
-    super("nurse_station_counter_monitors", box, false);
+    super("nurse_station_counter_monitors", box);
   }
 
   @Override

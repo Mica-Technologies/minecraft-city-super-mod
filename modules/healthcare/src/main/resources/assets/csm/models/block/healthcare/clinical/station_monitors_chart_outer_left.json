@@ -1,0 +1,80 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "front": "csm:blocks/healthcare/clinical/station_front",
+    "top": "csm:blocks/healthcare/clinical/solid_surface",
+    "carcass": "csm:blocks/healthcare/clinical/carcass",
+    "drawers": "csm:blocks/healthcare/clinical/drawer_bank",
+    "body": "csm:blocks/healthcare/wards/monitor_body",
+    "chart": "csm:blocks/healthcare/clinical/chart_screen",
+    "grey": "csm:blocks/healthcare/wards/frame_grey",
+    "particle": "csm:blocks/healthcare/clinical/carcass",
+    "kbd": "csm:blocks/healthcare/clinical/keyboard"
+  },
+  "elements": [
+    {
+      "from": [
+        4.7,
+        13.4,
+        11.45
+      ],
+      "to": [
+        9.9,
+        16.6,
+        11.6
+      ],
+      "faces": {
+        "south": {
+          "texture": "#chart",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.8,
+          15.0,
+          10.8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        11.7,
+        13.4,
+        11.45
+      ],
+      "to": [
+        16.9,
+        16.6,
+        11.6
+      ],
+      "faces": {
+        "south": {
+          "texture": "#chart",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.8,
+          15.0,
+          10.8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ]
+}
