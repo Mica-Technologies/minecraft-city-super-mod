@@ -63,9 +63,9 @@ def main():
         o.call("server_run_command", instance=server, command=cmd)
     time.sleep(2)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:air", x=-8,
-           y=FLOOR + 1, z=-20, toX=90, toY=FLOOR + 10, toZ=30, load=True)
+           y=FLOOR + 1, z=-28, toX=90, toY=FLOOR + 10, toZ=30, load=True)
     o.call("server_set_blocks", instance=server, mode="fill", block="minecraft:concrete",
-           metadata=8, x=-8, y=FLOOR, z=-20, toX=90, toY=FLOOR, toZ=30, load=True)
+           metadata=8, x=-8, y=FLOOR, z=-28, toX=90, toY=FLOOR, toZ=30, load=True)
 
     blocks, signs = [], []
     y0 = FLOOR + 1
@@ -190,6 +190,30 @@ def main():
     for (x, z) in ((17, 24), (18, 24), (17, 25), (17, 26)):
         put(x, y0, z, CL)
     sign(7, 13, "Chain-link", "on a step")
+
+    # --- store counters turning corners by themselves (facing as horizontal index) --------------
+    SD, SDR = "csm:service_desk_blue", "csm:service_desk_red"
+    PD, PP = "csm:pharmacy_dropoff_teal", "csm:pharmacy_pickup_walnut"
+
+    def run(cells, base_x, base_z):
+        for (dx, dz, block, f) in cells:
+            put(base_x + dx, y0, base_z + dz, block, f)
+
+    cz = -24
+    run([(0, 0, SD, N), (1, 0, SD, N), (2, 0, SD, N)], 0, cz)                      # straight
+    run([(-1, 0, SD, N), (0, 0, SD, N), (0, 1, SD, E), (0, 2, SD, E)], 7, cz)     # outer L
+    run([(0, 0, SD, N), (1, 0, SD, N), (0, -1, SD, E), (0, -2, SD, E)], 12, cz + 2)  # inner L
+    run([(0, 0, SD, N), (0, 1, SD, E)], 17, cz)                                   # short L
+    run([(0, 0, SD, N), (1, 0, SD, N), (2, 0, SD, N), (1, 1, SD, E), (1, 2, SD, E)],
+        21, cz)                                                                   # T
+    run([(0, 0, SD, N), (1, 0, SD, N), (2, 0, SD, N), (0, 1, SD, W), (2, 1, SD, E)],
+        27, cz)                                                                   # U
+    run([(0, 0, SD, N), (1, 0, SD, E), (1, 1, SD, S), (0, 1, SD, W)], 33, cz)     # island
+    run([(0, 0, SD, S), (1, 0, SD, W), (1, 1, SD, N), (0, 1, SD, E)], 37, cz)     # booth
+    run([(0, 0, SD, N), (1, 0, SD, N), (0, 1, SD, S), (1, 1, SD, S)], 41, cz)     # back to back
+    run([(0, 0, SD, N), (1, 0, SDR, N), (1, 1, SDR, E), (3, 0, PD, N), (4, 0, PP, N),
+         (5, 0, SD, N)], 45, cz)                                                  # colours, kinds
+    sign(20, cz - 3, "Store counters", "turn corners")
 
     # --- planter troughs ------------------------------------------------------------------------
     c, k = "csm:planter_trough_concrete", "csm:planter_trough_corten"
