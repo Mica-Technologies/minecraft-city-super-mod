@@ -334,7 +334,30 @@ public final class CsmObjModelLoader implements ICustomModelLoader {
         Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
       return CsmPartBakeCache.instance().bakeObj(this, state, format, bakedTextureGetter,
           () -> new PackedObjModel(super.bake(state, format, bakedTextureGetter),
-              unshadedSprites(bakedTextureGetter), particleSprite(bakedTextureGetter)));
+              unshadedSprites(bakedTextureGetter), particleSprite(bakedTextureGetter),
+              glows(bakedTextureGetter)));
+    }
+
+    /**
+     * Whether any of this model's materials, as retextured for this variant, has an emissive
+     * companion ({@link CsmEmissiveOverlay}), read from the material library so the quads need
+     * not be built to know. The companions are known by now: the atlas is stitched before the
+     * bake.
+     */
+    private boolean glows(Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+      OBJModel.MaterialLibrary lib = getMatLib();
+      for (String name : lib.getMaterialNames()) {
+        OBJModel.Material material = lib.getMaterial(name);
+        if (material == null || material.isWhite()
+            || material.getTexture().getTextureLocation().getPath().startsWith("#")) {
+          continue;
+        }
+        if (CsmEmissiveOverlay.hasCompanion(
+            bakedTextureGetter.apply(material.getTexture().getTextureLocation()))) {
+          return true;
+        }
+      }
+      return false;
     }
 
     /**
@@ -416,6 +439,38 @@ public final class CsmObjModelLoader implements ICustomModelLoader {
   }
 
   /**
+   * What the OBJ parts of a model said while it was {@linkplain #probe probed}: how many there
+   * were, and how many have a material with an emissive companion.
+   */
+  public static final class Probe {
+
+    public int objParts;
+    public int glowingObjParts;
+  }
+
+  private static final ThreadLocal<Probe> PROBE = new ThreadLocal<>();
+
+  /**
+   * Starts a probe on this thread: until {@link #endProbe}, an OBJ part not yet built answers
+   * {@code getQuads} with nothing and counts itself in the probe, rather than building its quads.
+   * For code that looks at every baked model once at load ({@link CsmEmissiveOverlay}): asking
+   * each OBJ part for its quads there built all of them, 2.5 million quads (about 400 MiB) that
+   * are otherwise built only for the blocks actually drawn.
+   *
+   * @return the probe, filled as the parts are asked
+   */
+  public static Probe probe() {
+    Probe probe = new Probe();
+    PROBE.set(probe);
+    return probe;
+  }
+
+  /** Ends this thread's probe. */
+  public static void endProbe() {
+    PROBE.remove();
+  }
+
+  /**
    * An OBJ bake whose quads are built and fully packed, once and on one thread, before any
    * caller sees them.
    *
@@ -446,11 +501,15 @@ public final class CsmObjModelLoader implements ICustomModelLoader {
     @Nullable
     private final TextureAtlasSprite particle;
 
+    /** Whether a material of this model has an emissive companion; see {@link CsmObjModelLoader#probe}. */
+    private final boolean glows;
+
     PackedObjModel(IBakedModel baked, Set<TextureAtlasSprite> unshaded,
-        @Nullable TextureAtlasSprite particle) {
+        @Nullable TextureAtlasSprite particle, boolean glows) {
       super(baked);
       this.unshaded = unshaded;
       this.particle = particle;
+      this.glows = glows;
     }
 
     @Override
@@ -464,6 +523,15 @@ public final class CsmObjModelLoader implements ICustomModelLoader {
     public List<BakedQuad> getQuads(@Nullable IBlockState state, @Nullable EnumFacing side,
         long rand) {
       if (!ready) {
+        Probe probe = PROBE.get();
+        if (probe != null) {
+          // Looked at while baking, not drawn: say what it would show, and stay unbuilt.
+          probe.objParts++;
+          if (glows) {
+            probe.glowingObjParts++;
+          }
+          return Collections.emptyList();
+        }
         synchronized (this) {
           if (!ready) {
             build();

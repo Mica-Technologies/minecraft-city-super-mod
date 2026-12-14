@@ -144,6 +144,8 @@ public final class CsmEmissiveOverlay {
       return true;
     }
     int seen = 0;
+    // OBJ parts not yet built answer from their materials instead of building their quads.
+    CsmObjModelLoader.Probe probe = CsmObjModelLoader.probe();
     try {
       for (EnumFacing side : SIDES) {
         for (BakedQuad quad : model.getQuads(null, side, 0L)) {
@@ -156,8 +158,15 @@ public final class CsmEmissiveOverlay {
     } catch (RuntimeException e) {
       // A model that needs a state to draw: wrap it, since its quads cannot be seen here.
       return true;
+    } finally {
+      CsmObjModelLoader.endProbe();
     }
-    return seen == 0;
+    return probe.glowingObjParts > 0 || (seen == 0 && probe.objParts == 0);
+  }
+
+  /** Whether a sprite has a companion on the atlas; known once the atlas is stitched. */
+  static boolean hasCompanion(TextureAtlasSprite sprite) {
+    return COMPANIONS.containsKey(sprite);
   }
 
   /** Every side and the general quads ({@code null}). */
@@ -271,6 +280,11 @@ public final class CsmEmissiveOverlay {
 
     Model(IBakedModel parent) {
       this.parent = parent;
+    }
+
+    /** The model this one draws the glow over; {@link CsmQuadSharing} shares its quads. */
+    IBakedModel parent() {
+      return parent;
     }
 
     @Override
