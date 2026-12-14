@@ -58,8 +58,11 @@ What joins (the Java classes compute it as actual state; nothing is stored):
     run's ends, the base deck only at the bottom of a stack, the top cap only at its head;
   * produce stands join any produce stand, the bulk bins any bulk bins, the checkout's belt,
     scanner and bagging counters are one lane, the cart corral joins itself;
-  * the pharmacy's drop-off and pick-up counters of a finish are one counter (the reception
-    desk's line), the pharmacy shelves join and stack into a wall, and the tobacco cases, ice
+  * the customer service desks join into one counter in any colour, and the pharmacy's
+    drop-off and pick-up counters into one in any finish; both turn L and T corners by
+    themselves as stairs do (BlockStoreCounter, one shape property), wrapping an outside corner
+    with the reception desk's outer piece or its mirror image and meeting themselves in an
+    inside one; the pharmacy shelves join and stack into a wall, and the tobacco cases, ice
     merchandisers, propane cages and firewood racks each join their own kind;
   * end caps are gondolas: they join and stack with one another as the gondolas do; the
     checkout's candy strip joins the checkout lane; seasonal tables, clothes rails and folded
@@ -3432,6 +3435,29 @@ def pharmacy_post(band):
 
 RECEPTION_ITEM = O.RECEPTION_BODY + O.RECEPTION_END + mirror_x(O.RECEPTION_END)
 
+# The store's counters (the service desk, the pharmacy counters) are the reception desk's parts,
+# picked by the one shape property BlockStoreCounter works out from its neighbours
+# (CsmRunCorners): the body on a straight run, an end panel where the run stops, and on a
+# corner the reception desk's corner piece, or its mirror image for a corner turning the other
+# way, all at the block's own facing.
+COUNTER_PARTS = ("body", "left", "right", "outer", "outer_left", "inner", "inner_left")
+COUNTER_RULES = [
+    ("body", {"shape": "single|end_left|end_right|straight"}),
+    ("left", {"shape": "single|end_left|outer_right_end|inner_left_end"}),
+    ("right", {"shape": "single|end_right|outer_left_end|inner_right_end"}),
+    ("outer", {"shape": "outer_right|outer_right_end"}),
+    ("outer_left", {"shape": "outer_left|outer_left_end"}),
+    ("inner", {"shape": "inner_right|inner_right_end"}),
+    ("inner_left", {"shape": "inner_left|inner_left_end"}),
+]
+# The service desk's sign is on the front of the run's right-hand block, where the run stops on
+# its right; an outer corner turning left still has a front there, an inner one has not.
+SERVICE_SIGN_SHAPES = "single|end_right|outer_left_end"
+# The pharmacy's post stands on the counter top at the middle of the block, on every block but
+# an inside corner, whose top is only the corner's.
+PHARMACY_SIGN_SHAPES = ("single|end_left|end_right|straight|outer_left|outer_left_end|"
+                        "outer_right|outer_right_end")
+
 
 def hanging_sign(key, band):
     """A sign hung from the ceiling on two rods, printed both sides."""
@@ -4240,9 +4266,9 @@ add("self_checkout", "tall", [fin("grey", {"shell": MT("plastic_grey"),
 add("service_desk", "service", SERVICE_FINS,
     ("Customer Service Desk", "Kundendiensttheke", "Mostrador de atención al cliente",
      "Kundtjänstdisk"),
-    {"java": 'new BlockKitchenCabinet("%s", new int[]{0, 0, 0, 16, 16, 15}, KitchenLine.RECEPTION, '
-             '9, KitchenFront.DRAWERS)'},
-    "Checkout", "The reception desk in store colours: joins into one counter; 9 slots in drawers")
+    {"java": 'new BlockStoreCounter("%s")'},
+    "Checkout", "The reception desk in store colours: joins into one counter in any colour and "
+    "turns corners by itself; 9 slots in drawers")
 add("impulse_rack", "single", [fin("black", {"mesh": MT("mesh_black")}, *BLACK_N)],
     ("Checkout Candy Rack", "Süßwarenregal an der Kasse", "Expositor de golosinas",
      "Godisställ vid kassan"),
@@ -4433,11 +4459,10 @@ PHARMACY_FINS = [
                  "frame": T("metal_black")}, *TEAL_N),
     fin("walnut", dict(WALNUT, frame=T("metal_black")), *WALNUT_N),
 ]
-PHARMACY_JAVA = ('new BlockKitchenCabinet("%s", new int[]{0, 0, 0, 16, 16, 15}, '
-                 'KitchenLine.RECEPTION, 9, KitchenFront.DRAWERS)')
+PHARMACY_JAVA = 'new BlockStoreCounter("%s", "pharmacy")'
 PHARMACY_DESK = ("The reception desk as a pharmacy counter: joins the drop-off and pick-up "
-                 "counters of its finish into one; 9 slots in drawers; a sign on a post reads "
-                 "PRESCRIPTION %s both ways")
+                 "counters of any finish into one and turns corners by itself; 9 slots in "
+                 "drawers; a sign on a post reads PRESCRIPTION %s both ways")
 
 add("pharmacy_dropoff", "pharmacy", PHARMACY_FINS,
     ("Pharmacy Drop-Off Counter", "Apothekentheke Rezeptannahme",
@@ -5430,18 +5455,20 @@ def generate(assets):
                                   ("open_" + half, {"upper": up, "open": "true"})])
             state = multipart_state(reg, rules)
         elif kind == "service":
-            for part in ("body", "left", "right"):
+            for part in COUNTER_PARTS:
                 copy_model(blk % part, "reception_desk_%s" % part, ftex, O.SUB)
             copy_model(blk % "sign", "service_desk_sign", ftex)
             copy_model(item, "reception_desk_item", ftex, O.SUB)
-            state = multipart_state(reg, run_rules() + R.faced([("sign", {"right": "false"})]))
+            state = multipart_state(reg, R.faced(
+                COUNTER_RULES + [("sign", {"shape": SERVICE_SIGN_SHAPES})]))
         elif kind == "pharmacy":
-            # the reception desk's parts, and this counter's sign on every block
-            for part in ("body", "left", "right"):
+            # the reception desk's parts, and this counter's sign on every block it can stand on
+            for part in COUNTER_PARTS:
                 copy_model(blk % part, "reception_desk_%s" % part, ftex, O.SUB)
             copy_model(blk % "sign", "%s_sign" % piece, ftex)
             copy_model(item, "%s_item" % piece, ftex)
-            state = multipart_state(reg, run_rules() + R.faced([("sign", {})]))
+            state = multipart_state(reg, R.faced(
+                COUNTER_RULES + [("sign", {"shape": PHARMACY_SIGN_SHAPES})]))
         elif kind == "single":
             state = {"forge_marker": 1, "defaults": {"model": BASE + piece, "textures": ftex},
                      "variants": {"facing": facing_variants(), "inventory": [{}]}}

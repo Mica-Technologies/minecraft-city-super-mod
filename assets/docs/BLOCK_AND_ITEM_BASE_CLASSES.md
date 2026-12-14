@@ -456,6 +456,32 @@ through `CsmFenceJoins.canBeConnectedTo`, so vanilla fences and walls beside it 
 court fence are both `chainlink`), read by `CsmFenceJoins.stacksWith`. A new fence implements
 `ICsmFence` and joins through `CsmFenceJoins`; `CsmFenceJoinsTest` holds the table.
 
+### Runs that turn corners (#428)
+
+A run block (a counter, desk or bench set side by side) that should join along its run and turn
+L and T corners by itself, as vanilla's stairs do, keeps one property, `CsmRunCorners.SHAPE`
+(`shape`, a `CsmRunShape`, actual state), in place of left and right booleans, and sets it from
+`getActualState` with `CsmRunCorners.shape(world, pos, this, FACING)` (or the overload taking a
+`BiPredicate<Block, Block>` "same kind" test; the default is `CsmJoinFamilies.same`, the same
+thing in any colour or finish). Build the state with `CsmBlockStateContainer(this, FACING, SHAPE)`;
+only the facing is stored, so a class moved from left/right booleans to the shape loads old
+worlds unchanged.
+
+The twelve shapes: `single`, `end_left`, `end_right`, `straight`; `outer_left`/`outer_right`
+(another run behind, facing across: the front wraps round that side) and `inner_left`/
+`inner_right` (another run in front, facing across: the fronts meet inside the L), each with an
+`_end` form for when the block's own run stops at the corner (the short L). Left and right are
+the block's own (`rotateYCCW()`/`rotateY()` of its facing). A run facing the other way is never
+joined, beside or behind, and a run on the block's own axis turns no corner. A side neighbour is
+joined when it faces the same way or is a corner whose other run is this block, which the
+helper reads from that neighbour's own neighbours. Where three or four runs turn into one another
+(a pinwheel) two corners can each claim the other, as vanilla's stairs do; a straight piece and
+its neighbour always agree. `CsmRunCornersTest` holds the rules; the store counters
+(`furniture.market.BlockStoreCounter`) are the first class on it. In a blockstate, key each part
+on a `shape` value list (`"shape": "single|end_left|outer_right_end|inner_left_end"` for a left
+end panel) and draw a left-turning corner with the right-turning model's mirror image at the
+block's own facing, never by turning the facing.
+
 ### AbstractBlockSlab Special Behavior
 
 The constructor automatically creates and registers a double-slab variant:

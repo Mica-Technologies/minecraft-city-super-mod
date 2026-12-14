@@ -680,8 +680,13 @@ of offices, schools and studios, drawn by `gen_furniture_office.py` (textures an
   pedestals, corners and the teacher's desk are a table's height in `SurfaceRest` (TABLE), so the
   things on a desk rest on them. So is a reception desk: what is set on it drops past the counter
   onto the receptionist's work surface (12/16), as a front desk's computer and phone sit, wherever
-  in the block it is set. The service desk and pharmacy counters, on the same line but plain
-  `BlockKitchenCabinet`s, stay straight runs and keep their pieces on the counter top (FLOOR).
+  in the block it is set. The service desk and pharmacy counters, on the same line but
+  `BlockStoreCounter`s (Market & Store), keep their pieces on the counter top (FLOOR).
+
+  The office reception desk still turns its corners its own way (`CORNER` plus `LEFT`/`RIGHT`,
+  the actual state turning its facing to one handedness). The store counters drawn from the same
+  parts do it through Core's `CsmRunCorners` and one `shape` property (#428); moving the
+  reception desk onto it is a later step.
 - **Other modules' desk pieces rest on these surfaces too.** `CsmFurnishings` registers
   `SurfaceRest.under(world, pos).getDrop()` with Core's `CsmSurfaceRest`; the Technology module's
   desk devices, monitors, computers and radios implement Core's `ICsmSurfaceRested` and are drawn
@@ -867,9 +872,11 @@ about them is in `SHOP_SYSTEM.md`.
   sound. The receipt printer (the copier's sound, faster), the card terminal on its swivel stand
   (the card beep) and the bagging carousel are counter pieces. The self-checkout
   (`BlockMarketTall`, two blocks, its screen and lane light giving light 7 from the upper half)
-  beeps on click. The customer service desk is a `BlockKitchenCabinet` on the office's
-  `KitchenLine.RECEPTION`, drawn from the reception desk's own parts in store colours with a
-  CUSTOMER SERVICE sign on the block at the run's customer-left end. The candy rack is a wire
+  beeps on click. The customer service desk is a `BlockStoreCounter` (a `BlockKitchenCabinet`
+  on the office's `KitchenLine.RECEPTION`), drawn from the reception desk's own parts in store
+  colours with a CUSTOMER SERVICE sign on the block at the run's customer-left end. It joins
+  any service desk, blue or red, and turns L and T corners by itself (see the store counters
+  below). The candy rack is a wire
   rack of chocolate displays on stepped shelves.
 - **The Verifone MX915** (`furniture.market.BlockVerifoneMx915`, `vf915`) moved here from the
   Technology module: the class, its blockstate, its hand-made model and texture (still at
@@ -988,15 +995,15 @@ The traps:
 ### Front of the store
 
 The pharmacy, the tobacco case and the lottery behind the register, the kiosks inside the door
-and the merchandisers outside it, drawn by the same generator on classes the tab already had:
-nothing here needed a new Java class or a new property.
+and the merchandisers outside it, drawn by the same generator on classes the tab already had.
+(The counters have since moved to their own class, `BlockStoreCounter`, to turn corners.)
 
 - **Pharmacy.** The drop-off and pick-up counters (`pharmacy_dropoff_*`, `pharmacy_pickup_*`,
-  teal and walnut) are `BlockKitchenCabinet`s on the office's `KitchenLine.RECEPTION`, drawn
-  from the reception desk's own parts, as the customer service desk is, with one more part on
-  every block: a sign on a post at the back of the transaction top reading PRESCRIPTION DROP OFF
-  or PICK UP to both sides. Cabinets join by line and finish, so the drop-off and pick-up
-  counters of a finish make one counter in any order. The shelf wall behind (`BlockMarketRun`,
+  teal and walnut) are `BlockStoreCounter`s in the group `pharmacy`, drawn from the reception
+  desk's own parts, as the customer service desk is, with one more part on every block but an
+  inside corner: a sign on a post at the back of the transaction top reading PRESCRIPTION DROP
+  OFF or PICK UP to both sides. The group makes the drop-off and pick-up counters of any finish
+  one counter in any order. The shelf wall behind (`BlockMarketRun`,
   group `pharmacy_shelf`) is three open shelves of generic cartons and pill bottles (the
   `pharmacy` and `pharmacy_b` stock) on a back panel, with no top or base of its own, so blocks
   stacked on one another are one wall; its end panels come only at a run's ends. The PHARMACY
@@ -1044,9 +1051,25 @@ The traps:
   block, looking out of its front, so the shopper sees them swapped: the tobacco case's sign is
   on its `right` end part to stand on the shopper's left. (The cart corral's "left end" is on
   the shopper's right.)
-- **A walnut pharmacy counter joins the office's walnut reception desk.** Cabinets join by
-  line and finish, and both are `RECEPTION` in walnut. They share the parts, so the join is
-  clean; the teal counters join only one another.
+- **The store counters turn corners by themselves (#428).** `BlockStoreCounter` keeps one
+  actual-state property, `shape` (Core's `CsmRunShape`: `single`, `end_left`, `end_right`,
+  `straight`, `outer_left`/`outer_right`, `inner_left`/`inner_right`, each corner with an `_end`
+  form), worked out by `CsmRunCorners` from its neighbours as stairs pick theirs: a counter
+  behind it facing across makes it an outer corner (the front wraps round the outside of the
+  L), one in front facing across an inner corner (the fronts meet inside the L); a counter
+  facing the other way, beside or behind, is never joined. The multipart picks the reception
+  desk's body and end panels, its `outer` and `inner` corner pieces for a corner turning right,
+  and their mirror images (`outer_left`, `inner_left`, base models only in the office
+  generator) for one turning left, all at the block's own facing. The `_end` forms add the end
+  panel on the corner's own side (a short L). The service desk's sign comes on `single`,
+  `end_right` and `outer_left_end` (an inner corner has no front there); the pharmacy's post on
+  every shape but an inner corner, whose top is only the corner's. A corner's box fills the
+  block; a straight piece keeps the counter's 15/16. Only the facing is stored, as before, so a
+  world saved when these were plain cabinets loads unchanged.
+- **The store counters no longer join the office's reception desk.** Cabinets used to join by
+  line and finish, so a walnut pharmacy counter ran on into a walnut reception desk. A
+  `BlockStoreCounter` joins only store counters (its kind in any colour, its group), and answers
+  `acceptsRun` false, so no other cabinet runs on through it.
 - **A piece on a pharmacy counter meets its sign post.** `SurfaceRest` puts a counter piece on
   the transaction top (the block above, at `FLOOR`), where the post stands at z 4.1 to 4.9.
 - **The cage's colours are chosen for contrast.** White cylinders behind white mesh vanished

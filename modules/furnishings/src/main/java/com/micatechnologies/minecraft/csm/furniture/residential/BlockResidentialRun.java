@@ -75,7 +75,22 @@ public class BlockResidentialRun extends BlockResidentialFurniture {
   @Nonnull
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world, BlockPos pos) {
-    IBlockState s = super.getActualState(state, world, pos);
+    return joinRun(super.getActualState(state, world, pos), world, pos);
+  }
+
+  /**
+   * Sets how the run joins its neighbours on the state: {@link #LEFT} and {@link #RIGHT} here. A
+   * run that turns corners keeps one shape property instead and overrides this.
+   *
+   * @param s     the state, with its other actual properties set
+   * @param world the world
+   * @param pos   this block
+   *
+   * @return the state with its joins
+   *
+   * @since 2026.12
+   */
+  protected IBlockState joinRun(IBlockState s, IBlockAccess world, BlockPos pos) {
     EnumFacing facing = s.getValue(FACING);
     return s.withProperty(LEFT, continues(world, pos, facing, facing.rotateYCCW()))
         .withProperty(RIGHT, continues(world, pos, facing, facing.rotateY()));
