@@ -28,7 +28,9 @@ import net.minecraft.world.World;
  * row are one long bench, not three benches pushed together.
  *
  * <p>Left and right are the sitter's, facing {@link #FACING}. Both are actual state, never
- * stored; the multipart blockstate picks the frame from them ({@code gen_park_amenities.py}).</p>
+ * stored; the multipart blockstate picks the frame from them ({@code gen_park_amenities.py}).
+ * The picnic tables are this class; the park benches are {@link BlockParkBenchRun}, which turns
+ * corners and keeps one shape property instead.</p>
  *
  * <p>Right-click to sit, on Core's {@link EntityCsmSeat}; sneak to get up. A bench seats one a
  * block, so a run of three seats three. A picnic table seats one on each side, on the bench
@@ -94,7 +96,23 @@ public class BlockParkBench extends AbstractBlockRotatableNSEW implements ICsmTr
   @Override
   @Nonnull
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world, BlockPos pos) {
-    IBlockState s = super.getActualState(state, world, pos);
+    return joinRun(super.getActualState(state, world, pos), world, pos);
+  }
+
+  /**
+   * Sets how the run joins its neighbours on the state: {@link #LEFT} and {@link #RIGHT} here. A
+   * bench that turns corners keeps one shape property instead and overrides this
+   * ({@link BlockParkBenchRun}).
+   *
+   * @param s     the state, with its other actual properties set
+   * @param world the world
+   * @param pos   this block
+   *
+   * @return the state with its joins
+   *
+   * @since 2026.12
+   */
+  protected IBlockState joinRun(IBlockState s, IBlockAccess world, BlockPos pos) {
     EnumFacing facing = s.getValue(FACING);
     return s.withProperty(LEFT, continues(world, pos, facing, facing.rotateYCCW()))
         .withProperty(RIGHT, continues(world, pos, facing, facing.rotateY()));
