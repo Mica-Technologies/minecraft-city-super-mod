@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.healthcare;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.IBlockState;
@@ -18,7 +20,8 @@ import net.minecraft.world.IBlockAccess;
  * stored) are named in model space as the lab bench's are: {@code east} is the end at the left
  * of someone facing the piece ({@code facing.rotateY()} in the world). An end is joined when the
  * next cell that way holds a run piece of the same group (any colour of beam seating) facing the
- * same way.</p>
+ * same way. The waiting room's beam seating turns corners as well
+ * ({@code healthcare.patient.BlockBeamSeating}, one shape property in place of the two ends).</p>
  *
  * @since 2026.10
  */
@@ -58,11 +61,35 @@ public class BlockHealthcareRun extends BlockHealthcare {
     return state.withProperty(EAST, false).withProperty(WEST, false);
   }
 
+  /**
+   * What the piece joins: pieces of the same group join each other.
+   *
+   * @return its group
+   *
+   * @since 2026.12
+   */
+  public String getGroup() {
+    return group;
+  }
+
+  /**
+   * Whether two blocks are run pieces of one group.
+   *
+   * @param self  the piece asking
+   * @param other its neighbour
+   *
+   * @return whether they join
+   *
+   * @since 2026.12
+   */
+  public static boolean sameGroup(Block self, @Nullable Block other) {
+    return self instanceof BlockHealthcareRun && other instanceof BlockHealthcareRun
+        && ((BlockHealthcareRun) self).group.equals(((BlockHealthcareRun) other).group);
+  }
+
   private boolean joins(IBlockAccess world, BlockPos pos, EnumFacing facing) {
     IBlockState other = world.getBlockState(pos);
-    return other.getBlock() instanceof BlockHealthcareRun
-        && group.equals(((BlockHealthcareRun) other.getBlock()).group)
-        && other.getValue(FACING) == facing;
+    return sameGroup(this, other.getBlock()) && other.getValue(FACING) == facing;
   }
 
   @Override
@@ -70,7 +97,23 @@ public class BlockHealthcareRun extends BlockHealthcare {
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
       @Nonnull BlockPos pos) {
-    IBlockState s = super.getActualState(state, world, pos);
+    return joinRun(super.getActualState(state, world, pos), world, pos);
+  }
+
+  /**
+   * Sets how the run joins its neighbours on the state: {@link #EAST} and {@link #WEST} here. A
+   * run that turns corners keeps one shape property instead and overrides this (and
+   * {@link #actualProperties()} and {@link #defaultExtras(IBlockState)}).
+   *
+   * @param s     the state, with its other actual properties set
+   * @param world the world
+   * @param pos   this block
+   *
+   * @return the state with its joins
+   *
+   * @since 2026.12
+   */
+  protected IBlockState joinRun(IBlockState s, IBlockAccess world, BlockPos pos) {
     EnumFacing facing = s.getValue(FACING);
     return s.withProperty(EAST, joins(world, pos.offset(facing.rotateY()), facing))
         .withProperty(WEST, joins(world, pos.offset(facing.rotateYCCW()), facing));

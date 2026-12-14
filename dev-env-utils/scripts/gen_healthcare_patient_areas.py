@@ -7,7 +7,7 @@ Maternity: the infant radiant warmer (its heater head lit by Lighting's states),
 and the NICU incubator with its animated monitor. (The labour and delivery bed is a hospital
 bed, written by gen_healthcare_wards.py.) Rehabilitation: the parallel bars, which join into one
 run, the treatment plinth and the training stairs. The waiting room: beam seating in three
-colours that joins into rows, the check-in kiosk, the desk's queue call console and the
+colours that joins into rows and turns L and T corners round a corner table, the check-in kiosk, the desk's queue call console and the
 now-serving display, whose number TileEntityNowServingDisplayRenderer draws. Teaching: the
 patient simulation mannequin (a block set over a bed or table and drawn sunk down onto it), the
 anatomical torso model, the skeleton on its stand, the dissection table and tiered lecture hall
@@ -514,7 +514,12 @@ pair_block("exercise_stairs",
 # The waiting room
 # ==========================================================================================
 # beam seating: a steel beam, a seat and back each block on a bracket, an arm on the block's
-# west edge (so one between every two seats); legs and the last arm where the row ends
+# west edge (so one between every two seats); legs and the last arm where the row ends. The rows
+# turn L and T corners by themselves (BlockBeamSeating, one shape property from Core's
+# CsmRunCorners, #428): the corner block is a corner table on the meeting of the two beams, a
+# pedestal under it, and a length of beam out to each side the block joins (CsmRunShape.joins:
+# behind it for an outside corner, in front for an inside one, and along its own run unless it
+# stops there). A row that stops at a table needs no end: the table is its end.
 CHAIR_BODY = [el([0, 4, 7], [16, 5.4, 9], "metal", faces=("north", "south", "up", "down")),
               el([7, 5.4, 6], [9, 6.2, 10], "grey"),
               el([1, 6.2, 3], [15, 7.6, 11.5], "seat"),
@@ -529,18 +534,68 @@ CHAIR_END = [el([15.99, 4, 7], [16, 5.4, 9], "metal", faces=("east",)),
              el([15, 5.4, 6.8], [16, 6.4, 9.2], "grey"),
              el([15.1, 6.4, 7.5], [15.9, 10.5, 8.5], "grey"),
              el([15, 10.5, 3.5], [16, 11.3, 11], "arm")]
-for _cid, _tex, _names in (
+CHAIR_TABLE = [el([1.5, 6.2, 1.5], [14.5, 7.4, 14.5], "arm"),
+               el([6.5, 5.4, 6.5], [9.5, 6.2, 9.5], "grey"),
+               el([7, 4, 7], [9, 5.4, 9], "metal"),
+               el([7.3, 0.8, 7.3], [8.7, 4, 8.7], "grey", faces=("north", "south", "east", "west")),
+               el([5, 0, 5], [11, 0.8, 11], "grey")]
+CHAIR_BEAMS = {"north": el([7, 4, 0], [9, 5.4, 7], "metal", faces=("east", "west", "up", "down")),
+               "east": el([9, 4, 7], [16, 5.4, 9], "metal", faces=("north", "south", "up", "down")),
+               "south": el([7, 4, 9], [9, 5.4, 16], "metal", faces=("east", "west", "up", "down")),
+               "west": el([0, 4, 7], [7, 5.4, 9], "metal", faces=("north", "south", "up", "down"))}
+CHAIR_CORNERS = "outer_left|outer_left_end|outer_right|outer_right_end|" \
+                "inner_left|inner_left_end|inner_right|inner_right_end"
+# the sides of the table a corner block's beam runs out to, by shape
+CHAIR_BEAM_SHAPES = {"north": "inner_left|inner_left_end|inner_right|inner_right_end",
+                     "south": "outer_left|outer_left_end|outer_right|outer_right_end",
+                     "east": "outer_left|inner_right",
+                     "west": "outer_right|inner_left"}
+CHAIR_TEX_SHARED = {"metal": STEEL, "grey": W("dark_grey"), "arm": W("charcoal"),
+                    "particle": STEEL}
+
+
+def chair_shared_models():
+    """The corner table and its beams, the same in every colour: written once."""
+    out = {"waiting_beam_chair_table": model(CHAIR_TEX_SHARED, CHAIR_TABLE)}
+    for side, e in CHAIR_BEAMS.items():
+        out["waiting_beam_chair_beam_" + side] = model(CHAIR_TEX_SHARED, [e])
+    return out
+
+
+def corner_run_block(reg, java, names, textures, body, end, tab, shared=None,
+                     display=ITEM_SMALL):
+    """A run piece that turns corners (run_block's, keyed on the shape): the body and its ends
+    on a straight run, the corner table and its beams on a corner. ``shared`` models (the table
+    and beams) are written with the first colour only."""
+    textures = dict(textures)
+    textures.setdefault("particle", next(iter(textures.values())))
+    models = {reg + "_body": model(textures, body),
+              reg + "_end_east": model(textures, end),
+              reg + "_end_west": model(textures, mirror_x(end)),
+              reg + "_item": model(textures, body + end + mirror_x(end), display=display)}
+    models.update(shared or {})
+    parts = [(reg + "_body", {"shape": "single|end_left|end_right|straight"}),
+             (reg + "_end_east", {"shape": "single|end_right"}),
+             (reg + "_end_west", {"shape": "single|end_left"}),
+             ("waiting_beam_chair_table", {"shape": CHAIR_CORNERS})]
+    parts += [("waiting_beam_chair_beam_" + side, {"shape": shapes})
+              for side, shapes in CHAIR_BEAM_SHAPES.items()]
+    C.add(reg, java, names, models, run_state(parts), item={"parent": MI(reg + "_item")},
+          tab=tab)
+
+
+for _i, (_cid, _tex, _names) in enumerate((
         ("blue", W("vinyl_blue"), ("Blue", "Blau", "azul", "blå")),
         ("teal", W("vinyl_teal"), ("Teal", "Petrol", "verde azulado", "petrol")),
-        ("charcoal", W("charcoal"), ("Charcoal", "Anthrazit", "antracita", "antracit"))):
+        ("charcoal", W("charcoal"), ("Charcoal", "Anthrazit", "antracita", "antracit")))):
     _reg = "waiting_beam_chair_" + _cid
-    run_block(_reg, run_java(_reg, (0, 0, 3, 16, 15, 16), "METAL", True, "waiting_beam_chair",
-                             (7.6, 0)),
-              tuple("%s (%s)" % (n, c) for n, c in zip(
-                  ("Waiting Room Beam Seating", "Wartezimmer-Traversenbank",
-                   "Bancada de sala de espera", "Väntrumsbänk på balk"), _names)),
-              {"metal": STEEL, "grey": W("dark_grey"), "seat": _tex, "arm": W("charcoal")},
-              CHAIR_BODY, CHAIR_END, PC)
+    corner_run_block(_reg, 'new BlockBeamSeating("%s")' % _reg,
+                     tuple("%s (%s)" % (n, c) for n, c in zip(
+                         ("Waiting Room Beam Seating", "Wartezimmer-Traversenbank",
+                          "Bancada de sala de espera", "Väntrumsbänk på balk"), _names)),
+                     {"metal": STEEL, "grey": W("dark_grey"), "seat": _tex,
+                      "arm": W("charcoal")},
+                     CHAIR_BODY, CHAIR_END, PC, shared=chair_shared_models() if _i == 0 else None)
 
 # the check-in kiosk: a pedestal on a base plate, the body with the ticket printer and card
 # reader, the touch screen tilted back on top
