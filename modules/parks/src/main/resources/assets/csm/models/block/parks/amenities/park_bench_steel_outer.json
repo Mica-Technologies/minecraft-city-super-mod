@@ -1,0 +1,268 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "sheet": "csm:blocks/parks/amenities/perforated_green",
+    "frame": "csm:blocks/parks/amenities/green_steel",
+    "particle": "csm:blocks/parks/amenities/perforated_green"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        7,
+        2
+      ],
+      "to": [
+        6.5,
+        8,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#sheet",
+          "uv": [
+            9.5,
+            8,
+            16.0,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            8,
+            6.5,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#sheet",
+          "uv": [
+            2,
+            8,
+            9.5,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            2,
+            6.5,
+            9.5
+          ]
+        },
+        "down": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            6.5,
+            6.5,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        7,
+        2
+      ],
+      "to": [
+        14,
+        8,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            8,
+            14.0,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#sheet",
+          "uv": [
+            2.0,
+            8,
+            16.0,
+            9
+          ]
+        },
+        "south": {
+          "texture": "#sheet",
+          "uv": [
+            6.5,
+            8,
+            14,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#sheet",
+          "uv": [
+            2.0,
+            2,
+            16.0,
+            9.5
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#sheet",
+          "uv": [
+            2.0,
+            6.5,
+            16.0,
+            14
+          ],
+          "rotation": 270
+        },
+        "north": {
+          "texture": "#sheet",
+          "uv": [
+            2,
+            8,
+            9.5,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9,
+        10
+      ],
+      "to": [
+        5,
+        14.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#sheet",
+          "uv": [
+            11.0,
+            1.5,
+            16.0,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            1.5,
+            5.0,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#sheet",
+          "uv": [
+            10,
+            1.5,
+            11,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            10,
+            5.0,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            5,
+            5.0,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        9,
+        10
+      ],
+      "to": [
+        6,
+        14.5,
+        16
+      ],
+      "faces": {
+        "east": {
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            1.5,
+            6.0,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#sheet",
+          "uv": [
+            10.0,
+            1.5,
+            16.0,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#sheet",
+          "uv": [
+            5,
+            1.5,
+            6,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#sheet",
+          "uv": [
+            10.0,
+            10,
+            16.0,
+            11
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#sheet",
+          "uv": [
+            10.0,
+            5,
+            16.0,
+            6
+          ],
+          "rotation": 270
+        },
+        "north": {
+          "texture": "#sheet",
+          "uv": [
+            10,
+            1.5,
+            11,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

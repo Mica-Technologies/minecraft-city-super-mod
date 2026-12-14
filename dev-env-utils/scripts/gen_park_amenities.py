@@ -16,7 +16,9 @@ texture, JSON model, blockstate and lang line, under modules/parks/.../assets/cs
 Every model faces north with its back (the wall, the ladder, a bench's backrest) at +Z, which
 is how the rotatable blocks in the mod are drawn. Benches and picnic tables are one block of seat
 each, placed side by side into a run; the multipart blockstate draws their end frames only where
-the run ends (BlockParkBench's LEFT and RIGHT, the sitter's).
+the run ends (BlockParkBench's LEFT and RIGHT, the sitter's). The benches turn L and T corners
+by themselves too (BlockParkBenchRun: one shape property, Core's CsmRunShape, #428); picnic
+tables run straight.
 
 Usage:
     python gen_park_amenities.py              # write everything
@@ -37,6 +39,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_park_plantings as pp  # noqa: E402
 import gen_trees  # noqa: E402
+import corner_elements as ce  # noqa: E402
 import model_depth  # noqa: E402
 
 ASSETS = pp.ASSETS
@@ -422,6 +425,41 @@ def run_block(registry, java_box, names, textures, body, left, right):
         {"multipart": parts}, {"parent": "csm:block/parks/amenities/%s_item" % registry})
 
 
+def corner_run_block(registry, java_box, names, textures, body, left, right):
+    """A bench that turns corners (#428): BlockParkBenchRun keeps one shape property (Core's
+    CsmRunShape, from CsmRunCorners) in place of left and right. A straight piece draws as a
+    run_block does, the body and the end frames where the run stops; a corner draws the body's
+    corner piece (corner_elements: the other row is the body turned, the bench's own cut where
+    it starts), turning right or, mirrored, left, at the bench's own facing, and its end frame
+    where its own row stops at the corner (a short L). An outside corner has the other row
+    behind it, the seats round the outside and the backs meeting inside; an inside corner has it
+    in front, the seats meeting inside the L."""
+    tex = dict(textures, particle=textures[next(iter(textures))])
+    outer, inner = ce.outer_corner(body), ce.inner_corner(body)
+    models = {registry: model(tex, body), registry + "_left": model(tex, left),
+              registry + "_right": model(tex, right),
+              registry + "_outer": model(tex, outer),
+              registry + "_outer_left": model(tex, ce.mirror_x(outer)),
+              registry + "_inner": model(tex, inner),
+              registry + "_inner_left": model(tex, ce.mirror_x(inner)),
+              registry + "_item": model(tex, body + left + right)}
+    rules = (("", ce.SHAPE_STRAIGHT), ("_left", ce.SHAPE_ENDS_LEFT),
+             ("_right", ce.SHAPE_ENDS_RIGHT), ("_outer", "outer_right|outer_right_end"),
+             ("_outer_left", "outer_left|outer_left_end"),
+             ("_inner", "inner_right|inner_right_end"),
+             ("_inner_left", "inner_left|inner_left_end"))
+    parts = []
+    for facing, rot in ROT.items():
+        for part, shapes in rules:
+            apply = {"model": MODEL + registry + part}
+            if rot:
+                apply["y"] = rot
+            parts.append({"when": {"facing": facing, "shape": shapes}, "apply": apply})
+    add(registry, 'new BlockParkBenchRun("%s", new int[]{%s})'
+        % (registry, ", ".join(str(v) for v in java_box)), names, models,
+        {"multipart": parts}, {"parent": "csm:block/parks/amenities/%s_item" % registry})
+
+
 def mirror_x(elements):
     """The same elements reflected across x = 8 (the right-hand end frame from the left)."""
     out = []
@@ -454,27 +492,28 @@ def seat_slats(zs, tex, y=7):
 
 
 frame = bench_frame("frame")
-run_block("park_bench_wood", [0, 0, 1, 16, 15, 12],
-          ("Park Bench", "Parkbank", "Banco de parque", "Parkbänk"),
-          {"slat": T("teak"), "frame": T("iron")},
-          seat_slats([(2, 4), (4.5, 6.5), (7, 9)], "slat")
-          + [box([0, y0, 10], [16, y0 + 1.5, 11], "slat") for y0 in (9, 11, 13)],
-          frame, mirror_x(frame))
+corner_run_block("park_bench_wood", [0, 0, 1, 16, 15, 12],
+                 ("Park Bench", "Parkbank", "Banco de parque", "Parkbänk"),
+                 {"slat": T("teak"), "frame": T("iron")},
+                 seat_slats([(2, 4), (4.5, 6.5), (7, 9)], "slat")
+                 + [box([0, y0, 10], [16, y0 + 1.5, 11], "slat") for y0 in (9, 11, 13)],
+                 frame, mirror_x(frame))
 backless = [box([1, 0, 3.5], [2, 7, 4.5], "frame"), box([1, 0, 11], [2, 7, 12], "frame"),
             box([1, 6, 3], [2, 7, 13], "frame")]
-run_block("park_bench_backless", [0, 0, 2, 16, 8, 14],
-          ("Backless Park Bench", "Parkbank ohne Lehne", "Banco de parque sin respaldo",
-           "Parkbänk utan ryggstöd"),
-          {"slat": T("teak"), "frame": T("iron")},
-          seat_slats([(3, 5), (5.5, 7.5), (8, 10), (10.5, 12.5)], "slat"),
-          backless, mirror_x(backless))
+corner_run_block("park_bench_backless", [0, 0, 2, 16, 8, 14],
+                 ("Backless Park Bench", "Parkbank ohne Lehne", "Banco de parque sin respaldo",
+                  "Parkbänk utan ryggstöd"),
+                 {"slat": T("teak"), "frame": T("iron")},
+                 seat_slats([(3, 5), (5.5, 7.5), (8, 10), (10.5, 12.5)], "slat"),
+                 backless, mirror_x(backless))
 steel_frame = bench_frame("frame")
-run_block("park_bench_steel", [0, 0, 1, 16, 15, 12],
-          ("Perforated Steel Bench", "Lochblech-Parkbank", "Banco de acero perforado",
-           "Bänk av perforerat stål"),
-          {"sheet": T("perforated_green"), "frame": T("green_steel")},
-          [box([0, 7, 2], [16, 8, 9.5], "sheet"), box([0, 9, 10], [16, 14.5, 11], "sheet")],
-          steel_frame, mirror_x(steel_frame))
+corner_run_block("park_bench_steel", [0, 0, 1, 16, 15, 12],
+                 ("Perforated Steel Bench", "Lochblech-Parkbank", "Banco de acero perforado",
+                  "Bänk av perforerat stål"),
+                 {"sheet": T("perforated_green"), "frame": T("green_steel")},
+                 [box([0, 7, 2], [16, 8, 9.5], "sheet"),
+                  box([0, 9, 10], [16, 14.5, 11], "sheet")],
+                 steel_frame, mirror_x(steel_frame))
 
 
 # --- picnic tables ---

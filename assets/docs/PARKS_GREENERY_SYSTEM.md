@@ -1003,9 +1003,21 @@ saved worlds store) but draw the Trees & Plants tab's `planter_concrete` and
 (`AbstractBlockPlanterFacing`; see "Planting in planters").
 
 - **Benches and picnic tables** (`BlockParkBench`) are one block of seat each, placed side by side
-  into a run. `LEFT` and `RIGHT` (the sitter's, actual state) say whether the same block, facing the
-  same way, continues on that side. The multipart blockstate draws the legs and arms only where the
-  run ends, so three in a row are one long bench.
+  into a run. The multipart blockstate draws the legs and arms only where the run ends, so three in
+  a row are one long bench. A picnic table keeps `LEFT` and `RIGHT` (the sitter's, actual state:
+  whether the same block, facing the same way, continues on that side) and runs straight.
+- **Benches turn corners** (`BlockParkBenchRun`, a `BlockParkBench`; #428). The three park
+  benches keep one `shape` property instead (Core's `CsmRunShape` from `CsmRunCorners`, actual
+  state; see BLOCK_AND_ITEM_BASE_CLASSES.md "Runs that turn corners") and turn L and T corners by
+  themselves, as stairs do. With another bench behind it facing across, a bench is an outside
+  corner: the seats run round the outside of the L and the backs meet inside it. With one in
+  front facing across, an inside corner: the seats meet inside the L, the backs round its outside.
+  The corner piece is the bench's own slats cut and turned (`corner_elements.py`), drawn turning
+  right and mirrored for left at the bench's facing, with its end frame where its own run stops at
+  the corner (a short L). The wood and perforated steel benches, which share a profile, join each
+  other; the backless bench joins only backless benches. Benches back to back, or side by side
+  facing opposite ways, never join. A corner is still a seat, and its box covers the block across.
+  Only the facing is stored, so saved worlds load unchanged; each bench went from 16 states to 48.
 - **Sitting.** Right-click a bench or table to sit on Core's `EntityCsmSeat` (the portable
   toilet's seat), and sneak to get up. A bench seats one a block, on the middle of its slats,
   facing out. A picnic table seats one on each side: the bench on the player's side, facing across

@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.parks.amenities.BlockBirdbath;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockIrrigationController;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockLargeFlowerPot;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkBench;
+import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkBenchRun;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkSwingA;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkSwingB;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkTrashCan;
@@ -71,9 +72,9 @@ public class CsmTabParks extends CsmTab {
 
     // Benches, bins, playground, pergola, fountains and irrigation, written by
     // gen_park_amenities.py (--fragments).
-    initTabBlock(new BlockParkBench("park_bench_wood", new int[]{0, 0, 1, 16, 15, 12}));
-    initTabBlock(new BlockParkBench("park_bench_backless", new int[]{0, 0, 2, 16, 8, 14}));
-    initTabBlock(new BlockParkBench("park_bench_steel", new int[]{0, 0, 1, 16, 15, 12}));
+    initTabBlock(new BlockParkBenchRun("park_bench_wood", new int[]{0, 0, 1, 16, 15, 12}));
+    initTabBlock(new BlockParkBenchRun("park_bench_backless", new int[]{0, 0, 2, 16, 8, 14}));
+    initTabBlock(new BlockParkBenchRun("park_bench_steel", new int[]{0, 0, 1, 16, 15, 12}));
     initTabBlock(new BlockParkBench("picnic_table_wood", new int[]{0, 0, 0, 16, 12, 16}));
     initTabBlock(new BlockParkBench("picnic_table_steel", new int[]{0, 0, 0, 16, 12, 16}));
     initTabBlock(new BlockParkFacing("recycling_bin", new int[]{3, 0, 3, 13, 15, 13}, true));
