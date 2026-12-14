@@ -52,8 +52,9 @@ time.
 - **Corners.** A 48 x 48 floor of kitchen cabinets with a layer of sofas on it (4,608 blocks
   working out their shapes): no CSM frame on the client thread while drawing it; the shape is
   only read when a chunk is rebuilt.
-- **Moving grilles.** Three grille runs moving: render work per frame 0.84 ms against 0.81 ms
-  still; server tick mean 0.54 ms.
+- **Moving grilles.** Two grille halves folding (and two more stopped part-way, each drawn by its
+  renderer): render work per frame 0.84 ms against 0.81 ms with all at rest; server tick mean
+  0.54 ms. The roll shutters were not measured moving.
 - **Macaw's chunk fixer.** A world that never had Macaw's mods has an empty id map and the fixer
   returns at once; a world that had them scans each old chunk once, while the mods are absent,
   and saves it under the new fix version.
