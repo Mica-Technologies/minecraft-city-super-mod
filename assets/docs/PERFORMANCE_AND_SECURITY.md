@@ -943,7 +943,16 @@ the ordinary chunk mesh:
   other wrapper, so it sees the quads they add) goes on a CSM block model when one of its quads
   uses a listed texture, when it shows no quads without a state (a multipart), or when it is a
   `CsmEmissiveOverlay.QuadsByState` model that adds quads by state (the filled racks, the address
-  plaques). Every other model is left as it was.
+  plaques). Every other model is left as it was. An OBJ part is never asked for its quads to
+  decide this: Forge builds an OBJ model's quads the first time anything asks, so the first
+  version of the overlay built 12,828 OBJ models at load (2.5 million quads, about 420 MiB live)
+  that are otherwise built only for the blocks drawn. The check runs inside
+  `CsmObjModelLoader.probe()`, during which an unbuilt OBJ part answers with nothing and reports
+  whether a material of its own has a companion, worked out at bake from its material library.
+  Any code that looks at every baked model at load does the same.
+- **Quad sharing.** `CsmQuadSharing` does not look inside CSM's own model classes, and runs after
+  the wrappers go on, so it looks through the overlay's wrapper to the model inside; without that
+  every glowing block's identical quads stayed separate copies (about 40 MiB).
 - **The overlay.** Each quad drawn in the world with a listed texture gets a copy after it: same
   corners, the companion's texture at the same place, white, unshaded, and a lightmap of 15 baked
   in. Forge's `VertexLighterFlat` keeps the brighter of a quad's own lightmap and the world's
