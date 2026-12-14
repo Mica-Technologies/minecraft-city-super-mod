@@ -45,6 +45,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   stubs, ends) into multipart, the OBJ options in each location (`obj_location`), checking state by
   state; `forge_obj_parts` and `obj_multipart` let a generator edit the parts table in between
   (the double luminaire arms)
+- `corner_elements.py` -- corner pieces for runs that turn corners by themselves (#428, Core's
+  `CsmRunCorners`), made from the run's body when every element of it runs the block's width:
+  `outer_corner` and `inner_corner` (turning right; `mirror_x` gives the left-turning ones),
+  `clip`, `turn` and `mirror_x` for plain JSON elements that keep each face's texture window, and
+  the `SHAPE_*` multipart condition strings. Imported by `gen_transit_platforms.py`,
+  `gen_transit_airport.py`, `gen_park_amenities.py` and `gen_wall_finishes.py`; elements with
+  their own rotation are refused (a raked bench back draws its corner another way)
 - `verify_obj_multipart.py <rev> --changed` -- checks every OBJ blockstate `convert_obj` wrote
   draws each state and the item as its Forge form at that revision did, triangle by triangle
   (positions, texture coordinates after flip-v, textures) and its particle, files read at the
