@@ -27,6 +27,7 @@ import com.micatechnologies.minecraft.csm.furniture.market.BlockDepartmentSign;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockDisplayCooler;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockFittingRoom;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockGondola;
+import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketCornerRun;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketRun;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketTall;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockStoreCounter;
@@ -203,9 +204,9 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockBathroomFixture("dump_bin_kraft", new int[]{1, 0, 0, 15, 15, 15}, FixtureMaterial.WOOD));
 
     // Seasonal Display Table
-    initTabBlock(new BlockMarketRun("seasonal_table_summer", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
-    initTabBlock(new BlockMarketRun("seasonal_table_harvest", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
-    initTabBlock(new BlockMarketRun("seasonal_table_winter", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("seasonal_table_summer", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("seasonal_table_harvest", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("seasonal_table_winter", new int[]{0, 0, 0, 16, 24, 16}, "seasonal_table", BlockRenderLayer.CUTOUT));
 
     // ---- Produce ----
     // Produce crates (moved from the Furniture tab)
@@ -237,8 +238,8 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockBathroomFixture("produce_scale_steel", new int[]{4, 1, 5, 12, 16, 11}, FixtureMaterial.METAL));
 
     // Bulk Bins
-    initTabBlock(new BlockMarketRun("bulk_bins_nuts", new int[]{0, 0, 6, 16, 16, 16}, "bulk_bins", BlockRenderLayer.TRANSLUCENT));
-    initTabBlock(new BlockMarketRun("bulk_bins_candy", new int[]{0, 0, 6, 16, 16, 16}, "bulk_bins", BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("bulk_bins_nuts", new int[]{0, 0, 6, 16, 16, 16}, "bulk_bins", BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("bulk_bins_candy", new int[]{0, 0, 6, 16, 16, 16}, "bulk_bins", BlockRenderLayer.TRANSLUCENT));
 
     // ---- Butcher & Seafood ----
     // Butcher Case
@@ -251,12 +252,12 @@ public class CsmTabMarketStore extends CsmTab {
 
     // ---- Bakery & Hot Food ----
     // Bread Rack
-    initTabBlock(new BlockMarketRun("bread_rack_oak", new int[]{0, 0, 2, 16, 20, 16}, "bread_rack", BlockRenderLayer.CUTOUT));
-    initTabBlock(new BlockMarketRun("bread_rack_walnut", new int[]{0, 0, 2, 16, 20, 16}, "bread_rack", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("bread_rack_oak", new int[]{0, 0, 2, 16, 20, 16}, "bread_rack", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("bread_rack_walnut", new int[]{0, 0, 2, 16, 20, 16}, "bread_rack", BlockRenderLayer.CUTOUT));
 
     // Self-Serve Pastry Case
-    initTabBlock(new BlockMarketRun("pastry_case_white", new int[]{0, 0, 2, 16, 17, 14}, "pastry_case", BlockRenderLayer.TRANSLUCENT));
-    initTabBlock(new BlockMarketRun("pastry_case_walnut", new int[]{0, 0, 2, 16, 17, 14}, "pastry_case", BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("pastry_case_white", new int[]{0, 0, 2, 16, 17, 14}, "pastry_case", BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("pastry_case_walnut", new int[]{0, 0, 2, 16, 17, 14}, "pastry_case", BlockRenderLayer.TRANSLUCENT));
 
     // Hot Food Case
     initTabBlock(new BlockDisplayCase("hot_food_case_steel", new int[]{0, 0, 2, 16, 23, 15}, "hot_food_case"));
@@ -275,12 +276,12 @@ public class CsmTabMarketStore extends CsmTab {
 
     // ---- Coffee & Drinks ----
     // Self-Serve Coffee Bar
-    initTabBlock(new BlockMarketRun("coffee_bar_grey", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
-    initTabBlock(new BlockMarketRun("coffee_bar_walnut", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
+    initTabBlock(new BlockMarketCornerRun("coffee_bar_grey", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
+    initTabBlock(new BlockMarketCornerRun("coffee_bar_walnut", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
 
     // Cup and Lid Counter
-    initTabBlock(new BlockMarketRun("cup_counter_grey", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
-    initTabBlock(new BlockMarketRun("cup_counter_walnut", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
+    initTabBlock(new BlockMarketCornerRun("cup_counter_grey", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
+    initTabBlock(new BlockMarketCornerRun("cup_counter_walnut", new int[]{0, 0, 1, 16, 20, 16}, "drink_station", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.SOLID));
 
     // Commercial Coffee Brewer
     initTabBlock(new BlockCounterAppliance("coffee_brewer_steel", new int[]{2, 0, 3, 14, 13, 13}, StoreAppliances.COFFEE_BREWER));
@@ -340,8 +341,8 @@ public class CsmTabMarketStore extends CsmTab {
 
     // ---- Tobacco & Lottery ----
     // Tobacco Case
-    initTabBlock(new BlockMarketRun("tobacco_case_black", new int[]{0, 0, 9, 16, 16, 16}, "tobacco_case", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.TRANSLUCENT));
-    initTabBlock(new BlockMarketRun("tobacco_case_walnut", new int[]{0, 0, 9, 16, 16, 16}, "tobacco_case", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("tobacco_case_black", new int[]{0, 0, 9, 16, 16, 16}, "tobacco_case", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.TRANSLUCENT));
+    initTabBlock(new BlockMarketCornerRun("tobacco_case_walnut", new int[]{0, 0, 9, 16, 16, 16}, "tobacco_case", 9, FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE, null, 1.0F, BlockRenderLayer.TRANSLUCENT));
 
     // Lottery Ticket Dispenser
     initTabBlock(new BlockCounterPiece("lottery_dispenser_clear", new int[]{2, 0, 5, 14, 12, 12}, Material.WOOD, SoundType.METAL, BlockRenderLayer.TRANSLUCENT));
@@ -359,7 +360,7 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockStoreCounter("pharmacy_pickup_walnut", "pharmacy"));
 
     // Pharmacy Shelf Wall
-    initTabBlock(new BlockMarketRun("pharmacy_shelf_white", new int[]{0, 0, 8, 16, 16, 16}, "pharmacy_shelf", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("pharmacy_shelf_white", new int[]{0, 0, 8, 16, 16, 16}, "pharmacy_shelf", BlockRenderLayer.CUTOUT));
 
     // Pharmacy Sign
     initTabBlock(new BlockBathroomFixture("pharmacy_sign_teal", new int[]{0, 8, 7, 16, 16, 9}, FixtureMaterial.METAL));
@@ -420,8 +421,8 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockBathroomFixture("round_rack_chrome", new int[]{0, 0, 0, 16, 22, 16}, FixtureMaterial.METAL));
 
     // Folded Clothes Table
-    initTabBlock(new BlockMarketRun("apparel_table_oak", new int[]{0, 3, 1, 16, 16, 15}, "apparel_table", BlockRenderLayer.CUTOUT));
-    initTabBlock(new BlockMarketRun("apparel_table_white", new int[]{0, 3, 1, 16, 16, 15}, "apparel_table", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("apparel_table_oak", new int[]{0, 3, 1, 16, 16, 15}, "apparel_table", BlockRenderLayer.CUTOUT));
+    initTabBlock(new BlockMarketCornerRun("apparel_table_white", new int[]{0, 3, 1, 16, 16, 15}, "apparel_table", BlockRenderLayer.CUTOUT));
 
     // Mannequin
     initTabBlock(new BlockMarketTall("mannequin_white", new int[]{3, 0, 5, 13, 30, 12}, 0, null));

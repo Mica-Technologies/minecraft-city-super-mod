@@ -66,7 +66,11 @@ What joins (the Java classes compute it as actual state; nothing is stored):
     merchandisers, propane cages and firewood racks each join their own kind;
   * end caps are gondolas: they join and stack with one another as the gondolas do; the
     checkout's candy strip joins the checkout lane; seasonal tables, clothes rails and folded
-    clothes tables each join their own kind; fitting rooms join into a row of booths.
+    clothes tables each join their own kind; fitting rooms join into a row of booths;
+  * the coffee station, the bread racks, the pastry cases, the bulk bins, the seasonal and
+    folded clothes tables, the pharmacy shelf wall and the tobacco cases also turn L and T
+    corners by themselves (BlockMarketCornerRun, one shape property), with corner pieces cut
+    from their bodies (corner_pieces); the other runs stay straight.
 
 Usage:
     python gen_furniture_market.py              # write everything
@@ -3326,6 +3330,9 @@ def drink_counter(doors=True):
     return out
 
 
+# A corner of the coffee station is the counter alone, the same whichever of its blocks turns
+# it: the caddy, the sign and the cup stacks stay on the straight blocks.
+DRINK_CORNER = drink_counter(doors=False)
 DRINK_END = [board([0, 0, 1.75], [0.75, 13.75, 14.75], grain="v",
                    faces=("west", "north", "south", "east"))]
 COFFEE_BAR = (drink_counter()
@@ -3507,6 +3514,11 @@ TOBACCO_BODY = ([el([0, 0, 15.5], [16, 16, 16], "shell", ("north", "south")),
                    el([0, 11.75, 9.3], [16, 12.25, 10], "trim", ("north", "down")),
                    el([7.75, 1.25, 9.5], [8.25, 11.75, 10], "trim", ("north", "east", "west")),
                    el([7.6, 5.5, 9.2], [8.4, 6.5, 9.5], "chrome", NO_BACK)])
+# A corner of the case has one smoked pane across it, not the two sliding doors and their
+# middle stile and pull.
+TOBACCO_CORNER = (TOBACCO_BODY[:-6]
+                  + [el([0, 0.75, 9.6], [16, 12.25, 9.7], "glass", ("north", "south"))]
+                  + TOBACCO_BODY[-4:-2])
 # (the sign goes on the block with no neighbour to its own right: the shopper's left)
 _TOBACCO_SIDE = [el([0, 0, 9.25], [0.5, 16, 16], "shell", ("west", "east", "north", "up", "down"))]
 TOBACCO_LEFT = _TOBACCO_SIDE
@@ -4107,6 +4119,164 @@ def big(specs):
     return B.big_display(B.centred(specs))
 
 
+# ------------------------------------------------------------------------------------------
+# Runs that turn corners by themselves, as stairs do (#428)
+# ------------------------------------------------------------------------------------------
+# A run piece given "corners" (BlockMarketCornerRun in Java, one shape property from Core's
+# CsmRunCorners) draws, on a corner, a piece in which its own run and the other run of the L
+# meet, picked by the office's RUN_SHAPE_RULES: an outer corner (the other run behind, facing
+# east: the front wraps round the north and east sides) and an inner one (the other run in
+# front, facing east: the fronts meet inside the L at the front right), each drawn facing north
+# turning right, and their mirror images turning left, all at the block's own facing.
+#
+# The pieces are cut from the run's body ("corner_body" if the spec gives one): every element
+# that runs the block's full width is cut and turned by the office's outer_corner and
+# inner_corner, the other run going through and the block's own butting against it. The rest
+# (the stock, the bins, a handle, a cup stack) is never cut: each group of touching elements
+# stays on a run where it fits whole, on the block's own run untouched or on the other run
+# turned, and is left out where it would be cut or would meet the other run's.
+CORNER_EPS = 1e-3
+CORNER_PARTS = ["outer", "outer_left", "inner", "inner_left"]
+_QUARTER_FACE = {"north": "east", "east": "south", "south": "west", "west": "north"}
+_MIRROR_FACE = {"east": "west", "west": "east"}
+
+
+def _window(s, face):
+    """The texture window a face of an element shows where it is."""
+    return list(s["uv"].get(face) or R._face_uv(face, s["from"], s["to"]))
+
+
+def quarter(specs):
+    """The elements turned a quarter clockwise seen from above (north to east), as a
+    blockstate's y = 90 turns a model, an element turned about y included: each side face keeps
+    the window it showed, so a picture of stock stays the same picture."""
+    out = []
+    for s in specs:
+        (x0, y0, z0), (x1, y1, z1) = s["from"], s["to"]
+        n = copy.deepcopy(s)
+        n["from"] = [16 - z1, y0, x0]
+        n["to"] = [16 - z0, y1, x1]
+        n["faces"] = tuple(_QUARTER_FACE.get(f, f) for f in s["faces"])
+        n["per"] = {_QUARTER_FACE.get(f, f): t for f, t in s["per"].items()}
+        # A side face keeps its window; the top and bottom keep theirs too, turned with the
+        # element by the face's own rotation (geometry_turned writes it).
+        n["uv"] = {_QUARTER_FACE.get(f, f): _window(s, f) for f in s["faces"]}
+        spin = dict(s.get("spin", {}))
+        for f, quarter_turn in (("up", 90), ("down", 270)):
+            if f in s["faces"]:
+                spin[f] = (spin.get(f, 0) + quarter_turn) % 360
+        n["spin"] = spin
+        if s["rot"]:
+            axis, angle, o = s["rot"]
+            if axis != "y":
+                raise ValueError("only an element turned about y can be turned a quarter")
+            n["rot"] = ("y", angle, [16 - o[2], o[1], o[0]])
+        out.append(n)
+    return out
+
+
+def mirrored(specs):
+    """The elements reflected across x = 8, a turned element included; every face keeps the
+    window it showed, so lettering still reads the right way round."""
+    out = []
+    for s in specs:
+        n = copy.deepcopy(s)
+        n["from"][0], n["to"][0] = 16 - s["to"][0], 16 - s["from"][0]
+        n["faces"] = tuple(_MIRROR_FACE.get(f, f) for f in s["faces"])
+        n["per"] = {_MIRROR_FACE.get(f, f): t for f, t in s["per"].items()}
+        n["uv"] = {_MIRROR_FACE.get(f, f): _window(s, f) for f in s["faces"]}
+        if s["rot"]:
+            axis, angle, o = s["rot"]
+            n["rot"] = (axis, angle if axis == "x" else -angle, [16 - o[0], o[1], o[2]])
+        out.append(n)
+    return out
+
+
+def _spans_width(s):
+    return not s["rot"] and s["from"][0] <= 0 and s["to"][0] >= 16
+
+
+def _meets(a, b):
+    """Whether two boxes ((lo), (hi)) share volume across x, or touch or share it along y and z
+    (a handle on a bin's front, straws standing on their holder)."""
+    (alo, ahi), (blo, bhi) = a, b
+    if not (alo[0] < bhi[0] - CORNER_EPS and blo[0] < ahi[0] - CORNER_EPS):
+        return False
+    return all(alo[i] <= bhi[i] + CORNER_EPS and blo[i] <= ahi[i] + CORNER_EPS for i in (1, 2))
+
+
+def _extent(specs):
+    return ([min(s["from"][i] for s in specs) for i in range(3)],
+            [max(s["to"][i] for s in specs) for i in range(3)])
+
+
+def _groups(items):
+    """The items in groups of elements that meet (one bin, its front, lid and handle)."""
+    groups = [[s] for s in items]
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                if any(_meets(_extent([a]), _extent([b])) for a in groups[i] for b in groups[j]):
+                    groups[i] += groups.pop(j)
+                    merged = True
+                    break
+            if merged:
+                break
+    return groups
+
+
+def _clear(group, kept):
+    lo, hi = _extent(group)
+    for other in kept:
+        olo, ohi = _extent(other)
+        if all(lo[i] < ohi[i] - CORNER_EPS and olo[i] < hi[i] - CORNER_EPS for i in range(3)):
+            return False
+    return True
+
+
+def corner_pieces(body):
+    """The outer and inner corner pieces (turning right) of a run whose body is body."""
+    full = [s for s in body if _spans_width(s)]
+    groups = _groups([s for s in body if not _spans_width(s)])
+    pieces = []
+    for corner, own_fits, turned_fits in (
+            # outer: the block's own run is cut at x = 16 - z1, the other comes from z0 on
+            (O.outer_corner, lambda lo, hi: hi[0] <= 16 - hi[2] + CORNER_EPS,
+             lambda lo, hi: lo[0] >= lo[2] - CORNER_EPS),
+            # inner: the block's own run from x = 16 - z0, the other's runs up to z1
+            (O.inner_corner, lambda lo, hi: lo[0] >= 16 - lo[2] - CORNER_EPS,
+             lambda lo, hi: hi[0] <= hi[2] + CORNER_EPS)):
+        own = [g for g in groups if own_fits(*_extent(g))]
+        turned = []
+        for g in groups:
+            if turned_fits(*_extent(g)):
+                t = quarter(g)
+                if _clear(t, own + turned):
+                    turned.append(t)
+        pieces.append(corner(full) + [s for g in own + turned for s in g])
+    return pieces
+
+
+def geometry_turned(specs, particle):
+    """geometry, with each top or bottom face that quarter turned turns its window with it."""
+    model = geometry(specs, particle)
+    for s, e in zip(specs, model["elements"]):
+        for f, r in s.get("spin", {}).items():
+            if r and f in e["faces"]:
+                e["faces"][f]["rotation"] = r
+    return model
+
+
+def corner_parts(spec):
+    """A cornering run's corner pieces by part name: outer and inner, and their mirror images
+    outer_left and inner_left."""
+    outer, inner = corner_pieces(spec.get("corner_body") or spec["body"])
+    return {"outer": outer, "outer_left": mirrored(outer), "inner": inner,
+            "inner_left": mirrored(inner)}
+
+
 # Every piece: (piece, kind, finishes, names, spec, group, behaviour). kinds:
 #   tall_run: two blocks, joins left/right (body/end parts per half), lit parts swap textures
 #   run: one block joining left/right (body/left/right), optional lit parts
@@ -4199,7 +4369,7 @@ add("bulk_bins", "run",
     [fin(v, dict(OAK, **{"bulk_%d" % (i + 1): MT(t) for i, t in enumerate(texs)}), *n)
      for v, texs, *n in BULK_KINDS],
     ("Bulk Bins", "Schüttgutspender", "Dispensadores a granel", "Lösviktsbehållare"),
-    {"body": BULK_BODY, "end": BULK_END, "particle": "wood",
+    {"body": BULK_BODY, "end": BULK_END, "particle": "wood", "corners": True,
      "java": RUN % ("%s", jbox(box_of(BULK_BODY)), "bulk_bins", "BlockRenderLayer.TRANSLUCENT")},
     "Produce", "Four gravity bins behind clear fronts; joins any bulk bins")
 
@@ -4361,7 +4531,7 @@ add("bread_rack", "run",
     [fin("oak", dict(OAK, sign=MT("bread_sign")), *OAK_N),
      fin("walnut", dict(WALNUT, sign=MT("bread_sign")), *WALNUT_N)],
     ("Bread Rack", "Brotregal", "Estantería de pan", "Brödhylla"),
-    {"body": BREAD_RACK, "end": BREAD_RACK_END, "particle": "wood",
+    {"body": BREAD_RACK, "end": BREAD_RACK_END, "particle": "wood", "corners": True,
      "tex": stock_tex("bread", "bakery"),
      "java": RUN % ("%s", jbox(box_of(BREAD_RACK)), "bread_rack", "BlockRenderLayer.CUTOUT")},
     "Bakery & Hot Food",
@@ -4371,7 +4541,7 @@ add("pastry_case", "run",
      fin("walnut", WALNUT, *WALNUT_N)],
     ("Self-Serve Pastry Case", "Selbstbedienungs-Gebäckvitrine",
      "Vitrina de bollería de autoservicio", "Självbetjäningsmonter för bakverk"),
-    {"body": PASTRY_BODY, "end": PASTRY_END, "particle": "wood",
+    {"body": PASTRY_BODY, "end": PASTRY_END, "particle": "wood", "corners": True,
      "tex": stock_tex("pastry", "bakery_b"),
      "java": RUN % ("%s", jbox(box_of(PASTRY_BODY)), "pastry_case",
                     "BlockRenderLayer.TRANSLUCENT")},
@@ -4419,7 +4589,8 @@ add("floral_cooler", "tall_run", cooler_fins({"glass": MT("glass_clear")}),
 add("coffee_bar", "run", DRINK_FINS,
     ("Self-Serve Coffee Bar", "Selbstbedienungs-Kaffeebar", "Barra de café de autoservicio",
      "Självbetjäningskaffebar"),
-    {"body": COFFEE_BAR, "end": DRINK_END, "particle": "wood",
+    {"body": COFFEE_BAR, "end": DRINK_END, "particle": "wood", "corners": True,
+     "corner_body": DRINK_CORNER,
      "java": DRINK_RUN % ("%s", jbox(box_of(COFFEE_BAR)))},
     "Coffee & Drinks",
     "A counter with a condiment caddy under a COFFEE sign; joins the cup counter into one "
@@ -4427,7 +4598,8 @@ add("coffee_bar", "run", DRINK_FINS,
 add("cup_counter", "run", DRINK_FINS,
     ("Cup and Lid Counter", "Becher- und Deckeltheke", "Mostrador de vasos y tapas",
      "Mugg- och lockdisk"),
-    {"body": CUP_COUNTER, "end": DRINK_END, "particle": "wood",
+    {"body": CUP_COUNTER, "end": DRINK_END, "particle": "wood", "corners": True,
+     "corner_body": DRINK_CORNER,
      "java": DRINK_RUN % ("%s", jbox(box_of(CUP_COUNTER)))},
     "Coffee & Drinks",
     "Cup dispensers in three sizes, a lid organiser, straws and a bin flap; joins the coffee bar; "
@@ -4474,7 +4646,7 @@ add("pharmacy_pickup", "pharmacy", PHARMACY_FINS,
     {"geo": pharmacy_post(3), "java": PHARMACY_JAVA}, "Pharmacy", PHARMACY_DESK % "PICK UP")
 add("pharmacy_shelf", "run", [fin("white", {"shell": MT("case_white")}, *WHITE_N)],
     ("Pharmacy Shelf Wall", "Apothekenregal", "Estantería de farmacia", "Apotekshylla"),
-    {"body": PHARMACY_SHELF, "end": PHARMACY_SHELF_END, "particle": "shell",
+    {"body": PHARMACY_SHELF, "end": PHARMACY_SHELF_END, "particle": "shell", "corners": True,
      "tex": stock_tex("pharmacy", "pharmacy_b"),
      "java": RUN % ("%s", jbox(box_of(PHARMACY_SHELF)), "pharmacy_shelf",
                     "BlockRenderLayer.CUTOUT")},
@@ -4497,6 +4669,7 @@ add("tobacco_case", "run",
                     "shelf": MT("steel_grey")}, *WALNUT_N)],
     ("Tobacco Case", "Tabakwarenschrank", "Vitrina de tabaco", "Tobaksskåp"),
     {"body": TOBACCO_BODY, "end": TOBACCO_LEFT, "end_right": TOBACCO_RIGHT, "particle": "shell",
+     "corners": True, "corner_body": TOBACCO_CORNER,
      "tex": dict(stock_tex("packs", "packs"), glass=MT("glass_smoke")),
      "java": RUN_FULL % ("%s", jbox(box_of(TOBACCO_BODY + TOBACCO_RIGHT)), "tobacco_case", 9,
                          "FurnishingsSounds.CABINET_OPEN", "FurnishingsSounds.CABINET_CLOSE",
@@ -5004,6 +5177,7 @@ add("seasonal_table", "run",
          "Winter", "Winter", "invierno", "vinter")],
     ("Seasonal Display Table", "Saisontisch", "Mesa de temporada", "Säsongsbord"),
     {"body": SEASONAL_BODY, "end": SEASONAL_END, "end_right": SEASONAL_RIGHT, "particle": "skirt",
+     "corners": True,
      "java": RUN % ("%s", jbox(box_of(SEASONAL_BODY + SEASONAL_RIGHT)), "seasonal_table",
                     "BlockRenderLayer.CUTOUT")},
     "Merchandising", "A skirted table and riser of a season's goods under its sign; joins any "
@@ -5053,7 +5227,7 @@ add("apparel_table", "run",
          *WHITE_N)],
     ("Folded Clothes Table", "Tisch für gefaltete Kleidung", "Mesa de ropa doblada",
      "Bord för vikta kläder"),
-    {"body": APPAREL_TABLE, "end": APPAREL_TABLE_END, "particle": "wood",
+    {"body": APPAREL_TABLE, "end": APPAREL_TABLE_END, "particle": "wood", "corners": True,
      "java": RUN % ("%s", jbox(box_of(APPAREL_TABLE)), "apparel_table",
                     "BlockRenderLayer.CUTOUT")},
     "Apparel", "Stacks of folded tees on top, jeans below; joins into a long table")
@@ -5096,6 +5270,9 @@ def java_for(piece, reg):
     _p, kind, _f, _n, spec, _g, _b = PIECE[piece]
     if kind in ("counter", "appliance"):
         return spec["java"] % (reg, jbox(box_of(spec["geo"])))
+    if spec.get("corners"):
+        # the same fixture, turning corners by itself (one shape property)
+        return spec["java"].replace("new BlockMarketRun(", "new BlockMarketCornerRun(") % reg
     return spec["java"] % reg
 
 
@@ -5136,6 +5313,9 @@ def base_models():
             out.append(("%s_body" % piece, geometry(spec["body"], p)))
             out.append(("%s_left" % piece, geometry(spec["end"], p)))
             out.append(("%s_right" % piece, geometry(right, p)))
+            if spec.get("corners"):
+                for part, geo in corner_parts(spec).items():
+                    out.append(("%s_%s" % (piece, part), geometry_turned(geo, p)))
             item = spec["body"] + spec["end"] + right
             lo, hi = B.extent(item)
             out.append(("%s_item" % piece, geometry(item, p,
@@ -5387,6 +5567,9 @@ def generate(assets):
             tall = kind == "tall_run"
             parts = (["body_lower", "body_upper", "left_lower", "left_upper", "right_lower",
                       "right_upper"] if tall else ["body", "left", "right"])
+            corners = bool(spec.get("corners"))
+            if corners:
+                parts += CORNER_PARTS
             lit_parts = set()
             geo_of = dict(base_models_index(piece))
             for part in parts:
@@ -5399,7 +5582,7 @@ def generate(assets):
                 else:
                     copy_model(blk % part, "%s_%s" % (piece, part), ftex)
             copy_model(item, "%s_item" % piece, lit_tex(ftex, glow, True) if glow else ftex)
-            rules = run_rules(tall)
+            rules = R.faced(O.RUN_SHAPE_RULES) if corners else run_rules(tall)
             if glow:
                 rules = with_lit(rules, lit_parts)
             state = multipart_state(reg, rules)
@@ -5539,6 +5722,8 @@ def base_models_index(piece):
         else:
             parts = {"body": spec["body"], "left": spec["end"],
                      "right": spec.get("end_right") or mirror_x(spec["end"])}
+            if spec.get("corners"):
+                parts.update(corner_parts(spec))
         _BASE_CACHE[piece] = parts
     return _BASE_CACHE[piece].items()
 

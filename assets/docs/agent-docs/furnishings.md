@@ -139,6 +139,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (the office's reception desk parts in store colours plus a sign; a `BlockStoreCounter`, one
   `shape` property from Core's `CsmRunCorners`, so it turns L and T corners with the reception
   desk's corner pieces and their mirror images: `COUNTER_PARTS` / `COUNTER_RULES`), candy rack;
+  a run spec given `"corners": True` (and optionally `"corner_body"`) is a
+  `BlockMarketCornerRun` that turns corners too, its `outer`/`inner` pieces cut from the body by
+  `corner_pieces` (full-width elements by the office's `outer_corner`/`inner_corner`, other
+  element groups kept whole where they fit, turned by `quarter` with their windows kept) and
+  mirrored by `mirrored`, picked by the office's `RUN_SHAPE_RULES` (the coffee station, bread
+  racks, pastry cases, bulk bins, seasonal and folded clothes tables, pharmacy shelf wall,
+  tobacco case);
   carts, the cart
   corral, basket stacks, security gates, the numbered aisle sign, magazine rack, bottle return;
   the fresh departments: butcher and seafood cases on the deli case's section (so the three
