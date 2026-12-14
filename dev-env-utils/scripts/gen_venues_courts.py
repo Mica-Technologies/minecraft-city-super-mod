@@ -542,6 +542,7 @@ def bench_end():
 
 
 def run_models(prefix, parts, end, tex):
+    """A straight run's models (the pool's, golf's and skate park's runs import it)."""
     return {prefix: vc.model(tex, parts),
             prefix + "_end_l": vc.model(tex, end),
             prefix + "_end_r": vc.model(tex, [vc.mirror_x(e) for e in end]),
@@ -549,6 +550,7 @@ def run_models(prefix, parts, end, tex):
 
 
 def run_state(prefix):
+    """A straight run's multipart: the body, and an end where the run stops."""
     rules = []
     for facing, y in FACINGS:
         def ap(name):
@@ -559,9 +561,13 @@ def run_state(prefix):
     return {"multipart": rules}
 
 
+# The bench joins into a run (BlockArenaRun) and turns L and T corners by itself (its shape
+# property, #428): the slats wrap round an outside corner, the backrest meeting inside it, and
+# meet in an inside one; the frames stand at the run's ends.
 C.add("court_players_bench", 'new BlockArenaRun("court_players_bench", BlockArenaRun.Kind.COURT_BENCH)',
       ("Players' Bench", "Spielerbank", "Banca de Jugadores", "Spelarbänk"),
-      run_models("court_bench", bench_parts(), bench_end(), BENCH_TEX), run_state("court_bench"),
+      vc.corner_run_models("court_bench", BENCH_TEX, bench_parts(), bench_end()),
+      {"multipart": vc.corner_run_state("court_bench", M)},
       item={"parent": "csm:block/venues/courts/court_bench_item",
             "display": vu.icon_display(0.625)}, tab=TAB)
 

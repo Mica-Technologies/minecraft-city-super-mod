@@ -2,8 +2,9 @@
   "multipart": [
     {
       "when": {
+        "finish": "0",
         "facing": "north",
-        "finish": "0"
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_stainless"
@@ -11,9 +12,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "0",
-        "end_l": "true"
+        "facing": "north",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_stainless"
@@ -21,9 +22,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "0",
-        "end_r": "true"
+        "facing": "north",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_stainless"
@@ -31,8 +32,280 @@
     },
     {
       "when": {
+        "finish": "0",
         "facing": "north",
-        "finish": "1"
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_stainless"
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_stainless"
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_stainless"
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_stainless"
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_stainless",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_stainless",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "0",
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_stainless",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_navy"
@@ -40,9 +313,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "1",
-        "end_l": "true"
+        "facing": "north",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_navy"
@@ -50,9 +323,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "1",
-        "end_r": "true"
+        "facing": "north",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_navy"
@@ -60,8 +333,280 @@
     },
     {
       "when": {
+        "finish": "1",
         "facing": "north",
-        "finish": "2"
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_navy"
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_navy"
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_navy"
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_navy"
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_navy",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_navy",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "1",
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_navy",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_crimson"
@@ -69,9 +614,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "2",
-        "end_l": "true"
+        "facing": "north",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_crimson"
@@ -79,9 +624,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "2",
-        "end_r": "true"
+        "facing": "north",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_crimson"
@@ -89,8 +634,280 @@
     },
     {
       "when": {
+        "finish": "2",
         "facing": "north",
-        "finish": "3"
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_crimson"
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_crimson"
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_crimson"
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_crimson"
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_crimson",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_crimson",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_l_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_end_r_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "2",
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_crimson",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "3",
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_black"
@@ -98,9 +915,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "3",
-        "end_l": "true"
+        "facing": "north",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_black"
@@ -108,9 +925,9 @@
     },
     {
       "when": {
-        "facing": "north",
         "finish": "3",
-        "end_r": "true"
+        "facing": "north",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_black"
@@ -118,104 +935,49 @@
     },
     {
       "when": {
-        "facing": "east",
-        "finish": "0"
+        "finish": "3",
+        "facing": "north",
+        "shape": "outer_right|outer_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_stainless",
-        "y": 90
+        "model": "csm:venues/concourse/counter_outer_black"
       }
     },
     {
       "when": {
-        "facing": "east",
-        "finish": "0",
-        "end_l": "true"
+        "finish": "3",
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_l_stainless",
-        "y": 90
+        "model": "csm:venues/concourse/counter_corner_black"
       }
     },
     {
       "when": {
-        "facing": "east",
-        "finish": "0",
-        "end_r": "true"
+        "finish": "3",
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_r_stainless",
-        "y": 90
+        "model": "csm:venues/concourse/counter_inner_black"
       }
     },
     {
       "when": {
-        "facing": "east",
-        "finish": "1"
+        "finish": "3",
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_navy",
-        "y": 90
+        "model": "csm:venues/concourse/counter_inner_left_black"
       }
     },
     {
       "when": {
+        "finish": "3",
         "facing": "east",
-        "finish": "1",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_navy",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "finish": "1",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_navy",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "finish": "2"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_crimson",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "finish": "2",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_crimson",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "finish": "2",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_crimson",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "finish": "3"
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_black",
@@ -224,9 +986,9 @@
     },
     {
       "when": {
-        "facing": "east",
         "finish": "3",
-        "end_l": "true"
+        "facing": "east",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_black",
@@ -235,9 +997,9 @@
     },
     {
       "when": {
-        "facing": "east",
         "finish": "3",
-        "end_r": "true"
+        "facing": "east",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_black",
@@ -246,104 +1008,53 @@
     },
     {
       "when": {
-        "facing": "south",
-        "finish": "0"
+        "finish": "3",
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_stainless",
-        "y": 180
+        "model": "csm:venues/concourse/counter_outer_black",
+        "y": 90
       }
     },
     {
       "when": {
-        "facing": "south",
-        "finish": "0",
-        "end_l": "true"
+        "finish": "3",
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_l_stainless",
-        "y": 180
+        "model": "csm:venues/concourse/counter_corner_black",
+        "y": 90
       }
     },
     {
       "when": {
-        "facing": "south",
-        "finish": "0",
-        "end_r": "true"
+        "finish": "3",
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_r_stainless",
-        "y": 180
+        "model": "csm:venues/concourse/counter_inner_black",
+        "y": 90
       }
     },
     {
       "when": {
-        "facing": "south",
-        "finish": "1"
+        "finish": "3",
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_navy",
-        "y": 180
+        "model": "csm:venues/concourse/counter_inner_left_black",
+        "y": 90
       }
     },
     {
       "when": {
+        "finish": "3",
         "facing": "south",
-        "finish": "1",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_navy",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "finish": "1",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_navy",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "finish": "2"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_crimson",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "finish": "2",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_crimson",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "finish": "2",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_crimson",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "finish": "3"
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_black",
@@ -352,9 +1063,9 @@
     },
     {
       "when": {
-        "facing": "south",
         "finish": "3",
-        "end_l": "true"
+        "facing": "south",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_black",
@@ -363,9 +1074,9 @@
     },
     {
       "when": {
-        "facing": "south",
         "finish": "3",
-        "end_r": "true"
+        "facing": "south",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_black",
@@ -374,104 +1085,53 @@
     },
     {
       "when": {
-        "facing": "west",
-        "finish": "0"
+        "finish": "3",
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_stainless",
-        "y": 270
+        "model": "csm:venues/concourse/counter_outer_black",
+        "y": 180
       }
     },
     {
       "when": {
-        "facing": "west",
-        "finish": "0",
-        "end_l": "true"
+        "finish": "3",
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_l_stainless",
-        "y": 270
+        "model": "csm:venues/concourse/counter_corner_black",
+        "y": 180
       }
     },
     {
       "when": {
-        "facing": "west",
-        "finish": "0",
-        "end_r": "true"
+        "finish": "3",
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_end_r_stainless",
-        "y": 270
+        "model": "csm:venues/concourse/counter_inner_black",
+        "y": 180
       }
     },
     {
       "when": {
-        "facing": "west",
-        "finish": "1"
+        "finish": "3",
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
       },
       "apply": {
-        "model": "csm:venues/concourse/counter_navy",
-        "y": 270
+        "model": "csm:venues/concourse/counter_inner_left_black",
+        "y": 180
       }
     },
     {
       "when": {
+        "finish": "3",
         "facing": "west",
-        "finish": "1",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_navy",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "finish": "1",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_navy",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "finish": "2"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_crimson",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "finish": "2",
-        "end_l": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_l_crimson",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "finish": "2",
-        "end_r": "true"
-      },
-      "apply": {
-        "model": "csm:venues/concourse/counter_end_r_crimson",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "finish": "3"
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_black",
@@ -480,9 +1140,9 @@
     },
     {
       "when": {
-        "facing": "west",
         "finish": "3",
-        "end_l": "true"
+        "facing": "west",
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_l_black",
@@ -491,12 +1151,56 @@
     },
     {
       "when": {
-        "facing": "west",
         "finish": "3",
-        "end_r": "true"
+        "facing": "west",
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/concourse/counter_end_r_black",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "3",
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_outer_black",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "3",
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_corner_black",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "3",
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_black",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "finish": "3",
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/concourse/counter_inner_left_black",
         "y": 270
       }
     }

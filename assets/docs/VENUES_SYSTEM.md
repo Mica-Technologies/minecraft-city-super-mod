@@ -232,9 +232,9 @@ baked models; the only tile entity is the floor marking anchor's (below), and no
 | `dasher_bench_gate`, `dasher_penalty_door` | facing, open, right | | 16 each |
 | `hockey_goal`, `basketball_stanchion`, `ice_resurfacer`, `ice_plant` | facing | | 4 each |
 | `venue_unit_part` (hidden) | toward | | 6 |
-| `player_bench`, `penalty_bench`, `scorers_table` | facing | end_l, end_r | 16 each |
+| `player_bench`, `penalty_bench`, `scorers_table` | facing | shape (12) | 48 each |
 
-1,333 states in all. The painted blocks carry most of them: one state per distinct 32 px cell
+1,429 states in all. The painted blocks carry most of them: one state per distinct 32 px cell
 picture and turn, each a plain cube with one top texture, so they cost a texture each (250 small
 sprites) and no geometry worth counting.
 
@@ -398,8 +398,52 @@ be 10 ft over a real size court.
 `player_bench` (a padded seat, no back), `penalty_bench` (seat and back) and `scorers_table`
 (an LED front, an animated texture with an `_e`, drawn by OptiFine or Core's `CsmEmissiveOverlay`):
 metadata the facing, the way the
-sitter or scorer faces. Side by side they join; a run's ends are drawn by actual state. A click
-sits on a bench (Core's seat entity, one a block).
+sitter or scorer faces. Side by side they join; a run's ends are drawn by actual state, and a
+run turns L and T corners by itself (below). A click sits on a bench (Core's seat entity, one a
+block).
+
+### Runs that turn corners (#428)
+
+The benches and tables that join side by side turn L and T corners by themselves, as vanilla's
+stairs do: the arena's player and penalty benches and scorer's table, the ballpark's dugout
+bench, rail and canopy, the football team bench and the substitutes' shelter, the court
+players' bench, the bowling settee (its straights) and shoe counter, and the concourse's
+concession counter, back counter, suite bar and drink rail. Each keeps one actual-state
+property, `shape` (Core's `CsmRunShape`, worked out by `CsmRunCorners`, see
+`BLOCK_AND_ITEM_BASE_CLASSES.md`), in place of `end_l` and `end_r`:
+
+- one with another of **its own block** behind it, facing across it, is an **outside corner**:
+  its front (the seat, the LED front, the counter front and top) wraps round the outside of the
+  L, and anything at its back (a backrest, the shelter's back panel, the bar's work surface)
+  meets the other run's inside it;
+- one with another in front of it facing across it is an **inside corner**: the fronts meet in
+  the inside of the L and the backs run round its outside;
+- each corner has a short form for an L of a corner and one block, with the end drawn on its own
+  run's side; two runs back to back, or side by side facing opposite ways, stay two runs.
+
+A run joins only its own block (`VenueRunCorners.shape`): venue names have no colour suffix,
+so Core's family rule would join a dugout bench to the dugout rail. A corner's box covers the
+whole block across at the piece's height. Only the facing (and the concession counter's finish)
+is stored, so worlds saved before the corners load unchanged.
+
+The corner models are cut from each run's straight body by `gen_venues_common.py`'s
+`outer_corner` and `inner_corner`: every element that runs the block's width makes its own L
+(the other run's piece, the body turned a quarter, carries through the corner; the block's own
+run butts against it), and a fitting under it (a leg, a bracket) is the other run's where it
+still stands under that run. Each is drawn facing north turning right; its mirror image turns
+left at the block's own facing. The concession counter's outside corner is the corner block's
+own model (it turns left) and its mirror image.
+
+Two hand-placed corner blocks stay and keep working: `bowling_settee_corner` (the curved quarter
+of a horseshoe) and `concession_counter_corner` (an outside corner). A straight beside one that
+turns into it counts that side joined and draws no end against it.
+
+Left straight: the house ball rack, the backstroke flags, the golf bench and the skate park's
+grind rail and ledge (a rack of balls, a line of pennants over a lane, a bench on a course and a
+grind rail run straight), the box office window (a two-block ticket window set into a flat
+facade, its upper cell an invisible part), the press box (its own corner), and the stadium
+seats, bleachers, bleacher frames and dasher boards (rows and banks that end, and the boards'
+own corner and curve pieces).
 
 ## Scoreboards and AV (Arena tab)
 
@@ -647,9 +691,9 @@ registers, stools and TVs. What the stadium has and those do not is below.
 
 | Block | Stored (metadata) | Actual | States |
 |---|---|---|---|
-| `concession_counter` | facing, finish (16) | end_l, end_r | 64 |
+| `concession_counter` | facing, finish (16) | shape (12) | 192 |
 | `concession_counter_corner` | facing, finish (16) | | 16 |
-| `concession_back_counter`, `suite_bar_counter`, `suite_drink_rail` | facing | end_l, end_r | 16 each, 48 |
+| `concession_back_counter`, `suite_bar_counter`, `suite_drink_rail` | facing | shape (12) | 48 each, 144 |
 | `concession_sign` | facing | (wayfinding face, unlisted) | 4 |
 | `concession_menu_board` | facing, layout (16) | | 16 |
 | `hot_dog_roller_grill`, `popcorn_machine`, `pretzel_warmer`, `nacho_cheese_dispenser`, `soft_serve_machine` | facing, on | | 8 each, 40 |
@@ -659,24 +703,24 @@ registers, stools and TVs. What the stadium has and those do not is below.
 | `jersey_wall_rack` | facing, numbered | | 8 |
 | `hat_wall`, `team_apparel_table`, `jersey_mannequin` | facing | (colours in the tile entity) | 4 each, 12 |
 
-240 states. Facing is always bits 0-1, **S 0, W 1, N 2, E 3**, towards the customer, reader or
+464 states. Facing is always bits 0-1, **S 0, W 1, N 2, E 3**, towards the customer, reader or
 shopper; every model's back is at +z.
 
 ### Placing (metadata and NBT)
 
 | Block | Metadata | Notes |
 |---|---|---|
-| `concession_counter` | `facing \| finish << 2`; finish 0 stainless, 1 navy, 2 crimson, 3 black | A block-high counter (top at 16 px, so a terminal set on it stands at its cell's floor); the front panel faces the customers, an open shelf behind. Side by side they join; a run's ends draw end panels. A sneak-click with an empty hand steps the finish |
-| `concession_counter_corner` | as the counter | The **outside** corner: fronts on its facing and the side a quarter turn to its left (looking that way). At a stand's north-west corner it faces north; the north run joins it on its east side, the west run (facing west) on its south side, and neither draws an end panel there. No inside corner |
-| `concession_back_counter` | facing (towards the server, its doors) | Stainless cabinets, worktop, a 4 px backsplash rising into the cell above. Joins as the counter does |
+| `concession_counter` | `facing \| finish << 2`; finish 0 stainless, 1 navy, 2 crimson, 3 black | A block-high counter (top at 16 px, so a terminal set on it stands at its cell's floor); the front panel faces the customers, an open shelf behind. Side by side they join; a run's ends draw end panels. Runs turn L and T corners by themselves (`shape`, actual; an outside corner is drawn as the corner block). A sneak-click with an empty hand steps the finish |
+| `concession_counter_corner` | as the counter | The **outside** corner: fronts on its facing and the side a quarter turn to its left (looking that way). At a stand's north-west corner it faces north; the north run joins it on its east side, the west run (facing west) on its south side, and neither draws an end panel there. Optional now that the straights turn corners themselves; it stays for builds that hold it |
+| `concession_back_counter` | facing (towards the server, its doors) | Stainless cabinets, worktop, a 4 px backsplash rising into the cell above. Joins and turns corners as the counter does |
 | `concession_sign` | facing | Core's wayfinding panel (`WAYFINDING_PANELS.md`): cells side by side and stacked are one sign, lit by default. Presets: HOT DOGS (red), BEER (black and gold), PIZZA (orange), SNACKS (blue), GRILL (black), SWEETS (pink), DRINKS (teal), CONCESSIONS, TEAM STORE. A price list is four lines typed in its editor. `/blockdata x y z {l1:"PIZZA",s:"laboratory",al:"c",m:"wall"}` |
 | `concession_menu_board` | `facing \| layout << 2`; 0 hot dogs and grill, 1 beer and drinks, 2 pizza and snacks, 3 sweets | A unit 3 wide x 2 tall on the back of its cells (against the wall). The master is the **bottom middle** cell; `/setblock` it and it fills its five parts. A sneak-click steps the menu |
 | `hot_dog_roller_grill`, `popcorn_machine`, `pretzel_warmer`, `nacho_cheese_dispenser`, `soft_serve_machine` | `facing \| on << 2` | Countertop machines standing at their cell's floor: put them on a counter. A click switches one on or off (light 6, 10, 8, 6 and 4 on). On, the sausages glisten, the kettle pops, the warmer and the cheese pump glow, the soft-serve display reads ready |
 | `beer_kiosk` | facing | A unit 2 wide x 1 deep x 3 tall: a counter with four taps on a T-bar, a DRAFTS price board behind, a lit COLD BEER canopy on two posts. Its other cells are at +x of the master, which is the viewer's **right** cell looking at its front. A click pours (a sound) |
 | `stadium_turnstile` | `facing \| ticketed << 2 \| open << 3` | People pass from its front (the end with the green arrow, the way it faces) to its back. Free (bit 2 clear): walking in from the front the arms index a third of a turn and let you through; from the back the arm is a barrier. Ticketed: locked both ways (red cross) until a ticket is scanned on it or at a scanner within two blocks, then open one way for 3 s or until the person is through. Leave bit 3 clear: the server sets and clears it. A creative player's sneak-click with an empty hand switches free and ticketed |
 | `stadium_ticket_scanner` | `facing \| result << 2`; leave result 0 | A click with an unscanned Venue Ticket opens the nearest shut ticketed turnstile within two blocks on its level (green ring, a chirp) and marks the ticket scanned; a stub or no ticket is refused (red ring, a buzz) |
-| `suite_bar_counter` | facing (towards the guests) | Walnut front, stone bar top (16 px), LED under the lip, a brass foot rail, the server's work surface behind. Joins |
-| `suite_drink_rail` | facing (towards the event floor) | An oak ledge at 16 px reaching 8.5 px back over the guests' side, on a slim panel, with a foot bar. Put bar stools in the cells behind it. Joins |
+| `suite_bar_counter` | facing (towards the guests) | Walnut front, stone bar top (16 px), LED under the lip, a brass foot rail, the server's work surface behind. Joins and turns corners |
+| `suite_drink_rail` | facing (towards the event floor) | An oak ledge at 16 px reaching 8.5 px back over the guests' side, on a slim panel, with a foot bar. Put bar stools in the cells behind it. Joins and turns corners |
 | `jersey_wall_rack` | `facing \| numbered << 2` | On the wall behind it: a waterfall arm with three jerseys, the front one numbered 19 when bit 2 is set (placed by hand: numbered, or blank if placed while sneaking) |
 | `hat_wall`, `team_apparel_table`, `jersey_mannequin` | facing | Nine caps on slatwall (on the wall behind); folded tees in stacks on a nesting table; a mannequin in a jersey with the number on its back |
 
@@ -704,8 +748,9 @@ entity. A team store fixture's colour change rebuilds its chunk section, once.
 - **The counter tops are a block high on purpose.** Furnishings' countertop pieces read only
   Furnishings' own counters for their drop (`SurfaceRest`); on anything else they stand at the
   floor of their cell. A 16 px top is where they then sit, and so do this tab's machines.
-- **The corner joins only an outside corner.** Two straights meeting at an inside corner each
-  draw an end panel; build an L stand round its outside.
+- **A run turns only into its own block.** A concession counter never turns into the back
+  counter or the bar, and the corner block is an outside corner only; the straights draw their
+  own inside corners.
 - **The turnstile's one way is collision by where you stand.** The arm's box is added only for an
   entity whose middle is past the cell's middle and that does not already overlap the arm (or
   always, while locked). The overlap test is not optional: the server sends a player back when a
@@ -984,7 +1029,7 @@ corner to corner.
 | `home_plate` | facing, variant (2) | | 8 |
 | `baseball_base`, `softball_base` | facing, variant (4) | | 16 each, 32 |
 | `pitchers_rubber`, `dugout_helmet_rack`, `dugout_bat_rack`, `dugout_water_cooler`, `ballpark_net_roof`, `pitching_machine` | facing | | 4 each, 24 |
-| `dugout_bench`, `dugout_rail`, `dugout_canopy` | facing | end_l, end_r | 16 each, 48 |
+| `dugout_bench`, `dugout_rail`, `dugout_canopy` | facing | shape (12) | 48 each, 144 |
 | `ballpark_net` | facing, pole | top, end_l, end_r | 64 |
 | `ballpark_net_diagonal` | facing, pole | top | 16 |
 | `outfield_wall`, `outfield_wall_diagonal` | facing | top | 8 each, 16 |
@@ -992,7 +1037,7 @@ corner to corner.
 | `foul_pole` | facing, wing | base, cap | 32 |
 | `ballpark_scoreboard`, `ballpark_count_board` | facing | | 4 each, 8 |
 
-1,916 states, of which the painted cells are 1,316: one per distinct 32 px picture (214 of
+2,012 states, of which the painted cells are 1,316: one per distinct 32 px picture (214 of
 them, plus 115 mirrored copies for the third base side) and turn, each a plain cube with one top
 texture. That is the arena's painted floor's pattern, at about twice the court's size; the
 pictures cost 214 small sprites and no geometry worth counting.
@@ -1061,7 +1106,7 @@ and the mound's 38 cells are x -3..3, z -20..-15 round it (`--layout` lists them
 | `baseball_base` | `facing \| variant << 2` | A 15 in bag, turned 45 degrees to the base paths. Variant 0 first, 1 second, 2 third base: placed off the cell's middle to where the 90 ft diamond puts the bag (first (10.0, 9.6) px in its cell, second (8, 3.3), third (6.0, 9.6), facing north); 3 centred and square to the cell |
 | `softball_base` | as above | The 60 ft diamond's bags: first (2.6, 1.1), second (8, 2.2), third (13.4, 1.1); first is the double base, its orange half in foul ground |
 | `pitchers_rubber` | facing | 24 x 6 in, flush; the mound has its own, this is for a flat practice area |
-| `dugout_bench`, `dugout_rail`, `dugout_canopy` | facing (towards the field) | Runs: side by side they join, ends drawn by actual state. The bench is sat on with a click; the rail is a padded top rail to lean on; the canopy a roof deck at the top of its cell with a padded fascia at the front |
+| `dugout_bench`, `dugout_rail`, `dugout_canopy` | facing (towards the field) | Runs: side by side they join, ends drawn by actual state, and they turn L and T corners by themselves (the rail and the canopy's fascia wrap round an outside corner). The bench is sat on with a click; the rail is a padded top rail to lean on; the canopy a roof deck at the top of its cell with a padded fascia at the front |
 | `dugout_helmet_rack`, `dugout_bat_rack`, `dugout_water_cooler` | facing | Against the wall behind (+z). Decor |
 | `ballpark_net` | `facing \| pole << 2` | A net down the middle of its cell, across its facing. Side by side and stacked it is one net; poles stand at a run's ends and wherever bit 2 is set (the panel's left edge, looking the way it faces); the top panel draws the head cable. Backstops, netting over a dugout, batting cage walls |
 | `ballpark_net_diagonal` | `facing \| pole << 2` | Across its cell corner to corner, the dasher corner's convention (facing north looks north-east) |
@@ -1296,14 +1341,14 @@ The nets are a 32 px mesh texture in the cutout layer, cut into a quad a block s
 | Block | Metadata | Notes |
 |---|---|---|
 | `end_zone_pylon` | facing | 4 in x 18 in orange foam; no collision |
-| `football_team_bench` | facing (the way the players face) | A run, as the dugout bench: aluminium planks and a backrest; sat on with a click |
+| `football_team_bench` | facing (the way the players face) | A run, as the dugout bench: aluminium planks and a backrest, turning corners by itself; sat on with a click |
 | `sideline_heater` | facing | A propane cylinder, mast, burner and reflector, 1.9 blocks tall |
 | `sideline_fan` | facing | A misting drum fan on a wheeled stand |
 | `football_down_box` | `facing \| (down - 1) << 2` | The down on a box on a pole; a sneak-click steps the down |
 | `football_chain_stake` | facing | A pole with a red head |
 | `football_chain` | facing: the chain runs along its axis | Lying on the ground, no collision |
 | `soccer_corner_flag` | facing: the way the flag flies | A 1.5 m post and a red and yellow flag; no collision |
-| `soccer_substitutes_shelter` | facing | A run two blocks tall: seats against a back panel under a clear roof, clear end panels where the run stops; sat on with a click |
+| `soccer_substitutes_shelter` | facing | A run two blocks tall: seats against a back panel under a clear roof, clear end panels where the run stops; it turns corners by itself, the roof covering the corner and the back panel running round an inside corner's outside; sat on with a click |
 | `fourth_official_board` | facing | The board on a stand, +3 lit; decor |
 | `football_end_zone_lettering` | facing: towards the field | A marker in the air cell over the end zone's middle; its renderer paints the words flat across the end zone, the letters' bottoms towards the goal line (read from the field of play, as most real end zones are; the yard numbers instead read from their nearer sideline), lit as the air over the field (the stadium lights light them). No model in the world |
 
@@ -1377,11 +1422,11 @@ lightfootprints`, re-aiming all twelve at once).
 | `football_goal_post`, `soccer_goal`, `soccer_goal_small` | facing | | 4 each, 12 |
 | `end_zone_pylon`, `football_chain_stake`, `football_chain`, `sideline_heater`, `sideline_fan`, `soccer_corner_flag`, `fourth_official_board` | facing | | 4 each, 28 |
 | `football_down_box` | facing, down (4) | | 16 |
-| `football_team_bench`, `soccer_substitutes_shelter` | facing | end_l, end_r | 16 each, 32 |
+| `football_team_bench`, `soccer_substitutes_shelter` | facing | shape (12) | 48 each, 96 |
 | `football_end_zone_lettering` | facing | | 4 |
 | `football_scoreboard`, `soccer_scoreboard` | facing | | 4 each, 8 |
 
-**1,196 states**, of which the painted cells are 1,016: fewer than the ballpark's 1,316 for two
+**1,260 states**, of which the painted cells are 1,016: fewer than the ballpark's 1,316 for two
 whole fields, because the tone and the end zone colour are tints (drawn into the pictures they
 would have about tripled them) and a half turn is free. The pictures cost 254 small sprites
 (32 px, about 1 MB of atlas) and a few quads a cell.
@@ -1487,12 +1532,12 @@ between lanes is part of every lane block, not a block of its own.
 | `bowling_pins` | `facing`, bit 2 `right`, bit 3 `fallen` | The ten pins in their triangle (12 in apart, rows 10.39 in, 15 in tall, lathed OBJ), in the air cell over the left half's front deck block (`right` 0) or the right half's (`right` 1): one block draws all ten, reaching into the other half. A click plays the ball's roll and 34 ticks later knocks them down with a strike (one scheduled tick, no tile entity); a click on fallen pins stands them again. No collision. Placed by hand it copies the lane block under it |
 | `bowling_pinsetter` | `facing`, bits 2-3 the graphic; facing towards the bowlers | A unit for a **pair** of lanes, four blocks wide: the cabinet two blocks deep over the pit (the black curtain on its front), the kickbacks beside both decks, and the masking panel a metre over the front deck blocks (so the pins under it stay free) with its graphic: 0 starburst, 1 cosmic, 2 retro, 3 neon waves (invented; `_e` companions glow, under OptiFine or through Core's `CsmEmissiveOverlay`). The master is the cabinet's bottom cell over the back deck block of the bowlers' right-hand lane's right half. A sneak-click with an empty hand steps the graphic. Light 7 |
 | `bowling_ball_return` | facing, towards the settee | A unit two blocks wide centred on the seam between a pair's lanes: the hood (closed at the back) over the track, the hand dryer's grille, and the rack with balls falling to its stop. Facing south (the settee to the south), the master is the east one of the pair's middle two blocks |
-| `bowling_settee` | facing, the way a sitter faces | Vinyl on a chrome plinth with a high back; joins side by side, an arm where the run stops (`end_l`, `end_r`, actual); any settee piece beside it counts as joined. A click sits on it |
-| `bowling_settee_corner` | facing | A quarter round of settee: facing north it joins a straight to its east and one to its north (facing east), the curve's inside its north-east corner. Turn it for the other corners of a horseshoe |
+| `bowling_settee` | facing, the way a sitter faces | Vinyl on a chrome plinth with a high back; joins side by side, an arm where the run stops, and turns square L and T corners by itself (`shape`, actual); a corner piece beside it that turns into it counts as joined. A click sits on it |
+| `bowling_settee_corner` | facing | A quarter round of settee: facing north it joins a straight to its east and one to its north (facing east), the curve's inside its north-east corner. Turn it for the other corners of a horseshoe. It stays for a rounded horseshoe; the straights' own corners are square |
 | `bowling_scorer_console` | facing, the screen towards the settee | A pedestal with a tilted touch screen |
 | `bowling_scoring_monitor` | facing, towards the reader; NBT below | A hung unit four blocks wide and two tall: two screens on a bar, one a lane |
 | `bowling_ball_rack` | facing | A run (`BlockArenaRun`): three shelves of four balls in eight swirled colours, end panels where it stops |
-| `bowling_shoe_counter` | facing, towards the customer | A run, its top at a metre, end panels where it stops |
+| `bowling_shoe_counter` | facing, towards the customer | A run, its top at a metre, end panels where it stops; it turns L and T corners by itself (a front desk wraps round) |
 | `bowling_shoe_cubbies` | facing | Twelve pigeonholes of two-tone rental shoes; stack them for a wall |
 | `bowling_shoe_spray` | facing | Two cans and a card on a tray, for a counter top |
 
@@ -1557,10 +1602,11 @@ in the save, 664 commands.
 | `bowling_approach`, `bowling_approach_synthetic` | facing, right | mark (4) | 32 each, 64 |
 | `bowling_pins` | facing, right, fallen | | 16 |
 | `bowling_pinsetter` | facing, design (4) | | 16 |
-| `bowling_settee`, `bowling_ball_rack`, `bowling_shoe_counter` | facing | end_l, end_r | 16 each, 48 |
+| `bowling_settee`, `bowling_shoe_counter` | facing | shape (12) | 48 each, 96 |
+| `bowling_ball_rack` | facing | end_l, end_r | 16 |
 | `bowling_ball_return`, `bowling_settee_corner`, `bowling_scorer_console`, `bowling_scoring_monitor`, `bowling_shoe_cubbies`, `bowling_shoe_spray` | facing | | 4 each, 24 |
 
-**392 states.** The lane pictures are 22 sprites of 64 px (14 lane, 8 approach), the masking
+**456 states.** The lane pictures are 22 sprites of 64 px (14 lane, 8 approach), the masking
 graphics 16 of 64 px (and their 16 `_e` companions); under 1 MB of atlas in all.
 
 ### Costs
@@ -1695,7 +1741,7 @@ metadata): 0 green, 1 dark green, 2 blue, 3 light blue, 4 red, 5 terracotta, 6 p
 | `pickleball_net` | facing | The portable net: 7 blocks, posts on feet, 36 in at the posts and 34 in in the middle |
 | `volleyball_net` | facing, bit 2 the women's height | 2.43 m (men's) or 2.24 m (women's) to the top of a 1 m band, posts in the end blocks' middles, an antenna over each sideline (the edge of the block next to each post). 11 blocks indoors, 10 on sand. A sneak-click with an empty hand switches the height |
 | `tennis_umpire_chair` | facing | A unit two blocks tall |
-| `court_players_bench` | facing | A run, sat on with a click |
+| `court_players_bench` | facing | A run that turns L and T corners by itself, sat on with a click |
 | `court_fence` | the windscreen: 0 none, 1 green, 2 blue, 3 black | Chain-link drawn as Building's is: a post a block, a panel to every side that meets a fence, gate, wall or solid face (CSM's one fence rule, `CsmFenceJoins`, #400), stacking with any chain-link (Building's too), the top rail on the top course; it steps as Building's does (#428, `CsmFenceJoins.stepsUp`): where a run steps up a block the lower run's top course is a step post that rises a block, with a half panel and its windscreen up to it, and the upper run carries its panel across. The curtain does not step |
 | `court_divider_curtain` | the colour: 0 green, 1 blue, 2 black, 3 grey | The same joining, mesh and a top pipe |
 | `tennis_ball_machine` | facing (the way it shoots) | Decor |
@@ -1812,8 +1858,8 @@ lap counter (a few coloured quads and one display list each; toggle `venueCourts
 **States**: `court_acrylic`, `track_surface` 16 each; `sports_sand` 1; the anchors 4 each; the
 painted cells 1 each; `tennis_net`, `pickleball_net` 80 each (facing, ends, sag); `volleyball_net`
 128; `court_fence` 2,048 (a four-way side each, for the steps of #428); `court_divider_curtain`
-128; `court_players_bench` 16; `track_hurdle` 16;
-the other twelve fixtures 4 each. **2,587 states** for 27 blocks, against the thousands a
+128; `court_players_bench` 48; `track_hurdle` 16;
+the other twelve fixtures 4 each. **2,619 states** for 27 blocks, against the thousands a
 picture-per-cell track would have needed. **Atlas**: 57 small sprites, 25,088 texels (0.07% of
 the atlas, which was already past 8192 x 4096).
 

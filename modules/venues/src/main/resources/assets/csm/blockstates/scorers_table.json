@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table"
@@ -11,7 +12,7 @@
     {
       "when": {
         "facing": "north",
-        "end_l": "true"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_l"
@@ -20,7 +21,7 @@
     {
       "when": {
         "facing": "north",
-        "end_r": "true"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_r"
@@ -28,7 +29,44 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "north",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table",
@@ -38,7 +76,7 @@
     {
       "when": {
         "facing": "east",
-        "end_l": "true"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_l",
@@ -48,7 +86,7 @@
     {
       "when": {
         "facing": "east",
-        "end_r": "true"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_r",
@@ -57,7 +95,48 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "east",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table",
@@ -67,7 +146,7 @@
     {
       "when": {
         "facing": "south",
-        "end_l": "true"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_l",
@@ -77,7 +156,7 @@
     {
       "when": {
         "facing": "south",
-        "end_r": "true"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_r",
@@ -86,7 +165,48 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "south",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table",
@@ -96,7 +216,7 @@
     {
       "when": {
         "facing": "west",
-        "end_l": "true"
+        "shape": "single|end_left|outer_right_end|inner_left_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_l",
@@ -106,10 +226,50 @@
     {
       "when": {
         "facing": "west",
-        "end_r": "true"
+        "shape": "single|end_right|outer_left_end|inner_right_end"
       },
       "apply": {
         "model": "csm:venues/arena/scorers_table_end_r",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right|outer_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left|outer_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_right|inner_right_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left|inner_left_end"
+      },
+      "apply": {
+        "model": "csm:venues/arena/scorers_table_inner_left",
         "y": 270
       }
     }

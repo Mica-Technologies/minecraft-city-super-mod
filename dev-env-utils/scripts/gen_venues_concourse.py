@@ -15,9 +15,13 @@ has and they do not, or what reads wrong borrowed:
 
   * **Concession counters** (BlockConcessionCounter): a block-high front counter whose top
     overhangs a front panel in four finishes (stainless, navy, crimson, black) with an LED strip
-    under the lip; straights join into a run and close themselves with end panels (actual
-    state), and an outside corner (BlockConcessionCounterCorner) turns the run. The back
-    counter (BlockConcourseRun) is stainless cabinets and worktop with a backsplash.
+    under the lip; straights join into a run, close themselves with end panels and turn L and
+    T corners by themselves as stairs do (one shape property, actual state, #428): an outside
+    corner is the corner block's model, its mirror image turning the other way, an inside one
+    is cut from the straight's body. The hand-placed outside corner
+    (BlockConcessionCounterCorner) still turns a run: a counter beside it counts that side
+    joined. The back counter (BlockConcourseRun) is stainless cabinets and worktop with a
+    backsplash, and turns corners the same way.
   * **The concession sign** is Core's wayfinding panel (header legends as presets); the
     **digital menu board** (BlockMenuBoard) is a 3 x 2 screen whose four menus are 256 px
     pictures drawn here, baked.
@@ -31,7 +35,8 @@ has and they do not, or what reads wrong borrowed:
     so one arm is always level across the lane; an OBJ at rest and indexed 60 degrees round,
     with its indicator green (free or open) or red (locked). The ticket scanner pedestal
     (BlockTicketScanner) and the Venue Ticket item go with it.
-  * **Suite fixtures** (BlockConcourseRun): the suite bar counter and the drink rail.
+  * **Suite fixtures** (BlockConcourseRun): the suite bar counter and the drink rail, which
+    turn L and T corners by themselves like the back counter.
   * **Team store** (BlockTeamStoreFixture, BlockJerseyRack): jersey wall rack, cap wall, apparel
     table, jersey mannequin; one grey set of models, the garments tinted 0 (team colour) and 1
     (trim) from a tile entity.
@@ -292,14 +297,27 @@ def ctex(finish):
             "particle": T("front_" + finish)}
 
 
+# The straight counter's parts by shape (vc.RUN_SHAPE_RULES): its corners turning right are
+# the corner block's mirror image (outside: the corner block fronts north and west, so it turns
+# left) and an inside corner cut from the body; their mirror images turn left. The corner
+# block's own model is the outside corner turning left.
+COUNTER_PART = {"": "counter_%s", "_end_l": "counter_end_l_%s", "_end_r": "counter_end_r_%s",
+                "_outer": "counter_outer_%s", "_outer_left": "counter_corner_%s",
+                "_inner": "counter_inner_%s", "_inner_left": "counter_inner_left_%s"}
+
+
 def counter_models():
     out = {}
+    inner = vc.inner_corner(counter_parts())
     for fid, _c in FINISHES:
         tex = ctex(fid)
         out["counter_" + fid] = vc.model(tex, counter_parts())
         out["counter_end_l_" + fid] = vc.model(tex, counter_end())
         out["counter_end_r_" + fid] = vc.model(tex, [vc.mirror_x(e) for e in counter_end()])
         out["counter_corner_" + fid] = vc.model(tex, corner_parts())
+        out["counter_outer_" + fid] = vc.model(tex, [vc.mirror_x(e) for e in corner_parts()])
+        out["counter_inner_" + fid] = vc.model(tex, inner)
+        out["counter_inner_left_" + fid] = vc.model(tex, [vc.mirror_x(e) for e in inner])
     out["counter_item"] = vc.model(ctex("navy"), counter_parts() + counter_end()
                                    + [vc.mirror_x(e) for e in counter_end()])
     out["counter_corner_item"] = vc.model(ctex("navy"), corner_parts())
@@ -308,14 +326,9 @@ def counter_models():
 
 def counter_state():
     rules = []
-    for facing, y in FACINGS:
-        for i, (fid, _c) in enumerate(FINISHES):
-            w = {"facing": facing, "finish": str(i)}
-            rules.append({"when": dict(w), "apply": dict(model=M("counter_" + fid), **ys(y))})
-            rules.append({"when": dict(w, end_l="true"),
-                          "apply": dict(model=M("counter_end_l_" + fid), **ys(y))})
-            rules.append({"when": dict(w, end_r="true"),
-                          "apply": dict(model=M("counter_end_r_" + fid), **ys(y))})
+    for i, (fid, _c) in enumerate(FINISHES):
+        rules += vc.corner_run_state("counter", M, when={"finish": str(i)},
+                                     name_of=lambda suffix, f=fid: COUNTER_PART[suffix] % f)
     return {"multipart": rules}
 
 
@@ -342,7 +355,8 @@ C.add("concession_counter_corner",
 
 
 # ------------------------------------------------------------------------------------------
-# Runs: the back counter, the suite bar, the drink rail (BlockConcourseRun)
+# Runs: the back counter, the suite bar, the drink rail (BlockConcourseRun), which turn L
+# and T corners by themselves
 # ------------------------------------------------------------------------------------------
 RUN_TEX = {"steel": T("steel"), "steel_dark": T("steel_dark"), "doors": T("doors"),
            "kick": T("kick"), "walnut": T("walnut"), "stone": T("stone"), "led": T("led"),
@@ -393,21 +407,15 @@ def rail_end():
 
 
 def run_models(prefix, parts, end):
-    return {prefix: vc.model(RUN_TEX, parts),
-            prefix + "_end_l": vc.model(RUN_TEX, end),
-            prefix + "_end_r": vc.model(RUN_TEX, [vc.mirror_x(e) for e in end]),
-            prefix + "_item": vc.model(RUN_TEX, parts + end + [vc.mirror_x(e) for e in end])}
+    """A run that turns L and T corners by itself (BlockConcourseRun's shape property, #428):
+    the body, its ends, and the corner pieces gen_venues_common cuts from the body. An outside
+    corner wraps the front, the top and the foot rail round the outside of the L; an inside one
+    meets itself inside it."""
+    return vc.corner_run_models(prefix, RUN_TEX, parts, end)
 
 
 def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        rules.append({"when": {"facing": facing}, "apply": dict(model=M(prefix), **ys(y))})
-        rules.append({"when": {"facing": facing, "end_l": "true"},
-                      "apply": dict(model=M(prefix + "_end_l"), **ys(y))})
-        rules.append({"when": {"facing": facing, "end_r": "true"},
-                      "apply": dict(model=M(prefix + "_end_r"), **ys(y))})
-    return {"multipart": rules}
+    return {"multipart": vc.corner_run_state(prefix, M)}
 
 
 def add_run(reg, prefix, kind, names, parts, end):

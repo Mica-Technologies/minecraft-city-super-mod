@@ -522,3 +522,214 @@ def ohpoly(pts2, y, mat, up=True):
     pts = [(p[0], y, p[1]) for p in pts2]
     uvs = [(p[0] / 16.0, p[1] / 16.0) for p in pts2]
     return Poly(pts, mat, (0, 1 if up else -1, 0), uvs)
+
+
+# ------------------------------------------------------------------------------------------
+# Runs that turn corners by themselves, as stairs do (#428)
+# ------------------------------------------------------------------------------------------
+# The Java class keeps one shape property (Core's CsmRunShape, worked out by CsmRunCorners from
+# the neighbours), and the multipart picks the body on a straight piece, an end where the run
+# stops, and on a corner the corner piece turning right or its mirror image turning left, all at
+# the block's own facing. An outer corner has the other run behind it facing across, its front
+# wrapping round the outside of the L; an inner one has it in front, the two fronts meeting
+# inside the L. Each corner piece is drawn facing north turning right: outer, the other run
+# behind facing east and its own run going on to the west; inner, the other run in front facing
+# east and its own run going on to the east. A corner's _end form adds the end on its own run's
+# side (a short L). The same table as the office's (gen_furniture_office.py).
+RUN_SHAPE_RULES = [
+    ("", {"shape": "single|end_left|end_right|straight"}),
+    ("_end_l", {"shape": "single|end_left|outer_right_end|inner_left_end"}),
+    ("_end_r", {"shape": "single|end_right|outer_left_end|inner_right_end"}),
+    ("_outer", {"shape": "outer_right|outer_right_end"}),
+    ("_outer_left", {"shape": "outer_left|outer_left_end"}),
+    ("_inner", {"shape": "inner_right|inner_right_end"}),
+    ("_inner_left", {"shape": "inner_left|inner_left_end"}),
+]
+
+_TURN_FACE = {"north": "east", "east": "south", "south": "west", "west": "north",
+              "up": "up", "down": "down"}
+# How each face's uv follows an axis: (uv index of the coordinate, +1 if it grows with the axis,
+# -1 if it shrinks), as box() fits it.
+_UV_OF = {0: {"north": (0, -1), "south": (0, 1), "up": (0, 1), "down": (0, 1)},
+          2: {"east": (0, -1), "west": (0, 1), "up": (1, 1), "down": (1, -1)}}
+
+
+def _fitted(el, name):
+    """The uv box() would give the face ``name`` of an element of this size."""
+    (x0, y0, z0), (x1, y1, z1) = el["from"], el["to"]
+    return {"north": [16 - x1, 16 - y1, 16 - x0, 16 - y0], "south": [x0, 16 - y1, x1, 16 - y0],
+            "east": [16 - z1, 16 - y1, 16 - z0, 16 - y0], "west": [z0, 16 - y1, z1, 16 - y0],
+            "up": [x0, z0, x1, z1], "down": [x0, 16 - z1, x1, 16 - z0]}[name]
+
+
+def _same_uv(a, b):
+    return all(abs(p - q) < 0.02 for p, q in zip(a, b))
+
+
+def turn_y(el):
+    """An element turned a quarter clockwise seen from above, about the block's middle, as a
+    blockstate's y 90 turns it: a part facing north comes to face east. The side faces keep
+    their uv windows (a face's width runs the same way round); a top or bottom fitted to its
+    element is fitted to the turned one, and any other gets a quarter-turned texture."""
+    out = copy.deepcopy(el)
+    (x0, y0, z0), (x1, y1, z1) = el["from"], el["to"]
+    out["from"] = [round(16 - z1, 4), y0, round(x0, 4)]
+    out["to"] = [round(16 - z0, 4), y1, round(x1, 4)]
+    faces = {}
+    for name, f in el["faces"].items():
+        g = copy.deepcopy(f)
+        if "cullface" in g:
+            g["cullface"] = _TURN_FACE[g["cullface"]]
+        faces[_TURN_FACE[name]] = g
+    out["faces"] = faces
+    for name in ("up", "down"):
+        if name in faces and "uv" in faces[name]:
+            if _same_uv(el["faces"][name]["uv"], [min(16, max(0, v)) for v in _fitted(el, name)]):
+                faces[name]["uv"] = [round(min(16, max(0, v)), 4) for v in _fitted(out, name)]
+            elif faces[name]["uv"] != [0, 0, 16, 16]:
+                faces[name]["rotation"] = (faces[name].get("rotation", 0) + 90) % 360
+    if "rotation" in el:
+        r = copy.deepcopy(el["rotation"])
+        ox, oy, oz = r["origin"]
+        r["origin"] = [round(16 - oz, 4), oy, round(ox, 4)]
+        if r["axis"] == "x":
+            r["axis"] = "z"
+        elif r["axis"] == "z":
+            r["axis"] = "x"
+            r["angle"] = -r["angle"]
+        out["rotation"] = r
+    return out
+
+
+def clip_axis(el, axis, lo, hi):
+    """An element cut to lo..hi along axis 0 (x) or 2 (z), its faces' uv windows cut with it,
+    or None where nothing is left. A rotated element is cut only along its own axis."""
+    a0, a1 = el["from"][axis], el["to"][axis]
+    c0, c1 = max(a0, lo), min(a1, hi)
+    if c1 - c0 < 0.001 and not (a1 - a0 < 0.001 and lo <= a0 <= hi):
+        return None
+    if c0 == a0 and c1 == a1:
+        return copy.deepcopy(el)
+    if "rotation" in el:
+        assert el["rotation"]["axis"] == "xyz"[axis], "a rotated element cut across its axis"
+    out = copy.deepcopy(el)
+    out["from"][axis], out["to"][axis] = round(c0, 4), round(c1, 4)
+    span = a1 - a0
+    t0, t1 = (c0 - a0) / span, (c1 - a0) / span
+    for name, f in out["faces"].items():
+        rule = _UV_OF[axis].get(name)
+        if rule is None or "uv" not in f:
+            continue
+        assert "rotation" not in f, "a quarter-turned face cut"
+        i, sign = rule
+        p0, p1 = f["uv"][i], f["uv"][i + 2]
+        if sign > 0:
+            n0, n1 = p0 + t0 * (p1 - p0), p0 + t1 * (p1 - p0)
+        else:
+            n0, n1 = p0 + (1 - t1) * (p1 - p0), p0 + (1 - t0) * (p1 - p0)
+        f["uv"][i], f["uv"][i + 2] = round(n0, 4), round(n1, 4)
+    return out
+
+
+def _close(el, name):
+    """el with its face ``name`` drawn, where a corner cut it open: the element's own material,
+    the uv fitted. Nothing is added to a face of no area."""
+    if name in el["faces"]:
+        return el
+    (x0, y0, z0), (x1, y1, z1) = el["from"], el["to"]
+    if (name in ("north", "south") and x1 - x0 < 0.001) or (
+            name in ("east", "west") and z1 - z0 < 0.001):
+        return el
+    tex = next(iter(el["faces"].values()))["texture"]
+    el["faces"][name] = {"texture": tex,
+                         "uv": [round(min(16, max(0, v)), 4) for v in _fitted(el, name)]}
+    return el
+
+
+def _runs_across(el):
+    """Whether an element runs the block's width (from x 0 to x 16): a run's seat, rail or top,
+    which a corner turns; any other (a leg, a bracket) is a fitting under it."""
+    return el["from"][0] <= 0.02 and el["to"][0] >= 15.98
+
+
+def _corner(body, outer):
+    out = []
+    for s in body:
+        z0, z1 = s["from"][2], s["to"][2]
+        t = turn_y(s)
+        if not _runs_across(s):
+            # a fitting: the turned run's, kept whole where its middle lies on that run's part
+            zc = (t["from"][2] + t["to"][2]) / 2
+            if (z0 <= zc <= 16) if outer else (0 <= zc <= z1):
+                out.append(t)
+            continue
+        own = clip_axis(s, 0, 0, 16 - z1) if outer else clip_axis(s, 0, 16 - z0, 16)
+        if own is not None:
+            cut = "east" if outer else "west"
+            if (own["to"][0] < s["to"][0]) if outer else (own["from"][0] > s["from"][0]):
+                own["faces"].pop(cut, None)
+            out.append(own)
+        other = clip_axis(t, 2, z0, 16) if outer else clip_axis(t, 2, 0, z1)
+        if other is not None:
+            if outer and other["from"][2] > t["from"][2]:
+                other = _close(other, "north")
+            elif not outer and other["to"][2] < t["to"][2]:
+                other = _close(other, "south")
+            out.append(other)
+    return out
+
+
+def outer_corner(body):
+    """An outer corner from a run's body (drawn facing north): the other run (the body turned to
+    face east) comes in from the south and runs through to the front of each element, and the
+    block's own run butts against it from the west, so the front wraps round the north and east
+    sides. Each element that runs the block's width makes its own L; a fitting under it (a leg,
+    a bracket) is the turned run's, where it still stands under that run."""
+    return _corner(body, True)
+
+
+def inner_corner(body):
+    """An inner corner from a run's body: the other run (the body turned to face east) comes in
+    from the north and runs through to the back of each element, and the block's own run butts
+    against it from the east. Seen from above the two meet in an L of each element, whose inside
+    is the front right."""
+    return _corner(body, False)
+
+
+def corner_run_models(prefix, tex, body, end, outer=None, inner=None, ao=True):
+    """A run's models that turn corners: the body, its ends, the corner pieces turning right
+    (outer, inner: from the body unless given) and their mirror images turning left, and the
+    item (the body closed at both ends)."""
+    outer = outer_corner(body) if outer is None else outer
+    inner = inner_corner(body) if inner is None else inner
+    mx = [mirror_x(e) for e in end]
+    return {prefix: model(tex, body, ao=ao),
+            prefix + "_end_l": model(tex, end, ao=ao),
+            prefix + "_end_r": model(tex, mx, ao=ao),
+            prefix + "_outer": model(tex, outer, ao=ao),
+            prefix + "_outer_left": model(tex, [mirror_x(e) for e in outer], ao=ao),
+            prefix + "_inner": model(tex, inner, ao=ao),
+            prefix + "_inner_left": model(tex, [mirror_x(e) for e in inner], ao=ao),
+            prefix + "_item": model(tex, body + end + mx, ao=ao)}
+
+
+def corner_run_state(prefix, path, when=None, extra=None, name_of=None):
+    """The multipart of a run that turns corners: each part keyed on its shape values, at the
+    block's facing. ``path(name)`` gives a model's location; ``when`` adds conditions to every
+    rule (a finish), ``extra`` lists more model names drawn on every shape, and ``name_of(suffix)``
+    names each part's model where it is not ``prefix + suffix`` (suffix "" the body, "_end_l",
+    "_end_r", "_outer", "_outer_left", "_inner", "_inner_left")."""
+    name_of = name_of or (lambda suffix: prefix + suffix)
+    rules = []
+    for facing, y in FACINGS:
+        def ap(name):
+            a = {"model": path(name)}
+            if y:
+                a["y"] = y
+            return a
+        base = dict(when or {}, facing=facing)
+        for name in extra or ():
+            rules.append({"when": dict(base), "apply": ap(name)})
+        for suffix, cond in RUN_SHAPE_RULES:
+            rules.append({"when": dict(base, **cond), "apply": ap(name_of(suffix))})
+    return rules
