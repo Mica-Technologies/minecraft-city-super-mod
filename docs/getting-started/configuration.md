@@ -77,6 +77,8 @@ setting in their own file restarts their game to apply it.
 | Entry | Side | Default | What it does |
 |---|---|---|---|
 | [`enableStrobeEffect`](#enablestrobeeffect) | Client | `true` | The flash of strobes and flashing beacons |
+| [`enableStrobeRoomFlash`](#enablestroberoomflash) | Client | `true` | A flashing fire alarm strobe lights up the room around you |
+| [`strobeRoomFlashStrength`](#stroberoomflashstrength) | Client | `60` | How bright that is, in percent |
 | [`animateDoors`](#animatedoors) | Client | `true` | Doors swing, or snap |
 | [`enableThermostatDisplay`](#enablethermostatdisplay) | Client | `true` | The live screen on HVAC thermostats |
 | [`arrowBoardSpeedPercent`](#arrowboardspeedpercent) | Client | `100` | How fast arrow boards run their sequences |
@@ -101,6 +103,38 @@ board still runs.
 
 Turn this off if flashing light bothers you, or to save a little frame time in a building full of
 strobes in alarm.
+
+#### `enableStrobeRoomFlash`
+
+`B:` · default `true` · **client**
+
+When a fire alarm strobe near you flashes, everything dark on your screen gets brighter for the
+length of the flash, the way lightning lights a landscape: you see the walls, the floor and the
+people in an unlit room once a second. The older red strobes, which stay on for half a second at a
+time, give a dim red glow instead.
+
+How bright it is depends on how close the strobe is and on whether something solid stands between
+you and it: a strobe behind a wall or a closed door does nothing, and one seen through glass still
+lights your side. It reaches about 24 blocks. In a room that is already lit, or outside in
+daylight, you will not notice it.
+
+The whole screen shares one set of light levels, so the effect is not exact. A dark room you can
+see into from the one that is flashing brightens with it, and at night the ground outside a window
+brightens a little.
+
+When `false`, strobes flash as they did before, on their own lens and the surfaces near it, and
+your screen is left alone. **Turn this off if a flashing screen bothers you** and you still want to
+see the strobes; [`enableStrobeEffect`](#enablestrobeeffect) turns both off.
+
+It is drawn on the `HIGH` and `CUSTOM` [performance modes](#performance) only. A shader pack that
+does its own lighting may not show it, and OptiFine's custom lightmaps may change how it looks.
+
+#### `strobeRoomFlashStrength`
+
+`I:` · default `60` · `0` to `100` · **client**
+
+How far a strobe right beside you lifts a dark room towards full brightness, in percent. `0` is the
+same as turning [`enableStrobeRoomFlash`](#enablestroberoomflash) off.
 
 #### `animateDoors`
 
@@ -152,8 +186,8 @@ included, is in the [Performance](../performance/index.md) section.
 takes each value from the entries marked *CUSTOM only* below, which the other three levels ignore.
 Change it in game with [`/csmclient performance`](commands.md#csmclient); the command saves it here.
 
-The switches `enableStrobeEffect`, `animateDoors`, `enableThermostatDisplay` and `trimChunkBuilders`
-still count. On `HIGH`, `MEDIUM` and `LOW` they can only turn a thing off; on `CUSTOM` they decide on
+The switches `enableStrobeEffect`, `enableStrobeRoomFlash`, `animateDoors`, `enableThermostatDisplay`
+and `trimChunkBuilders` still count. On `HIGH`, `MEDIUM` and `LOW` they can only turn a thing off; on `CUSTOM` they decide on
 their own.
 
 | Entry | Type | Default | Range | What it does |

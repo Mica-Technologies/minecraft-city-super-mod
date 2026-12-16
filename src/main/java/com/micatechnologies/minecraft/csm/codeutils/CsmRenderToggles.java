@@ -184,6 +184,15 @@ public final class CsmRenderToggles {
    */
   public static boolean lightSwitchAtOnce = false;
 
+  /** Skip the lift a flashing fire alarm strobe gives the light of the room. Measurement only. */
+  public static boolean skipStrobeRoomFlash = false;
+
+  /**
+   * Hold that lift at its peak for as long as a strobe is flashing nearby, instead of for the 75 ms
+   * of the flash, so it can be looked at and photographed. Measurement only.
+   */
+  public static boolean strobeRoomFlashHold = false;
+
   /** Skip what the venues' centre-hung scoreboards' screens show. Measurement only. */
   public static boolean skipVenueScoreboard = false;
 
@@ -263,6 +272,8 @@ public final class CsmRenderToggles {
     values.put("venueScoreboardPerFrame", venueScoreboardPerFrame);
     values.put("lightupAirModel", lightupAirModel);
     values.put("lightSwitchAtOnce", lightSwitchAtOnce);
+    values.put("strobeRoomFlash", skipStrobeRoomFlash);
+    values.put("strobeRoomFlashHold", strobeRoomFlashHold);
     values.put("venueScoreboard", skipVenueScoreboard);
     values.put("venueRibbonText", skipVenueRibbonText);
     values.put("venueBanners", skipVenueBanners);
@@ -345,6 +356,10 @@ public final class CsmRenderToggles {
       lightupAirModel = skipped;
     } else if ("lightSwitchAtOnce".equalsIgnoreCase(name)) {
       lightSwitchAtOnce = skipped;
+    } else if ("strobeRoomFlash".equalsIgnoreCase(name)) {
+      skipStrobeRoomFlash = skipped;
+    } else if ("strobeRoomFlashHold".equalsIgnoreCase(name)) {
+      strobeRoomFlashHold = skipped;
     } else if ("venueScoreboard".equalsIgnoreCase(name)) {
       skipVenueScoreboard = skipped;
     } else if ("venueRibbonText".equalsIgnoreCase(name)) {
@@ -403,6 +418,8 @@ public final class CsmRenderToggles {
     venueScoreboardPerFrame = false;
     lightupAirModel = false;
     lightSwitchAtOnce = false;
+    skipStrobeRoomFlash = false;
+    strobeRoomFlashHold = false;
     skipVenueScoreboard = false;
     skipVenueRibbonText = false;
     skipVenueBanners = false;

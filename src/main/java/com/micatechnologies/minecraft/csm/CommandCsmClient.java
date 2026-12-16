@@ -105,6 +105,8 @@ public class CommandCsmClient extends CommandBase {
     say(sender, "  strobes: " + (CsmPerformance.strobeEffect()
         ? CsmPerformance.strobeDetail().name().toLowerCase(Locale.ROOT) : "off")
         + ", emergency light glow: " + onOff(CsmPerformance.emergencyLightGlow()));
+    int roomFlash = Math.round(CsmPerformance.strobeRoomFlashStrength() * 100.0f);
+    say(sender, "  strobes light the room: " + (roomFlash <= 0 ? "off" : roomFlash + "%"));
     double thermostat = CsmPerformance.thermostatDisplayDistanceSq();
     say(sender, "  thermostat screens: " + (thermostat <= 0 ? "off"
         : thermostat >= Double.MAX_VALUE ? "on" : "within " + blocks(Math.sqrt(thermostat))));

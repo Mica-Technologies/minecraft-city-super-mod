@@ -83,6 +83,21 @@ public class CsmConfig {
       "Set to false to disable the visual strobe flash effect on fire alarm strobe devices.";
   private static final boolean FIELD_DEFAULT_ENABLE_STROBE_EFFECT = true;
 
+  private static final String FIELD_KEY_ENABLE_STROBE_ROOM_FLASH = "enableStrobeRoomFlash";
+  private static final String FIELD_DESCRIPTION_ENABLE_STROBE_ROOM_FLASH =
+      "Set to false to stop a flashing fire alarm strobe from lighting up the room around you. "
+          + "The strobe itself still flashes. With this on, each flash of a strobe near you "
+          + "briefly brightens everything dark on screen, once a second for as long as the alarm "
+          + "runs; turn it off if a flashing screen bothers you. Drawn on performanceMode HIGH "
+          + "and CUSTOM only, and never when enableStrobeEffect is false.";
+  private static final boolean FIELD_DEFAULT_ENABLE_STROBE_ROOM_FLASH = true;
+
+  private static final String FIELD_KEY_STROBE_ROOM_FLASH_STRENGTH = "strobeRoomFlashStrength";
+  private static final String FIELD_DESCRIPTION_STROBE_ROOM_FLASH_STRENGTH =
+      "How far a fire alarm strobe right beside you lifts a dark room towards full brightness "
+          + "when it flashes, in percent. 0 turns the room flash off.";
+  private static final int FIELD_DEFAULT_STROBE_ROOM_FLASH_STRENGTH = 60;
+
   private static final String FIELD_KEY_ENABLE_UPDATE_CHECK = "enableUpdateCheck";
   private static final String FIELD_DESCRIPTION_ENABLE_UPDATE_CHECK =
       "Set to false to disable automatic update checking on world join.";
@@ -266,7 +281,7 @@ public class CsmConfig {
       "How much CSM draws, and how much memory it lets Minecraft keep: HIGH (everything, the "
           + "default), MEDIUM, LOW, or CUSTOM to use the entries marked \"CUSTOM only\" below. "
           + "On HIGH, MEDIUM and LOW the switches in the general category (enableStrobeEffect, "
-          + "animateDoors, enableThermostatDisplay) and trimChunkBuilders can still turn a thing "
+          + "enableStrobeRoomFlash, animateDoors, enableThermostatDisplay) and trimChunkBuilders can still turn a thing "
           + "off but never on; on CUSTOM they decide on their own. Change it in game with "
           + "/csmclient performance <high|medium|low|custom>.";
   private static final String FIELD_DEFAULT_PERFORMANCE_MODE = "HIGH";
@@ -315,6 +330,9 @@ public class CsmConfig {
    * The configuration field value for the enableUpdateCheck option.
    */
   private static boolean enableStrobeEffect;
+
+  private static boolean enableStrobeRoomFlash = FIELD_DEFAULT_ENABLE_STROBE_ROOM_FLASH;
+  private static int strobeRoomFlashStrength = FIELD_DEFAULT_STROBE_ROOM_FLASH_STRENGTH;
 
   private static boolean enableUpdateCheck;
   private static boolean enableThermostatDisplay;
@@ -437,6 +455,12 @@ public class CsmConfig {
   private static void loadConfig() {
     enableStrobeEffect = config.getBoolean(FIELD_KEY_ENABLE_STROBE_EFFECT, CATEGORY_GENERAL,
         FIELD_DEFAULT_ENABLE_STROBE_EFFECT, FIELD_DESCRIPTION_ENABLE_STROBE_EFFECT);
+    enableStrobeRoomFlash = config.getBoolean(FIELD_KEY_ENABLE_STROBE_ROOM_FLASH,
+        CATEGORY_GENERAL, FIELD_DEFAULT_ENABLE_STROBE_ROOM_FLASH,
+        FIELD_DESCRIPTION_ENABLE_STROBE_ROOM_FLASH);
+    strobeRoomFlashStrength = config.getInt(FIELD_KEY_STROBE_ROOM_FLASH_STRENGTH,
+        CATEGORY_GENERAL, FIELD_DEFAULT_STROBE_ROOM_FLASH_STRENGTH, 0, 100,
+        FIELD_DESCRIPTION_STROBE_ROOM_FLASH_STRENGTH);
     enableUpdateCheck = config.getBoolean(FIELD_KEY_ENABLE_UPDATE_CHECK, CATEGORY_GENERAL,
         FIELD_DEFAULT_ENABLE_UPDATE_CHECK, FIELD_DESCRIPTION_ENABLE_UPDATE_CHECK);
     enableThermostatDisplay = config.getBoolean(FIELD_KEY_ENABLE_THERMOSTAT_DISPLAY,
@@ -1112,6 +1136,16 @@ public class CsmConfig {
    */
   public static boolean isStrobeEffectEnabled() {
     return enableStrobeEffect;
+  }
+
+  /** Whether a flashing fire alarm strobe may light up the room around the player. */
+  public static boolean isStrobeRoomFlashEnabled() {
+    return enableStrobeRoomFlash;
+  }
+
+  /** How far a strobe beside the player lifts a dark room when it flashes, 0 to 100 percent. */
+  public static int getStrobeRoomFlashStrength() {
+    return Math.max(0, Math.min(100, strobeRoomFlashStrength));
   }
 
   /**
