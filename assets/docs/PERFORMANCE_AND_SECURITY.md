@@ -969,6 +969,10 @@ the ordinary chunk mesh:
   such classes, all moved to the cutout-mipped pass for it (their textures are opaque, so they
   look the same): the road reflectors, the Micafi desk devices (`BlockDeskDeviceFactory`) and
   the open-frame racks.
+- **Other mods that draw companions.** `CsmEmissiveOverlay.isActive()` is public and answers
+  true while the overlay is baking its quads (false under OptiFine). A mod with an emissive pass
+  of its own calls it by reflection and skips the textures in the lists, so nothing is lit twice.
+  The method, the class name and the list format are a contract: keep them stable.
 - **What it leaves alone.** With OptiFine installed nothing is wrapped. Items are drawn plain. A
   face a renderer draws (a TESR) gets nothing. With `forgeLightPipelineEnabled=false` the copy is
   lit as the world is, so the face looks as it did before.
