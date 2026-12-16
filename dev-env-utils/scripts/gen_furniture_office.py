@@ -695,7 +695,7 @@ TEXTURES = {
     "chalk": lambda: R.flat((240, 240, 232), 626, grain=3),
     "felt_grey": lambda: R.fabric((120, 122, 126), 627),
     "panel_trim": lambda: R.metal((150, 152, 156), 628),
-    "lamp_red": lambda: A.lamp((230, 40, 40), 8),
+    "lamp_red": lambda: A.lamp((230, 40, 40)),
 }
 
 # ------------------------------------------------------------------------------------------

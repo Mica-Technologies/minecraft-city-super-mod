@@ -168,7 +168,7 @@ def slot(on, size=16):
     return img
 
 
-def lamp(colour, size=8):
+def lamp(colour, size=16):
     img = blank(size)
     px = img.load()
     c = (size - 1) / 2.0
