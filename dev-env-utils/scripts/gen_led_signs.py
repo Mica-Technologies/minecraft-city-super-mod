@@ -251,9 +251,12 @@ def inset_pentagon(points, inset):
 
 # A pixel the LED layer covers at least this much is part of the emissive overlay. The
 # overlay has to be opaque where it exists at all -- the sign is a cutout, so a soft alpha
-# edge would be discarded -- so the bloom is included as the fully blended colour, out to
-# where it has faded to nearly nothing.
-EMISSIVE_MIN_ALPHA = 24
+# edge would be discarded -- so what glows is the lamp and the inner step of its halo (about
+# 180 of 255), and the outer step (70) stays in the base texture alone, lit by the world.
+# Taking the outer step too (a threshold of 24) made each LED a hard-edged full-bright disc
+# three lamps wide on a sign dimmed by dusk, which read as a second layer over the LEDs and
+# spilled a pale crescent onto a STOP sign's white border.
+EMISSIVE_MIN_ALPHA = 120
 
 
 def led_layer(dots, aspect, colours, lit):
