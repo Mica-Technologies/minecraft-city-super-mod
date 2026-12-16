@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
@@ -163,6 +164,14 @@ public class TileEntityTrafficLightMountKitRenderer
     float rotationAngle = getRotationAngle(facing);
     GL11.glRotatef(rotationAngle, 0, 1, 0);
     GL11.glTranslated(-8, -8, -8);
+
+    // A head tipped forward takes its bracket with it: the whole kit leans as one piece about the
+    // line the head tips about, so the knuckles stay on the housing top and bottom.
+    if (layout.pitchDegrees != 0f) {
+      GL11.glTranslatef(0f, layout.pitchY, layout.pitchZ);
+      GL11.glRotatef(-layout.pitchDegrees, 1f, 0f, 0f);
+      GL11.glTranslatef(0f, -layout.pitchY, -layout.pitchZ);
+    }
 
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
     if (CsmRenderToggles.sharedBakesPerFrame) {
@@ -513,7 +522,26 @@ public class TileEntityTrafficLightMountKitRenderer
       return (BracketLayout) cached;
     }
     SignalInfo info = detectSignals(te, facing);
-    BracketLayout layout = new BracketLayout(facing, info, APPEARANCES.idOf(info.bits()));
+    float pitchDegrees = 0f;
+    float pitchY = 0f;
+    float pitchZ = 0f;
+    // Only for a head in front of the kit and facing the way the kit does: that is the frame the
+    // bracket is drawn in. The head's block is one block forward, which is -16 in depth here.
+    BlockPos headPos = te.getPos().offset(facing);
+    IBlockState headState = te.getWorld().getBlockState(headPos);
+    if (facing.getAxis() != EnumFacing.Axis.Y
+        && headState.getBlock() instanceof AbstractBlockControllableSignalHead
+        && headState.getValue(AbstractBlockControllableSignalHead.FACING) == facing) {
+      SignalHeadPitch.Pose pitch = SignalHeadPitch.at(te.getWorld(), headPos);
+      if (pitch != null) {
+        pitchDegrees = pitch.degrees;
+        pitchY = pitch.pivotY + ((AbstractBlockControllableSignalHead) headState.getBlock())
+            .getSignalYOffset(te.getWorld(), headPos);
+        pitchZ = pitch.pivotZ - 16f;
+      }
+    }
+    BracketLayout layout = new BracketLayout(facing, info, APPEARANCES.idOf(info.bits()),
+        pitchDegrees, pitchY, pitchZ);
     te.setRenderScan(layout);
     return layout;
   }
@@ -758,11 +786,19 @@ public class TileEntityTrafficLightMountKitRenderer
     final EnumFacing facing;
     final SignalInfo info;
     final int appearance;
+    /** The head's forward pitch, zero for a plumb one, and its pivot line in the kit's frame. */
+    final float pitchDegrees;
+    final float pitchY;
+    final float pitchZ;
 
-    BracketLayout(EnumFacing facing, SignalInfo info, int appearance) {
+    BracketLayout(EnumFacing facing, SignalInfo info, int appearance, float pitchDegrees,
+        float pitchY, float pitchZ) {
       this.facing = facing;
       this.info = info;
       this.appearance = appearance;
+      this.pitchDegrees = pitchDegrees;
+      this.pitchY = pitchY;
+      this.pitchZ = pitchZ;
     }
   }
 }

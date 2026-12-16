@@ -79,6 +79,12 @@ public class SignalHeadConfigPacketHandler implements
             signalHead.setVisibilityArea(null);
           }
           break;
+        case CYCLE_BODY_PITCH:
+          signalHead.getNextBodyPitch();
+          break;
+        case TOGGLE_VISOR_TILT:
+          signalHead.toggleVisorsLevel();
+          break;
       }
     });
     return null;

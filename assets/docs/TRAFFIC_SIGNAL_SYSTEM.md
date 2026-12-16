@@ -766,6 +766,8 @@ Configurable properties:
 | Horizontal orientation | boolean | `allowsHorizontalFlip()` gates whether the toggle is shown |
 | Mount type | `SignalHeadMountType` | `NONE` / `REAR` / `LEFT` / `RIGHT` / `OVERHEAD` / `PLUMBIZER` — see below |
 | Mount color | `TrafficSignalBodyColor` | Reused body-color enum |
+| Downward tilt | `TrafficSignalBodyPitch` | `NONE` / `DOWN_5` / `DOWN_10` / `DOWN_15`: the whole head tipped forward so its lenses look down at the stop line. Saved by ordinal under `ptc`, written only when set. See "Downward tilt (pitch)" below |
+| Visor tilt | boolean (`vLv`) | Tilted down (the default, `VISOR_TILT_DEGREES`) or level. Level applies to the plain shells only: circle, tunnel, cutaway, Barlo, the European hood and the long angled visors. Louvered and programmable visors keep their tilt, since it is part of how they are aimed (`TrafficSignalVisorType.keepsDownwardTilt`) |
 
 Single-section vs. multi-section layout, section sizes (4"/8"/12"), and per-section X/Y
 offsets come from the block class (`getSectionSizes` / `getSectionXPositions` /
@@ -1120,6 +1122,57 @@ Decorative and structural blocks in `trafficaccessories/` package:
 - **Horizontal Mounting**: `BlockTLHBorder*`, `BlockTLHMountKit`, wire mounts
 - **Misc**: `BlockFreewayCallBox`, `BlockTLDCover`
 
+### Downward tilt (pitch)
+
+A head can be tipped forward 5, 10 or 15 degrees (`TrafficSignalBodyPitch`), from the config screen
+or the tool's **Cycle Downward Tilt** mode. `SignalHeadPitch` is the one place that knows how:
+every renderer and the hit box ask it for a head's `Pose` (the angle and a pivot line) and nothing
+else carries pitch maths of its own.
+
+- **In the head's transform the pitch is innermost**: after the facing and body tilt rotation,
+  the tilt offset and the height offset, immediately before the sections are drawn. It is a
+  matrix outside the display lists, so changing it rebuilds nothing. The model faces -Z, so
+  tipping the lenses down is `glRotatef(-degrees, 1, 0, 0)` about the pivot line.
+- **The pivot is where the head is held**, worked out by `SignalHeadPitch.derivePivot` for the
+  whole column (a head and its add-ons share one line, each keeps its own angle, as with body
+  tilt) and kept on the tile entity for a second (`getPitchPivot`, dropped with the render
+  layout):
+
+  | Held by | Pivot |
+  |---|---|
+  | Span wire, cluster hanger | top of the column's top housing, on the drop (body centre) |
+  | `OVERHEAD` mount | top of the top housing, on the post's axis (block centre) |
+  | `PLUMBIZER` mount, or the `plumbizer_signal_mount` block behind | that head's block centre height, on the housing's rear face: the stem |
+  | Dynamic mount kit behind | the kit's block centre height at its back face: the clamp on the arm |
+  | Pole-top mount | bottom of the bottom housing, on the post's anchor |
+  | Anything else (rear and side brackets, nothing) | bottom of the bottom housing, on its rear face |
+
+- **Hardware fixed to the world stays plumb, hardware fixed to the housing tips with it.** The
+  overhead post and the pole-top post are drawn with the pitch undone (`applyPitch(pose, true)`);
+  a bracket's arm gets a target that is inverse-pitched after the inverse yaw, so its tip stays on
+  the pole; the plumbizer's stem is drawn pitched and the tube it reaches for is brought into the
+  pitched frame (`intoPitchedFrame`).
+- **What follows a tipped head**: its backplate (`TileEntitySignalBackplateRenderer.applyPitch`,
+  whichever side of the head the plate's block is on), the dynamic cover (`CoverLayout`), and the
+  dynamic mount kit, which leans as one piece about the same line. Sensors do not pitch.
+- **The hit box** is the plumb box put through `SignalHeadPitch.pitchBox`, so the outline holds
+  the tipped housing. Span wire hardware keeps using the plumb box.
+- **Louvers**: a louver's bands are world elevation angles, so the head's pitch is added to the
+  visor's own tilt before the bands are worked out, and the lens point is pitched before it is
+  turned. A head tipped 10 degrees with horizontal louvers is cut off 10 degrees lower.
+- `mountSignature()` carries the pitch (bits 29-30), so a change advances `SignalMountEpoch` and
+  the neighbours that cache a mounting look again.
+
+### Long angled visors
+
+`ANGLED_LEFT` and `ANGLED_RIGHT` (appended to `TrafficSignalVisorType`, saved by ordinal) are
+tunnel visors whose front edge is cut on a slant: `buildAngledVisor` takes the tunnel's strips and
+sets each one's front from where it sits across the visor, from `ANGLED_VISOR_SHORT_Z` on one side
+to `ANGLED_VISOR_LONG_Z` on the other, about 1.8 times a tunnel visor's depth. The name says which
+side the lens is hidden from: model +X is the viewer's left once the head faces them, so "Shields
+Left" is long there. 8 and 4 inch versions are the same boxes scaled. `visorFrontZ(type, size)`
+gives the furthest forward any visor reaches, which the cover uses to stand its face plate clear.
+
 ### Dynamic Signal Cover (`tlvcover`)
 
 `BlockTrafficLightCover` (registry name `tlvcover`, kept for world compatibility) is a
@@ -1139,6 +1192,18 @@ TESR-based rain hood that wraps the adjacent signal head. Like the dynamic mount
   facing rotation around the cover's own center, plus the same ±2/±4 model-unit lateral
   shift — so the cover stays clamped to the housing at every tilt/angle setting.
 - **Color**: sneak + right-click cycles `MountKitColorScheme` (covers default to Black).
+- **Style** (`SignalCoverStyle`, saved by ordinal as `coverStyle`, written only when not the
+  default): right-click with an empty hand cycles the fitted cover, a trash bag over the whole
+  head, and a bag over each section's visor. On a bag, sneak + right-click cycles what it is tied
+  with instead of the colour (`SignalCoverStyle.Tie`, `coverTie`: black tape, red bungee, yellow
+  strap). `SignalCoverBagGeometry` builds a bag from boxes in four shades: slack plastic round
+  the housing, a lump pushed out by each visor, lighter creases, and the ties; the whole-head bag
+  also has its two corners standing up at the top and its mouth gathered and tied below. One of
+  four crease and tail variants is picked from the block's position, so a row of bagged heads is
+  not a row of copies. The style, tie and variant go in the display list key's finish byte.
+- **Long visors**: the fitted cover's face plate stands `FACE_PLATE_CLEARANCE` in front of the
+  longest visor under it (`CoverSignalScan.frontZ`), so a long angled visor does not poke through.
+- **Pitch**: follows a head's downward tilt (see above).
 - **Retirement/migration**: the old static `tlhcover` retires into `tlvcover` with its
   facing preserved (see `CsmTabRoadsHidden`); legacy `tlvcover` placements saved without a tile
   entity are migrated by a one-time `randomTick` TE creation + client sync.
@@ -2328,6 +2393,10 @@ Astro-brac-style bracket geometry sized to fit. Pieces (`TileEntityTrafficLightM
   to avoid z-fighting and spanning the full arm height plus a small margin.
 - **Spine tube** — narrower than the arms, connecting the pivot joints at the back.
 - **Mounting collar** — at the top (vertical) or right (horizontal) end of the spine.
+
+A head with a downward tilt takes its kit with it: the whole bracket leans about the head's pitch
+pivot, which for a kit-held head is the kit's clamp on the arm (see "Downward tilt (pitch)"), so
+the knuckles stay on the housing and the clamp stays on the arm.
 
 Color comes from `MountKitColorScheme`, a **4-tone palette** (aluminum body, slightly darker
 recessed C-channel shade, knuckle hardware, darkest pivot hubs/collar). Schemes:

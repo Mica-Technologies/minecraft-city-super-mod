@@ -9,6 +9,7 @@ import com.micatechnologies.minecraft.csm.codeutils.DirectionSixteen;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.ISpanWireHangable;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.SpanWireManager;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
@@ -217,9 +218,15 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     // Recomputed per-call: signals can flip between vertical and horizontal layout via
     // their TE, and a single per-block-class cache cannot reflect per-position state.
-    final AxisAlignedBB box = TrafficSignalBoundingBoxHelper.computeBoundingBox(this, source, pos);
+    AxisAlignedBB box = TrafficSignalBoundingBoxHelper.computeBoundingBox(this, source, pos);
     if (source == null || pos == null || !state.getPropertyKeys().contains(FACING)) {
       return box;
+    }
+    // A head tipped forward is clicked where it is drawn. Only this box follows the pitch: the
+    // span hardware measures the head plumb (unrisenBoundingBox), because it holds the pivot.
+    final SignalHeadPitch.Pose pitch = SignalHeadPitch.at(source, pos);
+    if (pitch != null) {
+      box = SignalHeadPitch.pitchBox(box, pitch, getSignalYOffset(source, pos));
     }
     // The box follows the model sideways as well as up. A head slid under a span's clamp that kept
     // its hitbox on the block would be clickable where it is not drawn and solid where it is.

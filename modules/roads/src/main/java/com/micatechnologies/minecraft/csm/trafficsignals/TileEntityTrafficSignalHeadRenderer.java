@@ -114,6 +114,41 @@ public class TileEntityTrafficSignalHeadRenderer extends
     BULB_DISPLAY_LISTS.invalidate(pos);
   }
 
+  /**
+   * Whether the head being drawn has its plain visors set level. Held for the length of one
+   * {@link #render} call, which is single threaded, so the passes that place a visor (the baked
+   * shell, its lit interior, the fades, the glow, the Barlo bar) agree without each being handed
+   * it; read through {@link #visorTiltFor}.
+   */
+  private boolean visorsLevelNow;
+
+  /** The pitch of the head being drawn, or null for a plumb one; held as {@link #visorsLevelNow}. */
+  @Nullable
+  private SignalHeadPitch.Pose pitchNow;
+
+  /**
+   * How far a visor of the given type is tipped down on the head being drawn: the usual tilt,
+   * or none for a plain shell on a head whose visors are set level.
+   */
+  private float visorTiltFor(TrafficSignalVisorType visorType) {
+    return visorsLevelNow && !visorType.keepsDownwardTilt() ? 0.0f : VISOR_TILT_DEGREES;
+  }
+
+  /**
+   * Tips the current matrix by a head's pitch, about its pivot line. For the head's own frame and
+   * for anything drawn in a frame that matches it (model units, north-facing, the head's height
+   * offset already applied).
+   *
+   * @param pose the head's pitch
+   * @param undo true to take the pitch back out, for hardware that stays plumb on a tipped head
+   */
+  public static void applyPitch(SignalHeadPitch.Pose pose, boolean undo) {
+    GL11.glTranslatef(0.0f, pose.pivotY, pose.pivotZ);
+    // The lenses look along -Z, so looking down is a negative turn about +X.
+    GL11.glRotatef(undo ? pose.degrees : -pose.degrees, 1.0f, 0.0f, 0.0f);
+    GL11.glTranslatef(0.0f, -pose.pivotY, -pose.pivotZ);
+  }
+
   @Override
   public void render(TileEntityTrafficSignalHead te, double x, double y, double z,
       float partialTicks, int destroyStage, float alpha) {
@@ -132,6 +167,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // Gather tile entity information
     TrafficSignalSectionInfo[] sectionInfos = te.getSectionInfos(signalColorState);
     TrafficSignalBodyTilt bodyTilt = te.getBodyTilt();
+    visorsLevelNow = te.areVisorsLevel();
+    pitchNow = SignalHeadPitch.of(te);
 
     // Everything about this head's layout that the block derives from the world -- horizontal
     // detection, section positions, resting offset, tilt pivot, mount suppression -- cached on the
@@ -243,6 +280,12 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // Apply per-block-type Y offset (e.g., single-section signals sit higher)
     if (signalYOffset != 0.0f) {
       GL11.glTranslated(0, signalYOffset, 0);
+    }
+
+    // Innermost, so the head tips toward wherever its tilt and facing then turn it. Everything
+    // from here to the matrix pop tips with it; hardware that must stay plumb takes it back out.
+    if (pitchNow != null) {
+      applyPitch(pitchNow, false);
     }
 
     // Get per-section positions and sizes from the block
@@ -517,8 +560,16 @@ public class TileEntityTrafficSignalHeadRenderer extends
       if (poleTopForward > 0.0f) {
         // On a pole top the pole is the mount: no brackets reaching for a pole behind.
         if (te.standsOnPoleTopMount()) {
+          // The post stands plumb on the mount; a pitched head tips about its top.
+          if (pitchNow != null) {
+            GL11.glPushMatrix();
+            applyPitch(pitchNow, true);
+          }
           renderPoleTopPost(sectionInfos, sectionSizes, sectionYPositions, zPushBack,
               signalYOffset, te.getMountColor(), worldSkyLight, worldBlockLight);
+          if (pitchNow != null) {
+            GL11.glPopMatrix();
+          }
         }
       } else if (!te.isOnClusterPedestal()) {
         // A head a cluster pedestal holds is met by the pedestal's own arms instead.
@@ -765,7 +816,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
         float louverTiltAdjust = louverTiltAdjustFor(viewAngle, i, yOffset);
         RenderHelper.addTiltedBoxesInnerFacesToBufferLit(visorData, buffer,
             r, g, b, 1.0f,
-            xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, VISOR_TILT_DEGREES,
+            xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
             VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjust,
             LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
       } else {
@@ -848,7 +899,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     if (applyTilt) {
       RenderHelper.addTiltedBoxesToBufferDualColorLit(visorData, buffer,
           red, green, blue, innerR, innerG, innerB, alpha,
-          xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, VISOR_TILT_DEGREES,
+          xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
           VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjust, skyLight, blockLight);
     } else {
       RenderHelper.addBoxesToBufferDualColorLit(visorData, buffer,
@@ -985,6 +1036,9 @@ public class TileEntityTrafficSignalHeadRenderer extends
     double rad = Math.toRadians(rotationDeg);
     double cos = Math.cos(rad);
     double sin = Math.sin(rad);
+    // A pitched head carries its slats down with it: their angle in the world, which is what a
+    // band is measured in, is the pitch on top of everything the model gives them.
+    float pitchDegrees = pitchNow != null ? pitchNow.degrees : 0.0f;
 
     for (int i = 0; i < sectionInfos.length; i++) {
       TrafficSignalSectionInfo info = sectionInfos[i];
@@ -998,8 +1052,15 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
       // Lens centre, model space, with the two translations the GL stack applies before rotating.
       double mx = VISOR_CENTER_X + sectionXPositions[i] + tiltOffset;
-      double my = VISOR_CENTER_Y + sectionYPositions[i] + signalYOffset;
+      double my = VISOR_CENTER_Y + sectionYPositions[i];
       double mz = VISOR_PIVOT_Z + zPushBack;
+      if (pitchNow != null) {
+        // The pitch is innermost in the GL stack, so it moves the lens before anything else does.
+        float pitchedY = pitchNow.pitchedY((float) my, (float) mz);
+        mz = pitchNow.pitchedZ((float) my, (float) mz);
+        my = pitchedY;
+      }
+      my += signalYOffset;
       // Rotate about the block centre by the head's rotation, as glRotatef(rot, 0, 1, 0) does.
       double relX = mx - 8.0;
       double relZ = mz - 8.0;
@@ -1015,10 +1076,10 @@ public class TileEntityTrafficSignalHeadRenderer extends
         if (area != null) {
           band = SignalVisibility.programmedHorizontalBand(area, lensX, lensY, lensZ);
           state.louverTiltAdjust[i] = (float) SignalVisibility.horizontalSlatExtraTiltAdjust(
-              band[0], band[1], VISOR_TILT_DEGREES,
+              band[0], band[1], VISOR_TILT_DEGREES + pitchDegrees,
               TrafficSignalVertexData.HORIZONTAL_LOUVER_EXTRA_TILT);
         } else {
-          band = SignalVisibility.defaultHorizontalBand(VISOR_TILT_DEGREES
+          band = SignalVisibility.defaultHorizontalBand(VISOR_TILT_DEGREES + pitchDegrees
               + TrafficSignalVertexData.HORIZONTAL_LOUVER_EXTRA_TILT + compensation);
         }
       }
@@ -1311,7 +1372,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
       if (visorType != TrafficSignalVisorType.NONE) {
         RenderHelper.addTiltedBoxesInnerFacesToBufferLit(visorData, buffer,
             r, g, b, 1.0f,
-            xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, VISOR_TILT_DEGREES,
+            xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
             VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjustFor(viewAngle, i, yOffset),
             LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
       } else {
@@ -1470,7 +1531,6 @@ public class TileEntityTrafficSignalHeadRenderer extends
     GlStateManager.disableTexture2D();
     GlStateManager.depthMask(false);
 
-    float tiltSlope = (float) Math.tan(Math.toRadians(VISOR_TILT_DEGREES));
     float pivotZ = VISOR_PIVOT_Z + zPushBack;
 
     Tessellator tessellator = Tessellator.getInstance();
@@ -1498,6 +1558,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
       float coreRadius = fullSize * 0.42f;
       float coreZ = VISOR_PIVOT_Z + (1.0f - VISOR_PIVOT_Z) * sizeScale + zPushBack;
+      // The glow sits in the visor's mouth, so it follows that visor's tilt.
+      float tiltSlope = (float) Math.tan(Math.toRadians(visorTiltFor(info.getVisorType())));
       float coreYShift = -(pivotZ - coreZ) * tiltSlope;
       emitGlowDisk(buffer, cx, cy + coreYShift, coreZ, coreRadius, r, g, b, VISOR_GLOW_CORE_ALPHA);
 
@@ -1638,7 +1700,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     if (visorType == TrafficSignalVisorType.BARLO_VERTICAL) {
       float pivotZAbs = VISOR_PIVOT_Z + zPushBack;
       float barYShift = -(pivotZAbs - z)
-          * (float) Math.tan(Math.toRadians(VISOR_TILT_DEGREES));
+          * (float) Math.tan(Math.toRadians(visorTiltFor(visorType)));
       float centerY = sectionCenterY + barYShift;
       x1 = sectionCenterX - barShort / 2f;
       y1 = centerY - barLong / 2f;
@@ -2010,6 +2072,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
   // arm above rather than exactly against its underside. Two faces meeting exactly in a plane
   // leave a seam that flickers, and this is well within the arm's own depth either way.
   private static final float HANGER_OVERSHOOT = 1.5f;
+  // How much lower the post starts under a pitched head, at 12-inch scale; see the hanger.
+  private static final float HANGER_PITCH_SINK = 2.0f;
 
   private void renderMount(TileEntityTrafficSignalHead te, IBlockState blockState,
       int[] sectionSizes,
@@ -2074,7 +2138,9 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
     if (mountType == SignalHeadMountType.PLUMBIZER) {
       EnumFacing facing = blockState.getValue(AbstractBlockControllableSignalHead.FACING);
-      float[] tube = toModel(te.getArmTube(false, 0, facing), facing, mountTiltAngle);
+      // Drawn tipped with the head, so the tube it reaches for is found in the tipped frame.
+      float[] tube = intoPitchedFrame(
+          toModel(te.getArmTube(false, 0, facing), facing, mountTiltAngle));
       renderPlumbizer(tube, bottomY, topY, color, zPushBack, skyLight, blockLight,
           bodyRearAnchorZ, mountScaleFor(sectionSizes, topSection));
       return;
@@ -2122,11 +2188,11 @@ public class TileEntityTrafficSignalHeadRenderer extends
     float highAnchor = mountAnchorZFor(styles, sectionSizes, highSection, bodyRearAnchorZ);
     float lowAnchor = mountAnchorZFor(styles, sectionSizes, lowSection, bodyRearAnchorZ);
     if (horizontal) {
-      if (!suppressHighEnd) brackets.add(new BracketSpec(rightX, 6.0f, true,  true,  poleLeg, mountTiltAngle, highAnchor, highInset, rearReachBlocks, highScale));
-      if (!suppressLowEnd)  brackets.add(new BracketSpec(leftX,  6.0f, true,  false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale));
+      if (!suppressHighEnd) brackets.add(new BracketSpec(rightX, 6.0f, true,  true,  poleLeg, mountTiltAngle, highAnchor, highInset, rearReachBlocks, highScale, pitchNow, zPushBack));
+      if (!suppressLowEnd)  brackets.add(new BracketSpec(leftX,  6.0f, true,  false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale, pitchNow, zPushBack));
     } else {
-      if (!suppressHighEnd) brackets.add(new BracketSpec(8.0f, topY,    false, true,  poleLeg, mountTiltAngle, highAnchor, highInset, rearReachBlocks, highScale));
-      if (!suppressLowEnd)  brackets.add(new BracketSpec(8.0f, bottomY, false, false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale));
+      if (!suppressHighEnd) brackets.add(new BracketSpec(8.0f, topY,    false, true,  poleLeg, mountTiltAngle, highAnchor, highInset, rearReachBlocks, highScale, pitchNow, zPushBack));
+      if (!suppressLowEnd)  brackets.add(new BracketSpec(8.0f, bottomY, false, false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale, pitchNow, zPushBack));
     }
 
     if (brackets.isEmpty()) return;
@@ -2196,6 +2262,15 @@ public class TileEntityTrafficSignalHeadRenderer extends
    *
    * @return {@code {x, y, z, radius}} in model units, or {@code null} for {@code null}
    */
+  @Nullable
+  private float[] intoPitchedFrame(@Nullable float[] tube) {
+    if (tube == null || pitchNow == null) {
+      return tube;
+    }
+    return new float[]{tube[0], pitchNow.unpitchedY(tube[1], tube[2]),
+        pitchNow.unpitchedZ(tube[1], tube[2]), tube[3]};
+  }
+
   @Nullable
   private static float[] toModel(@Nullable float[] world, EnumFacing facing, float tiltDegrees) {
     if (world == null) {
@@ -2325,8 +2400,12 @@ public class TileEntityTrafficSignalHeadRenderer extends
         new float[]{Math.max(BLOCK_CENTRE, postX) + capHalf, capTop,
             Math.max(postZ, bodyRearAnchorZ) + capHalf}));
     // Post: up from inside the cap to the boundary above, or into the tube.
-    boxes.add(new RenderHelper.Box(
-        new float[]{postX - half, postBottom, postZ - half},
+    // On a pitched head the post stays plumb under the arm while the cap tips with the housing,
+    // so it is drawn apart, and starts lower to stay buried in the cap as that swings.
+    List<RenderHelper.Box> post = pitchNow != null ? new ArrayList<>() : boxes;
+    float sink = pitchNow != null ? HANGER_PITCH_SINK * scale : 0.0f;
+    post.add(new RenderHelper.Box(
+        new float[]{postX - half, postBottom - sink, postZ - half},
         new float[]{postX + half, reachY, postZ + half}));
 
     Tessellator tessellator = Tessellator.getInstance();
@@ -2337,6 +2416,16 @@ public class TileEntityTrafficSignalHeadRenderer extends
         color.getRed(), color.getGreen(), color.getBlue(), 1.0f, 0, 0, zPushBack,
         skyLight, blockLight);
     tessellator.draw();
+    if (post != boxes) {
+      GL11.glPushMatrix();
+      applyPitch(pitchNow, true);
+      buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+      RenderHelper.addBoxesToBufferLit(post, buffer,
+          color.getRed(), color.getGreen(), color.getBlue(), 1.0f, 0, 0, zPushBack,
+          skyLight, blockLight);
+      tessellator.draw();
+      GL11.glPopMatrix();
+    }
   }
 
   /**
@@ -2387,10 +2476,15 @@ public class TileEntityTrafficSignalHeadRenderer extends
      *                  one, or two when a PV housing occupies the first block behind.
      * @param scale     the hardware's size relative to a 12-inch head's: the stub, elbow and
      *                  arm sections and the stub's length all scale by it.
+     * @param pitch     the head's forward pitch, or null for a plumb head. The stub and elbow tip
+     *                  with the housing; the arm still has to land on a pole that did not.
+     * @param zPushBack the depth offset the bracket's boxes are drawn through, which the pitch's
+     *                  pivot is measured with and the bracket's own coordinates are not.
      */
     BracketSpec(float bodyCenterX, float bodyCenterY, boolean horizontalSignal,
         boolean isHighEnd, PoleLeg poleLeg, float tiltAngleDeg, float bodyRearAnchorZ,
-        float stubInset, float rearReachBlocks, float scale) {
+        float stubInset, float rearReachBlocks, float scale,
+        @Nullable SignalHeadPitch.Pose pitch, float zPushBack) {
       this.scale = scale;
       this.stubSign = isHighEnd ? 1f : -1f;
       if (horizontalSignal) {
@@ -2462,6 +2556,13 @@ public class TileEntityTrafficSignalHeadRenderer extends
       // apply the INVERSE tilt rotation to the target: the rotation from the GL stack
       // then rotates that back, net-zero against the tilt, and the arm points at the
       // actual world-neighbour centre.
+      // Pitch compensation, the same idea one turn further in. A tipped head has carried the
+      // elbow somewhere else, so "level with the elbow" is measured where the elbow now is; and
+      // once the target is known in the plumb frame it is taken back through the pitch (after
+      // the tilt, because the pitch is the inner of the two turns).
+      if (pitch != null && stubAxisIdx == 1) {
+        targetY = pitch.pitchedY(elbowY, elbowZ + zPushBack);
+      }
       if (Math.abs(tiltAngleDeg) > 0.0001f) {
         double rad = Math.toRadians(-tiltAngleDeg);
         float cos = (float) Math.cos(rad);
@@ -2470,6 +2571,12 @@ public class TileEntityTrafficSignalHeadRenderer extends
         float relZ = targetZ - BLOCK_CENTRE;
         targetX = relX * cos + relZ * sin + BLOCK_CENTRE;
         targetZ = -relX * sin + relZ * cos + BLOCK_CENTRE;
+      }
+      if (pitch != null) {
+        float plumbY = targetY;
+        float plumbZ = targetZ + zPushBack;
+        targetY = pitch.unpitchedY(plumbY, plumbZ);
+        targetZ = pitch.unpitchedZ(plumbY, plumbZ) - zPushBack;
       }
 
       float dx = targetX - elbowX;

@@ -9,6 +9,11 @@ import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxVertexData;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBoundingBoxHelper;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalSectionInfo;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVertexData;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -52,6 +57,10 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
   static final float FRONT_Z = 15.0f;
   /** Back edge of the wrap panels (extends into the signal's block). */
   static final float BACK_Z = 28.0f;
+  /** The least gap between a visor's mouth and the back of the face plate in front of it. */
+  static final float FACE_PLATE_CLEARANCE = 1.5f;
+  /** How far behind the cover's block the head's is, in model units. */
+  private static final float SIGNAL_BLOCK_Z = 16.0f;
 
   // --- Default signal envelope when no signal is detected ---
   // Matches a classic 3-section 12-inch vertical signal (and the legacy static tlvcover model).
@@ -164,16 +173,18 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
   }
 
   /**
-   * Sneak + right-click cycles the cover's color scheme. Plain right-click is a no-op so
-   * players can still open other blocks or place items near the cover without accidentally
-   * repainting it. Handled server-side only; the TE syncs the new state down to the client
-   * for re-rendering.
+   * A right-click with an empty hand steps the cover's style: the fitted cover, a trash bag over
+   * the whole head, a bag over each section. Sneak + right-click steps the finish of whichever it
+   * is: the fitted cover's colour, or what a bag is tied on with. A plain right-click with
+   * something in hand is left alone, so placing a block against a cover never restyles it.
+   * Handled server-side only; the TE syncs the new state down to the client for re-rendering.
    */
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing side,
       float hitX, float hitY, float hitZ) {
-    if (!player.isSneaking()) {
+    boolean restyle = !player.isSneaking();
+    if (restyle && (hand != EnumHand.MAIN_HAND || !player.getHeldItem(hand).isEmpty())) {
       return false;
     }
     if (world.isRemote) {
@@ -186,10 +197,21 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
       return false;
     }
     TileEntityTrafficLightCover cover = (TileEntityTrafficLightCover) te;
-    MountKitColorScheme next = cover.cycleColorScheme();
+    String what;
+    String now;
+    if (restyle) {
+      what = "Cover style: ";
+      now = cover.cycleStyle().getFriendlyName();
+    } else if (cover.getStyle() == SignalCoverStyle.PANEL) {
+      what = "Cover color: ";
+      now = cover.cycleColorScheme().getFriendlyName();
+    } else {
+      what = "Cover tie: ";
+      now = cover.cycleTie().getFriendlyName();
+    }
     cover.markDirtySync(world, pos, true);
-    player.sendMessage(new TextComponentString(
-        TextFormatting.GRAY + "Cover color: " + TextFormatting.WHITE + next.getFriendlyName()));
+    player.sendMessage(
+        new TextComponentString(TextFormatting.GRAY + what + TextFormatting.WHITE + now));
     return true;
   }
 
@@ -266,8 +288,22 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
     /** Merged signal envelope in model units (signal-local frame). */
     public final float minX, maxX, minY, maxY;
 
+    /**
+     * Where the fitted cover's face plate goes: {@link #FRONT_Z}, or further forward when a visor
+     * under it reaches further than the usual ones do (a long angle visor), so the plate clears it.
+     */
+    public final float frontZ;
+
+    /**
+     * Every section of the covered heads, for the bagged styles, which follow the visors rather
+     * than the envelope: one {@code {centreX, centreY, size, visorFrontZ, faceZ}} apiece in the
+     * cover's frame. Empty for a head with no sections (a blank-out box) and when nothing was
+     * found.
+     */
+    public final float[][] sections;
+
     CoverSignalScan(@Nullable BlockPos signalPos, EnumFacing renderFacing, boolean flipped,
-        float minX, float maxX, float minY, float maxY) {
+        float minX, float maxX, float minY, float maxY, float[][] sections) {
       this.signalPos = signalPos;
       this.renderFacing = renderFacing;
       this.flipped = flipped;
@@ -275,6 +311,12 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
       this.maxX = maxX;
       this.minY = minY;
       this.maxY = maxY;
+      this.sections = sections;
+      float front = FRONT_Z;
+      for (float[] section : sections) {
+        front = Math.min(front, section[3] - FACE_PLATE_CLEARANCE);
+      }
+      this.frontZ = front;
     }
   }
 
@@ -310,6 +352,8 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
       return defaultScan(facing);
     }
     float minX = envelope[0], maxX = envelope[1], minY = envelope[2], maxY = envelope[3];
+    List<float[]> sections = new ArrayList<>();
+    readSections(world, signalPos, 0.0f, sections);
 
     // Scan vertically for add-on signals. Don't break on gaps — double add-on signals may be
     // 2 blocks away with an empty block in between (legacy placement for world compatibility).
@@ -320,6 +364,7 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
         maxX = Math.max(maxX, addon[1]);
         minY = Math.min(minY, addon[2] - dy * 16f);
         maxY = Math.max(maxY, addon[3] - dy * 16f);
+        readSections(world, signalPos.down(dy), -dy * 16f, sections);
       }
       addon = readSignalEnvelope(world, signalPos.up(dy));
       if (addon != null) {
@@ -327,15 +372,55 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
         maxX = Math.max(maxX, addon[1]);
         minY = Math.min(minY, addon[2] + dy * 16f);
         maxY = Math.max(maxY, addon[3] + dy * 16f);
+        readSections(world, signalPos.up(dy), dy * 16f, sections);
       }
     }
 
-    return new CoverSignalScan(signalPos, renderFacing, flipped, minX, maxX, minY, maxY);
+    return new CoverSignalScan(signalPos, renderFacing, flipped, minX, maxX, minY, maxY,
+        sections.toArray(new float[0][]));
+  }
+
+  /**
+   * Adds the sections of the head at {@code pos} to {@code out}, as
+   * {@link CoverSignalScan#sections} describes them. Nothing for anything that is not a head.
+   *
+   * @param rise how far above the primary head this one is, in model units
+   */
+  private static void readSections(IBlockAccess world, BlockPos pos, float rise,
+      List<float[]> out) {
+    TileEntity te = BlockUtils.getTileEntitySafe(world, pos);
+    IBlockState signalState = world.getBlockState(pos);
+    if (!(te instanceof TileEntityTrafficSignalHead)
+        || !(signalState.getBlock() instanceof AbstractBlockControllableSignalHead)) {
+      return;
+    }
+    TileEntityTrafficSignalHead signalHead = (TileEntityTrafficSignalHead) te;
+    AbstractBlockControllableSignalHead signalBlock =
+        (AbstractBlockControllableSignalHead) signalState.getBlock();
+    TrafficSignalSectionInfo[] infos = signalHead.getSectionInfos();
+    int sectionCount = signalHead.getSectionCount();
+    if (infos == null || sectionCount == 0) {
+      return;
+    }
+    int[] sizes = signalBlock.getSectionSizes(sectionCount);
+    float[] yPos = signalBlock.getSectionYPositions(sectionCount, world, pos);
+    float[] xPos = signalBlock.getSectionXPositions(sectionCount, world, pos);
+    float yOffset = signalBlock.getSignalYOffset(world, pos);
+    float pushBack = TrafficSignalBoundingBoxHelper.computeZPushBack(sizes);
+    for (int i = 0; i < sectionCount && i < sizes.length && i < yPos.length && i < xPos.length
+        && i < infos.length; i++) {
+      float faceZ = TrafficSignalVertexData.BODY_FACE_Z + pushBack + SIGNAL_BLOCK_Z;
+      float visorFront = TrafficSignalVertexData.visorFrontZ(infos[i].getVisorType(), sizes[i])
+          + pushBack + SIGNAL_BLOCK_Z;
+      out.add(new float[]{CENTER_X + xPos[i], CENTER_Y + yPos[i] + yOffset + rise, sizes[i],
+          visorFront, faceZ});
+    }
   }
 
   private static CoverSignalScan defaultScan(EnumFacing facing) {
     return new CoverSignalScan(null, facing, false,
-        DEFAULT_ENV_MIN_X, DEFAULT_ENV_MAX_X, DEFAULT_ENV_MIN_Y, DEFAULT_ENV_MAX_Y);
+        DEFAULT_ENV_MIN_X, DEFAULT_ENV_MAX_X, DEFAULT_ENV_MIN_Y, DEFAULT_ENV_MAX_Y,
+        new float[0][]);
   }
 
   private static boolean isSignalHead(IBlockAccess world, BlockPos pos) {

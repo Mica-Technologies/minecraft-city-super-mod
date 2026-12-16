@@ -19,6 +19,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalHeadMountTy
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalVisibilityArea;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyStyle;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBulbColor;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBulbStyle;
@@ -527,6 +528,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   /** Drops the cached render layout and mount-edge suppression; the next frame re-derives them. */
   public void invalidateRenderLayout() {
     renderLayout = null;
+    pitchPivot = null;
     invalidateMountSuppression();
     poleTop = null;
     clusterPedestalTick = Long.MIN_VALUE;
@@ -980,6 +982,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
         | ((long) (nudgeSide & 0xFF) << 16)
         | (horizontalFlip ? 1L << 24 : 0L)
         | ((long) (bodyTilt == null ? 0 : bodyTilt.ordinal() + 1) << 25)
+        | ((long) (bodyPitch == null ? 0 : bodyPitch.ordinal() & 0x3) << 29)
         | ((long) styles << 32);
   }
 
@@ -1088,6 +1091,15 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   private static final String LEGACY_BODY_TILT_KEY = "bodyTilt";
 
   /**
+   * How far this head is tipped forward to look down at the road, as a
+   * {@link TrafficSignalBodyPitch} ordinal. Written only when set.
+   */
+  private static final String BODY_PITCH_KEY = "ptc";
+
+  /** Whether this head's plain visors sit level rather than tipped down. Written only when set. */
+  private static final String VISOR_LEVEL_KEY = "vLv";
+
+  /**
    * The key used to store the section count inside the section info NBT data. Nested key — kept
    * short; not migrated because it only appears as a child of {@link #SECTION_INFOS_KEY}.
    *
@@ -1116,6 +1128,15 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   private TrafficSignalBodyTilt bodyTilt = TrafficSignalBodyTilt.NONE;
+
+  /** How far the whole head is tipped forward; see {@link TrafficSignalBodyPitch}. */
+  private TrafficSignalBodyPitch bodyPitch = TrafficSignalBodyPitch.NONE;
+
+  /**
+   * Whether the visors that can sit level do: see
+   * {@link TrafficSignalVisorType#keepsDownwardTilt()} for the ones that cannot.
+   */
+  private boolean visorsLevel = false;
 
   /**
    * Flash pattern for this head's flashing bulbs. Stored as the pattern's ordinal.
@@ -1268,6 +1289,9 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     if (compound.hasKey(BODY_TILT_KEY)) {
       bodyTilt = TrafficSignalBodyTilt.fromNBT(compound.getInteger(BODY_TILT_KEY));
     }
+    // Both are written only when set, so a missing tag is the default, not "keep what was there".
+    bodyPitch = TrafficSignalBodyPitch.fromNBT(compound.getInteger(BODY_PITCH_KEY));
+    visorsLevel = compound.getBoolean(VISOR_LEVEL_KEY);
     if (compound.hasKey(NUDGE_FORWARD_KEY)) {
       nudgeForward = clampNudge(compound.getInteger(NUDGE_FORWARD_KEY));
     }
@@ -1437,6 +1461,12 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     }
     if (nudgeSide != 0) {
       compound.setInteger(NUDGE_SIDE_KEY, nudgeSide);
+    }
+    if (bodyPitch != TrafficSignalBodyPitch.NONE) {
+      compound.setInteger(BODY_PITCH_KEY, bodyPitch.toNBT());
+    }
+    if (visorsLevel) {
+      compound.setBoolean(VISOR_LEVEL_KEY, true);
     }
 
     // Set the flash pattern
@@ -1767,6 +1797,85 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     TrafficSignalBodyTilt nextBodyTilt = bodyTilt.getNextTilt();
     setBodyTilt(nextBodyTilt);
     return getBodyTilt();
+  }
+
+  /** @return how far this head is tipped forward to look down at the road; never null */
+  public TrafficSignalBodyPitch getBodyPitch() {
+    return bodyPitch;
+  }
+
+  /** Steps the forward pitch to its next value and returns it. */
+  public TrafficSignalBodyPitch getNextBodyPitch() {
+    bodyPitch = bodyPitch.getNext();
+    pitchPivot = null;
+    markDirtySync(world, pos, true);
+    return bodyPitch;
+  }
+
+  /**
+   * Whether this head's visors sit level. Only the plain shells follow it: a louver's slats and a
+   * programmable head's optics are built round the tip, so those keep theirs
+   * ({@link TrafficSignalVisorType#keepsDownwardTilt()}).
+   *
+   * @return true when the visors that can sit level do
+   */
+  public boolean areVisorsLevel() {
+    return visorsLevel;
+  }
+
+  /** Switches the visors between tipped down and level, and returns the new setting. */
+  public boolean toggleVisorsLevel() {
+    visorsLevel = !visorsLevel;
+    markDirtySync(world, pos, true);
+    return visorsLevel;
+  }
+
+  /** How often, in ticks, a pitched head works out again what it pivots about. */
+  private static final int PITCH_PIVOT_REFRESH_TICKS = 20;
+
+  private transient float[] pitchPivot;
+  private transient long pitchPivotTick = Long.MIN_VALUE;
+  private transient int pitchPivotStamp;
+
+  /**
+   * The point a pitched head tips about, as {@code {y, z}} in the frame its sections are drawn in
+   * (model units, inside the head's own height offset), or {@code null} for a head that is not
+   * pitched.
+   *
+   * <p>A head tips about where it is held, so that what holds it stays put. One that hangs (an
+   * overhead mount, a span wire, a cluster hanger) pivots at the top of its housing, under the
+   * hanger, and swings its bottom back. Any other pivots at the bottom rear, so nothing swings into
+   * the pole or arm behind it and the top leans out over the road; on a pole-top mount that is the
+   * post it stands on.</p>
+   *
+   * <p>The point belongs to the whole column of stacked heads, top or bottom head's housing, so a
+   * stack tips as one piece however its heads divide it. It is read from those heads, which a
+   * neighbour change here does not cover, so it is kept for a second and dropped when any head's
+   * mounting moves ({@link SignalMountEpoch}).</p>
+   *
+   * @return the pivot, or {@code null} when {@link #getBodyPitch()} is none
+   */
+  @Nullable
+  public float[] getPitchPivot() {
+    if (bodyPitch == TrafficSignalBodyPitch.NONE) {
+      return null;
+    }
+    World world = getWorld();
+    if (world == null) {
+      return null;
+    }
+    long now = world.getTotalWorldTime();
+    int stamp = SignalMountEpoch.current();
+    float[] held = pitchPivot;
+    if (held != null && stamp == pitchPivotStamp
+        && now - pitchPivotTick < PITCH_PIVOT_REFRESH_TICKS && now >= pitchPivotTick) {
+      return held;
+    }
+    float[] fresh = SignalHeadPitch.derivePivot(world, pos, this);
+    pitchPivot = fresh;
+    pitchPivotTick = now;
+    pitchPivotStamp = stamp;
+    return fresh;
   }
 
   /**

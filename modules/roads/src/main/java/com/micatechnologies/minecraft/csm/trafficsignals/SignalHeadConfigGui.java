@@ -64,7 +64,9 @@ public class SignalHeadConfigGui extends GuiScreen {
       "Mount Type",
       "Mount Color",
       "Body Style",
-      "Visibility Area"
+      "Visibility Area",
+      "Downward Tilt",
+      "Visor Tilt"
   };
 
   /**
@@ -125,14 +127,15 @@ public class SignalHeadConfigGui extends GuiScreen {
     // Reserve one row above the property buttons for the mode toggle and (in per-section mode)
     // the section selector, plus two below for the copy/paste row and the close button.
     int headerRows = mode == Mode.PER_SECTION ? 2 : 1;
-    int topY = height / 2 - (rows * ROW_SPACING + ROW_SPACING * (headerRows + 2)) / 2;
+    int spacing = rowSpacing(rows + headerRows + 2);
+    int topY = height / 2 - (rows * spacing + spacing * (headerRows + 2)) / 2;
 
     // Header row 1: mode toggle (always visible), centered.
     buttonList.add(new GuiButton(MODE_TOGGLE_ID, width / 2 - BUTTON_WIDTH / 2, topY,
         BUTTON_WIDTH, BUTTON_HEIGHT, ""));
 
     // Header row 2: section selector (per-section mode only) — ◀ "Section N of M" ▶.
-    int propertyStartY = topY + ROW_SPACING;
+    int propertyStartY = topY + spacing;
     if (mode == Mode.PER_SECTION) {
       int arrowWidth = 24;
       int selectorWidth = BUTTON_WIDTH;
@@ -147,7 +150,7 @@ public class SignalHeadConfigGui extends GuiScreen {
       buttonList.add(sectionLabel);
       buttonList.add(new GuiButton(SECTION_NEXT_ID, selectorX + selectorWidth + 4,
           propertyStartY, arrowWidth, BUTTON_HEIGHT, ">"));
-      propertyStartY += ROW_SPACING;
+      propertyStartY += spacing;
     }
 
     // Property grid. In All Sections mode, button.id equals the action ordinal so the
@@ -157,7 +160,7 @@ public class SignalHeadConfigGui extends GuiScreen {
       int col = i % 2;
       int row = i / 2;
       int x = col == 0 ? leftX : rightX;
-      int y = propertyStartY + row * ROW_SPACING;
+      int y = propertyStartY + row * spacing;
       int id = mode == Mode.ALL_SECTIONS ? allOrdinals[i] : PER_SECTION_ID_OFFSET + i;
       buttonList.add(new GuiButton(id, x, y, BUTTON_WIDTH, BUTTON_HEIGHT, ""));
     }
@@ -165,7 +168,7 @@ public class SignalHeadConfigGui extends GuiScreen {
     // Copy / Paste row: two columns matching the property grid. Paste is disabled until something
     // has been copied. Both copy section 0's per-section look + the head-level properties, and
     // paste applies them across all sections, so they're useful in either page mode.
-    int copyPasteY = propertyStartY + rows * ROW_SPACING + 4;
+    int copyPasteY = propertyStartY + rows * spacing + 4;
     buttonList.add(new GuiButton(COPY_BUTTON_ID, leftX, copyPasteY, BUTTON_WIDTH, BUTTON_HEIGHT,
         "Copy Appearance"));
     GuiButton pasteButton = new GuiButton(PASTE_BUTTON_ID, rightX, copyPasteY, BUTTON_WIDTH,
@@ -174,7 +177,7 @@ public class SignalHeadConfigGui extends GuiScreen {
     buttonList.add(pasteButton);
 
     buttonList.add(new GuiButton(CLOSE_BUTTON_ID, width / 2 - BUTTON_WIDTH / 2,
-        copyPasteY + ROW_SPACING, BUTTON_WIDTH, BUTTON_HEIGHT, "Close"));
+        copyPasteY + spacing, BUTTON_WIDTH, BUTTON_HEIGHT, "Close"));
   }
 
   /**
@@ -261,11 +264,21 @@ public class SignalHeadConfigGui extends GuiScreen {
 
     int rows = (activeButtonCount() + 1) / 2;
     int headerRows = mode == Mode.PER_SECTION ? 2 : 1;
-    int topY = height / 2 - (rows * ROW_SPACING + ROW_SPACING * (headerRows + 2)) / 2;
+    int spacing = rowSpacing(rows + headerRows + 2);
+    int topY = height / 2 - (rows * spacing + spacing * (headerRows + 2)) / 2;
     drawCenteredString(fontRenderer, "Signal Head Configuration",
         width / 2, topY - 14, 0xFFFFFF);
 
     super.drawScreen(mouseX, mouseY, partialTicks);
+  }
+
+  /**
+   * The distance between rows: the usual one, closed up to the buttons' own height when the
+   * screen is too short for every row and the title (a small window at a large GUI scale).
+   */
+  private int rowSpacing(int totalRows) {
+    int fits = (height - 18) / Math.max(1, totalRows);
+    return Math.max(BUTTON_HEIGHT, Math.min(ROW_SPACING, fits));
   }
 
   private String getAllSectionsValue(int actionOrdinal, TrafficSignalSectionInfo[] infos) {
@@ -305,6 +318,10 @@ public class SignalHeadConfigGui extends GuiScreen {
         return tileEntity.hasVisibilityArea()
             ? tileEntity.getVisibilityArea().pointCount() + " pts (click to clear)"
             : "Not programmed";
+      case CYCLE_BODY_PITCH:
+        return tileEntity.getBodyPitch().getFriendlyName();
+      case TOGGLE_VISOR_TILT:
+        return tileEntity.areVisorsLevel() ? "Level" : "Tilted Down";
       default:
         return "N/A";
     }
