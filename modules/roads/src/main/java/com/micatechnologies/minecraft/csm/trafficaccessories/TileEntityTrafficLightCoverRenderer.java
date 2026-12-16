@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
@@ -52,7 +53,6 @@ public class TileEntityTrafficLightCoverRenderer
     extends TileEntitySpecialRenderer<TileEntityTrafficLightCover> {
 
   private static final float PANEL_THICKNESS = BlockTrafficLightCover.PANEL_THICKNESS;
-  private static final float FRONT_Z = BlockTrafficLightCover.FRONT_Z;
   private static final float BACK_Z = BlockTrafficLightCover.BACK_Z;
 
   private static final ResourceLocation WHITE_TEXTURE =
@@ -66,8 +66,10 @@ public class TileEntityTrafficLightCoverRenderer
    * <ul>
    *   <li>bits 0-31: the combined light at the block, as {@code getCombinedLight} returns it
    *   (baked into the vertices)</li>
-   *   <li>bits 32-39: the colour scheme ordinal</li>
-   *   <li>bits 40 and up: the envelope's id from {@link #APPEARANCES}</li>
+   *   <li>bits 32-39: the finish. For the fitted cover, the colour scheme ordinal (0-4). For a
+   *   bag, the style in bits 5-6 (never zero, so it cannot meet a scheme), the tie in bits 2-4
+   *   and the variant in bits 0-1</li>
+   *   <li>bits 40 and up: the id from {@link #APPEARANCES} of the envelope and every section</li>
    * </ul>
    */
   private static final CsmSharedDisplayLists SHELL_LISTS =
@@ -87,6 +89,8 @@ public class TileEntityTrafficLightCoverRenderer
     float pivotX = layout.pivotX;
     float pivotZ = layout.pivotZ;
     float tiltShift = layout.tiltShift;
+    SignalCoverStyle style = te.getStyle();
+    SignalCoverStyle.Tie tie = te.getTie();
 
     GlStateManager.disableLighting();
     GlStateManager.disableCull();
@@ -125,18 +129,32 @@ public class TileEntityTrafficLightCoverRenderer
       GL11.glTranslated(tiltShift, 0, 0);
     }
 
+    // Step 4: The head's forward pitch, about the same line the head tips about, innermost as it
+    // is in the head's own transform.
+    if (layout.pitchDegrees != 0f) {
+      GL11.glTranslatef(0f, layout.pitchY, layout.pitchZ);
+      GL11.glRotatef(-layout.pitchDegrees, 1f, 0f, 0f);
+      GL11.glTranslatef(0f, -layout.pitchY, -layout.pitchZ);
+    }
+
+    // A bag has no colour scheme and a fitted cover no tie or variant, so the slot in the key that
+    // one uses the other leaves at zero: covers that look the same share a list either way.
+    int finish = style == SignalCoverStyle.PANEL
+        ? scheme.ordinal()
+        : (style.ordinal() << 5) | (tie.ordinal() << 2) | variantOf(te.getPos());
+
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
     if (CsmRenderToggles.sharedBakesPerFrame) {
-      drawCover(scan, scheme, combinedLight);
+      drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
     } else {
-      long key = ((long) layout.appearance << 40) | ((long) (scheme.ordinal() & 0xFF) << 32)
+      long key = ((long) layout.appearance << 40) | ((long) (finish & 0xFF) << 32)
           | (combinedLight & 0xFFFFFFFFL);
       int list = SHELL_LISTS.get(key);
       if (list == CsmDisplayListCache.NO_LIST) {
         list = SHELL_LISTS.allocate(key);
         if (list != CsmDisplayListCache.NO_LIST) {
           GL11.glNewList(list, GL11.GL_COMPILE);
-          drawCover(scan, scheme, combinedLight);
+          drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
           GL11.glEndList();
         }
       }
@@ -144,7 +162,7 @@ public class TileEntityTrafficLightCoverRenderer
         GL11.glCallList(list);
       } else {
         // The driver refused a list name: draw directly rather than calling list 0.
-        drawCover(scan, scheme, combinedLight);
+        drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
       }
     }
 
@@ -175,10 +193,27 @@ public class TileEntityTrafficLightCoverRenderer
     float pivotX = 8f;
     float pivotZ = 8f;
     float tiltShift = 0f;
+    float pitchDegrees = 0f;
+    float pitchY = 0f;
+    float pitchZ = 0f;
     if (scan.signalPos != null) {
       TrafficSignalBodyTilt tilt = readBodyTilt(te.getWorld(), scan.signalPos);
       IBlockState signalState = te.getWorld().getBlockState(scan.signalPos);
       EnumFacing signalFacing = readSignalFacing(signalState);
+      // The pitch needs the same matching frames the tilt does, and nothing else: a head can be
+      // tipped forward without being turned.
+      SignalHeadPitch.Pose pitch = signalFacing == scan.renderFacing
+          ? SignalHeadPitch.at(te.getWorld(), scan.signalPos) : null;
+      if (pitch != null
+          && signalState.getBlock() instanceof AbstractBlockControllableSignalHead) {
+        pitchDegrees = pitch.degrees;
+        // The pivot is measured inside the head's height offset and in the head's block, which
+        // is one block behind the cover's in this frame.
+        pitchY = pitch.pivotY + ((AbstractBlockControllableSignalHead) signalState.getBlock())
+            .getSignalYOffset(te.getWorld(), scan.signalPos)
+            + (scan.signalPos.getY() - te.getPos().getY()) * 16f;
+        pitchZ = pitch.pivotZ + 16f;
+      }
       if (tilt != null && tilt != TrafficSignalBodyTilt.NONE && signalFacing != null) {
         // Only sync tilt when the cover's render frame matches the signal's local frame;
         // otherwise the rotation/shift would be applied in mirrored coordinates.
@@ -193,11 +228,20 @@ public class TileEntityTrafficLightCoverRenderer
       }
     }
 
-    int appearance = APPEARANCES.idOf(
-        Float.floatToIntBits(scan.minX), Float.floatToIntBits(scan.maxX),
-        Float.floatToIntBits(scan.minY), Float.floatToIntBits(scan.maxY));
-    CoverLayout layout =
-        new CoverLayout(facing, scan, tiltAngle, pivotX, pivotZ, tiltShift, appearance);
+    int[] bits = new int[4 + scan.sections.length * 5];
+    bits[0] = Float.floatToIntBits(scan.minX);
+    bits[1] = Float.floatToIntBits(scan.maxX);
+    bits[2] = Float.floatToIntBits(scan.minY);
+    bits[3] = Float.floatToIntBits(scan.maxY);
+    int next = 4;
+    for (float[] section : scan.sections) {
+      for (float value : section) {
+        bits[next++] = Float.floatToIntBits(value);
+      }
+    }
+    int appearance = APPEARANCES.idOf(bits);
+    CoverLayout layout = new CoverLayout(facing, scan, tiltAngle, pivotX, pivotZ, tiltShift,
+        pitchDegrees, pitchY, pitchZ, appearance);
     te.setRenderScan(layout);
     return layout;
   }
@@ -211,9 +255,18 @@ public class TileEntityTrafficLightCoverRenderer
    * <p>Geometry only: the caller binds the texture and owns every GL state.</p>
    */
   private static void drawCover(BlockTrafficLightCover.CoverSignalScan scan,
-      MountKitColorScheme scheme, int combinedLight) {
+      MountKitColorScheme scheme, SignalCoverStyle style, SignalCoverStyle.Tie tie, int variant,
+      int combinedLight) {
     int skyLight = (combinedLight >> 16) & 0xFFFF;
     int blockLight = combinedLight & 0xFFFF;
+
+    if (style != SignalCoverStyle.PANEL) {
+      drawBag(scan, style, tie, variant, skyLight, blockLight);
+      return;
+    }
+
+    // Further forward than usual only over a visor that reaches further than usual.
+    float frontZ = scan.frontZ;
 
     List<RenderHelper.Box> panelBoxes = new ArrayList<>();
     List<RenderHelper.Box> plateBoxes = new ArrayList<>();
@@ -225,27 +278,27 @@ public class TileEntityTrafficLightCoverRenderer
 
     // Face plate (front of the cover, spans the signal opening plus the top panel edge)
     plateBoxes.add(new RenderHelper.Box(
-        new float[]{minX, minY, FRONT_Z},
-        new float[]{maxX, maxY + PANEL_THICKNESS, FRONT_Z + PANEL_THICKNESS}));
+        new float[]{minX, minY, frontZ},
+        new float[]{maxX, maxY + PANEL_THICKNESS, frontZ + PANEL_THICKNESS}));
 
     // Top wrap panel (behind the face plate)
     panelBoxes.add(new RenderHelper.Box(
-        new float[]{minX, maxY, FRONT_Z + PANEL_THICKNESS},
+        new float[]{minX, maxY, frontZ + PANEL_THICKNESS},
         new float[]{maxX, maxY + PANEL_THICKNESS, BACK_Z}));
 
     // Bottom wrap panel (includes the front edge, below the face plate)
     panelBoxes.add(new RenderHelper.Box(
-        new float[]{minX, minY - PANEL_THICKNESS, FRONT_Z},
+        new float[]{minX, minY - PANEL_THICKNESS, frontZ},
         new float[]{maxX, minY, BACK_Z}));
 
     // Right wrap panel (full shell height)
     panelBoxes.add(new RenderHelper.Box(
-        new float[]{maxX, minY - PANEL_THICKNESS, FRONT_Z},
+        new float[]{maxX, minY - PANEL_THICKNESS, frontZ},
         new float[]{maxX + PANEL_THICKNESS, maxY + PANEL_THICKNESS, BACK_Z}));
 
     // Left wrap panel (full shell height)
     panelBoxes.add(new RenderHelper.Box(
-        new float[]{minX - PANEL_THICKNESS, minY - PANEL_THICKNESS, FRONT_Z},
+        new float[]{minX - PANEL_THICKNESS, minY - PANEL_THICKNESS, frontZ},
         new float[]{minX, maxY + PANEL_THICKNESS, BACK_Z}));
 
     Tessellator tessellator = Tessellator.getInstance();
@@ -258,6 +311,53 @@ public class TileEntityTrafficLightCoverRenderer
     RenderHelper.addBoxesToBufferLit(plateBoxes, buffer,
         scheme.aluDarkR, scheme.aluDarkG, scheme.aluDarkB, 1.0f, 0, 0, 0, skyLight, blockLight);
 
+    tessellator.draw();
+  }
+
+  // The bag's plastic, in four shades. Nothing here is shaded by direction, so the difference
+  // between slack plastic, plastic pulled taut over a visor and a crease catching the light has
+  // to be painted on: without it a black bag is a black silhouette.
+  private static final float BAG_SLACK = 0.060f;
+  private static final float BAG_TAUT = 0.105f;
+  private static final float BAG_CREASE = 0.300f;
+
+  /** Which of the bag's crease-and-tail arrangements a cover at a position gets. */
+  private static int variantOf(BlockPos pos) {
+    int hash = pos.getX() * 73856093 ^ pos.getY() * 19349663 ^ pos.getZ() * 83492791;
+    hash ^= hash >>> 15;
+    return Math.floorMod(hash, SignalCoverBagGeometry.VARIANTS);
+  }
+
+  /**
+   * Renders a bagged cover: one bag over the whole head, or one over each section's visor. A
+   * head with no sections to bag one by one (a blank-out box) gets the whole-head bag either way.
+   *
+   * <p>Geometry only, as {@link #drawCover}.</p>
+   */
+  private static void drawBag(BlockTrafficLightCover.CoverSignalScan scan, SignalCoverStyle style,
+      SignalCoverStyle.Tie tie, int variant, int skyLight, int blockLight) {
+    List<SignalCoverBagGeometry.Section> sections = new ArrayList<>();
+    for (float[] section : scan.sections) {
+      sections.add(new SignalCoverBagGeometry.Section(section[0], section[1], section[2],
+          section[3], section[4]));
+    }
+    SignalCoverBagGeometry.Bag bag =
+        style == SignalCoverStyle.SECTION_BAGS && !sections.isEmpty()
+            ? SignalCoverBagGeometry.perSection(sections, tie, variant)
+            : SignalCoverBagGeometry.wholeHead(scan.minX, scan.maxX, scan.minY, scan.maxY,
+                sections, tie, variant);
+
+    Tessellator tessellator = Tessellator.getInstance();
+    BufferBuilder buffer = tessellator.getBuffer();
+    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+    RenderHelper.addBoxesToBufferLit(bag.body, buffer, BAG_SLACK, BAG_SLACK, BAG_SLACK * 1.08f,
+        1.0f, 0, 0, 0, skyLight, blockLight);
+    RenderHelper.addBoxesToBufferLit(bag.taut, buffer, BAG_TAUT, BAG_TAUT, BAG_TAUT * 1.08f,
+        1.0f, 0, 0, 0, skyLight, blockLight);
+    RenderHelper.addBoxesToBufferLit(bag.creases, buffer, BAG_CREASE, BAG_CREASE,
+        BAG_CREASE * 1.06f, 1.0f, 0, 0, 0, skyLight, blockLight);
+    RenderHelper.addBoxesToBufferLit(bag.ties, buffer, tie.red, tie.green, tie.blue, 1.0f,
+        0, 0, 0, skyLight, blockLight);
     tessellator.draw();
   }
 
@@ -332,16 +432,24 @@ public class TileEntityTrafficLightCoverRenderer
     final float pivotX;
     final float pivotZ;
     final float tiltShift;
+    /** The head's forward pitch, zero for a plumb one, and its pivot line in the cover's frame. */
+    final float pitchDegrees;
+    final float pitchY;
+    final float pitchZ;
     final int appearance;
 
     CoverLayout(EnumFacing facing, BlockTrafficLightCover.CoverSignalScan scan, float tiltAngle,
-        float pivotX, float pivotZ, float tiltShift, int appearance) {
+        float pivotX, float pivotZ, float tiltShift, float pitchDegrees, float pitchY,
+        float pitchZ, int appearance) {
       this.facing = facing;
       this.scan = scan;
       this.tiltAngle = tiltAngle;
       this.pivotX = pivotX;
       this.pivotZ = pivotZ;
       this.tiltShift = tiltShift;
+      this.pitchDegrees = pitchDegrees;
+      this.pitchY = pitchY;
+      this.pitchZ = pitchZ;
       this.appearance = appearance;
     }
   }

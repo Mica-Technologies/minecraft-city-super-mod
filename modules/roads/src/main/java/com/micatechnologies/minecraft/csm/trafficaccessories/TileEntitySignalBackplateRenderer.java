@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHeadRenderer;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
@@ -143,6 +144,7 @@ public class TileEntitySignalBackplateRenderer
       GlStateManager.translate(spanOffset.x / MODEL_UNITS_PER_BLOCK, 0.0,
           spanOffset.z / MODEL_UNITS_PER_BLOCK);
     }
+    applyPitch(te.getWorld(), pos, signalPos, facing, tilt);
     applyTilt(te.getWorld(), pos, signalPos, facing, tilt);
 
     int displayList = DISPLAY_LISTS.get(pos, key);
@@ -328,6 +330,52 @@ public class TileEntitySignalBackplateRenderer
 
     final float darkness = 1.0f - te.getWorld().getSunBrightness(partialTicks);
     return (float) (Math.pow(alignment, GLOW_FOCUS) * darkness * MAX_GLOW);
+  }
+
+  /**
+   * Tips the plate forward with the head it is mounted to, about the line the head tips about.
+   *
+   * <p>The head's pitch is the innermost turn of its transform: it tips in its own frame, and the
+   * tilt and facing then turn the result. The plate's model is not in that frame (its facing is
+   * baked in by the blockstate, and {@link #applyTilt} turns it by the tilt alone), so the pitch
+   * is applied here from outside instead: step into the head's frame, tip, and step back out,
+   * which moves a point of the plate exactly as the same point of the head moves. It goes on
+   * before {@link #applyTilt} because it has to act on the plate after the tilt has.</p>
+   *
+   * <p>Everything about the pitch comes from {@link SignalHeadPitch}, as the head's own renderer
+   * takes it, so the two cannot disagree about the angle or the pivot.</p>
+   */
+  private void applyPitch(IBlockAccess world, BlockPos pos, BlockPos signalPos,
+      EnumFacing facing, TrafficSignalBodyTilt tilt) {
+    if (signalPos == null || facing.getAxis() == EnumFacing.Axis.Y) {
+      return;
+    }
+    final SignalHeadPitch.Pose pitch = SignalHeadPitch.at(world, signalPos);
+    final IBlockState headState = world.getBlockState(signalPos);
+    if (pitch == null
+        || !(headState.getBlock() instanceof AbstractBlockControllableSignalHead)) {
+      return;
+    }
+    final EnumFacing headFacing = headState.getValue(AbstractBlockControllableSignalHead.FACING);
+    final float headAngle = AbstractBlockControllableSignalHead.getTiltedRotation(tilt, headFacing);
+    final double nudge =
+        TileEntityTrafficSignalHeadRenderer.getLateralTiltOffset(tilt) / MODEL_UNITS_PER_BLOCK;
+    // The pivot is measured inside the head's height offset, in the head's own block.
+    final double pivotY = (pitch.pivotY + ((AbstractBlockControllableSignalHead)
+        headState.getBlock()).getSignalYOffset(world, signalPos)) / MODEL_UNITS_PER_BLOCK;
+    final double pivotZ = pitch.pivotZ / MODEL_UNITS_PER_BLOCK;
+    final double headX = signalPos.getX() - pos.getX();
+    final double headY = signalPos.getY() - pos.getY();
+    final double headZ = signalPos.getZ() - pos.getZ();
+
+    GlStateManager.translate(headX + 0.5, headY, headZ + 0.5);
+    GlStateManager.rotate(headAngle, 0.0f, 1.0f, 0.0f);
+    GlStateManager.translate(nudge - 0.5, pivotY, pivotZ - 0.5);
+    // The lenses look along -Z in the head's frame, so looking down is a negative turn about +X.
+    GlStateManager.rotate(-pitch.degrees, 1.0f, 0.0f, 0.0f);
+    GlStateManager.translate(0.5 - nudge, -pivotY, 0.5 - pivotZ);
+    GlStateManager.rotate(-headAngle, 0.0f, 1.0f, 0.0f);
+    GlStateManager.translate(-headX - 0.5, -headY, -headZ - 0.5);
   }
 
   /**

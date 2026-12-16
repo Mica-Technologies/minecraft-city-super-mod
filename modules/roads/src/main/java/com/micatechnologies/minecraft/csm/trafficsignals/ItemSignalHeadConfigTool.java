@@ -309,6 +309,17 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
           player.sendMessage(new TextComponentString("Body tilt: " + next.getFriendlyName()));
           break;
         }
+        case CYCLE_BODY_PITCH: {
+          var next = te.getNextBodyPitch();
+          player.sendMessage(new TextComponentString("Downward tilt: " + next.getFriendlyName()));
+          break;
+        }
+        case TOGGLE_VISOR_TILT: {
+          boolean level = te.toggleVisorsLevel();
+          player.sendMessage(new TextComponentString(
+              "Visor tilt: " + (level ? "Level" : "Tilted Down")));
+          break;
+        }
         case CYCLE_NUDGE_FORWARD: {
           var next = te.getNextNudgeForward();
           player.sendMessage(new TextComponentString(

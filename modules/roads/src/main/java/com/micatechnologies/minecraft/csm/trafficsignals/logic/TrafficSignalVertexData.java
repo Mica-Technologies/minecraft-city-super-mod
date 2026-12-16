@@ -1251,6 +1251,75 @@ public class TrafficSignalVertexData {
     }
   }
 
+  // --- Long angle visors ---------------------------------------------------------------------
+  // A tunnel visor run out to about one and a half times its usual depth along one side and cut
+  // back on a slant to two thirds of it along the other. Fitted where two approaches sit close
+  // in angle (a skewed junction, a slip lane beside the main line) so the drivers on one of them
+  // cannot read the other's head: the long side is the side that is shielded.
+  //
+  // Built from the tunnel's own strips, each given the depth the slant has at its place across
+  // the visor, so the shell, its open underside and its lit interior are the tunnel's and only
+  // the mouth differs. The strips are narrow enough that the stepped cut reads as a straight one.
+
+  /** How far forward the long side of a 12-inch long angle visor reaches, in model z. */
+  public static final float ANGLED_VISOR_LONG_Z = -5.0f;
+
+  /** How far forward its short side reaches. */
+  public static final float ANGLED_VISOR_SHORT_Z = 6.0f;
+
+  private static List<Box> buildAngledVisor(boolean longOnPositiveX) {
+    float lowX = Float.MAX_VALUE;
+    float highX = -Float.MAX_VALUE;
+    for (Box box : TUNNEL_VISOR_VERTEX_DATA) {
+      float mid = (box.from[0] + box.to[0]) / 2.0f;
+      lowX = Math.min(lowX, mid);
+      highX = Math.max(highX, mid);
+    }
+    List<Box> result = new ArrayList<>();
+    for (Box box : TUNNEL_VISOR_VERTEX_DATA) {
+      float mid = (box.from[0] + box.to[0]) / 2.0f;
+      float towardLong = (mid - lowX) / (highX - lowX);
+      if (!longOnPositiveX) {
+        towardLong = 1.0f - towardLong;
+      }
+      float front = ANGLED_VISOR_SHORT_Z
+          + (ANGLED_VISOR_LONG_Z - ANGLED_VISOR_SHORT_Z) * towardLong;
+      result.add(new Box(new float[]{box.from[0], box.from[1], front},
+          new float[]{box.to[0], box.to[1], box.to[2]}, box.innerOnly, box.extraTiltDegrees));
+    }
+    return result;
+  }
+
+  // Model +X is the viewer's left once the head is turned to face them, so the visor that
+  // shields the lens from the left has its long side there.
+  public static final List<Box> ANGLED_LEFT_VISOR_VERTEX_DATA = buildAngledVisor(true);
+  public static final List<Box> ANGLED_LEFT_VISOR_8INCH_VERTEX_DATA =
+      scaleBoxes(ANGLED_LEFT_VISOR_VERTEX_DATA, SCALE_8_INCH, true);
+  public static final List<Box> ANGLED_LEFT_VISOR_4INCH_VERTEX_DATA =
+      scaleBoxes(ANGLED_LEFT_VISOR_VERTEX_DATA, SCALE_4_INCH, true);
+  public static final List<Box> ANGLED_RIGHT_VISOR_VERTEX_DATA = buildAngledVisor(false);
+  public static final List<Box> ANGLED_RIGHT_VISOR_8INCH_VERTEX_DATA =
+      scaleBoxes(ANGLED_RIGHT_VISOR_VERTEX_DATA, SCALE_8_INCH, true);
+  public static final List<Box> ANGLED_RIGHT_VISOR_4INCH_VERTEX_DATA =
+      scaleBoxes(ANGLED_RIGHT_VISOR_VERTEX_DATA, SCALE_4_INCH, true);
+
+  /**
+   * How far forward a visor reaches at a section size: the least model z of its geometry, before
+   * any push-back. For whatever has to clear the front of a head, such as the cover over it.
+   *
+   * @return the front of the visor, or the door plane for a type with no geometry
+   */
+  public static float visorFrontZ(TrafficSignalVisorType visorType, int sectionSize) {
+    List<Box> data = resolveVisorData(visorType, sectionSize);
+    float front = BODY_FACE_Z;
+    if (data != null) {
+      for (Box box : data) {
+        front = Math.min(front, box.from[2]);
+      }
+    }
+    return front;
+  }
+
   /** Picks the 12-, 8- or 4-inch variant of a visor for the given section size. */
   private static List<Box> selectVisorData(List<Box> data12, List<Box> data8, List<Box> data4,
       int sectionSize) {
@@ -1312,6 +1381,14 @@ public class TrafficSignalVertexData {
       case EURO_HOOD:
         return selectVisorData(EURO_HOOD_VISOR_VERTEX_DATA, EURO_HOOD_VISOR_8INCH_VERTEX_DATA,
             EURO_HOOD_VISOR_4INCH_VERTEX_DATA, sectionSize);
+      case ANGLED_LEFT:
+        return selectVisorData(ANGLED_LEFT_VISOR_VERTEX_DATA,
+            ANGLED_LEFT_VISOR_8INCH_VERTEX_DATA, ANGLED_LEFT_VISOR_4INCH_VERTEX_DATA,
+            sectionSize);
+      case ANGLED_RIGHT:
+        return selectVisorData(ANGLED_RIGHT_VISOR_VERTEX_DATA,
+            ANGLED_RIGHT_VISOR_8INCH_VERTEX_DATA, ANGLED_RIGHT_VISOR_4INCH_VERTEX_DATA,
+            sectionSize);
       case NONE:
         return selectVisorData(NONE_VISOR_VERTEX_DATA, NONE_VISOR_8INCH_VERTEX_DATA,
             NONE_VISOR_4INCH_VERTEX_DATA, sectionSize);

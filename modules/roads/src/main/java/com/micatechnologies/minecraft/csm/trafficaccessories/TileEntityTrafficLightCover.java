@@ -16,11 +16,23 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
 
   private static final String NBT_KEY_COLOR_SCHEME = "colorScheme";
 
+  /** The {@link SignalCoverStyle} ordinal. Written only for a style other than the fitted cover. */
+  private static final String NBT_KEY_STYLE = "coverStyle";
+
+  /** The {@link SignalCoverStyle.Tie} ordinal. Written only for a tie other than the first. */
+  private static final String NBT_KEY_TIE = "coverTie";
+
   @Nullable
   private AxisAlignedBB cachedBoundingBox;
 
   /** Covers are flat black by default (DOT finish), unlike the aluminum mount kit. */
   private MountKitColorScheme colorScheme = MountKitColorScheme.BLACK;
+
+  /** Whether this is the fitted cover or a bag, and which kind of bag. */
+  private SignalCoverStyle style = SignalCoverStyle.PANEL;
+
+  /** What a bagged cover is tied on with. */
+  private SignalCoverStyle.Tie tie = SignalCoverStyle.Tie.BLACK_TAPE;
 
   /**
    * Transient flag tracking whether this TE has been pushed to clients since server start.
@@ -109,6 +121,28 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
     return this.colorScheme;
   }
 
+  /** Returns the cover's style. Never null. */
+  public SignalCoverStyle getStyle() {
+    return style;
+  }
+
+  /** Steps to the next style and returns it. The caller syncs. */
+  public SignalCoverStyle cycleStyle() {
+    this.style = style.next();
+    return this.style;
+  }
+
+  /** Returns what a bagged cover is tied with. Never null. */
+  public SignalCoverStyle.Tie getTie() {
+    return tie;
+  }
+
+  /** Steps to the next tie and returns it. The caller syncs. */
+  public SignalCoverStyle.Tie cycleTie() {
+    this.tie = tie.next();
+    return this.tie;
+  }
+
   /** Returns whether the one-time legacy client sync has been sent this server session. */
   public boolean isLegacyClientSyncSent() {
     return legacyClientSyncSent;
@@ -128,11 +162,20 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
     if (compound.hasKey(NBT_KEY_COLOR_SCHEME)) {
       this.colorScheme = MountKitColorScheme.fromOrdinal(compound.getInteger(NBT_KEY_COLOR_SCHEME));
     }
+    // Written only when set, so a missing tag is the default rather than "keep what was there".
+    this.style = SignalCoverStyle.fromOrdinal(compound.getInteger(NBT_KEY_STYLE));
+    this.tie = SignalCoverStyle.Tie.fromOrdinal(compound.getInteger(NBT_KEY_TIE));
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(NBT_KEY_COLOR_SCHEME, colorScheme.ordinal());
+    if (style != SignalCoverStyle.PANEL) {
+      compound.setInteger(NBT_KEY_STYLE, style.ordinal());
+    }
+    if (tie != SignalCoverStyle.Tie.BLACK_TAPE) {
+      compound.setInteger(NBT_KEY_TIE, tie.ordinal());
+    }
     return super.writeNBT(compound);
   }
 

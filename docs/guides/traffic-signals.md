@@ -171,11 +171,13 @@ Configuration Tool**, sneak-click to change mode and click a head to apply it:
 | Setting | Options |
 |---|---|
 | Body / door / visor colour | The usual highway colours, plus anthracite (RAL 7016) for European heads |
-| Visor type | Full, cap, tunnel and so on, and the open-bottomed European hood |
+| Visor type | Full, cap, tunnel and so on, the open-bottomed European hood, and two long angled visors cut on a slant, which hide the lens from drivers off to the left or to the right |
 | Body style | Housing generation: standard, bubbled, programmed (PV), or European modular |
 | Bulb style and type | Incandescent, LED, dotted LED, GE GTX and DR6, and European LED (a diffused disc, arrows lit through a black mask) |
 | Body tilt | None, left/right tilt (22.5°), left/right angle (45°), and left/right at each road paint slant: 1:2 (26.6°), 1:3 (18.4°), 1:4 (14.0°) and 1:8 (7.1°), so a head faces square down a street painted at that slant. The tool steps through them in angle order, 45° left to 45° right |
 | Mount type | How it attaches to what carries it: rear, left or right brackets to a pole, overhead (hung under an arm), or plumbizer (face-mounted beside a mast arm, a short stem and a saddle on the near side of the arm's tube; it finds the tube on the angled arms too) |
+| Downward tilt | None, 5°, 10° or 15°: tips the whole head forward so it looks down at the stop line, as heads on a tall arm or a span wire often do. The head tips about whatever holds it (the arm clamp, the hanger, the foot of a pole bracket), and its backplate, cover and mount kit tip with it |
+| Visor tilt | Tilted down (the default) or level. Louvered and programmable visors always keep their tilt |
 | Nudge forward/back, left/right | Fine placement, a sixteenth of a block at a time |
 
 Sensors and preempt detectors take the same tilts, so on an angled or curved arm they point down
@@ -189,6 +191,11 @@ Backplates follow the head automatically — tilt a head and its plate tilts wit
 family comes in the usual colour pairs — black with a yellow, white, blue, pink or green
 retroreflective band, or the reverse — plus gray and an all-yellow plate whose whole front is
 retroreflective. Green is bike-lane green, for plates on bicycle signals.
+
+The **Dynamic Signal Cover** goes in the block in front of a head, for a signal that is not in
+service yet. Right-click it with an empty hand to change its style: the fitted cover, a trash bag
+pulled over the whole head, or a bag over each lens. Sneak + right-click changes the fitted
+cover's colour, or what a bag is tied on with: black tape, a red bungee or a yellow strap.
 
 ## Where signals can hang
 

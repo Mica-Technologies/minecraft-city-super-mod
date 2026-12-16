@@ -20,5 +20,9 @@ public enum SignalHeadConfigAction {
   // Appended (not inserted) so existing button-id/packet ordinals stay stable.
   CYCLE_BODY_STYLE,
   /** Forgets the programmed visibility area; programming one is the visibility tool's job. */
-  CLEAR_VISIBILITY_AREA
+  CLEAR_VISIBILITY_AREA,
+  /** Steps how far the whole head is tipped forward to look down at the road. */
+  CYCLE_BODY_PITCH,
+  /** Switches the plain visors between tipped down and level. */
+  TOGGLE_VISOR_TILT
 }

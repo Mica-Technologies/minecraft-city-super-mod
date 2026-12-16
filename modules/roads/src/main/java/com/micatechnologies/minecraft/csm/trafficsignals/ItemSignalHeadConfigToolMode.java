@@ -22,7 +22,9 @@ public enum ItemSignalHeadConfigToolMode {
   // Appended (not inserted) so saved tools' NBT mode ordinals stay stable.
   CYCLE_BODY_STYLE("Cycle Body Style"),
   CYCLE_NUDGE_FORWARD("Nudge Forward/Back"),
-  CYCLE_NUDGE_SIDE("Nudge Left/Right");
+  CYCLE_NUDGE_SIDE("Nudge Left/Right"),
+  CYCLE_BODY_PITCH("Cycle Downward Tilt"),
+  TOGGLE_VISOR_TILT("Toggle Visor Tilt");
 
   private final String friendlyName;
 
