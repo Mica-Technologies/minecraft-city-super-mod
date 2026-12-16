@@ -97,6 +97,9 @@ public final class CsmEmissiveOverlay {
 
   private static boolean installed;
 
+  /** Whether the overlay is drawing: set once by {@link #install()}, read from any thread. */
+  private static volatile boolean active;
+
   private CsmEmissiveOverlay() {
   }
 
@@ -124,6 +127,23 @@ public final class CsmEmissiveOverlay {
     }
     MinecraftForge.EVENT_BUS.register(new CsmEmissiveOverlay.Events());
     CsmBakedModelWrappers.registerLast(CsmEmissiveOverlay::wrap);
+    active = true;
+  }
+
+  /**
+   * Whether CSM is drawing the emissive companions itself: true once {@link #install()} has
+   * registered the overlay, false before that and whenever OptiFine is installed and draws them.
+   *
+   * <p>This method, this class's name and the list format ({@code assets/csm/emissive/<modid>.txt},
+   * one {@code blocks/...} base texture a line, the companion at the same path plus {@code _e} in
+   * the {@code csm} domain) are a contract with other mods: a mod that draws emissive companions
+   * of its own calls this by reflection and skips the listed textures while it answers true, so
+   * no texture is lit twice. Keep all three stable.</p>
+   *
+   * @return true while the overlay is baking its quads
+   */
+  public static boolean isActive() {
+    return active;
   }
 
   @Nullable
