@@ -222,11 +222,21 @@ public class TileEntitySignalBackplateRenderer
 
     bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
 
+    // Pulled a hair toward the camera. The plate's own geometry goes through a buffer translated by
+    // the block's world position and the glow through the matrix alone, so far from the origin the
+    // two copies of the face stop being exactly coplanar. Without the offset the depth test then
+    // passed the glow in slivers, and a plate seen squarely at night had a sawtooth border.
+    GlStateManager.enablePolygonOffset();
+    GlStateManager.doPolygonOffset(-1.0f, -4.0f);
+
     GlStateManager.pushMatrix();
     GlStateManager.translate(0.0, rise / MODEL_UNITS_PER_BLOCK, 0.0);
     emitGlow(Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(renderState),
         renderState, facing, strength);
     GlStateManager.popMatrix();
+
+    GlStateManager.doPolygonOffset(0.0f, 0.0f);
+    GlStateManager.disablePolygonOffset();
 
     GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
 
