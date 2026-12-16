@@ -25,6 +25,7 @@ public class SignalHeadAppearancePacket implements IMessage {
   private int mountColor;
   private boolean agingEnabled;
   private boolean horizontalFlip;
+  private boolean visorsLevel;
 
   public SignalHeadAppearancePacket() {
     // Required by Forge
@@ -32,7 +33,7 @@ public class SignalHeadAppearancePacket implements IMessage {
 
   public SignalHeadAppearancePacket(BlockPos pos, int bodyColor, int doorColor, int visorColor,
       int visorType, int bodyStyle, int bulbStyle, int mountColor, boolean agingEnabled,
-      boolean horizontalFlip) {
+      boolean horizontalFlip, boolean visorsLevel) {
     this.pos = pos;
     this.bodyColor = bodyColor;
     this.doorColor = doorColor;
@@ -43,6 +44,7 @@ public class SignalHeadAppearancePacket implements IMessage {
     this.mountColor = mountColor;
     this.agingEnabled = agingEnabled;
     this.horizontalFlip = horizontalFlip;
+    this.visorsLevel = visorsLevel;
   }
 
   @Override
@@ -57,6 +59,7 @@ public class SignalHeadAppearancePacket implements IMessage {
     this.mountColor = buf.readInt();
     this.agingEnabled = buf.readBoolean();
     this.horizontalFlip = buf.readBoolean();
+    this.visorsLevel = buf.readBoolean();
   }
 
   @Override
@@ -71,6 +74,7 @@ public class SignalHeadAppearancePacket implements IMessage {
     buf.writeInt(this.mountColor);
     buf.writeBoolean(this.agingEnabled);
     buf.writeBoolean(this.horizontalFlip);
+    buf.writeBoolean(this.visorsLevel);
   }
 
   public BlockPos getPos() {
@@ -111,5 +115,9 @@ public class SignalHeadAppearancePacket implements IMessage {
 
   public boolean isHorizontalFlip() {
     return horizontalFlip;
+  }
+
+  public boolean isVisorsLevel() {
+    return visorsLevel;
   }
 }

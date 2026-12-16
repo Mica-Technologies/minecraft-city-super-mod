@@ -2309,7 +2309,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * Applies a bundle of appearance settings copied from another signal head via the config tool's
    * copy/paste feature: body, door and visor colors, visor type, body style and bulb style
    * (applied uniformly to every section, matching the All Sections page) plus the head-level
-   * bulb-aging flag, mount color and horizontal-flip flag. Block-enforced constraints are
+   * bulb-aging flag, mount color, horizontal-flip flag and whether the visors sit level. Block-enforced constraints are
    * respected — a head that enforces a bulb style keeps it, and the horizontal flip is only
    * applied to heads that allow it.
    */
@@ -2317,7 +2317,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
       TrafficSignalBodyColor doorColor, TrafficSignalBodyColor visorColor,
       TrafficSignalVisorType visorType, TrafficSignalBodyStyle bodyStyle,
       TrafficSignalBulbStyle bulbStyle, boolean agingEnabled,
-      TrafficSignalBodyColor mountColor, boolean horizontalFlip) {
+      TrafficSignalBodyColor mountColor, boolean horizontalFlip, boolean visorsLevel) {
     TrafficSignalBulbStyle styleToApply = bulbStyle;
     boolean applyFlip = true;
     if (world != null) {
@@ -2340,6 +2340,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
       info.setBulbStyle(styleToApply);
     }
     this.mountColor = mountColor;
+    this.visorsLevel = visorsLevel;
     if (applyFlip) {
       this.horizontalFlip = horizontalFlip;
     }

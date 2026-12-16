@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficLightMountKit;
+import com.micatechnologies.minecraft.csm.trafficaccessories.SignalHeadArmTube;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalHeadMountType;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyPitch;
@@ -195,14 +196,18 @@ public final class SignalHeadPitch {
     // the arm at any angle.
     for (BlockPos at = topPos; at.getY() >= bottomPos.getY(); at = at.down()) {
       TileEntityTrafficSignalHead head = headAt(world, at, pos, self);
-      float blockY = 16.0f * (at.getY() - pos.getY()) + BLOCK_CENTRE - own.resting;
-      if (head.getMountType() == SignalHeadMountType.PLUMBIZER) {
-        return new float[]{blockY, REAR_FACE_Z};
-      }
+      float blockBase = 16.0f * (at.getY() - pos.getY()) - own.resting;
+      float blockY = blockBase + BLOCK_CENTRE;
       IBlockState state = world.getBlockState(at);
       if (state.getBlock() instanceof AbstractBlockControllableSignalHead) {
         EnumFacing facing = state.getValue(AbstractBlockControllableSignalHead.FACING);
-        IBlockState behind = world.getBlockState(at.offset(facing.getOpposite()));
+        if (head.getMountType() == SignalHeadMountType.PLUMBIZER) {
+          // At the height the arm's tube really runs: an angled arm, a curve or a truss carries
+          // it off the middle of the cell.
+          return new float[]{blockBase + tubeHeight(world, at, facing), REAR_FACE_Z};
+        }
+        BlockPos behindPos = at.offset(facing.getOpposite());
+        IBlockState behind = world.getBlockState(behindPos);
         if (behind.getBlock() instanceof BlockTrafficLightMountKit
             && behind.getValue(BlockTrafficLightMountKit.FACING) == facing) {
           return new float[]{blockY, KIT_CLAMP_Z};
@@ -224,6 +229,12 @@ public final class SignalHeadPitch {
         - own.resting;
     float z = bottom.standsOnPoleTopMount() ? lower.bottomAnchorZ : REAR_FACE_Z;
     return new float[]{y, z};
+  }
+
+  /** The height of the arm tube behind a block, in sixteenths above the block's floor. */
+  private static float tubeHeight(World world, BlockPos at, EnumFacing facing) {
+    float[] tube = SignalHeadArmTube.behind(world, at, facing);
+    return tube == null ? BLOCK_CENTRE : tube[1];
   }
 
   private static TileEntityTrafficSignalHead headAt(World world, BlockPos at, BlockPos own,
