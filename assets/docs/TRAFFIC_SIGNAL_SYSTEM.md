@@ -1142,7 +1142,8 @@ else carries pitch maths of its own.
   |---|---|
   | Span wire, cluster hanger | top of the column's top housing, on the drop (body centre) |
   | `OVERHEAD` mount | top of the top housing, on the post's axis (block centre) |
-  | `PLUMBIZER` mount, or the `plumbizer_signal_mount` block behind | that head's block centre height, on the housing's rear face: the stem |
+  | `PLUMBIZER` mount | the height the arm's tube runs at behind that head (`SignalHeadArmTube.behind`, so an angled arm's off-centre pipe is followed; block centre with no arm), on the housing's rear face: the stem |
+  | `plumbizer_signal_mount` block behind | that head's block centre height, on the housing's rear face: the stub |
   | Dynamic mount kit behind | the kit's block centre height at its back face: the clamp on the arm |
   | Pole-top mount | bottom of the bottom housing, on the post's anchor |
   | Anything else (rear and side brackets, nothing) | bottom of the bottom housing, on its rear face |
@@ -1155,6 +1156,9 @@ else carries pitch maths of its own.
 - **What follows a tipped head**: its backplate (`TileEntitySignalBackplateRenderer.applyPitch`,
   whichever side of the head the plate's block is on), the dynamic cover (`CoverLayout`), and the
   dynamic mount kit, which leans as one piece about the same line. Sensors do not pitch.
+- **Copy / Paste Appearance** carries the visor tilt setting with the visor type (one more boolean
+  on `SignalHeadAppearancePacket`); the downward tilt is aim, not appearance, and is not copied,
+  as body tilt is not.
 - **The hit box** is the plumb box put through `SignalHeadPitch.pitchBox`, so the outline holds
   the tipped housing. Span wire hardware keeps using the plumb box.
 - **Louvers**: a louver's bands are world elevation angles, so the head's pitch is added to the

@@ -37,11 +37,12 @@ public final class SignalAppearanceClipboard {
     final boolean agingEnabled;
     final TrafficSignalBodyColor mountColor;
     final boolean horizontalFlip;
+    final boolean visorsLevel;
 
     HeadAppearance(TrafficSignalBodyColor bodyColor, TrafficSignalBodyColor doorColor,
         TrafficSignalBodyColor visorColor, TrafficSignalVisorType visorType,
         TrafficSignalBodyStyle bodyStyle, TrafficSignalBulbStyle bulbStyle, boolean agingEnabled,
-        TrafficSignalBodyColor mountColor, boolean horizontalFlip) {
+        TrafficSignalBodyColor mountColor, boolean horizontalFlip, boolean visorsLevel) {
       this.bodyColor = bodyColor;
       this.doorColor = doorColor;
       this.visorColor = visorColor;
@@ -51,6 +52,7 @@ public final class SignalAppearanceClipboard {
       this.agingEnabled = agingEnabled;
       this.mountColor = mountColor;
       this.horizontalFlip = horizontalFlip;
+      this.visorsLevel = visorsLevel;
     }
   }
 

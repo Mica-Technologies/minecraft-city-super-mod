@@ -41,7 +41,8 @@ public class SignalHeadAppearancePacketHandler implements
           TrafficSignalBulbStyle.fromNBT(message.getBulbStyle()),
           message.isAgingEnabled(),
           TrafficSignalBodyColor.fromNBT(message.getMountColor()),
-          message.isHorizontalFlip());
+          message.isHorizontalFlip(),
+          message.isVisorsLevel());
     });
     return null;
   }

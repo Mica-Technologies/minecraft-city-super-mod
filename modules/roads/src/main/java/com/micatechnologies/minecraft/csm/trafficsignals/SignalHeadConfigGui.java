@@ -267,7 +267,7 @@ public class SignalHeadConfigGui extends GuiScreen {
     int spacing = rowSpacing(rows + headerRows + 2);
     int topY = height / 2 - (rows * spacing + spacing * (headerRows + 2)) / 2;
     drawCenteredString(fontRenderer, "Signal Head Configuration",
-        width / 2, topY - 14, 0xFFFFFF);
+        width / 2, Math.max(2, topY - 14), 0xFFFFFF);
 
     super.drawScreen(mouseX, mouseY, partialTicks);
   }
@@ -396,7 +396,7 @@ public class SignalHeadConfigGui extends GuiScreen {
             infos[0].getBodyColor(), infos[0].getDoorColor(),
             infos[0].getVisorColor(), infos[0].getVisorType(), infos[0].getBodyStyle(),
             infos[0].getBulbStyle(), tileEntity.isAgingEnabled(), tileEntity.getMountColor(),
-            tileEntity.isHorizontalFlip()));
+            tileEntity.isHorizontalFlip(), tileEntity.areVisorsLevel()));
         initGui(); // rebuild so the Paste button becomes enabled
       }
       return;
@@ -408,7 +408,8 @@ public class SignalHeadConfigGui extends GuiScreen {
         CsmRoads.NETWORK.sendToServer(new SignalHeadAppearancePacket(blockPos,
             clipboard.bodyColor.toNBT(), clipboard.doorColor.toNBT(), clipboard.visorColor.toNBT(),
             clipboard.visorType.toNBT(), clipboard.bodyStyle.toNBT(), clipboard.bulbStyle.toNBT(),
-            clipboard.mountColor.toNBT(), clipboard.agingEnabled, clipboard.horizontalFlip));
+            clipboard.mountColor.toNBT(), clipboard.agingEnabled, clipboard.horizontalFlip,
+            clipboard.visorsLevel));
       } else if (hangerColor != null) {
         // A copied hanger colour paints only this head's mount, which it holds the head by.
         CsmRoads.NETWORK.sendToServer(new MountColorPastePacket(blockPos, hangerColor.toNBT()));
