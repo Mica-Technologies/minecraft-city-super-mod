@@ -325,6 +325,56 @@ panel's strobes kept flashing on every client that had them.
 channel names it: a horn strobe is on its horn's channel and on the strobe channel at once, so
 stopping one must not put out a strobe the other still drives.
 
+### Strobes light the room (`StrobeRoomFlash`)
+
+Everything `TileEntityFireAlarmStrobeRenderer` draws (the lens, halo, beam, wall wash and the
+surface pools from `StrobeSurfaceProjection`) is an additive white quad. On an unlit wall that adds
+grey to black and never shows the wall. `StrobeRoomFlash` is the part that shows the room: for the
+frames a strobe near the camera is lit, it lifts the dark end of the game's **lightmap** (the 16x16
+texture every block, entity and held item is multiplied by, indexed by sky and block light) towards
+the strobe's colour, so everything in view is drawn in its own texture, brighter.
+
+- **Why not vanilla's lightning.** `EntityRenderer.updateLightmap` lifts only the sky column for
+  `lastLightningBolt`, so it does nothing under a roof, and it recomputes once a tick, too coarse
+  for a 75 ms flash.
+- **Per frame, and self-restoring.** `EntityViewRenderEvent.FogColors` fires at the start of each
+  world pass, after `updateLightmap` and before anything is drawn. There the class rewrites
+  `lightmapColors`, uploads `lightmapTexture`, and sets `lightmapUpdateNeeded` so vanilla recomputes
+  the texture on the next frame. That flag doubles as the guard against lifting twice in one frame
+  (a second world pass): set means vanilla has not recomputed since. The three private fields are
+  reached through `ObfuscationReflectionHelper` by SRG name (`field_78504_Q`, `field_78513_d`,
+  `field_78536_aa`); if they cannot be found or written, it logs once and the feature is off.
+- **One texture for the whole screen**, so the lift is made local through the camera. Every two
+  ticks `measure` takes the 12 nearest flashing positions within 24 blocks of the camera and gives
+  each a reach: inverse-square falloff (half at 9 blocks, faded to nothing at 24) times line of
+  sight. The line of sight is its own block walk, not a collision ray, because glass has to let
+  the flash through: a full opaque cube stops it; a shaped block of an opaque material stops it
+  where the line crosses its shape (`collisionRayTrace`), which is a closed door, a partition or a
+  slab; a block of a translucent material or drawn in the translucent layer (CSM's glazed doors
+  are iron) never does. A strobe whose lens is hidden but whose block in front is visible counts
+  at 60%. The reaches are summed per colour channel in two sets, the strobes that flash and the
+  red ones that glow.
+- **Sky rows.** The texture's rows are sky light, the only thing it knows about where a surface
+  is. The lift is full on rows up to 8 above the highest sky light at a contributing strobe and
+  falls to a quarter over the next 6, so a strobe in a windowless room (sky 0) leaves the street
+  seen through a doorway at a quarter, and a room with windows still lights to the glass. What it
+  cannot tell apart is two dark rooms: one seen from the other lifts with it.
+- **The lift is proportional to what is missing** (`c += (1 - c) * lift`), so a texel that is
+  already bright barely moves. That is the whole daylight rule: nothing has to detect a lit room.
+- **Timing** is the renderer's own constants (75 ms full, 75 ms fade). Red slow-toggle strobes lift
+  at 30% of the strength for their half second, with an 80 ms ramp at each end.
+- **Settings.** `CsmPerformance.strobeRoomFlashStrength()`: `strobeRoomFlashStrength` percent (60)
+  on `HIGH` and `CUSTOM`, nothing on `MEDIUM` and `LOW`, and off whenever `enableStrobeRoomFlash` or
+  `enableStrobeEffect` is false. It is a far larger change on screen than a flashing lens, hence a
+  switch of its own.
+- **Shader packs and OptiFine: not verified.** A shader pack that does its own lighting should
+  ignore the lightmap texture and leave the flash as it was before, and OptiFine patches
+  `updateLightmap` for its custom lightmaps; neither has been run. Nothing depends on the lift
+  having taken effect, and the reflection failing turns the feature off rather than throwing.
+- **Looking at it.** `/csm renderpass skip strobeRoomFlashHold` holds the lift at its peak while a
+  strobe is flashing nearby (a 75 ms flash is hard to photograph); `skip strobeRoomFlash` turns the
+  lift off for an A/B.
+
 **Appliances whose chunks load mid-alarm.** The panel's appliance cache skips a device whose chunk
 is not loaded, and a player is sent a channel's positions once, when they first come into range.
 So a strobe in a chunk that loaded after the alarm started never flashed (#259). The panel now

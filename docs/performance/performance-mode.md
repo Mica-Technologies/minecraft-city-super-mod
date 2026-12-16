@@ -12,6 +12,7 @@ server's copy changes nothing for them.
 | Guide and street sign legends shown within³ | 64 blocks | 48 | 24 | `signDetailDistance` |
 | Arrow board glow within | 48 blocks | 32 | off | `arrowBoardHaloDistance` |
 | Fire alarm strobe flash | full: lens, beam and light on walls and floors | lens and beam | lens only | `strobeDetail` |
+| Strobes light up the room around you | on | off | off | [`enableStrobeRoomFlash`](../getting-started/configuration.md#enablestroberoomflash) |
 | Emergency light glow | on | on | off | `emergencyLightGlow` |
 | Thermostat screens | on | within 24 blocks | off | `thermostatDisplayDistance` |
 | Door swing | on | on | off: doors snap | `animateDoors` |
@@ -68,6 +69,7 @@ in single player.
 
 The switches you may already have set, such as
 [`enableStrobeEffect`](../getting-started/configuration.md#enablestrobeeffect),
+[`enableStrobeRoomFlash`](../getting-started/configuration.md#enablestroberoomflash),
 [`animateDoors`](../getting-started/configuration.md#animatedoors),
 [`enableThermostatDisplay`](../getting-started/configuration.md#enablethermostatdisplay) and
 `trimChunkBuilders`, still apply:

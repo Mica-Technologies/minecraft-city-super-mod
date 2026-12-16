@@ -54,9 +54,20 @@ public final class ActiveStrobeRegistry {
     counts.clear();
     // The cached projections are keyed by position and mean nothing once the world is gone.
     StrobeSurfaceProjection.clear();
+    StrobeRoomFlash.clear();
   }
 
   public static boolean isActive(BlockPos pos) {
     return counts.containsKey(pos);
+  }
+
+  /** Whether no strobe is flashing anywhere, which is nearly always. */
+  public static boolean isEmpty() {
+    return counts.isEmpty();
+  }
+
+  /** Every flashing position, as a live read-only view. For the client thread only. */
+  public static Set<BlockPos> activePositions() {
+    return java.util.Collections.unmodifiableSet(counts.keySet());
   }
 }

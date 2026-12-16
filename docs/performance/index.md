@@ -68,6 +68,7 @@ All of these are in `config/csm.cfg`. The links go to their full entries in
 | [`performance.trimChunkBuilders`](../getting-started/configuration.md#performance) | Client | `true` | Gives back direct memory the chunk builders grew | |
 | The *CUSTOM only* entries in [`performance`](../getting-started/configuration.md#performance) | Client | the `HIGH` values | Each line of the [mode table](performance-mode.md#what-each-level-changes), on `CUSTOM` | |
 | [`general.enableStrobeEffect`](../getting-started/configuration.md#enablestrobeeffect) | Client | `true` | The flash and glow of strobes, beacons and barricade lights | |
+| [`general.enableStrobeRoomFlash`](../getting-started/configuration.md#enablestroberoomflash) | Client | `true` | Flashing fire alarm strobes light up the room around you. Costs nothing to speak of; it is a matter of comfort | |
 | [`general.enableThermostatDisplay`](../getting-started/configuration.md#enablethermostatdisplay) | Client | `true` | Thermostats' live screens | |
 | [`general.animateDoors`](../getting-started/configuration.md#animatedoors) | Client | `true` | Doors swing, or snap | |
 | [`shops.itemRenderDistance`, `shops.priceLabelDistance`](../getting-started/configuration.md#shops) | Client | `32`, `8` | How far away shop goods and price labels are drawn | |

@@ -12,7 +12,7 @@ import com.micatechnologies.minecraft.csm.CsmConfig;
  * cost frame time or memory; {@code CUSTOM} takes every value from its own configuration entry.</p>
  *
  * <p>The switches in the configuration's general category ({@code enableStrobeEffect},
- * {@code animateDoors}, {@code enableThermostatDisplay}) and {@code trimChunkBuilders} combine
+ * {@code enableStrobeRoomFlash}, {@code animateDoors}, {@code enableThermostatDisplay}) and {@code trimChunkBuilders} combine
  * with the presets so that they can only ever turn something off: a player who turned strobes off
  * because flashing light bothers them keeps them off on {@code HIGH}, and no preset turns a switch
  * back on. On {@code CUSTOM} the switches decide on their own.</p>
@@ -168,6 +168,28 @@ public final class CsmPerformance {
         return StrobeDetail.valueOf(CsmConfig.getCustomStrobeDetail());
       default:
         return StrobeDetail.FULL;
+    }
+  }
+
+  /**
+   * How far a fire alarm strobe beside the camera lifts the light of a dark room when it flashes,
+   * 0 for not at all to 1 for all the way. The {@code strobeRoomFlashStrength} entry on
+   * {@code HIGH} and {@code CUSTOM}; nothing on {@code MEDIUM} and {@code LOW}, which draw less of
+   * the flash itself. The {@code enableStrobeRoomFlash} and {@code enableStrobeEffect} switches
+   * can each turn it off.
+   *
+   * @return the strength, 0 to 1
+   */
+  public static float strobeRoomFlashStrength() {
+    if (!strobeEffect() || !CsmConfig.isStrobeRoomFlashEnabled()) {
+      return 0.0f;
+    }
+    switch (mode()) {
+      case MEDIUM:
+      case LOW:
+        return 0.0f;
+      default:
+        return CsmConfig.getStrobeRoomFlashStrength() / 100.0f;
     }
   }
 

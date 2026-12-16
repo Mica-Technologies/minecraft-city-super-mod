@@ -20,6 +20,8 @@ public class CsmLifeSafetyClientProxy extends CsmLifeSafetyCommonProxy {
 
   @Override
   public void init(FMLInitializationEvent event) {
+    // A flashing strobe lights the room the player is in, not just its own lens
+    net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new StrobeRoomFlash.Events());
     ClientRegistry.bindTileEntitySpecialRenderer(
         com.micatechnologies.minecraft.csm.lifesafety.TileEntityFireAlarmStrobe.class,
         new com.micatechnologies.minecraft.csm.lifesafety.TileEntityFireAlarmStrobeRenderer());

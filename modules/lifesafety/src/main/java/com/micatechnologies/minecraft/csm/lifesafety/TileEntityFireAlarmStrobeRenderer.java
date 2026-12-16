@@ -31,9 +31,12 @@ import org.lwjgl.opengl.GL11;
 public class TileEntityFireAlarmStrobeRenderer
     extends TileEntitySpecialRenderer<AbstractTileEntity> {
 
-  private static final long STROBE_CYCLE_MS = 1000L;
-  private static final long STROBE_FLASH_MS = 75L;
-  private static final long STROBE_FADE_MS = 75L;
+  // Shared with StrobeRoomFlash, which has to lift the room on exactly the frames the lens fires
+  static final long STROBE_CYCLE_MS = 1000L;
+  static final long STROBE_FLASH_MS = 75L;
+  static final long STROBE_FADE_MS = 75L;
+  /** How long the older red strobes stay on in each cycle. */
+  static final long STROBE_RED_ON_MS = 500L;
 
   private static final ResourceLocation WHITE_TEXTURE =
       new ResourceLocation("csm", "textures/blocks/white1px.png");
@@ -154,7 +157,7 @@ public class TileEntityFireAlarmStrobeRenderer
     long gameMillis = CsmRenderUtils.gameMillis(te.getWorld(), partialTicks);
     if (redToggle) {
       long t = gameMillis % STROBE_CYCLE_MS;
-      if (t >= 500L) return;
+      if (t >= STROBE_RED_ON_MS) return;
       intensity = 1.0f;
     } else {
       long t = gameMillis % STROBE_CYCLE_MS;

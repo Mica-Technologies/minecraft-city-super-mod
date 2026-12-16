@@ -29,7 +29,9 @@ the same noise rather than each one shouting independently.
 !!! tip "Sensitive to flashing light?"
     Each player can turn off the strobes' flash in their own game with
     [`enableStrobeEffect`](../getting-started/configuration.md#enablestrobeeffect). The alarm still
-    sounds.
+    sounds. To keep the strobes flashing but stop them from lighting up the whole room on your
+    screen, turn off
+    [`enableStrobeRoomFlash`](../getting-started/configuration.md#enablestroberoomflash) instead.
 
 ### A whole building at once
 
