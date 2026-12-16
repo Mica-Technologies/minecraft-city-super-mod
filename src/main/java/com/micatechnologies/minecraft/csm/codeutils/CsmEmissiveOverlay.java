@@ -126,6 +126,7 @@ public final class CsmEmissiveOverlay {
       return;
     }
     MinecraftForge.EVENT_BUS.register(new CsmEmissiveOverlay.Events());
+    MinecraftForge.EVENT_BUS.register(CsmEmissiveAnimationSync.class);
     CsmBakedModelWrappers.registerLast(CsmEmissiveOverlay::wrap);
     active = true;
   }
@@ -234,6 +235,7 @@ public final class CsmEmissiveOverlay {
     @SubscribeEvent
     public void onStitchPre(TextureStitchEvent.Pre event) {
       COMPANIONS.clear();
+      CsmEmissiveAnimationSync.clear();
       OVERLAYS.clear();
       TEXTURES.clear();
       TEXTURES.addAll(readLists());
@@ -254,6 +256,7 @@ public final class CsmEmissiveOverlay {
       }
       Csm.getLogger().info("Emissive overlays: " + COMPANIONS.size() + " of " + TEXTURES.size()
           + " listed textures have a companion on the atlas");
+      CsmEmissiveAnimationSync.collect(COMPANIONS);
     }
   }
 

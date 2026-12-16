@@ -969,6 +969,12 @@ the ordinary chunk mesh:
   such classes, all moved to the cutout-mipped pass for it (their textures are opaque, so they
   look the same): the road reflectors, the Micafi desk devices (`BlockDeskDeviceFactory`) and
   the open-frame racks.
+- **Animated companions follow their base.** A renderer that only animates the sprites it drew
+  (Celeritas) advances a texture and its companion on different ticks, so a flashing sign's LEDs
+  and their glow drifted apart. `CsmEmissiveAnimationSync` sets each animated companion to its
+  base's frame after the atlas ticks; the pair must have the same frames and times in their
+  `.mcmeta` (the log line counts the pairs it holds). OptiFine animates its own companions and is
+  not touched.
 - **Other mods that draw companions.** `CsmEmissiveOverlay.isActive()` is public and answers
   true while the overlay is baking its quads (false under OptiFine). A mod with an emissive pass
   of its own calls it by reflection and skips the textures in the lists, so nothing is lit twice.
