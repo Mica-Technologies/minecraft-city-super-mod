@@ -40,7 +40,7 @@ import org.lwjgl.opengl.GL11;
  * <p><b>The flip.</b> What the board says is worked out once a game minute
  * ({@link SplitFlapText#grid}). On the {@code HIGH} graphics mode a change turns each flap
  * through its drum to the new letter, a row after the row above ({@link SplitFlapText#flapAt}),
- * with a clatter: the letters' list is then compiled once every
+ * with a clatter (one at a time, however many boards change together): the letters' list is then compiled once every
  * {@link SplitFlapText#STEP_TICKS} ticks until the last flap arrives. On every other mode the
  * letters change at once, with no sound and one compile.</p>
  *
@@ -82,6 +82,11 @@ public class TileEntitySplitFlapBoardRenderer
 
   /** No clatter for a board farther than this, in blocks, squared. */
   private static final double SOUND_RANGE_SQ = 40.0 * 40.0;
+
+  /** The fewest flaps turning that sound, and the ticks between one clatter and the next. */
+  private static final int MIN_CLATTER_FLAPS = 4;
+  private static final int CLATTER_GAP_TICKS = 30;
+  private static long lastClatterTick = Long.MIN_VALUE / 2;
 
   private static final String FLAP_SPRITE = "csm:blocks/transit/airport/flap";
   private static final String FRAME_SPRITE = "csm:blocks/transit/airport/steel";
@@ -131,10 +136,14 @@ public class TileEntitySplitFlapBoardRenderer
     measure(fr);
     int width = panel.getWidth();
     int height = panel.getHeight();
+    int kind = te.getKind();
+    boolean strip = kind == SplitFlapText.GATE;
     int cols = SplitFlapText.cols(width);
-    int rows = SplitFlapText.rows(height);
+    int rows = SplitFlapText.rows(kind, height);
+    // the board's height in sixteenths: a gate board is a strip along the top of its block
+    float tall = strip ? BlockSplitFlapBoard.STRIP_HEIGHT : 16f * height;
     long total = te.getWorld().getTotalWorldTime();
-    update(te, cols, rows, total);
+    update(te, kind, cols, rows, total);
     long ticks = total - te.clientChangeTick;
     boolean turning = te.clientChangeTicks > 0 && ticks >= 0 && ticks < te.clientChangeTicks;
     long textKey = ((long) te.clientVersion << 20)
@@ -164,7 +173,7 @@ public class TileEntitySplitFlapBoardRenderer
     GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
     float x0 = (16f * width - cols * SplitFlapText.PITCH_X) / 2f
         + (SplitFlapText.PITCH_X - TILE_W) / 2f;
-    float y0 = (16f * height - rows * SplitFlapText.PITCH_Y) / 2f
+    float y0 = (tall - rows * SplitFlapText.PITCH_Y) / 2f
         + (SplitFlapText.PITCH_Y - TILE_H) / 2f;
 
     // The flaps and the frame: compiled again when the board's shape or frame changes, or when
@@ -174,9 +183,10 @@ public class TileEntitySplitFlapBoardRenderer
     TextureAtlasSprite metal = mc.getTextureMapBlocks().getAtlasSprite(FRAME_SPRITE);
     int frame = te.getFrame();
     if (CsmRenderToggles.sharedBakesPerFrame) {
-      flaps(flap, metal, width, height, cols, rows, x0, y0, frame);
+      flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
     } else {
       long shape = (long) width | (long) height << 8 | (long) frame << 16
+          | (strip ? 1L << 20 : 0L)
           | (long) Float.floatToIntBits(flap.getMinU() + 3f * flap.getMinV()
           + 7f * metal.getMinU() + 13f * metal.getMinV()) << 24;
       int list = BOARDS.get(te.getPos(), FLAPS_KEY);
@@ -184,7 +194,7 @@ public class TileEntitySplitFlapBoardRenderer
         list = BOARDS.allocate(te.getPos(), FLAPS_KEY);
         if (list != CsmDisplayListCache.NO_LIST) {
           GL11.glNewList(list, GL11.GL_COMPILE);
-          flaps(flap, metal, width, height, cols, rows, x0, y0, frame);
+          flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
           GL11.glEndList();
           te.clientShapeKey = shape;
         }
@@ -192,7 +202,7 @@ public class TileEntitySplitFlapBoardRenderer
       if (list != CsmDisplayListCache.NO_LIST) {
         GL11.glCallList(list);
       } else {
-        flaps(flap, metal, width, height, cols, rows, x0, y0, frame);
+        flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
       }
     }
     GlStateManager.resetColor();
@@ -265,9 +275,9 @@ public class TileEntitySplitFlapBoardRenderer
    * starts it turning if that is new: on {@code HIGH} from what it shows this instant, so a
    * change arriving mid-turn carries on from where the flaps are; otherwise at once.
    */
-  private static void update(TileEntitySplitFlapBoard te, int cols, int rows, long total) {
+  private static void update(TileEntitySplitFlapBoard te, int kind, int cols, int rows,
+      long total) {
     long now = FlightSchedule.minuteOf(te.getWorld().getWorldTime());
-    int kind = te.getKind();
     long key = now ^ (long) te.settingsVersion << 36 ^ (long) cols << 48 ^ (long) rows << 54
         ^ (long) kind << 60;
     if (key == te.clientInputKey && te.clientTarget != null) {
@@ -329,9 +339,13 @@ public class TileEntitySplitFlapBoardRenderer
         }
       }
     }
-    if (turning == 0) {
+    // A hall of boards changes on the same minute: one clatter stands for them all, and a
+    // couple of flaps turning (a gate number) make none.
+    long tick = te.getWorld().getTotalWorldTime();
+    if (turning < MIN_CLATTER_FLAPS || Math.abs(tick - lastClatterTick) < CLATTER_GAP_TICKS) {
       return;
     }
+    lastClatterTick = tick;
     SoundEvent sound = TransitSounds.SPLIT_FLAP.getSoundEvent();
     if (sound == null) {
       return;
@@ -361,7 +375,7 @@ public class TileEntitySplitFlapBoardRenderer
    * the board's sixteenths. The geometry of a board's flap list, or drawn directly.
    */
   private static void flaps(TextureAtlasSprite flap, TextureAtlasSprite metal, int width,
-      int height, int cols, int rows, float x0, float y0, int frame) {
+      float tall, int cols, int rows, float x0, float y0, int frame) {
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
@@ -384,7 +398,7 @@ public class TileEntitySplitFlapBoardRenderer
     if (frame > 0 && frame < FRAME_TINT.length) {
       int rgb = FRAME_TINT[frame];
       float w = 16f * width;
-      float h = 16f * height;
+      float h = tall;
       float o = FRAME_OVER;
       bar(buf, metal, -o, -o, w + o, FRAME + o, rgb);
       bar(buf, metal, -o, h - FRAME - o, w + o, h + o, rgb);

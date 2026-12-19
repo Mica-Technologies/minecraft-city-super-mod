@@ -1561,28 +1561,30 @@ def boards_large():
 FLAP_PITCH = (2.2, 3.5)
 FLAP_SIZE = (1.9, 3.1)
 FLAP_MARGIN = 1.0
+FLAP_STRIP = 5.4     # BlockSplitFlapBoard.STRIP_HEIGHT: the gate board, one row of flaps
 
 
-def split_flap():
-    """The split-flap boards (issue #436): cells that join into one board up to 8 x 5
-    (BlockSplitFlapBoard), each a black housing slab with a frame only on the board's outer edges
-    (`edge_*`, actual state), as the large flight board's cells are. Nothing of the flaps is
-    baked: the controller's renderer draws them, and a letter on each, across the whole board.
-    The item shows a one-block board's flaps, which is also what puts the flap in the atlas."""
+def flap_cell(prefix, y0):
+    """A split-flap cell from y0 up to the top of the block: the slab and its four edge
+    frames."""
     f, z0, z1 = BOARD_FRAME, BOARD_Z0 - BOARD_LIP, BOARD_FRAME_BACK
-    parts = [
-        ("body", {}, [B((0, 0, BOARD_Z0), (16, 16, 16), "housing", ("north", "south"))]),
-        ("edge_left", {"edge_left": True}, [B((16 - f, 0, z0), (16, 16, z1), "frame", ALL)]),
-        ("edge_right", {"edge_right": True}, [B((0, 0, z0), (f, 16, z1), "frame", ALL)]),
+    return [
+        ("body", {}, [B((0, y0, BOARD_Z0), (16, 16, 16), "housing",
+                        ("north", "south") + (("down",) if y0 else ()))]),
+        ("edge_left", {"edge_left": True}, [B((16 - f, y0, z0), (16, 16, z1), "frame", ALL)]),
+        ("edge_right", {"edge_right": True}, [B((0, y0, z0), (f, 16, z1), "frame", ALL)]),
         ("edge_top", {"edge_top": True}, [B((0, 16 - f, z0), (16, 16, z1), "frame", ALL)]),
-        ("edge_bottom", {"edge_bottom": True}, [B((0, 0, z0), (16, f, z1), "frame", ALL)]),
+        ("edge_bottom", {"edge_bottom": True}, [B((0, y0, z0), (16, y0 + f, z1), "frame",
+                                                  ALL)]),
     ]
-    tex = {"housing": C.T("flap_housing"), "frame": C.T("black"),
-           "particle": C.T("flap_housing")}
+
+
+def flap_item_tiles(tall):
+    """The flaps a one-block board `tall` sixteenths high shows, down from the block's top."""
     cols = int((16 - 2 * FLAP_MARGIN) / FLAP_PITCH[0] + 1e-3)
-    rows = int((16 - 2 * FLAP_MARGIN) / FLAP_PITCH[1] + 1e-3)
+    rows = 1 if tall < 16 else int((16 - 2 * FLAP_MARGIN) / FLAP_PITCH[1] + 1e-3)
     x0 = (16 - cols * FLAP_PITCH[0]) / 2 + (FLAP_PITCH[0] - FLAP_SIZE[0]) / 2
-    y0 = (16 - rows * FLAP_PITCH[1]) / 2 + (FLAP_PITCH[1] - FLAP_SIZE[1]) / 2
+    y0 = (tall - rows * FLAP_PITCH[1]) / 2 + (FLAP_PITCH[1] - FLAP_SIZE[1]) / 2
     flaps = []
     for r in range(rows):
         for c in range(cols):
@@ -1591,8 +1593,23 @@ def split_flap():
             flaps.append(B((x, y, BOARD_Z0 - 0.1), (round(x + FLAP_SIZE[0], 3),
                                                      round(y + FLAP_SIZE[1], 3), BOARD_Z0),
                            "flap", ("north",), uv={"north": [0, 0, 16, 16]}))
-    # the three boards' cells are the same: one set of models, written with the first
-    models, state = multipart(parts, "airport_split_flap", tex)
+    return flaps
+
+
+def split_flap():
+    """The split-flap boards (issue #436): cells that join into one board up to 8 x 5
+    (BlockSplitFlapBoard), each a black housing slab with a frame only on the board's outer edges
+    (`edge_*`, actual state), as the large flight board's cells are. The gate board is a strip
+    of one row along the top of its block, with its own cell models. Nothing of the flaps is
+    baked: the controller's renderer draws them, and a letter on each, across the whole board.
+    The item shows a one-block board's flaps, which is also what puts the flap in the atlas."""
+    tex = {"housing": C.T("flap_housing"), "frame": C.T("black"),
+           "particle": C.T("flap_housing")}
+    full = flap_cell("airport_split_flap", 0)
+    strip = flap_cell("airport_split_flap_strip", round(16 - FLAP_STRIP, 3))
+    # the two flight boards' cells are the same: one set of models, written with the first
+    full_models, full_state = multipart(full, "airport_split_flap", tex)
+    strip_models, strip_state = multipart(strip, "airport_split_flap_strip", tex)
     for reg, kind, names in (
             ("airport_split_flap_departures", "SplitFlapText.DEPARTURES",
              names_of("Split-Flap Board (Departures)", "Fallblattanzeige (Abflug)",
@@ -1603,13 +1620,15 @@ def split_flap():
             ("airport_split_flap_gate", "SplitFlapText.GATE",
              names_of("Split-Flap Board (Gate)", "Fallblattanzeige (Flugsteig)",
                       "Panel de Aletas (Puerta)", "Klaffskylt (Gate)"))):
-        item = item_of(parts, tex, keep=lambda cond: True,
-                       display=gui_display(0.6, 0.0, (0, 180, 0)))
+        gate = kind.endswith("GATE")
+        item = item_of(strip if gate else full, tex, keep=lambda cond: True,
+                       display=gui_display(0.6, -3.0 if gate else 0.0, (0, 180, 0)))
         item["textures"]["flap"] = C.T("flap")
-        item["elements"].extend(flaps)
-        C.add(reg, 'new BlockSplitFlapBoard("%s", %s)' % (reg, kind), names, models, state,
-              item=item, tab=TAB)
-        models = {}
+        item["elements"].extend(flap_item_tiles(FLAP_STRIP if gate else 16))
+        models, state = (strip_models, strip_state) if gate else (full_models, full_state)
+        C.add(reg, 'new BlockSplitFlapBoard("%s", %s)' % (reg, kind), names, dict(models),
+              state, item=item, tab=TAB)
+        models.clear()
     for key, text in (
             ("title", ("Split-Flap Board", "Fallblattanzeige", "Panel de Aletas", "Klaffskylt")),
             ("letters", ("Letters: %s", "Buchstaben: %s", "Letras: %s", "Bokstäver: %s")),

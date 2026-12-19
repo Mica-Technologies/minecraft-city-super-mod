@@ -1,0 +1,51 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "housing": "csm:blocks/transit/airport/flap_housing",
+    "frame": "csm:blocks/transit/airport/black",
+    "particle": "csm:blocks/transit/airport/flap_housing"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        10.4,
+        13.0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#housing",
+          "uv": [
+            0,
+            0,
+            16,
+            5.4
+          ]
+        },
+        "south": {
+          "texture": "#housing",
+          "uv": [
+            0,
+            0,
+            16,
+            5.4
+          ]
+        },
+        "down": {
+          "texture": "#housing",
+          "uv": [
+            0,
+            0,
+            16,
+            3.0
+          ]
+        }
+      }
+    }
+  ]
+}

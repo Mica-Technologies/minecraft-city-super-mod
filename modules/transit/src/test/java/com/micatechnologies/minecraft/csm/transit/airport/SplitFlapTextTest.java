@@ -91,11 +91,25 @@ class SplitFlapTextTest {
   }
 
   @Test
-  void aGateBoardNamesItsGate() {
-    char[][] grid = SplitFlapText.grid(SplitFlapText.GATE, null, 32, 12 * 60, 20, 4);
-    assertTrue(row(grid, 0).startsWith("GATE B12"), row(grid, 0));
-    char[][] one = SplitFlapText.grid(SplitFlapText.GATE, null, 32, 12 * 60, 20, 1);
-    assertEquals(1, one.length);
+  void aGateBoardIsOneRowAndNeverBlank() {
+    assertEquals(1, SplitFlapText.rows(SplitFlapText.GATE, 1));
+    assertEquals(4, SplitFlapText.rows(SplitFlapText.DEPARTURES, 1));
+    // every gate, with or without a flight of its own today, at every hour
+    for (int gate = 1; gate <= 80; gate++) {
+      for (int hour = 0; hour < 24; hour += 5) {
+        char[][] grid = SplitFlapText.grid(SplitFlapText.GATE, null, gate, hour * 60L, 20, 1);
+        assertEquals(1, grid.length);
+        // a flight number: two letters, a space, three digits
+        assertEquals(' ', grid[0][2], row(grid, 0));
+        assertTrue(Character.isDigit(grid[0][3]), row(grid, 0));
+      }
+    }
+    // the time has its own column from four blocks, the remark from six
+    char[][] wide = SplitFlapText.grid(SplitFlapText.GATE, null, 32, 12 * 60, 42, 1);
+    assertEquals(':', wide[0][22], row(wide, 0));
+    assertTrue(wide[0][26] != ' ', row(wide, 0));
+    char[][] narrow = SplitFlapText.grid(SplitFlapText.GATE, null, 32, 12 * 60, 20, 1);
+    assertTrue(row(narrow, 0).indexOf(':') < 0, row(narrow, 0));
   }
 
   @Test

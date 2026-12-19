@@ -1543,8 +1543,11 @@ that turn with a clatter when what the board says changes. `airport_split_flap_d
   heads its columns on the first row and lists `FlightSchedule` under it, the same flights the
   LCD boards list. The columns come with the width (`columns`): the city alone on one block; the
   time and city on two; the gate from three; the remarks from five; the flight number from six.
-  A gate board shows the next flight from one gate that has not left: on a board 3 x 1,
-  "GATE B12  KS 482", the city, and the time and remark.
+- **The gate board is a strip of one row** (`STRIP_HEIGHT` 5.4 sixteenths) along the top of its
+  block, so it meets rods from a ceiling and sits under a soffit over a gate desk. Its cells
+  join only side by side (`PanelLayout`'s `singleRow`; a strip above or below is another
+  board). It shows the next flight from its gate that has not left, "KS 482 SILVERMOOR" on
+  three blocks, with the time from four and the remark from six.
 - **Rows of its own.** Give a board rows and it shows them instead, as written, in capitals, a
   character a flap, cut at the board's edge. An empty-handed click on any cell opens the editor
   (`GuiSplitFlapBoard`, GUI id 81, saved by `SplitFlapBoardPacket`, reach the only permission):
@@ -1562,7 +1565,9 @@ that turn with a clatter when what the board says changes. `airport_split_flap_d
 - **The flip is the `HIGH` graphics mode's.** On `HIGH` a change turns each changed flap through
   its drum (`SplitFlapText.FLAPS`, at most `MAX_STEPS` steps of `STEP_TICKS` ticks) to its new
   letter, each row starting `ROW_STAGGER` ticks after the one above, with the `split_flap`
-  clatter, played by the client, louder the more flaps turn and not at all past 40 blocks. A
+  clatter, played by the client, louder the more flaps turn and not at all past 40 blocks. One
+  clatter stands for every board that changes together (at most one starts in 30 ticks), and
+  fewer than four flaps turning make none. A
   change arriving mid-turn carries on from where the flaps are. On `MEDIUM`, `LOW` and `CUSTOM`
   the letters change at once and nothing sounds.
 - **Drawing** (`TileEntitySplitFlapBoardRenderer`, global). Two flat lists a board on its
