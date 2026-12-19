@@ -104,7 +104,9 @@ shows its quote or refusal.
 counter keeps what it buys in its 27 slots (`TileEntityPawnCounter`, `pr`) and a Buy back button
 opens GUI 61: a click buys one of a slot's items, a shift-click the stack, at value x
 `resaleMarkup` (1.5), money or whole emeralds rounded up. The price is always above the payout,
-so buying back and pawning again never makes money. The price goes nowhere: the counter is the
+so buying back and pawning again never makes money. A buy that does not fit in the buyer's
+main inventory is refused before anything is charged (`InventoryRoom`, #443). The price goes
+nowhere: the counter is the
 server's and keeps no till. Its stock is reached only through that screen; it offers hoppers no
 item handler. An admin breaking the counter drops its stock.
 
