@@ -64,6 +64,7 @@ ASSETS = os.path.join(REPO, "modules", "transit", "src", "main", "resources", "a
 
 C = lc.Catalogue("gen_transit_airport.py", "transit/airport", "transit/airport", assets=ASSETS)
 TAB = "CsmTabTransit"
+HIDDEN = "CsmTabTransitHidden"
 
 B, win, flip, line = gp.B, gp.win, gp.flip, gp.line
 ALL, SIDES = gp.ALL, gp.SIDES
@@ -457,6 +458,64 @@ def upholstery(colour, seed, amount=3):
     return img
 
 
+def scan_glass():
+    """The body scanner's side panels: clear glass, faintly blue, with the frosted band real
+    ones carry at chest height."""
+    img = lc.fill((206, 226, 240), 16, 2, 671, alpha=58)
+    px = img.load()
+    for y in range(16):
+        x = (y * 5 // 8 + 2) % 16
+        r, g, b, a = px[x, y]
+        px[x, y] = (min(255, r + 22), min(255, g + 22), min(255, b + 14), 96)
+    for y in (6, 7, 8):
+        for x in range(16):
+            px[x, y] = (232, 238, 244, 150)
+    return img
+
+
+def scan_mast():
+    """A scanner mast: the tall antenna housing that sweeps round the passenger."""
+    img = grain(16, (198, 204, 212), 2, 672)
+    lc.rect(img, 6, 0, 10, 16, (40, 46, 58))
+    lc.rect(img, 7, 0, 9, 16, (22, 26, 34))
+    return img
+
+
+def scan_pad():
+    """The mat inside: two yellow footprints, the feet apart as the pose asks."""
+    img = grain(16, (34, 36, 40), 2, 673)
+    yellow = (244, 198, 34)
+    for x0 in (3, 9):
+        lc.rect(img, x0, 3, x0 + 4, 10, yellow)        # the sole
+        lc.rect(img, x0 + 1, 2, x0 + 3, 3, yellow)
+        lc.rect(img, x0, 11, x0 + 4, 14, yellow)       # the heel
+        lc.rect(img, x0 + 1, 14, x0 + 3, 15, yellow)
+    return img
+
+
+def body_screen(state):
+    """The operator's screen: the generic outline every passenger is shown as, never a picture
+    of them. Idle grey, green on a clear scan, and a red screen with a marked box on an alarm."""
+    ground = ((16, 22, 34), (12, 58, 30), (84, 18, 16))[state]
+    figure = ((150, 160, 174), (150, 232, 170), (246, 214, 206))[state]
+    img = grain(32, ground, 1, 674 + state)
+    lc.rect(img, 0, 0, 32, 4, lc.shade(ground, 1.8))
+    lc.rect(img, 2, 1, 8 + 6 * state, 3, figure)        # the status word, as a bar
+    lc.disc(img, 16, 9, 2.6, figure)                      # head
+    lc.rect(img, 12, 12, 20, 21, figure)                  # trunk
+    lc.rect(img, 9, 12, 11, 20, figure)                   # arms
+    lc.rect(img, 21, 12, 23, 20, figure)
+    lc.rect(img, 12, 21, 15, 30, figure)                  # legs
+    lc.rect(img, 17, 21, 20, 30, figure)
+    if state == 2:
+        yellow = (250, 214, 40)
+        lc.rect(img, 11, 14, 17, 15, yellow)
+        lc.rect(img, 11, 19, 17, 20, yellow)
+        lc.rect(img, 11, 14, 12, 20, yellow)
+        lc.rect(img, 16, 14, 17, 20, yellow)
+    return img
+
+
 def carousel_corner():
     """A carousel's plates turning a corner: slats radiating from the inner corner (the texture's
     bottom left, the block's south-west, for the north-east piece)."""
@@ -697,6 +756,14 @@ def register_textures():
         "seat_tan": lambda: upholstery((196, 170, 128), 665),
         "seat_charcoal": lambda: upholstery((72, 74, 80), 666, amount=7),
         "seat_table": lambda: grain(16, (134, 98, 62), 5, 667),
+        "scan_glass": scan_glass,
+        "scan_housing": lambda: grain(16, (226, 230, 234), 2, 668),
+        "scan_trim": lambda: grain(16, (52, 86, 132), 2, 669),
+        "scan_mast": scan_mast,
+        "scan_floor": lambda: grain(16, (58, 60, 66), 3, 670),
+        "scan_pad": scan_pad,
+        "body_idle": lambda: body_screen(0), "body_clear": lambda: body_screen(1),
+        "body_alarm": lambda: body_screen(2),
         "beam": lambda: grain(16, (58, 60, 64), 2, 658),
         "carousel_belt": lambda: conveyor(32, 8, 8, (40, 42, 46), (84, 86, 92), 659),
         "carousel_corner": carousel_corner, "carousel_end": carousel_end,
@@ -1156,6 +1223,127 @@ def scanner():
             names_of("Boarding Pass Scanner", "Bordkartenleser", "Lector de Tarjetas de Embarque",
                      "Boardingkortsläsare"),
             els, tex, display=gui_display(0.8, 0.0), extra_state={"light": lights})
+
+
+# ------------------------------------------------------------------------------------------
+# The body scanner
+# ------------------------------------------------------------------------------------------
+def scanner_boxes(lamp):
+    """The body scanner over its whole footprint, 32 x 32 and 32 high, walked through along z
+    (in at z 32, out at z 0): [(from, to, texture, faces, per-face textures)]. Two curved glass
+    walls drawn as three flat panels each, a mast inside each wall, a mat with the footprints,
+    and a housing over the top with the lamp on its entry edge."""
+    up = SIDES + ("up",)
+    boxes = [
+        # the floor: an octagon in two plates, and the mat
+        ((4, 0, 2), (28, 0.6, 30), "floor", up, None),
+        ((2, 0, 4), (4, 0.6, 28), "floor", up, None),
+        ((28, 0, 4), (30, 0.6, 28), "floor", up, None),
+        ((10, 0.6, 10), (22, 0.8, 22), "floor", up, {"up": "pad"}),
+        # the housing over the top, the same octagon, and its trim band
+        ((4, 28, 2), (28, 32, 30), "housing", ALL, None),
+        ((2, 28, 4), (4, 32, 28), "housing", ALL, None),
+        ((28, 28, 4), (30, 32, 28), "housing", ALL, None),
+        ((4, 27.4, 2), (28, 28, 2.6), "trim", ALL, None),
+        ((4, 27.4, 29.4), (28, 28, 30), "trim", ALL, None),
+        # the lamp, over the way in
+        ((13, 29, 30), (19, 31, 30.4), "housing", ("south", "east", "west", "up", "down"),
+         {"south": lamp}),
+    ]
+    for left in (True, False):
+        def x(a, b):
+            return (a, b) if left else (32 - b, 32 - a)
+        for (a, b), (z0, z1), tex in (
+                (x(2.2, 3.0), (9, 23), "glass"),            # the wall's middle
+                (x(3.2, 4.0), (5, 9), "glass"),             # and its two ends, a step in
+                (x(3.2, 4.0), (23, 27), "glass"),
+                (x(3.0, 4.6), (3.6, 5), "housing"),         # the door posts
+                (x(3.0, 4.6), (27, 28.4), "housing"),
+                (x(5.4, 7.4), (14.4, 17.6), "mast")):       # the mast
+            boxes.append(((a, 0.6, z0), (b, 28, z1), tex, SIDES, None))
+    return boxes
+
+
+def scanner_cell(boxes, cell):
+    """One cell's quarter of the scanner: the boxes cut to the cell and moved into it. A face
+    made by the cut is inside the scanner and is left out, or the glass would show a line where
+    two cells meet. Cell 0 is the near left one for somebody walking through (facing north),
+    1 the near right, 2 the far left, 3 the far right; near is z 16..32 of the footprint."""
+    x0 = 16 * (cell & 1)
+    z0 = 16 if cell < 2 else 0
+    out = []
+    for frm, to, tex, faces, per in boxes:
+        a = (max(frm[0], x0), frm[1], max(frm[2], z0))
+        b = (min(to[0], x0 + 16), to[1], min(to[2], z0 + 16))
+        if a[0] >= b[0] or a[2] >= b[2]:
+            continue
+        cut = set()
+        if frm[0] < x0:
+            cut.add("west")
+        if to[0] > x0 + 16:
+            cut.add("east")
+        if frm[2] < z0:
+            cut.add("north")
+        if to[2] > z0 + 16:
+            cut.add("south")
+        keep = tuple(f for f in faces if f not in cut)
+        out.append(B((a[0] - x0, a[1], a[2] - z0), (b[0] - x0, b[1], b[2] - z0), tex, keep,
+                     per=per))
+    return out
+
+
+def body_scanner():
+    """The security body scanner (BlockBodyScanner): four cells that are one booth, three times
+    over, once for each thing its lamp shows (idle is the block players place; clear and alarm
+    are swapped in for two seconds and live in the hidden tab). And its operator monitor."""
+    lamps = (("airport_body_scanner", "scanner_idle",
+              names_of("Body Scanner", "Körperscanner", "Escáner Corporal", "Kroppsskanner")),
+             ("airport_body_scanner_clear", "scanner_ok",
+              names_of("Body Scanner (Clear)", "Körperscanner (Frei)",
+                       "Escáner Corporal (Libre)", "Kroppsskanner (Klar)")),
+             ("airport_body_scanner_alarm", "scanner_no",
+              names_of("Body Scanner (Alarm)", "Körperscanner (Alarm)",
+                       "Escáner Corporal (Alarma)", "Kroppsskanner (Larm)")))
+    for scan, (reg, lamp, names) in enumerate(lamps):
+        tex = {"floor": C.T("scan_floor"), "pad": C.T("scan_pad"),
+               "housing": C.T("scan_housing"), "trim": C.T("scan_trim"),
+               "glass": C.T("scan_glass"), "mast": C.T("scan_mast"), "lamp": C.T(lamp),
+               "particle": C.T("scan_housing")}
+        boxes = scanner_boxes("lamp")
+        parts = [("cell%d" % c, {"cell": c}, scanner_cell(boxes, c)) for c in range(4)]
+        models, state = multipart(parts, reg, tex)
+        # the item: the whole booth, drawn from its near left cell's corner
+        item = lc.model(tex, [B(frm, to, t, faces, per=per)
+                              for frm, to, t, faces, per in boxes])
+        item["display"] = gui_display(0.3, -2.5)
+        for view in ("thirdperson_righthand", "thirdperson_lefthand",
+                     "firstperson_righthand", "firstperson_lefthand", "ground", "fixed"):
+            item["display"][view] = {"scale": [0.25, 0.25, 0.25]}
+        C.add(reg, "new BlockBodyScanner(%d)" % scan, names, models, state, item=item,
+              tab=TAB if scan == 0 else HIDDEN)
+    C.add_lang("csm.transit.body_scanner.blocked", (
+        "No room for the scanner: something is in the way at %s, %s, %s",
+        "Kein Platz für den Scanner: Bei %s, %s, %s ist etwas im Weg",
+        "No hay sitio para el escáner: hay algo en medio en %s, %s, %s",
+        "Ingen plats för skannern: något är i vägen vid %s, %s, %s"))
+
+    reg = "airport_body_scanner_monitor"
+    els = [B((5, 0, 5), (11, 0.5, 11), "stainless", SIDES + ("up",)),
+           B((7.2, 0.5, 7.4), (8.8, 16, 8.6), "stainless", SIDES),
+           B((2.5, 16, 6.8), (13.5, 26, 8.8), "body", ALL),
+           B((3.3, 16.8, 6.4), (12.7, 25.2, 6.8), "body", ("north", "east", "west", "up", "down"),
+             per={"north": "screen"}, uv={"north": [1, 2, 15, 14.5]}),
+           # the keyboard shelf
+           B((4, 13, 4.4), (12, 13.6, 8), "body", ALL)]
+    tex = {"stainless": C.T("stainless"), "body": C.T("graphite"),
+           "screen": C.T("body_idle"), "particle": C.T("graphite")}
+    lights = {str(i): {"textures": {"screen": C.T("body_" + n)}}
+              for i, n in enumerate(("idle", "clear", "alarm"))}
+    fixture(reg, 'new BlockBodyScannerMonitor("%s", new double[]{2.5, 0, 4.4, 13.5, 26, 11})'
+            % reg,
+            names_of("Body Scanner Monitor", "Körperscanner-Monitor",
+                     "Monitor del Escáner Corporal", "Kroppsskannerskärm"),
+            els, tex, display=gui_display(0.5, -1.5), extra_state={"light": lights})
 
 
 # ------------------------------------------------------------------------------------------
@@ -1619,6 +1807,7 @@ stanchions()
 security_line()
 trays()
 scanner()
+body_scanner()
 seating()
 seating_table()
 boards()

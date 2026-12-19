@@ -439,6 +439,11 @@ put(81, Y, PZ, DETECTOR, S)
 for z in (31, 32, 33, 34, 35):
     put(80, Y, z, 'airport_queue_stanchion_black')
     put(82, Y, z, 'airport_queue_stanchion_black')
+# the body scanner, walked through southwards: four cells, facing | cell << 2, cell 0 the near
+# left one for the walker (so west of it is its right), and the operator's monitor beside it
+for cell in range(4):
+    put(85 - (cell & 1), Y, 33 + (cell >> 1), 'airport_body_scanner', S | (cell << 2))
+put(86, Y, 34, 'airport_body_scanner_monitor', W)
 # baggage claim, carts
 for x in range(88, 95):
     for z in (27, 28):

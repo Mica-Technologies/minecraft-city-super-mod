@@ -1382,6 +1382,7 @@ the world: an install without Life Safety simply has no detector.
 | Security Roller Conveyor, Divesting Table | `csm:airport_security_roller`, `csm:airport_divest_table` | `BlockSecurityLine` |
 | Security Trays (Stack), Security Tray (With Belongings) | `csm:airport_security_trays`, `csm:airport_security_tray_items` | `BlockSecurityTray` |
 | Boarding Pass Scanner | `csm:airport_boarding_pass_scanner` | `BlockBoardingPassScanner` |
+| Body Scanner, Body Scanner Monitor | `csm:airport_body_scanner` (hidden: `_clear`, `_alarm`), `csm:airport_body_scanner_monitor` | `BlockBodyScanner`, `BlockBodyScannerMonitor` |
 | Airport Seating (Black, Blue, Brown, Orange, Tan, Charcoal), Airport Seating Table | `csm:airport_seating_black`, `_blue`, `_brown`, `_orange`, `_tan`, `_charcoal`, `_table` | `transit.platform.BlockPlatformBench` |
 | Flight Information Board (Departures, Arrivals) | `csm:airport_flight_board_departures`, `_arrivals` | `BlockFlightBoard` |
 | Large Flight Board (Departures, Arrivals) | `csm:airport_flight_board_large_departures`, `_arrivals` | `BlockFlightBoardLarge` |
@@ -1596,6 +1597,36 @@ stand on the floor, and set on a roller or the divesting table they drop onto it
 actual state): the model and the box reach four sixteenths down into the lane's block, which is
 where a player means them to be. Not onto the X-ray, whose housing stands over its belt
 (`BlockSecurityLine.hasOpenTop`).
+
+**The body scanner** (`BlockBodyScanner`, #434) is the glass-walled millimetre-wave booth that
+stands beside the walk-through metal detector (Life Safety's `csm:metal_detector`): two blocks
+wide, two deep and two high, walked through.
+
+- **Four real blocks, no tile entity.** Every cell of the 2 x 2 footprint is the block, and
+  which cell is in metadata beside the facing: `meta = facing | cell << 2` (facing S 0, W 1,
+  N 2, E 3). The facing is the way a passenger walks through. Looking that way, cell 0 is the
+  near left one, 1 the near right, 2 the far left, 3 the far right; in code
+  `origin.offset(facing.rotateY(), cell & 1).offset(facing, cell >> 1)`. Each cell draws its
+  quarter (`scanner_cell` in `gen_transit_airport.py` cuts the booth's boxes to the cell and
+  leaves out the faces the cut makes, or the glass would show a line where cells meet) and
+  stands up into the block above it, which must be left empty.
+- **Placing.** A player places cell 0 looking the way through and the block lays out the other
+  three, all or none (the status bar names what is in the way; the four cells above count).
+  By command, four `/setblock`s with the metas above build one; nothing is laid out for a cell
+  set by command. Breaking any cell takes all four and drops one item.
+- **Collision.** Only the side walls (3 sixteenths in from each side, two blocks high); the way
+  through, 26 sixteenths wide, is open, and so are both ends.
+- **The scan.** A player who steps in is scanned, at most once every `HOLD_TICKS` (40): the lamp
+  over the entry goes green, or red when they carry a weapon, a tool or armour other than
+  leather (`carriesThreat`), with the validator's accept or refuse tone. A lit scanner is
+  another block, as a lit redstone lamp is: `airport_body_scanner_clear` and `_alarm`, in the
+  hidden tab, swapped in for all four cells and back by a scheduled tick on cell 0. The alarm
+  one gives redstone power 15 while it shows. They drop and pick as the idle one. Three blocks
+  is what four cells and four facings leave room for: the 16 metadata values are used up.
+- **The monitor** (`BlockBodyScannerMonitor`) is the operator's screen on a pedestal, showing
+  the generic body outline. A scanner sets every monitor within `MONITOR_REACH` (5) blocks of
+  its cell 0 (one down, two up) to its result, and each monitor also schedules its own way back.
+  `meta = facing | light << 2`, light 0 idle, 1 clear, 2 alarm.
 
 ### The gate
 

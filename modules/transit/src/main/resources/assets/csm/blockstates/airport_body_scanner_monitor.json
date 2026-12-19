@@ -1,0 +1,40 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:transit/airport/airport_body_scanner_monitor"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "inventory": [
+      {}
+    ],
+    "light": {
+      "0": {
+        "textures": {
+          "screen": "csm:blocks/transit/airport/body_idle"
+        }
+      },
+      "1": {
+        "textures": {
+          "screen": "csm:blocks/transit/airport/body_clear"
+        }
+      },
+      "2": {
+        "textures": {
+          "screen": "csm:blocks/transit/airport/body_alarm"
+        }
+      }
+    }
+  }
+}
