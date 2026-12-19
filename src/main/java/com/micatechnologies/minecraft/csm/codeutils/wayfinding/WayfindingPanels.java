@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.codeutils.wayfinding;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
+import com.micatechnologies.minecraft.csm.codeutils.light.CsmLightupAir;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -258,14 +259,15 @@ public final class WayfindingPanels {
 
   /**
    * How many blocks of air there are from a cell up to the first block above, or down to the
-   * first block below.
+   * first block below. Light-up air counts as air: it cannot be seen, and a rod that stopped at
+   * it left the panel floating.
    *
    * @return the count, or -1 when nothing is found within {@link #MAX_REACH}
    */
   public static int reach(IBlockAccess world, BlockPos pos, EnumFacing direction) {
     int n = 0;
     BlockPos at = pos.offset(direction);
-    while (n < MAX_REACH && world.isAirBlock(at)) {
+    while (n < MAX_REACH && CsmLightupAir.isOpen(world, at)) {
       n++;
       at = at.offset(direction);
     }

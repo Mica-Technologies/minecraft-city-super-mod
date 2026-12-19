@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -42,6 +43,21 @@ public final class CsmLightupAir {
   public static boolean is(IBlockState state) {
     Block air = block();
     return air != null && state.getBlock() == air;
+  }
+
+  /**
+   * Whether a cell has nothing in it to see or touch: air, or light-up air. A rod, a post or a
+   * cable drawn up or down to "the first block" asks this and not {@code isAirBlock}: a bright
+   * light nearby leaves light-up air in the column, and a rod that stopped there ended in
+   * mid-air under the ceiling.
+   *
+   * @param world the world
+   * @param pos   the cell
+   *
+   * @return {@code true} if the cell is air or light-up air
+   */
+  public static boolean isOpen(IBlockAccess world, BlockPos pos) {
+    return world.isAirBlock(pos) || is(world.getBlockState(pos));
   }
 
   /**

@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.panel;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.light.CsmLightupAir;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
@@ -126,7 +127,7 @@ public final class PanelLayout {
       }
       int drop = 0;
       BlockPos at = top.up();
-      while (drop < CellPanel.MAX_ROD_DROP && world.isAirBlock(at)) {
+      while (drop < CellPanel.MAX_ROD_DROP && CsmLightupAir.isOpen(world, at)) {
         drop++;
         at = at.up();
       }
