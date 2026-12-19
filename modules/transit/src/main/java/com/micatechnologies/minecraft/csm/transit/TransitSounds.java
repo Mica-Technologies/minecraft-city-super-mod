@@ -20,7 +20,8 @@ public enum TransitSounds implements ICsmSound {
   /** The ticket validator refusing: two low beeps. */
   VALIDATOR_DENY("validator_deny"),
   /** The self check-in kiosk printing a boarding pass: the printer's chatter and the cut. */
-  KIOSK_PRINT("kiosk_print");
+  KIOSK_PRINT("kiosk_print"),
+  SPLIT_FLAP("split_flap");
 
   private final String soundName;
 

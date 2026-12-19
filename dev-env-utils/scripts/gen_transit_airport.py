@@ -601,6 +601,24 @@ def bezel():
     return img
 
 
+def flap():
+    """One flap of a split-flap board, as the renderer stretches it over each character cell:
+    charcoal card, a lit top edge, a shadowed foot, and the darker lower half a hinged card
+    shows. Square, as a sprite that is not an animation must be; a flap is taller than wide."""
+    img = Image.new("RGBA", (16, 16), (36, 36, 39, 255))
+    rect(img, 0, 8, 16, 16, (30, 30, 33))
+    rect(img, 0, 0, 16, 1, (60, 60, 64))
+    rect(img, 0, 15, 16, 16, (14, 14, 15))
+    rect(img, 0, 0, 1, 16, (22, 22, 24))
+    rect(img, 15, 0, 16, 16, (22, 22, 24))
+    return img
+
+
+def flap_housing():
+    """The split-flap board's housing: black, barely grained."""
+    return grain(16, (13, 13, 14), 1, 733)
+
+
 # --- wayfinding ----------------------------------------------------------------------------
 WAY_W, WAY_H = 192, 48    # a 24 x 6 panel
 WAY_BG = (36, 38, 42)
@@ -737,6 +755,7 @@ def register_textures():
         "scale_belt": scale_belt, "weight_display": weight_display, "curtain": curtain,
         "kiosk_screen": kiosk_screen, "kiosk_front": kiosk_front, "kiosk_header": kiosk_header,
         "kiosk_body": lambda: grain(16, (226, 228, 230), 2, 627),
+        "flap": flap, "flap_housing": flap_housing,
         "belt_black": lambda: belt_webbing((26, 26, 28), None, 628),
         "belt_blue": lambda: belt_webbing((30, 60, 150), (200, 206, 220), 629),
         "chrome": chrome,
@@ -1535,6 +1554,83 @@ def boards_large():
 
 
 # ------------------------------------------------------------------------------------------
+# Split-flap boards
+# ------------------------------------------------------------------------------------------
+# SplitFlapText's PITCH_X, PITCH_Y and MARGIN, and the renderer's flap size: the item shows the
+# flaps a one-block board has, which no placed cell bakes.
+FLAP_PITCH = (2.2, 3.5)
+FLAP_SIZE = (1.9, 3.1)
+FLAP_MARGIN = 1.0
+
+
+def split_flap():
+    """The split-flap boards (issue #436): cells that join into one board up to 8 x 5
+    (BlockSplitFlapBoard), each a black housing slab with a frame only on the board's outer edges
+    (`edge_*`, actual state), as the large flight board's cells are. Nothing of the flaps is
+    baked: the controller's renderer draws them, and a letter on each, across the whole board.
+    The item shows a one-block board's flaps, which is also what puts the flap in the atlas."""
+    f, z0, z1 = BOARD_FRAME, BOARD_Z0 - BOARD_LIP, BOARD_FRAME_BACK
+    parts = [
+        ("body", {}, [B((0, 0, BOARD_Z0), (16, 16, 16), "housing", ("north", "south"))]),
+        ("edge_left", {"edge_left": True}, [B((16 - f, 0, z0), (16, 16, z1), "frame", ALL)]),
+        ("edge_right", {"edge_right": True}, [B((0, 0, z0), (f, 16, z1), "frame", ALL)]),
+        ("edge_top", {"edge_top": True}, [B((0, 16 - f, z0), (16, 16, z1), "frame", ALL)]),
+        ("edge_bottom", {"edge_bottom": True}, [B((0, 0, z0), (16, f, z1), "frame", ALL)]),
+    ]
+    tex = {"housing": C.T("flap_housing"), "frame": C.T("black"),
+           "particle": C.T("flap_housing")}
+    cols = int((16 - 2 * FLAP_MARGIN) / FLAP_PITCH[0] + 1e-3)
+    rows = int((16 - 2 * FLAP_MARGIN) / FLAP_PITCH[1] + 1e-3)
+    x0 = (16 - cols * FLAP_PITCH[0]) / 2 + (FLAP_PITCH[0] - FLAP_SIZE[0]) / 2
+    y0 = (16 - rows * FLAP_PITCH[1]) / 2 + (FLAP_PITCH[1] - FLAP_SIZE[1]) / 2
+    flaps = []
+    for r in range(rows):
+        for c in range(cols):
+            x = round(x0 + c * FLAP_PITCH[0], 3)
+            y = round(16 - y0 - r * FLAP_PITCH[1] - FLAP_SIZE[1], 3)
+            flaps.append(B((x, y, BOARD_Z0 - 0.1), (round(x + FLAP_SIZE[0], 3),
+                                                     round(y + FLAP_SIZE[1], 3), BOARD_Z0),
+                           "flap", ("north",), uv={"north": [0, 0, 16, 16]}))
+    # the three boards' cells are the same: one set of models, written with the first
+    models, state = multipart(parts, "airport_split_flap", tex)
+    for reg, kind, names in (
+            ("airport_split_flap_departures", "SplitFlapText.DEPARTURES",
+             names_of("Split-Flap Board (Departures)", "Fallblattanzeige (Abflug)",
+                      "Panel de Aletas (Salidas)", "Klaffskylt (Avgångar)")),
+            ("airport_split_flap_arrivals", "SplitFlapText.ARRIVALS",
+             names_of("Split-Flap Board (Arrivals)", "Fallblattanzeige (Ankunft)",
+                      "Panel de Aletas (Llegadas)", "Klaffskylt (Ankomster)")),
+            ("airport_split_flap_gate", "SplitFlapText.GATE",
+             names_of("Split-Flap Board (Gate)", "Fallblattanzeige (Flugsteig)",
+                      "Panel de Aletas (Puerta)", "Klaffskylt (Gate)"))):
+        item = item_of(parts, tex, keep=lambda cond: True,
+                       display=gui_display(0.6, 0.0, (0, 180, 0)))
+        item["textures"]["flap"] = C.T("flap")
+        item["elements"].extend(flaps)
+        C.add(reg, 'new BlockSplitFlapBoard("%s", %s)' % (reg, kind), names, models, state,
+              item=item, tab=TAB)
+        models = {}
+    for key, text in (
+            ("title", ("Split-Flap Board", "Fallblattanzeige", "Panel de Aletas", "Klaffskylt")),
+            ("letters", ("Letters: %s", "Buchstaben: %s", "Letras: %s", "Bokstäver: %s")),
+            ("letters.white", ("White", "Weiß", "Blancas", "Vita")),
+            ("letters.yellow", ("Yellow", "Gelb", "Amarillas", "Gula")),
+            ("frame", ("Frame: %s", "Rahmen: %s", "Marco: %s", "Ram: %s")),
+            ("frame.0", ("Black", "Schwarz", "Negro", "Svart")),
+            ("frame.1", ("Bronze", "Bronze", "Bronce", "Brons")),
+            ("frame.2", ("Grey", "Grau", "Gris", "Grå")),
+            ("gate", ("Gate (A1 to D20)", "Flugsteig (A1 bis D20)", "Puerta (A1 a D20)",
+                      "Gate (A1 till D20)")),
+            ("rows", ("Own rows %s to %s of %s (all empty: the flight schedule)",
+                      "Eigene Zeilen %s bis %s von %s (alle leer: der Flugplan)",
+                      "Filas propias %s a %s de %s (todas vacías: el horario de vuelos)",
+                      "Egna rader %s till %s av %s (alla tomma: flygtidtabellen)")),
+            ("clear", ("Clear rows", "Zeilen leeren", "Borrar filas", "Rensa rader")),
+            ("save", ("Save", "Speichern", "Guardar", "Spara"))):
+        C.add_lang("csm.transit.split_flap." + key, text)
+
+
+# ------------------------------------------------------------------------------------------
 # Baggage claim
 # ------------------------------------------------------------------------------------------
 SKIRT_H = 7.6
@@ -1812,6 +1908,7 @@ seating()
 seating_table()
 boards()
 boards_large()
+split_flap()
 carousel()
 gate_sign()
 wayfinding_signs()

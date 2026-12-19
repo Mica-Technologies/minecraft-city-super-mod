@@ -66,11 +66,30 @@ def kiosk_print():
     return fs.place(total, [(0.0, run, 1.0), (0.86, cut, 0.9)])
 
 
+def split_flap():
+    """A split-flap board turning: a rush of card flaps slapping over, dense at first and
+    thinning to the last few stragglers, each a short dry tick with a little body under it."""
+    total = 1.9
+    rng = np.random.RandomState(436)
+    hits = []
+    t = 0.0
+    while t < 1.7:
+        # flaps a second: about 70 falling to 8
+        rate = 70.0 * (1.0 - t / 1.75) ** 1.6 + 8.0
+        t += rng.exponential(1.0 / rate)
+        f = 1500 + rng.rand() * 1400
+        tick = fs.knock(0.035, [(f, 1.0), (f * 2.3, 0.35)], 160, int(rng.randint(1, 9999)),
+                        click=0.9)
+        hits.append((t, tick, 0.35 + 0.65 * rng.rand()))
+    return fs.place(total, [h for h in hits if h[0] < total - 0.06])
+
+
 SOUNDS = {
     'help_point_chime': (help_point_chime, 3200),
     'validator_accept': (validator_accept, 2600),
     'validator_deny': (validator_deny, 3000),
     'kiosk_print': (kiosk_print, 2400),
+    'split_flap': (split_flap, 2000),
 }
 
 

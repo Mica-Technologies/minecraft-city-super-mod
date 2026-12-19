@@ -78,11 +78,15 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   written three times for its idle, clear and alarm lamps) and its monitor, the gate desk,
   boarding pass scanner, beam seating in six colours on the platform bench's
   seats and corner table with its table piece, the departures and arrivals boards (screen texture only: the rows are the renderer's,
-  its layout numbers shared with `TileEntityFlightBoardRenderer`), the baggage carousel (sixteen
+  its layout numbers shared with `TileEntityFlightBoardRenderer`), the split-flap boards
+  (`split_flap()`: a black cell and edge frames; the flaps are the renderer's, and its
+  `FLAP_PITCH`, `FLAP_SIZE` and `FLAP_MARGIN` must match `SplitFlapText` and the renderer, since
+  the item model draws a one-block board's flaps from them), the baggage carousel (sixteen
   tops by open sides, the plates animated clockwise), carts and the cart rack, the gate sign
   (letter and number cells, 24 textures for 80 gates) and five hanging wayfinding signs with
   generic pictograms; airlines listed as `FlightSchedule.java` lists them; `--check`,
-  `--fragments`. `gen_transit_sounds.py` synthesises the kiosk's printer
+  `--fragments`. `gen_transit_sounds.py` synthesises the kiosk's printer and the split-flap
+  board's clatter
 - `gen_transit_airside.py` -- the airport airside pieces (Transit; no aircraft of any kind),
   importing the terminal's and the platforms' generators: elevated and inset airfield lights, the
   approach light bar, the beacon (eight lens sides, each an animated strip a frame apart, so the

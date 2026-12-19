@@ -5,6 +5,8 @@ import com.micatechnologies.minecraft.csm.transit.airport.TileEntityFlightBoard;
 import com.micatechnologies.minecraft.csm.transit.airport.TileEntityFlightBoardLarge;
 import com.micatechnologies.minecraft.csm.transit.airport.TileEntityFlightBoardLargeRenderer;
 import com.micatechnologies.minecraft.csm.transit.airport.TileEntityFlightBoardRenderer;
+import com.micatechnologies.minecraft.csm.transit.airport.TileEntitySplitFlapBoard;
+import com.micatechnologies.minecraft.csm.transit.airport.TileEntitySplitFlapBoardRenderer;
 import com.micatechnologies.minecraft.csm.transit.arrival.TileEntityBusArrivalBoard;
 import com.micatechnologies.minecraft.csm.transit.arrival.TileEntityBusArrivalBoardRenderer;
 import com.micatechnologies.minecraft.csm.transit.board.BusBoardAnnouncer;
@@ -45,6 +47,8 @@ public class CsmTransitClientProxy extends CsmTransitCommonProxy {
         new TileEntityPlatformClockRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFlightBoard.class,
         new TileEntityFlightBoardRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySplitFlapBoard.class,
+        new TileEntitySplitFlapBoardRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFlightBoardLarge.class,
         new TileEntityFlightBoardLargeRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBusDepartureBoard.class,

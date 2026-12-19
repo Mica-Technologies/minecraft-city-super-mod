@@ -2,7 +2,7 @@
 
 Public transit: bus stop flags, timetable and map cases and the arrival display (road signs, stood on the Road Signs tab's sign posts), bus shelters, bus station departure boards, fare gates, the fare vending machine and the tickets and cards they take, station and platform fit-out, station entrances and fare lines, and the airport terminal and airside.
 
-!!! info "186 blocks in this tab"
+!!! info "189 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -168,6 +168,9 @@ Public transit: bus stop flags, timetable and map cases and the arrival display 
 | Security Trays (Stack) | `csm:airport_security_trays` | 2.0 | 6.0 | pickaxe | 1 |
 | Security X-Ray Scanner | `csm:airport_xray_scanner` | 2.0 | 6.0 | pickaxe | 1 |
 | Self Check-In Kiosk | `csm:airport_self_checkin_kiosk` | 2.0 | 6.0 | pickaxe | 1 |
+| Split-Flap Board (Arrivals) | `csm:airport_split_flap_arrivals` | 2.0 | 6.0 | pickaxe | 1 |
+| Split-Flap Board (Departures) | `csm:airport_split_flap_departures` | 2.0 | 6.0 | pickaxe | 1 |
+| Split-Flap Board (Gate) | `csm:airport_split_flap_gate` | 2.0 | 6.0 | pickaxe | 1 |
 | Stand Sign | `csm:airport_stand_sign` | 2.0 | 6.0 | pickaxe | 1 |
 | Station Agent Booth Counter | `csm:station_booth_counter` | 2.0 | 6.0 | pickaxe | 1 |
 | Station Emergency Point | `csm:station_emergency_point` | 2.0 | 6.0 | pickaxe | 1 |

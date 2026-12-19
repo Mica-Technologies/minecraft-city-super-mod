@@ -34,5 +34,14 @@
         "stream": false
       }
     ]
+  },
+  "split_flap": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "csm:split_flap",
+        "stream": false
+      }
+    ]
   }
 }
