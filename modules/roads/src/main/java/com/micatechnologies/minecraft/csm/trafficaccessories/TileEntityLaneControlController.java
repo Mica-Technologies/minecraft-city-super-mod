@@ -59,6 +59,29 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
   private transient List<LaneControlSignalType> shown = new ArrayList<>();
   private transient List<Long> clearanceUntil = new ArrayList<>();
 
+  /**
+   * Ticks between repeats of every group's current aspect to its signals. A push skips signals in
+   * unloaded chunks, so without the repeat a signal that was away for a change showed the old
+   * aspect until the next one. The signal ignores an aspect it already shows, so a repeat costs a
+   * tile entity lookup per loaded signal and sends nothing.
+   */
+  public static final long REFRESH_INTERVAL = 100L;
+
+  private transient long lastRefresh = Long.MIN_VALUE;
+
+  /**
+   * Whether the repeat of the current aspects is due.
+   *
+   * @param now         the world's total time
+   * @param lastRefresh when the last repeat ran, or {@link Long#MIN_VALUE} for never
+   *
+   * @return {@code true} when it never ran, the interval has passed, or the clock went backwards
+   */
+  static boolean isRefreshDue(long now, long lastRefresh) {
+    return lastRefresh == Long.MIN_VALUE || now < lastRefresh
+        || now - lastRefresh >= REFRESH_INTERVAL;
+  }
+
   public List<LaneControlGroup> getGroups() {
     return groups;
   }
@@ -169,12 +192,21 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
     int slot = getActiveSlot();
     long now = world.getTotalWorldTime();
     ensureTransientSize();
+    boolean refresh = isRefreshDue(now, lastRefresh);
+    if (refresh) {
+      lastRefresh = now;
+    }
 
     for (int i = 0; i < groups.size(); i++) {
       LaneControlGroup group = groups.get(i);
       LaneControlSignalType target = group.getAspect(slot);
       LaneControlSignalType current = shown.get(i);
 
+      if (refresh && current != null) {
+        // A signal whose chunk was not loaded when its aspect was pushed kept the old one, and
+        // nothing below writes to a group that already shows its target. Say it again.
+        push(group, current);
+      }
       if (current == target) {
         continue;
       }
