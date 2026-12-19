@@ -220,6 +220,7 @@ public final class AdvancedPlanJson {
       }
     }
     o.add("splits", splits);
+    o.add("omitPhases", ints(co.getOmittedPhases()));
     return o;
   }
 
@@ -235,6 +236,7 @@ public final class AdvancedPlanJson {
     o.addProperty("type", ov.getType().name());
     o.add("modifiers", ints(ov.getModifierPhases()));
     o.addProperty("callPhase", ov.getCallPhase());
+    o.add("offInPatterns", ints(ov.getOffPatternNumbers()));
     return o;
   }
 
@@ -433,8 +435,20 @@ public final class AdvancedPlanJson {
     if (overlaps != null) {
       List<TrafficSignalProgrammedOverlap> list = new ArrayList<>();
       for (int i = 0; i < overlaps.size(); i++) {
-        list.add(overlapFromJson(object(overlaps.get(i), "overlaps[" + i + "]"),
-            "overlaps[" + i + "]"));
+        JsonObject entry = object(overlaps.get(i), "overlaps[" + i + "]");
+        TrafficSignalProgrammedOverlap ov = overlapFromJson(entry, "overlaps[" + i + "]");
+        // A file that does not say which patterns an overlap is off in (one written before the
+        // field existed, or by a tool that rebuilds its overlaps) must not turn it back on in a
+        // pattern whose phases it conflicts with. The list is replaced whole, so the setting is
+        // kept from the controller's overlap in the same place when it drives the same heads.
+        if (!entry.has("offInPatterns") && i < plan.getVehicleOverlaps().size()) {
+          TrafficSignalProgrammedOverlap old = plan.getVehicleOverlaps().get(i);
+          if (old.getOutputCircuitIndex() == ov.getOutputCircuitIndex()
+              && old.getOutputMovement() == ov.getOutputMovement()) {
+            ov.setOffPatternNumbers(old.getOffPatternNumbers());
+          }
+        }
+        list.add(ov);
       }
       plan.getVehicleOverlaps().clear();
       plan.getVehicleOverlaps().addAll(list);
@@ -629,6 +643,10 @@ public final class AdvancedPlanJson {
         co.setSplit(n, values[n]);
       }
     }
+    // Left out (SPATT does not write it), the pattern keeps the omits the controller has.
+    if (o.has("omitPhases") && !o.get("omitPhases").isJsonNull()) {
+      co.setOmittedPhases(phaseList(o.get("omitPhases"), at + ".omitPhases"));
+    }
   }
 
   private static TrafficSignalProgrammedOverlap overlapFromJson(JsonObject o, String at)
@@ -671,6 +689,10 @@ public final class AdvancedPlanJson {
     if ((v = integer(o, "callPhase", at + ".callPhase", -1L, 0L,
         TrafficSignalProgrammedPhasePlan.PHASE_COUNT)) >= 0) {
       ov.setCallPhase((int) v);
+    }
+    if (o.has("offInPatterns") && !o.get("offInPatterns").isJsonNull()) {
+      ov.setOffPatternNumbers(intList(o.get("offInPatterns"), at + ".offInPatterns", 1L,
+          TrafficTimeOfDaySchedule.SLOT_COUNT));
     }
     return ov;
   }

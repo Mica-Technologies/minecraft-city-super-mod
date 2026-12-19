@@ -351,6 +351,20 @@ public class RingBarrierState {
   /** Whether a pattern select switch linked to the controller is on; set before each tick. */
   private boolean patternSwitchOn = false;
 
+  // Pattern omits (issue #440): the phases the running pattern does not serve and the overlaps
+  // it turns off. These are what is in force, which trails the pattern's own masks while a
+  // change is clearing (see updatePatternOmits). Transient: a reload takes the pattern's masks.
+  /** The phases omitted now, as a bit mask (bit {@code n} = phase {@code n}). */
+  private int omittedPhases = 0;
+  /** The programmed overlaps off now, by plan index. */
+  private boolean[] overlapOff = new boolean[0];
+  /** Whether the two above have been taken from a pattern yet. */
+  private boolean omitsResolved = false;
+  /** The pattern whose omits were last checked for advisories, or {@code -1}. */
+  private int omitAdvisedSlot = -1;
+  /** Until when an overlap a pattern just turned off may still be showing its clearance. */
+  private long omitSettleUntil = 0L;
+
   /**
    * Last tick's position in the background cycle, used only to notice the cycle rolling over.
    * {@code -1} means there is no previous position to compare against.
@@ -530,7 +544,7 @@ public class RingBarrierState {
     // cannot wait for that phase's call to be accepted (see the coordinated yield in advanceRing).
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      tickRawCalled[n] = p != null && p.isActive()
+      tickRawCalled[n] = p != null && servable(p)
           && p.getCircuitIndex() < tickCircuits.getCircuitCount()
           && ((coordinated && coordPhase[n]) || hasDemand(plan, p));
     }
@@ -608,7 +622,8 @@ public class RingBarrierState {
     }
     java.util.Set<Integer> fyaHoldFlash = computeFyaHoldFlash(plan, holdCalled);
     return changedOrNull(enforceOutputClearance(AdvancedPhaseBuilder.build(
-        world, plan, circuits, overlaps, m1, m2, overlapIntervals, fyaHoldFlash), plan, now));
+        world, plan, circuits, overlaps, m1, m2, overlapIntervals, fyaHoldFlash, overlapOff),
+        plan, now));
   }
 
   /**
@@ -707,7 +722,7 @@ public class RingBarrierState {
       boolean[] called) {
     java.util.Set<Integer> hold = new java.util.HashSet<>();
     for (TrafficSignalProgrammedPhase p : plan.getPhases()) {
-      if (!p.isActive() || p.getPermissivePhase() <= 0
+      if (!servable(p) || p.getPermissivePhase() <= 0
           || (p.getMovement() != TrafficSignalPhaseMovement.LEFT
           && p.getMovement() != TrafficSignalPhaseMovement.PROTECTED_LEFT)) {
         continue;
@@ -780,7 +795,7 @@ public class RingBarrierState {
     }
     for (int n : plan.getRingSequence(ringNum)) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p != null && p.isActive() && p.getBarrier() == currentBarrier
+      if (p != null && servable(p) && p.getBarrier() == currentBarrier
           && n >= 1 && n < called.length && called[n]
           && n != ring1.activePhase && n != ring2.activePhase) {
         return n == pn;
@@ -807,6 +822,13 @@ public class RingBarrierState {
     List<VehInterval> result = new ArrayList<>(ovs.size());
     for (int i = 0; i < ovs.size(); i++) {
       TrafficSignalProgrammedOverlap ov = ovs.get(i);
+      if (overlapOffNow(i)) {
+        // Off in the running pattern: the builder leaves its heads alone. Forget its last green
+        // so that it does not come back on mid lag when a later pattern turns it on again.
+        overlapLastGreen.remove(i);
+        result.add(VehInterval.RED);
+        continue;
+      }
       VehInterval base = AdvancedPhaseBuilder.overlapState(ov.getIncludedPhases(), m1, m2);
       VehInterval eff;
       if (base == VehInterval.GREEN) {
@@ -969,7 +991,7 @@ public class RingBarrierState {
       if (phase.getBarrier() != currentBarrier) {
         return 0;
       }
-      if (!phase.isActive()) {
+      if (!servable(phase)) {
         continue;
       }
       if (phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]) {
@@ -1103,6 +1125,10 @@ public class RingBarrierState {
         }
         int phaseNum = ring.activePhase;
         boolean isCoord = coordinated && coordPhase[phaseNum];
+        // The running pattern omits this phase (it was green when the pattern was taken up):
+        // end it as a conflicting call would, with nothing needing to be waiting. It keeps its
+        // minimum green and its pedestrian clearance, then clears through yellow and red.
+        boolean omitOff = omitted(phaseNum);
 
         // Coordinated yield point. A coordinated phase has no force-off, so it can only be taken
         // off green once a conflicting call is ACCEPTED — which cannot happen until that phase's
@@ -1223,7 +1249,7 @@ public class RingBarrierState {
         // coordinated phase reaching its yield point starts the same clearance, so that the walk
         // it is resting on ends early enough for the next phase to start on time.
         if (ring.resting && ring.pedServing && phase.isRestInWalk()
-            && (conflict || coordYieldDue)) {
+            && (conflict || coordYieldDue || omitOff)) {
           ring.resting = false;
           // Start the clearance now — unless the walk being rested on is still inside its own
           // walk interval (a phase re-flagged resting during its first WALK), in which case the
@@ -1274,7 +1300,8 @@ public class RingBarrierState {
               && pos + phase.getWalk() + phase.getPedClear() + phase.getYellow()
               + phase.getRedClear() + greenFlashTicks <= windowLen);
         }
-        if (pedDone && !conflict && !coordYieldDue && recycleFits && !ring.delayActive
+        if (pedDone && !conflict && !coordYieldDue && !omitOff && recycleFits
+            && !ring.delayActive
             && !(ring.resting && phase.isRestInWalk()) && pedRequestPresent(phase)) {
           ring.pedServing = true;
           ring.pedStart = now;
@@ -1331,7 +1358,8 @@ public class RingBarrierState {
         // finished, nothing could end it and it held green for good (issue #275).
         boolean gapDone = gapOut || ring.dualEntry;
         boolean terminate = maxOut || forceOff || (coordYieldDue && pedDone)
-            || (!coordHold && minMet && pedDone && gapDone && conflict);
+            || (!coordHold && minMet && pedDone && gapDone && conflict)
+            || (omitOff && minMet && pedDone);
 
         // Hold at the barrier. Everything still calling against this green is on ANOTHER barrier,
         // so terminating releases nothing: the barrier cannot cross while the other ring is still
@@ -1351,7 +1379,7 @@ public class RingBarrierState {
         // ready (barrierWaiting) and a ring whose companion is flagged terminates at once; the
         // flagged ring then re-decides in the same tick (see the second advanceRing pass in
         // tick()), so a concurrent pair still goes to yellow together and crosses together.
-        boolean barrierHold = terminate && minMet && !forceOff && !coordYieldDue
+        boolean barrierHold = terminate && minMet && !forceOff && !coordYieldDue && !omitOff
             && !ring.dualEntry && !companion.dualEntry
             && !withinBarrierConflict(phase, ringNum, plan, called)
             && ringWorkingBarrier(companion, companionRingNum, plan, called)
@@ -1405,7 +1433,7 @@ public class RingBarrierState {
             ring.intervalStart = now;
           }
           ring.pedServing = false;
-        } else if (phase.isRestInWalk() && !conflict) {
+        } else if (phase.isRestInWalk() && !conflict && !omitOff) {
           // Rest in Walk: while this phase holds green with nothing else calling, recall the WALK
           // rather than sitting in don't-walk after the first ped clearance — whether the phase was
           // entered as the no-demand rest or served by a call. But never cut off a pedestrian
@@ -1457,7 +1485,7 @@ public class RingBarrierState {
     for (int idx = ring.sequencePos + 1; idx < seq.length; idx++) {
       int phaseNumber = seq[idx];
       TrafficSignalProgrammedPhase phase = plan.getPhase(phaseNumber);
-      if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier
+      if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier
           && phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]
           && (excludedByOtherRing(ring, phaseNumber, plan)
           || excludedBesideOtherRingsWait(ring, held, phaseNumber, plan))) {
@@ -1471,7 +1499,7 @@ public class RingBarrierState {
       // Skip unusable phases and phases on another barrier. The shared currentBarrier — not a
       // sequence break — keeps both rings on the same barrier, so a ring advances past phases that
       // aren't on the barrier being served this crossing rather than stopping at the first one.
-      if (phase == null || !phase.isActive() || phase.getBarrier() != currentBarrier) {
+      if (phase == null || !servable(phase) || phase.getBarrier() != currentBarrier) {
         continue;
       }
       if (phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]) {
@@ -1488,7 +1516,7 @@ public class RingBarrierState {
       for (int idx = 0; idx < seq.length; idx++) {
         int phaseNumber = seq[idx];
         TrafficSignalProgrammedPhase phase = plan.getPhase(phaseNumber);
-        if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier
+        if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier
             && phase.isConditionalService()
             && phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]
             && !excludedByOtherRing(ring, phaseNumber, plan)
@@ -1515,7 +1543,7 @@ public class RingBarrierState {
       for (int idx = 0; idx < seq.length; idx++) {
         int phaseNumber = seq[idx];
         TrafficSignalProgrammedPhase phase = plan.getPhase(phaseNumber);
-        if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier
+        if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier
             && phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]
             && phaseNumber != ring1.activePhase && phaseNumber != ring2.activePhase
             && !excludedBesideOtherRingsWait(ring, held, phaseNumber, plan)) {
@@ -1543,7 +1571,7 @@ public class RingBarrierState {
       ring.yieldedFor = 0;
       for (int idx = 0; idx < seq.length; idx++) {
         TrafficSignalProgrammedPhase phase = plan.getPhase(seq[idx]);
-        if (seq[idx] == target && phase != null && phase.isActive()
+        if (seq[idx] == target && phase != null && servable(phase)
             && phase.getBarrier() == currentBarrier && target < called.length && called[target]
             && target != ring1.activePhase && target != ring2.activePhase
             && !excludedBesideOtherRingsWait(ring, held, target, plan)) {
@@ -1586,7 +1614,7 @@ public class RingBarrierState {
     int[] seq = plan.getRingSequence(idleRingNum);
     for (int idx = 0; idx < seq.length; idx++) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(seq[idx]);
-      if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier
+      if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier
           && phase.isDualEntry() && !withinBarrierConflict(phase, idleRingNum, plan, called)
           && !excludedByOtherRing(idle, seq[idx], plan)) {
         startGreen(idle, phase, now);
@@ -1673,7 +1701,7 @@ public class RingBarrierState {
       for (int idx = 0; idx < seq.length; idx++) {
         int phaseNumber = seq[idx];
         TrafficSignalProgrammedPhase phase = plan.getPhase(phaseNumber);
-        if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier
+        if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier
             && phaseNumber >= 1 && phaseNumber < called.length && called[phaseNumber]
             && phaseNumber != ring1.activePhase && phaseNumber != ring2.activePhase) {
           return true;
@@ -1694,7 +1722,7 @@ public class RingBarrierState {
     int[] seq = plan.getRingSequence(ringNum);
     for (int idx = ring.sequencePos + 1; idx < seq.length; idx++) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(seq[idx]);
-      if (phase != null && phase.isActive() && phase.getBarrier() == currentBarrier) {
+      if (phase != null && servable(phase) && phase.getBarrier() == currentBarrier) {
         return false; // still has an active slot to serve on this barrier ahead in the sequence
       }
     }
@@ -1803,7 +1831,7 @@ public class RingBarrierState {
     // Prefer a coordinated phase in this ring.
     for (int n : seq) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (phase != null && phase.isActive() && (barrier < 0 || phase.getBarrier() == barrier)
+      if (phase != null && servable(phase) && (barrier < 0 || phase.getBarrier() == barrier)
           && !plan.excludes(n, beside)
           && plan.getCoordination().isCoordinatedPhase(n)) {
         return n;
@@ -1812,7 +1840,7 @@ public class RingBarrierState {
     // Then a Soft Recall phase: the configured place to rest when nothing else is calling.
     for (int n : seq) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (phase != null && phase.isActive() && (barrier < 0 || phase.getBarrier() == barrier)
+      if (phase != null && servable(phase) && (barrier < 0 || phase.getBarrier() == barrier)
           && !plan.excludes(n, beside)
           && phase.getRecallMode() == TrafficSignalRecallMode.SOFT) {
         return n;
@@ -1821,7 +1849,7 @@ public class RingBarrierState {
     // Otherwise the first active phase in the ring.
     for (int n : seq) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (phase != null && phase.isActive() && (barrier < 0 || phase.getBarrier() == barrier)
+      if (phase != null && servable(phase) && (barrier < 0 || phase.getBarrier() == barrier)
           && !plan.excludes(n, beside)) {
         return n;
       }
@@ -1861,7 +1889,7 @@ public class RingBarrierState {
     java.util.TreeSet<Integer> set = new java.util.TreeSet<>();
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (phase != null && phase.isActive()) {
+      if (phase != null && servable(phase)) {
         set.add(phase.getBarrier());
       }
     }
@@ -1879,7 +1907,7 @@ public class RingBarrierState {
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       if (n < called.length && called[n]) {
         TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-        if (phase != null && phase.isActive() && phase.getBarrier() == barrier) {
+        if (phase != null && servable(phase) && phase.getBarrier() == barrier) {
           return true;
         }
       }
@@ -1953,11 +1981,150 @@ public class RingBarrierState {
     int[] seq = plan.getRingSequence(1);
     for (int n : seq) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (phase != null && phase.isActive()) {
+      if (phase != null && servable(phase)) {
         return phase.getBarrier();
       }
     }
     return 0;
+  }
+
+  // endregion
+
+  // region: Pattern omits
+
+  /** Whether the running pattern omits phase {@code n} right now. */
+  private boolean omitted(int n) {
+    return n >= 1 && n < PHASE_SLOTS && (omittedPhases & (1 << n)) != 0;
+  }
+
+  /**
+   * Whether a phase can be called and served now: enabled, assigned a circuit, and not omitted
+   * by the running pattern. Every place the rings decide what to serve asks this rather than
+   * {@link TrafficSignalProgrammedPhase#isActive()}, so an omitted phase is to them a disabled
+   * one. What is <em>shown</em> still goes by {@code isActive()}: an omitted phase's heads are
+   * red, not dark, and a preempt that names an omitted phase still serves it.
+   */
+  private boolean servable(TrafficSignalProgrammedPhase p) {
+    return p != null && p.isActive() && !omitted(p.getPhaseNumber());
+  }
+
+  /**
+   * What is wrong with a pattern's omits, or {@code null}: a pattern that omits every phase the
+   * plan enables shows red all the time it runs, and one that omits a phase it also names as
+   * coordinated has nothing to rest on. Advisories, logged once each time the pattern is taken
+   * up: the plan still runs, and the first of them is a legitimate way to close a junction.
+   *
+   * @param plan the plan
+   * @param slot the pattern's slot index
+   *
+   * @return the advisory text, or {@code null} when there is nothing to say
+   */
+  static String findOmitAdvisory(TrafficSignalProgrammedPhasePlan plan, int slot) {
+    TrafficSignalCoordinationPlan co = plan.getCoordination(slot);
+    if (co.getOmittedPhaseMask() == 0) {
+      return null;
+    }
+    boolean anyServed = false;
+    for (TrafficSignalProgrammedPhase p : plan.getPhases()) {
+      if (!p.isActive()) {
+        continue;
+      }
+      int n = p.getPhaseNumber();
+      if (!co.isPhaseOmitted(n)) {
+        anyServed = true;
+      } else if (co.isCoordinated() && co.isCoordinatedPhase(n)) {
+        return "pattern " + (slot + 1) + " omits phase " + n + ", which it also names as a "
+            + "coordinated phase; the pattern runs without it as a coordinated phase.";
+      }
+    }
+    return anyServed ? null : "pattern " + (slot + 1) + " omits every enabled phase; the "
+        + "junction shows red while it runs.";
+  }
+
+  /** Whether the running pattern has programmed overlap {@code index} turned off right now. */
+  private boolean overlapOffNow(int index) {
+    return index >= 0 && index < overlapOff.length && overlapOff[index];
+  }
+
+  /**
+   * Whether the running pattern omits a phase right now.
+   *
+   * @param phaseNumber the phase number, 1-8
+   *
+   * @return whether the phase is omitted
+   */
+  public boolean isPhaseOmitted(int phaseNumber) {
+    return omitted(phaseNumber);
+  }
+
+  /**
+   * Whether the running pattern has a programmed overlap turned off right now.
+   *
+   * @param index the overlap's index in the plan
+   *
+   * @return whether the overlap is off
+   */
+  public boolean isOverlapOff(int index) {
+    return overlapOffNow(index);
+  }
+
+  /**
+   * Brings the omits in force into line with the running pattern's.
+   *
+   * <p>Taking something away is immediate. A phase the pattern omits stops being called at once;
+   * if it is green it is ended as a conflicting call would end it, after its minimum green and
+   * its pedestrian clearance (see the omit terms in {@link #advanceRing}), and clears through
+   * its own yellow and red. An overlap the pattern turns off stops at once too, and the output
+   * clearance gives its heads their yellow if they were green.</p>
+   *
+   * <p>Giving something back waits until what was taken away has cleared: no ring is still
+   * serving an omitted phase, and an overlap just turned off has had the plan's longest yellow
+   * and red. The two patterns were each written to be safe on their own, and say nothing about
+   * a phase of one running beside an overlap of the other, which is exactly what a change would
+   * otherwise show for a few seconds: a bus phase still green as the right turn overlap it
+   * replaces comes on across it.</p>
+   *
+   * <p>A cold start (the first tick, a reload, a rewritten plan) has nothing showing and takes
+   * the pattern's omits as they are.</p>
+   */
+  private void updatePatternOmits(TrafficSignalProgrammedPhasePlan plan,
+      TrafficSignalCoordinationPlan co, int slot, long now) {
+    int wantPhases = co.getOmittedPhaseMask();
+    if (omitAdvisedSlot != slot) {
+      omitAdvisedSlot = slot;
+      String advisory = findOmitAdvisory(plan, slot);
+      if (advisory != null) {
+        LOGGER.error("Traffic signal controller pattern advisory: " + advisory);
+      }
+    }
+    List<TrafficSignalProgrammedOverlap> ovs = plan.getVehicleOverlaps();
+    boolean[] wantOff = new boolean[ovs.size()];
+    for (int i = 0; i < wantOff.length; i++) {
+      TrafficSignalProgrammedOverlap ov = ovs.get(i);
+      wantOff[i] = ov.isActive() && !ov.runsInPattern(slot);
+    }
+    if (!omitsResolved || overlapOff.length != wantOff.length) {
+      omittedPhases = wantPhases;
+      overlapOff = wantOff;
+      omitsResolved = true;
+      omitSettleUntil = 0L;
+      return;
+    }
+    boolean release = (omittedPhases & ~wantPhases) != 0;
+    omittedPhases |= wantPhases;
+    for (int i = 0; i < wantOff.length; i++) {
+      if (wantOff[i] && !overlapOff[i]) {
+        overlapOff[i] = true;
+        omitSettleUntil = now + outputClearanceYellow(plan) + entryClearanceRed(plan);
+      } else if (!wantOff[i] && overlapOff[i]) {
+        release = true;
+      }
+    }
+    if (release && now >= omitSettleUntil
+        && !omitted(ring1.activePhase) && !omitted(ring2.activePhase)) {
+      omittedPhases = wantPhases;
+      overlapOff = wantOff;
+    }
   }
 
   // endregion
@@ -1980,6 +2147,9 @@ public class RingBarrierState {
     }
     TrafficSignalCoordinationPlan co = plan.getCoordination(activeCoordinationSlot);
     coordinated = co.isCoordinated();
+    // The omits come from the same pattern as everything below, and before any of it: the
+    // windows are laid out over the phases this pattern serves.
+    updatePatternOmits(plan, co, activeCoordinationSlot, now);
     for (int i = 0; i < PHASE_SLOTS; i++) {
       windowStart[i] = 0L;
       windowEnd[i] = 0L;
@@ -2049,7 +2219,8 @@ public class RingBarrierState {
       barrierStart += len;
     }
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
-      coordPhase[n] = co.isCoordinatedPhase(n);
+      // An omitted phase is not coordinated either: nothing rests on it or yields for it.
+      coordPhase[n] = co.isCoordinatedPhase(n) && !omitted(n);
     }
   }
 
@@ -2072,7 +2243,9 @@ public class RingBarrierState {
   /** {@link #computePriority(TrafficSignalProgrammedPhasePlan, long)} for one plan. */
   private void computePriority(int i, TrafficSignalPriorityPlan priority,
       TrafficSignalProgrammedPhasePlan plan, long now) {
-    if (priority == null || !priority.isRunnable()) {
+    // Nor for a transit phase the running pattern omits: no call on it, no early return taken
+    // from the phases around it, no queue jump.
+    if (priority == null || !priority.isRunnable() || omitted(priority.getTransitPhase())) {
       priorityGranted[i] = false;
       priorityCallWasActive[i] = false;
       return;
@@ -2299,12 +2472,12 @@ public class RingBarrierState {
   }
 
   /** The active phases of a ring's sequence that sit on {@code barrier}, in sequence order. */
-  private static List<Integer> activeOnBarrier(TrafficSignalProgrammedPhasePlan plan, int ring,
+  private List<Integer> activeOnBarrier(TrafficSignalProgrammedPhasePlan plan, int ring,
       int barrier) {
     List<Integer> out = new ArrayList<>();
     for (int n : plan.getRingSequence(ring)) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p != null && p.isActive() && p.getBarrier() == barrier) {
+      if (p != null && servable(p) && p.getBarrier() == barrier) {
         out.add(n);
       }
     }
@@ -2315,7 +2488,7 @@ public class RingBarrierState {
    * A phase's split as configured, or — for a split of 0 — an even share of the cycle among the
    * active phases of its ring. Never below one tick, so every active phase keeps a window.
    */
-  private static long splitOrShare(TrafficSignalProgrammedPhasePlan plan,
+  private long splitOrShare(TrafficSignalProgrammedPhasePlan plan,
       TrafficSignalCoordinationPlan co, int ring, int phaseNumber, long cycle) {
     long s = co.getSplit(phaseNumber);
     if (s > 0L) {
@@ -2324,7 +2497,7 @@ public class RingBarrierState {
     int active = 0;
     for (int n : plan.getRingSequence(ring)) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p != null && p.isActive()) {
+      if (p != null && servable(p)) {
         active++;
       }
     }
@@ -2488,7 +2661,7 @@ public class RingBarrierState {
   String findSplitShortfall(TrafficSignalProgrammedPhasePlan plan) {
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p == null || !p.isActive()) {
+      if (p == null || !servable(p)) {
         continue;
       }
       long windowLen = windowEnd[n] - windowStart[n];
@@ -2691,7 +2864,7 @@ public class RingBarrierState {
         // only once the barrier before it has nothing left to serve. Served is judged from the
         // phase's effective window start, since it may have started in a skipped phase's time.
         TrafficSignalProgrammedPhase other = plan.getPhase(n);
-        if (n != phaseNumber && other != null && other.isActive() && n < tickRawCalled.length
+        if (n != phaseNumber && other != null && servable(other) && n < tickRawCalled.length
             && tickRawCalled[n]) {
           long sinceOpen = windowPos(effectiveWindowStart(plan, n));
           boolean served = lastGreenStart[n] != Long.MIN_VALUE
@@ -2800,7 +2973,7 @@ public class RingBarrierState {
     }
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
-      if (!coordPhase[n] || phase == null || !phase.isActive()
+      if (!coordPhase[n] || phase == null || !servable(phase)
           || n == ring1.activePhase || n == ring2.activePhase) {
         continue;
       }
@@ -2936,7 +3109,7 @@ public class RingBarrierState {
     long bestArc = Long.MAX_VALUE;
     for (int m = 1; m <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; m++) {
       TrafficSignalProgrammedPhase p = plan.getPhase(m);
-      if (m == n || p == null || !p.isActive() || coordPhase[m] || !tickRawCalled[m]
+      if (m == n || p == null || !servable(p) || coordPhase[m] || !tickRawCalled[m]
           || m == ring1.activePhase || m == ring2.activePhase
           || windowEnd[m] - windowStart[m] <= 0L || !conflicts(coord, ringNum, plan, m)
           || servedWindow[m] > windowInstance(m)) { // served early for that window already
@@ -2988,7 +3161,7 @@ public class RingBarrierState {
       if (n < 1 || n >= lockedCalls.length) {
         continue;
       }
-      if (!p.isActive() || !p.isLockCall()) {
+      if (!servable(p) || !p.isLockCall()) {
         lockedCalls[n] = false;
         continue;
       }
@@ -3005,11 +3178,12 @@ public class RingBarrierState {
   /** Whether a phase is calling for service (vehicle, pedestrian, or recall). */
   private boolean isCalled(TrafficSignalProgrammedPhasePlan plan,
       TrafficSignalProgrammedPhase phase) {
-    if (phase == null || !phase.isActive()
+    if (phase == null || !servable(phase)
         || phase.getCircuitIndex() >= tickCircuits.getCircuitCount()) {
       if (phase != null && phase.getPhaseNumber() >= 1
           && phase.getPhaseNumber() < committedCalls.length) {
         committedCalls[phase.getPhaseNumber()] = false; // cannot be served: drop the commitment
+        windowAccepted[phase.getPhaseNumber()] = false;
       }
       return false;
     }
@@ -3078,12 +3252,12 @@ public class RingBarrierState {
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       softCalled[n] = false; // cleared first so hasDemand below sees no soft call
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      real[n] = p != null && p.isActive()
+      real[n] = p != null && servable(p)
           && p.getCircuitIndex() < tickCircuits.getCircuitCount() && hasDemand(plan, p);
     }
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p == null || !p.isActive() || p.getRecallMode() != TrafficSignalRecallMode.SOFT) {
+      if (p == null || !servable(p) || p.getRecallMode() != TrafficSignalRecallMode.SOFT) {
         continue;
       }
       int ring = ringOf(plan, n);
@@ -3164,8 +3338,10 @@ public class RingBarrierState {
    * the phases that light it.
    */
   private boolean overlapDemand(TrafficSignalProgrammedPhasePlan plan, int phaseNumber) {
-    for (TrafficSignalProgrammedOverlap ov : plan.getVehicleOverlaps()) {
-      if (!ov.isActive() || ov.getCallPhase() != phaseNumber) {
+    List<TrafficSignalProgrammedOverlap> ovs = plan.getVehicleOverlaps();
+    for (int i = 0; i < ovs.size(); i++) {
+      TrafficSignalProgrammedOverlap ov = ovs.get(i);
+      if (!ov.isActive() || overlapOffNow(i) || ov.getCallPhase() != phaseNumber) {
         continue;
       }
       // A pedestrian-output overlap is called by its output circuit's button requests — there is
@@ -3516,7 +3692,7 @@ public class RingBarrierState {
     for (int n : pe.getExitPhases()) {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
       int ringNum = ringOf(plan, n);
-      if (phase == null || !phase.isActive() || ringNum == 0
+      if (phase == null || !servable(phase) || ringNum == 0
           || (barrier >= 0 && phase.getBarrier() != barrier)) {
         continue;
       }
@@ -3761,7 +3937,7 @@ public class RingBarrierState {
     }
     pruneFlashingLefts(plan, served);
     return AdvancedPhaseBuilder.buildForMovements(world, plan, circuits, overlaps, served, active,
-        upcoming, preemptFlashingLefts, preemptFlashingOverlaps);
+        upcoming, preemptFlashingLefts, preemptFlashingOverlaps, overlapOff);
   }
 
   /** Each of {@code phaseNumbers} served at {@code interval}, with no pedestrian interval. */
