@@ -1638,8 +1638,8 @@ def split_flap():
             ("frame.0", ("Black", "Schwarz", "Negro", "Svart")),
             ("frame.1", ("Bronze", "Bronze", "Bronce", "Brons")),
             ("frame.2", ("Grey", "Grau", "Gris", "Grå")),
-            ("gate", ("Gate (A1 to D20)", "Flugsteig (A1 bis D20)", "Puerta (A1 a D20)",
-                      "Gate (A1 till D20)")),
+            # short: it sits between the frame button and the field (A1 to D20)
+            ("gate", ("Gate", "Flugsteig", "Puerta", "Gate")),
             ("rows", ("Own rows %s to %s of %s (all empty: the flight schedule)",
                       "Eigene Zeilen %s bis %s von %s (alle leer: der Flugplan)",
                       "Filas propias %s a %s de %s (todas vacías: el horario de vuelos)",

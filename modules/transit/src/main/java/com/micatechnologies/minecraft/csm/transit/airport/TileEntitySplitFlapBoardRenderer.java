@@ -18,8 +18,11 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
@@ -90,6 +93,20 @@ public class TileEntitySplitFlapBoardRenderer
 
   private static final String FLAP_SPRITE = "csm:blocks/transit/airport/flap";
   private static final String FRAME_SPRITE = "csm:blocks/transit/airport/steel";
+
+  /**
+   * Puts the two sprites the boards are drawn with on the block atlas. The item models name
+   * them too, but a model nobody has drawn yet is not loaded where models load on demand
+   * (VintageFix's dynamic resources), and a sprite only such a model names is then missing.
+   */
+  public static final class Sprites {
+
+    @SubscribeEvent
+    public void onTextureStitch(TextureStitchEvent.Pre event) {
+      event.getMap().registerSprite(new ResourceLocation(FLAP_SPRITE));
+      event.getMap().registerSprite(new ResourceLocation(FRAME_SPRITE));
+    }
+  }
 
   private static final CsmDisplayListCache BOARDS =
       new CsmDisplayListCache("split-flap boards");

@@ -267,7 +267,19 @@ cancelled. With the daylight cycle off, the boards stop too.
   and the action bar says why. It doesn't check the gate.
 - **Gate sign**: right-click to step the number 1 to 20, sneak and right-click to step the letter
   A to D.
-- **Airport seating** joins like the platform bench, and you can sit in it.
+- **Airport seating** joins like the platform bench, and you can sit in it. It comes in black,
+  blue, brown, orange, tan and charcoal, and the **Airport Seating Table** joins into a row
+  between seats.
+- **The Body Scanner** is the walk-in security scanner, two blocks wide and two high. Walk through
+  it: the lamp and the **Body Scanner Monitor** beside it go green if you carry nothing it
+  objects to, or red with a refusal tone if you carry a sword, a bow, a tool or metal armour. It never stops you.
+- **Split-flap boards** (Departures, Arrivals, Gate) are the clattering mechanical boards. Blocks
+  of one kind side by side and stacked are one board, up to 8 wide and 5 high, and the wider it
+  is the more columns it shows. Flights come from the same schedule as the screens. The **Gate**
+  board is a single row along the top of its block, for over a gate desk: it shows that gate's
+  next flight. Right-click with an empty hand to set white or yellow letters, a black, bronze or
+  grey frame, the gate, or your own text for each row. Letters flip to their new value with a
+  clatter on the High performance preset; on lower presets they change at once, silently.
 - **Flight information boards** (Departures and Arrivals) glow at night. Boards of the same kind
   side by side and stacked are a bank: each lists seven flights, continuing from the board to its
   left or above, so a bank of six shows the next 42 flights.

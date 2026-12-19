@@ -26,6 +26,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /**
  * The transit module's proxy on the client: the renderers for the bus stop flag's route numbers,
@@ -36,6 +37,13 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
  * @since 2026.9
  */
 public class CsmTransitClientProxy extends CsmTransitCommonProxy {
+
+  @Override
+  public void preInit(FMLPreInitializationEvent event) {
+    super.preInit(event);
+    // before the first stitch, which comes between pre-initialization and initialization
+    MinecraftForge.EVENT_BUS.register(new TileEntitySplitFlapBoardRenderer.Sprites());
+  }
 
   @Override
   public void init(FMLInitializationEvent event) {
