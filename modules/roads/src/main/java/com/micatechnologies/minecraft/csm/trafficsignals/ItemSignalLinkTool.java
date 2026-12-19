@@ -136,11 +136,14 @@ public class ItemSignalLinkTool extends AbstractItem {
           TileEntityLaneControlController lane = (TileEntityLaneControlController) laneTe;
           boolean stop = pos.equals(lane.getFollowedController());
           lane.setFollowedController(stop ? null : pos);
+          // Name the lane controller: it stays selected from whenever it was last clicked.
+          BlockPos lanePos = lane.getPos();
+          String which = "The lane control controller at (" + lanePos.getX() + ","
+              + lanePos.getY() + "," + lanePos.getZ() + ")";
           player.sendMessage(new TextComponentString(stop
-              ? "The lane control controller follows its own clock again."
-              : "The lane control controller now follows this signal controller's running"
-                  + " pattern (pattern 1 = AM Peak column, and so on). Sneak-click again to"
-                  + " stop."));
+              ? which + " follows its own clock again."
+              : which + " now follows this signal controller's running pattern (pattern 1 ="
+                  + " AM Peak column, and so on). Sneak-click again to stop."));
           return EnumActionResult.SUCCESS;
         }
       }

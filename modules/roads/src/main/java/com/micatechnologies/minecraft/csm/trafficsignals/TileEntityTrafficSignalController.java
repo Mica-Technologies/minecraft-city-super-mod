@@ -876,7 +876,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         newPhase = advancedRuntime.tick(getWorld(), plan, circuits, overlaps, tickTime);
         int runningSlot = advancedRuntime.getActiveCoordinationSlot();
         if (runningSlot != runningPatternSlot) {
-          runningPatternSlot = runningSlot;   // a pattern change: once a cycle at the very most
+          runningPatternSlot = runningSlot;   // a pattern change: a few times a day
           markDirtySync(getWorld(), getPos(), true);   // to clients too: the panel shows it
         }
         showPreemptIndicators(advancedRuntime.getActivePreemptTriggerCircuit(plan),
@@ -2233,7 +2233,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public void applyAdvancedConfig(String action, int index, long value, int slot) {
     TrafficSignalProgrammedPhasePlan plan = getOrCreateProgrammedPhasePlan();
     // Choosing a pattern is operating the controller, not reprogramming it: no restart. The
-    // running engine takes the new choice up at its next cycle boundary.
+    // running engine takes the new choice up at its next cycle boundary, or at its next barrier
+    // when the plan says so.
     if ("co.manualSlot".equals(action)) {
       setManualPattern((int) value);
       return;
