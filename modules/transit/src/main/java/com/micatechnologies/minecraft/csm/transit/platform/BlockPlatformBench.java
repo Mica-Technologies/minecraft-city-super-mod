@@ -55,6 +55,9 @@ public class BlockPlatformBench extends BlockPlatformFixture {
   /** Half the width of the space another seat must not be in for this one to be free. */
   private static final double SEAT_ROOM = 0.15;
 
+  /** Whether this piece has seats: the table piece of a row has none. */
+  private final boolean seats;
+
   /**
    * Constructs a bench.
    *
@@ -62,7 +65,21 @@ public class BlockPlatformBench extends BlockPlatformFixture {
    * @param box          its box facing north, in sixteenths
    */
   public BlockPlatformBench(String registryName, double[] box) {
+    this(registryName, box, true);
+  }
+
+  /**
+   * Constructs a piece of a row, with or without seats. A piece without (the gate seating's
+   * table) is the same class as the seats, so it joins their rows ({@link CsmJoinFamilies#same}
+   * asks for one class and one family), and a click on it does nothing.
+   *
+   * @param registryName its registry name
+   * @param box          its box facing north, in sixteenths
+   * @param seats        whether it has seats to sit on
+   */
+  public BlockPlatformBench(String registryName, double[] box, boolean seats) {
     super(registryName, box);
+    this.seats = seats;
   }
 
   @Override
@@ -95,7 +112,7 @@ public class BlockPlatformBench extends BlockPlatformFixture {
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (player.isSneaking() || hand != EnumHand.MAIN_HAND) {
+    if (!seats || player.isSneaking() || hand != EnumHand.MAIN_HAND) {
       return false;
     }
     if (!getActualState(state, world, pos).getValue(SHAPE).isStraight()) {

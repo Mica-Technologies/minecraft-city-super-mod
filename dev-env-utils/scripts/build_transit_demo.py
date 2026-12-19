@@ -458,10 +458,11 @@ put(65, Y, 49, 'airport_gate_desk', N)
 put(66, Y, 49, 'airport_gate_desk', N)
 put(68, Y, 50, 'airport_boarding_pass_scanner', N)
 put(66, TR - 1, 50, 'airport_gate_sign', N, value(32))     # B12, over its desk by the door
-for x in range(60, 72):
-    put(x, Y, 42, 'airport_seating_black', S)
-for x in range(60, 72):
-    put(x, Y, 44, 'airport_seating_blue', S)
+# every colour, in rows that change colour and carry a table piece (the colours are one family)
+for z, row in ((42, ['black'] * 3 + ['table'] + ['brown'] * 4 + ['table'] + ['orange'] * 3),
+               (44, ['blue'] * 4 + ['table'] + ['tan'] * 3 + ['charcoal'] * 4)):
+    for i, colour in enumerate(row):
+        put(60 + i, Y, z, 'airport_seating_' + colour, S)
 put(61, TR - 1, 47, 'airport_flight_board_departures', N)
 put(62, TR - 1, 47, 'airport_flight_board_departures', N)
 fill(52, Y, 39, 56, Y, 39, 'airport_cart_rack', S)
