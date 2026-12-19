@@ -135,8 +135,8 @@ class PatternOmitTest {
 
   /**
    * Runs an engine a tick at a time and holds it to what must be true on every tick whatever the
-   * patterns are doing: no head goes from green to red without a yellow, and the bus head and the
-   * right-turn head are never both out of red.
+   * patterns are doing: no head goes from green to red without a yellow or from red to yellow,
+   * and the bus head and the right-turn head are never both out of red.
    */
   private static final class Run {
     final RingBarrierState rb = new RingBarrierState();
@@ -172,6 +172,8 @@ class PatternOmitTest {
           assertTrue(now != 'R' && now != '-', what + ": head " + pos + " went " + before
               + " to " + now + " with no yellow at t=" + t);
         }
+        assertFalse(before != null && before == 'R' && now == 'Y',
+            what + ": head " + pos + " went red to yellow at t=" + t);
         anyGreen |= now == 'G';
       }
       char bus = shown.get(BUS_HEAD);
