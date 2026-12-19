@@ -1130,7 +1130,8 @@ is read as the first of `priorities`). `logic/AdvancedPlanJson` is the mapper (G
   each phase's informational `hasPedestrianSignals` (from its circuit's ped heads).
 - **Import is "absent means keep".** Fields a plan leaves out keep the controller's values;
   listed phases are set and unlisted phases disabled; unlisted pattern slots are kept; the three
-  lists are replaced whole when present. Times clamp to 0..12000 as the panel clamps them, a PED
+  lists are replaced whole when present (one exception: an overlap without `offInPatterns` keeps
+  that setting from the controller's overlap in the same place, §5c). Times clamp to 0..12000 as the panel clamps them, a PED
   preempt trigger becomes THROUGH as on the panel, and a phase's ring follows the sequence it is
   in. The import is atomic — it works on a copy, and any problem (bad JSON, an unknown enum, a
   phase out of range or listed twice, a fractional time) throws `PlanFormatException` naming the
