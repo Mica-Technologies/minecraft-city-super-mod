@@ -47,9 +47,27 @@ The overhead head itself, drawn by `TileEntityLaneControlSignalRenderer`. Its as
 | `YELLOW_LEFT_ARROW`, `YELLOW_RIGHT_ARROW` | merge warning |
 | `RED_X` | closed |
 | `OFF` | dark |
+| `BUS_ONLY`, `DIAMOND`, `BUS` | preferential: open to buses (or whoever the diamond is posted for), closed to everyone else |
 
-`LaneControlGroup.isOpen(aspect)` is the single definition of "traffic may use this lane", and the
-clearance rule below is written against it.
+`LaneControlGroup.isOpen(aspect)` is the single definition of "general traffic may use this lane",
+`isPreferential(aspect)` of "one class of vehicle may", and the clearance rule below is written
+against the two.
+
+The three preferential legends (issue #439) are for a part-time bus or HOV lane: `BUS_ONLY` reads
+BUS / ONLY, `DIAMOND` is the preferential-lane diamond, `BUS` a front-view bus symbol, all white.
+
+**The ordinal is a contract.** A placed signal stores it (`sT`), a group stores it per slot (`as`),
+and the face atlas is indexed by it, so a new aspect is appended to `LaneControlSignalType` and
+nothing is ever inserted or reordered. That is why the table above is not in enum order: the enum
+runs `GREEN_ARROW` 0, `OFF` 1, `RED_X` 2, `SHARED_TURN` 3, `TURN` 4, `YELLOW_LEFT_ARROW` 5,
+`YELLOW_RIGHT_ARROW` 6, `YELLOW_X` 7, `BUS_ONLY` 8, `DIAMOND` 9, `BUS` 10
+(`LaneControlGroupTest.aspectOrdinalsAreAContract`).
+
+**The faces** are one atlas, `lane_control_signal_atlas.png`: a 4 x 4 grid of 256 px tiles in
+ordinal order (`LaneControlSignalTextureMap`), five of them spare. The arrows and X's are
+hand-drawn tiles; `dev-env-utils/scripts/gen_lane_control_aspects.py` draws the three preferential
+tiles over `off.png` and writes the atlas, with a `--check`. `LaneControlSignalAtlasTool` writes the
+same atlas from the same list.
 
 A signal in no group **keeps working by hand** through its own GUI (id 13), exactly as it did
 before controllers existed. That is deliberate: every lane control signal already placed in a world
@@ -78,7 +96,7 @@ for nothing.
 When a group's target aspect differs from what it is showing:
 
 ```
-if the current aspect is open (and is not already YELLOW_X):
+if LaneControlGroup.needsClearance(current, target):
     push YELLOW_X, hold for the group's clearance interval, then push the target
 else:
     push the target immediately
@@ -87,6 +105,17 @@ else:
 **Closing a lane warns it first; opening one does not**, because there is nobody in it to warn.
 That asymmetry is the entire reason the transition is modelled rather than snapped, and it is the
 lane-control equivalent of the signal system's clearance invariant.
+
+`needsClearance` asks whether somebody who may be in the lane now may not stay in it:
+
+| Leaving | Warns when the target is |
+|---|---|
+| an open aspect | anything else: closed, another use of the lane, or a preferential legend (general traffic is being turned out for the buses) |
+| a preferential aspect | closed or dark only. Buses to general traffic turns nobody out, and one preferential legend to another is the same lane |
+| a closed aspect, or nothing yet | never |
+
+So a part-time bus lane set to `BUS_ONLY` in the peak and `GREEN_ARROW` otherwise shows the yellow
+X at the start of the peak and none at the end of it.
 
 ### Membership is exclusive
 
@@ -176,7 +205,10 @@ aspect cell per slot, the clearance, the linked signal count, and add/remove.
 
 ## Tests
 
-`LaneControlGroupTest` covers the open/closed reading of every aspect, a group starting dark in
+`LaneControlControllerRefreshTest` covers when the repeat is due. `LaneControlGroupTest` pins the
+aspect ordinals, gives every aspect its own atlas tile, and covers the clearance rule (general
+traffic to buses warns, buses to general traffic does not, a bus lane closing warns, the older
+open and closed cases unchanged), as well as the open/closed reading of every aspect, a group starting dark in
 every slot, refusing a duplicate signal, out-of-range slots clamping rather than throwing,
 non-negative clearance, aspect cycling wrapping, and the NBT round trip including an empty compound
 producing a usable group.

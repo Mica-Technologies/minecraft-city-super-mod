@@ -101,4 +101,86 @@ class LaneControlGroupTest {
     assertEquals(LaneControlGroup.DEFAULT_CLEARANCE, restored.getClearanceTicks());
     assertEquals(LaneControlSignalType.OFF, restored.getAspect(0));
   }
+
+  @Test
+  void aspectOrdinalsAreAContract() {
+    // A placed signal (sT) and a group (as) store the ordinal and the atlas is indexed by it, so
+    // a new aspect goes at the end and nothing already placed changes its face.
+    LaneControlSignalType[] expected = {
+        LaneControlSignalType.GREEN_ARROW, LaneControlSignalType.OFF,
+        LaneControlSignalType.RED_X, LaneControlSignalType.SHARED_TURN,
+        LaneControlSignalType.TURN, LaneControlSignalType.YELLOW_LEFT_ARROW,
+        LaneControlSignalType.YELLOW_RIGHT_ARROW, LaneControlSignalType.YELLOW_X,
+        LaneControlSignalType.BUS_ONLY, LaneControlSignalType.DIAMOND,
+        LaneControlSignalType.BUS,
+    };
+    for (int ordinal = 0; ordinal < expected.length; ordinal++) {
+      assertEquals(expected[ordinal], LaneControlSignalType.fromNBT(ordinal), "ordinal " + ordinal);
+    }
+  }
+
+  @Test
+  void everyAspectHasItsOwnAtlasTile() {
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    for (LaneControlSignalType type : LaneControlSignalType.values()) {
+      float[] uv = LaneControlSignalTextureMap.getAtlasUV(type);
+      assertTrue(uv[0] >= 0f && uv[1] >= 0f && uv[2] <= 1f && uv[3] <= 1f,
+          type + " falls off the atlas");
+      assertTrue(seen.add(uv[0] + "," + uv[1]), type + " shares a tile");
+    }
+  }
+
+  @Test
+  void thePreferentialLegendsAreNotOpenToGeneralTraffic() {
+    for (LaneControlSignalType type : new LaneControlSignalType[] {
+        LaneControlSignalType.BUS_ONLY, LaneControlSignalType.DIAMOND,
+        LaneControlSignalType.BUS}) {
+      assertTrue(LaneControlGroup.isPreferential(type), type.toString());
+      assertFalse(LaneControlGroup.isOpen(type), type.toString());
+    }
+    assertFalse(LaneControlGroup.isPreferential(LaneControlSignalType.GREEN_ARROW));
+    assertFalse(LaneControlGroup.isPreferential(LaneControlSignalType.RED_X));
+  }
+
+  @Test
+  void generalTrafficIsWarnedBeforeTheLaneGoesToBuses() {
+    // The part-time bus lane: open off-peak, buses only in the peak.
+    assertTrue(LaneControlGroup.needsClearance(
+        LaneControlSignalType.GREEN_ARROW, LaneControlSignalType.BUS_ONLY));
+    // Handing it back turns nobody out.
+    assertFalse(LaneControlGroup.needsClearance(
+        LaneControlSignalType.BUS_ONLY, LaneControlSignalType.GREEN_ARROW));
+    // One preferential legend to another is the same lane.
+    assertFalse(LaneControlGroup.needsClearance(
+        LaneControlSignalType.BUS_ONLY, LaneControlSignalType.DIAMOND));
+  }
+
+  @Test
+  void aBusLaneIsWarnedBeforeItCloses() {
+    assertTrue(LaneControlGroup.needsClearance(
+        LaneControlSignalType.BUS, LaneControlSignalType.RED_X));
+    assertTrue(LaneControlGroup.needsClearance(
+        LaneControlSignalType.DIAMOND, LaneControlSignalType.OFF));
+    // The warning itself is not warned about.
+    assertFalse(LaneControlGroup.needsClearance(
+        LaneControlSignalType.BUS_ONLY, LaneControlSignalType.YELLOW_X));
+  }
+
+  @Test
+  void theOlderClearanceRuleIsUnchanged() {
+    // Leaving an open aspect always warned, whatever came next; leaving a closed one never did.
+    for (LaneControlSignalType target : LaneControlSignalType.values()) {
+      if (target != LaneControlSignalType.GREEN_ARROW) {
+        assertTrue(LaneControlGroup.needsClearance(LaneControlSignalType.GREEN_ARROW, target),
+            "green arrow to " + target);
+      }
+      assertFalse(LaneControlGroup.needsClearance(LaneControlSignalType.RED_X, target),
+          "red X to " + target);
+      assertFalse(LaneControlGroup.needsClearance(LaneControlSignalType.YELLOW_X, target),
+          "yellow X to " + target);
+      assertFalse(LaneControlGroup.needsClearance(null, target), "first push of " + target);
+    }
+    assertFalse(LaneControlGroup.needsClearance(
+        LaneControlSignalType.GREEN_ARROW, LaneControlSignalType.GREEN_ARROW));
+  }
 }

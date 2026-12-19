@@ -10,7 +10,7 @@ them off the clock.
 
 ## The signals
 
-One block, eight aspects, hung over the lane it controls:
+One block, eleven aspects, hung over the lane it controls:
 
 | Aspect | Means |
 |---|---|
@@ -19,7 +19,12 @@ One block, eight aspects, hung over the lane it controls:
 | **Yellow X** | The lane is closing — get out of it |
 | **Yellow left / right arrow** | Merge that way |
 | **Shared turn**, **Turn** | Turning uses |
+| **Bus Only**, **Bus Symbol** | The lane is for buses only |
+| **Diamond (HOV)** | The lane is a preferential lane, for whoever its signs say |
 | **Off** | Dark |
+
+The last three are for a part-time bus or carpool lane: show **Bus Only** in the peak and a
+**green arrow** the rest of the day, and the lane changes hands on the clock.
 
 Right-click a signal to set its aspect, body and visor colour, visor type, mount and tilt by hand.
 A signal that belongs to no group keeps whatever you set, indefinitely — you do not need a
@@ -78,6 +83,10 @@ default), and only then shows the new aspect.
 
 **Opening a lane does not wait**, because there is nobody in it to warn. That asymmetry is the one
 piece of real signal timing in this block.
+
+A bus lane follows the same idea. Going from open to **Bus Only** shows the yellow X first, because
+general traffic is being turned out. Going from **Bus Only** back to open does not, and a bus lane
+that closes altogether warns its buses.
 
 ### Running it by hand
 

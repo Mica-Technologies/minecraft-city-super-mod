@@ -10,7 +10,12 @@ public enum LaneControlSignalType implements IStringSerializable {
     TURN("turn", "Turn"),
     YELLOW_LEFT_ARROW("yellow_left_arrow", "Yellow Left Arrow"),
     YELLOW_RIGHT_ARROW("yellow_right_arrow", "Yellow Right Arrow"),
-    YELLOW_X("yellow_x", "Yellow X");
+    YELLOW_X("yellow_x", "Yellow X"),
+    // Preferential-lane legends (issue #439). New aspects go at the end, always: a placed
+    // signal and a controller group both store the ordinal, and the face atlas is indexed by it.
+    BUS_ONLY("bus_only", "Bus Only"),
+    DIAMOND("diamond", "Diamond (HOV)"),
+    BUS("bus", "Bus Symbol");
 
     private final String name;
     private final String friendlyName;

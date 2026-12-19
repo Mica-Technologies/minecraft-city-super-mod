@@ -213,9 +213,8 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
       if (now < clearanceUntil.get(i)) {
         continue; // still warning the lane; the YELLOW X is already pushed
       }
-      if (LaneControlGroup.isOpen(current) && group.getClearanceTicks() > 0L
-          && current != LaneControlSignalType.YELLOW_X) {
-        // Closing or re-purposing an open lane: warn it first.
+      if (group.getClearanceTicks() > 0L && LaneControlGroup.needsClearance(current, target)) {
+        // Closing or re-purposing a lane somebody may be in: warn it first.
         push(group, LaneControlSignalType.YELLOW_X);
         shown.set(i, LaneControlSignalType.YELLOW_X);
         clearanceUntil.set(i, now + group.getClearanceTicks());

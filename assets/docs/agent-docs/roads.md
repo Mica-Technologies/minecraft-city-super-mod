@@ -223,6 +223,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   its off and on models (the toggle moves, so on is geometry), the legend and lamp textures and
   the blockstate; prints the bounding box `BlockTrafficSignalPatternSwitch` uses; `--check` fails
   on drift. The legend is drawn marks, not lettering, so the output does not depend on fonts
+- `gen_lane_control_aspects.py` -- the lane control signal's three preferential-lane faces
+  (`bus_only`, `diamond`, `bus`, white over `off.png`; #439) and the face atlas
+  `lane_control_signal_atlas.png`, a 4 x 4 grid in `LaneControlSignalType` ordinal order. The
+  arrows and X's are hand-drawn tiles it only reads. Append to its `ORDER`, the enum and
+  `LaneControlSignalAtlasTool` together, never insert. `--check`.
 - `gen_preempt_detector.py` -- the preempt detector's model and blockstate: a small black optical
   head (octagon body, lens in a bezel, cable connector, stepped sun-shield fin) on a mount stub
   reaching down to a thin traffic pole in the cell below, so it sits on top of a mast arm; and on
