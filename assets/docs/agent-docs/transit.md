@@ -74,8 +74,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   desk's body by `corner_elements.py`, keyed on Core's `shape`), the airline panel
   stepped by metadata, the self check-in kiosk, queue stanchions whose belts reach every
   neighbour, the security lane (X-ray with an animated belt, rollers, divesting table) and trays
-  that drop onto it, the gate desk, boarding pass scanner, beam seating on the platform bench's
-  seats and corner table, the departures and arrivals boards (screen texture only: the rows are the renderer's,
+  that drop onto it, the body scanner (one booth cut into its four cells by `scanner_cell`,
+  written three times for its idle, clear and alarm lamps) and its monitor, the gate desk,
+  boarding pass scanner, beam seating in six colours on the platform bench's
+  seats and corner table with its table piece, the departures and arrivals boards (screen texture only: the rows are the renderer's,
   its layout numbers shared with `TileEntityFlightBoardRenderer`), the baggage carousel (sixteen
   tops by open sides, the plates animated clockwise), carts and the cart rack, the gate sign
   (letter and number cells, 24 textures for 80 gates) and five hanging wayfinding signs with

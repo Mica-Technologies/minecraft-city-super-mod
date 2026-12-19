@@ -2,7 +2,7 @@
 
 Public transit: bus stop flags, timetable and map cases and the arrival display (road signs, stood on the Road Signs tab's sign posts), bus shelters, bus station departure boards, fare gates, the fare vending machine and the tickets and cards they take, station and platform fit-out, station entrances and fare lines, and the airport terminal and airside.
 
-!!! info "185 blocks in this tab"
+!!! info "186 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -33,6 +33,7 @@ Public transit: bus stop flags, timetable and map cases and the arrival display 
 | Baggage Cart | `csm:airport_baggage_cart` | 3 | 12 | pickaxe | 1 |
 | Baggage Tug | `csm:airport_baggage_tug` | 3 | 12 | pickaxe | 1 |
 | Boarding Pass Scanner | `csm:airport_boarding_pass_scanner` | 2.0 | 6.0 | pickaxe | 1 |
+| Body Scanner Monitor | `csm:airport_body_scanner_monitor` | 2.0 | 6.0 | pickaxe | 1 |
 | Bus Arrival Board (3x1) | `csm:bus_arrival_board_3x1` | 2.0 | 6.0 | pickaxe | 1 |
 | Bus Arrival Board (5x2) | `csm:bus_arrival_board_5x2` | 2.0 | 6.0 | pickaxe | 1 |
 | Bus Arrival Display | `csm:bus_stop_arrival_display` | 2 | 10 | pickaxe | 1 |

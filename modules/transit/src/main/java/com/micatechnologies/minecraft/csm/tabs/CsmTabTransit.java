@@ -9,6 +9,8 @@ import com.micatechnologies.minecraft.csm.transit.airport.BlockAirportCounter;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockBagDropScale;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockBaggageCarousel;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockBoardingPassScanner;
+import com.micatechnologies.minecraft.csm.transit.airport.BlockBodyScanner;
+import com.micatechnologies.minecraft.csm.transit.airport.BlockBodyScannerMonitor;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockCheckinDesk;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockFlightBoard;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockFlightBoardLarge;
@@ -298,6 +300,8 @@ public class CsmTabTransit extends CsmTab {
     initTabBlock(new BlockSecurityTray("airport_security_trays"));
     initTabBlock(new BlockSecurityTray("airport_security_tray_items"));
     initTabBlock(new BlockBoardingPassScanner("airport_boarding_pass_scanner", new double[]{4.5, 0, 4.5, 11.5, 14, 11}));
+    initTabBlock(new BlockBodyScanner(0));
+    initTabBlock(new BlockBodyScannerMonitor("airport_body_scanner_monitor", new double[]{2.5, 0, 4.4, 13.5, 26, 11}));
     initTabBlock(new BlockPlatformBench("airport_seating_black", new double[]{0, 0, 2.8, 16, 15, 11}));
     initTabBlock(new BlockPlatformBench("airport_seating_blue", new double[]{0, 0, 2.8, 16, 15, 11}));
     initTabBlock(new BlockPlatformBench("airport_seating_brown", new double[]{0, 0, 2.8, 16, 15, 11}));

@@ -1,0 +1,160 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "cell": "0"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell0"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell": "0"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell": "0"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell": "0"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell": "1"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell": "1"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell": "1"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell": "1"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell": "2"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell": "2"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell": "2"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell": "2"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell": "3"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell": "3"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell": "3"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell": "3"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_body_scanner_alarm_cell3",
+        "y": 270
+      }
+    }
+  ]
+}
