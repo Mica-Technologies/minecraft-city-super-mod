@@ -111,6 +111,16 @@ nothing to do.
 `push` also skips positions in unloaded chunks. Reaching into one would force it to load, and a
 controller with signals spread down a corridor would keep the whole corridor loaded.
 
+### The repeat
+
+A signal skipped that way would keep its old aspect: the group is recorded as showing the target,
+and nothing writes to a group that already shows it. So every `REFRESH_INTERVAL` (100 ticks) the
+controller pushes each group's current aspect again (`isRefreshDue`), which is what brings a head
+that loaded late into line (issue #441). `setSignalType` returns without a sync for an aspect the
+signal already shows, so the repeat costs a tile entity lookup per loaded signal and no packets.
+A head that loads during a clearance gets the YELLOW X at the next repeat, or the target if the
+clearance has ended by then.
+
 ---
 
 ## Linking
