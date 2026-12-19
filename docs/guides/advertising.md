@@ -46,6 +46,39 @@ or build your own structure.
 The ads come in categories -- food, drinks, cars, civic notices and so on -- plus **Vintage**,
 eighteen real print ads from 1900 to 1910, and **Server** for your server's own.
 
+## Hanging flags
+
+The **Large Hanging Flag** and **Small Hanging Flag** are for a terminal concourse, an arena's
+rafters or a city hall atrium: place one under a ceiling and a flag hangs below it, 3 blocks wide
+and 5 high (the small one is about 2 by 3). Only the rod at the top is a block. The cloth takes
+no space, so you can hang a row over a walkway and walk straight under and through it. Flags sway
+gently, except on the Low performance preset.
+
+Right-click a flag with an empty hand to choose what it shows:
+
+- **A preset**: search the list by name. There are 220: every United Nations member, the UN and
+  EU flags, a set of territories and home nations (Scotland, Wales, Hong Kong, Puerto Rico and so
+  on), and banners for the four airlines the airport blocks use.
+- **A custom design**: type one in the line at the bottom, a ground colour and then up to eight
+  shapes, such as `blue;stripe_top:white;circle:#FFCC00`. Colours are the sixteen dye names or
+  `#RRGGBB`. Shapes: `half_top`, `half_bottom`, `half_left`, `half_right`, `stripe_top`,
+  `stripe_middle`, `stripe_bottom`, `stripe_left`, `stripe_center`, `stripe_right`, `band_top`,
+  `band_bottom`, `border`, `cross`, `nordic_cross`, `saltire`, `diagonal_left`, `diagonal_right`,
+  `circle`, `circle_small`, `ring`, `diamond`, `canton`, `chevron`, `notch`, `star`. Later shapes
+  paint over earlier ones. Choosing a preset clears the design.
+
+**The Flag Row Hanger** hangs a whole row at once. Use it on the underside of a ceiling and it
+hangs five flags, four blocks apart, away to your right and facing you, each the next flag in the
+list, so a second click further along carries on where the first row stopped. Sneak and use it in
+the air to change how many (2 to 12), sneak and use it on a block to change the spacing (2 to 10
+blocks). Use it on a flag to start the next row from that flag. Hold a Small Hanging Flag in your
+other hand to hang small ones.
+
+Ops and build scripts can set a flag with [`/csm flag`](../getting-started/commands.md#csm-flag),
+or with `/blockdata <x> <y> <z> {preset:"jp"}`.
+
+The country flags are from [flag-icons](https://github.com/lipis/flag-icons) (MIT licence).
+
 ## Your server's own ads
 
 Put PNG images in the server's `config/csm/ads/` folder and restart it. They appear under the

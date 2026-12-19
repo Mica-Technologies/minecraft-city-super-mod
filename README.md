@@ -528,6 +528,14 @@ The DFKI voices are bundled unmodified and attributed to [DFKI GmbH](https://www
 The CMU voices are from the [CMU Arctic](http://www.festvox.org/cmu_arctic/) speech corpus,
 Copyright (c) 2003 Carnegie Mellon University.
 
+### Flag artwork (CSM: Signage & Advertising)
+
+The country, territory and organisation flags the hanging flags show are drawn from
+[flag-icons](https://github.com/lipis/flag-icons) 7.2.3, Copyright (c) 2013 Panayiotis Lipiridis,
+under the MIT licence. `dev-env-utils/scripts/gen_hanging_flags.py` rasterises them onto one
+texture; the licence text ships inside the Signage jar at
+`assets/csm/flags/LICENSE-flag-icons.txt`.
+
 ### City sound recordings (CSM: Biomes)
 
 The 48 city soundscape sounds in the Biomes jar (traffic, crowds, harbours, trains, suburbs, farms

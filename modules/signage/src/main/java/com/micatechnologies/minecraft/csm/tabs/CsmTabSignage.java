@@ -4,6 +4,8 @@ import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.signage.AdBoardKind;
 import com.micatechnologies.minecraft.csm.signage.BlockAdBoard;
+import com.micatechnologies.minecraft.csm.signage.flag.BlockHangingFlag;
+import com.micatechnologies.minecraft.csm.signage.flag.ItemFlagRowHanger;
 import net.minecraft.block.Block;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -79,5 +81,8 @@ public class CsmTabSignage extends CsmTab {
     initTabBlock(new BlockAdBoard("ad_kiosk")); // Ad Kiosk
     initTabBlock(new BlockAdBoard("ad_kiosk_large")); // Large Ad Kiosk
     initTabBlock(new BlockAdBoard("ad_shelter_panel")); // Bus Shelter Ad Panel
+    initTabBlock(new BlockHangingFlag("hanging_flag_large", true)); // Large Hanging Flag
+    initTabBlock(new BlockHangingFlag("hanging_flag_small", false)); // Small Hanging Flag
+    initTabItem(new ItemFlagRowHanger()); // Flag Row Hanger
   }
 }

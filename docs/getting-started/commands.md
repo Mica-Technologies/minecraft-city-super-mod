@@ -8,6 +8,7 @@ to be an op. `/csmclient` runs in your own game and anyone can use it.
 |---|---|---|
 | [`/csm`](#csm) (alias `/citysupermod`) | Core | The config file, traffic pole connections, and diagnostics |
 | [`/csm biome`](#csm-biome) | Biomes | Painting city biomes onto a district |
+| [`/csm flag`](#csm-flag) | Signage & Advertising | Setting what a hanging flag shows |
 | [`/csmfirealarm`](#csmfirealarm) | Life Safety | Wiring a whole building to a fire alarm panel at once, checking a panel, and testing it without touching it |
 | [`/csmhvac`](#csmhvac) | HVAC | Inspecting and testing the room temperature simulation |
 | [`/csmlighting`](#csmlighting) | Lighting | Repairing the light a lamp throws |
@@ -64,6 +65,19 @@ area:
 
 `undo` puts back your last paint. `info` names the biome where you stand. `list` lists the city
 biome ids. See [City Biomes](../guides/biomes.md).
+
+### `/csm flag`
+
+```
+/csm flag set <x> <y> <z> <preset>
+/csm flag design <x> <y> <z> <design>
+/csm flag list [text]
+```
+
+Added by **CSM: Signage & Advertising**. `set` gives the hanging flag at that position a preset
+(`us`, `jp`, `gb-sct`, `un`, `airline_kestrel`, ...) and drops any custom design. `design` gives
+it a custom design, such as `blue;stripe_top:white;circle:#FFCC00`. `list` shows the preset ids
+and names, or only those matching `text`. See [Hanging flags](../guides/advertising.md#hanging-flags).
 
 ### Diagnostics
 

@@ -1,5 +1,9 @@
 package com.micatechnologies.minecraft.csm.signage;
 
+import com.micatechnologies.minecraft.csm.CommandCsm;
+import com.micatechnologies.minecraft.csm.signage.flag.FlagCommand;
+import com.micatechnologies.minecraft.csm.signage.flag.HangingFlagPacket;
+
 import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
@@ -81,6 +85,9 @@ public class CsmSignage {
         Side.SERVER);
     NETWORK.registerMessage(ServerAdPackets.ChunkHandler.class, ServerAdPackets.Chunk.class,
         Side.CLIENT);
+    NETWORK.registerMessage(HangingFlagPacket.Handler.class, HangingFlagPacket.class,
+        Side.SERVER);
+    CommandCsm.registerSubcommand("flag", new FlagCommand());
     MinecraftForge.EVENT_BUS.register(new ServerAdSync.Events());
     CsmLifecycleHooks.onPlayerLoggedOut(ServerAdSync::forget);
     proxy.preInit(event);

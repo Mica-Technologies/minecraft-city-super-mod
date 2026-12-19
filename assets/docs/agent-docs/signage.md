@@ -15,6 +15,14 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   into the gitignored `_vintage_cache/`, refuses any file Commons does not record as public
   domain, sets it whole on a flat backdrop in the ad shapes, and writes `ads/vintage.json` and
   `ads/vintage-sources.md`. Paces its requests and backs off on HTTP 429; `--check`, `--sheet`
+- `gen_hanging_flags.py` -- the hanging flags: the 2048 x 2048 flag sheet
+  (`textures/flags/flags.png`, 220 presets in 96 x 160 cells, a texture of its own, not atlas
+  sprites) and its `flags/flags.json` catalogue, the two rod models and blockstates, the item
+  icons, the row hanger's icon and the lang lines in all four files. Country flags are flag-icons
+  7.2.3 (MIT), downloaded on first run to the gitignored `.tmp/flag-icons-7.2.3/` and rasterised
+  with `resvg_py`; only its licence is committed. Preset ids are a contract (worlds store them):
+  add to `EXTRA` or `LIVERIES`, never rename. `--check` compares everything but re-renders the
+  sheet only when the archive is already downloaded; `--fragments` prints the tab lines
 - `gen_ad_boards.py` -- the advertising boards' blocks: the backing and aluminium frame models,
   the multipart blockstate shared by a board's controller and its parts (frame only on the edge
   blocks, picked from actual state; left and right strips run the full height and top and bottom

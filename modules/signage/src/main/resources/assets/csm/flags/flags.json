@@ -1,0 +1,1111 @@
+{
+  "source": "flag-icons 7.2.3 (MIT); liveries drawn by gen_hanging_flags.py",
+  "sheet": 2048,
+  "cellWidth": 96,
+  "cellHeight": 160,
+  "pad": 1,
+  "columns": 20,
+  "white": 239,
+  "flags": [
+    {
+      "id": "af",
+      "name": "Afghanistan",
+      "cell": 0
+    },
+    {
+      "id": "al",
+      "name": "Albania",
+      "cell": 1
+    },
+    {
+      "id": "dz",
+      "name": "Algeria",
+      "cell": 2
+    },
+    {
+      "id": "ad",
+      "name": "Andorra",
+      "cell": 3
+    },
+    {
+      "id": "ao",
+      "name": "Angola",
+      "cell": 4
+    },
+    {
+      "id": "ag",
+      "name": "Antigua and Barbuda",
+      "cell": 5
+    },
+    {
+      "id": "ar",
+      "name": "Argentina",
+      "cell": 6
+    },
+    {
+      "id": "am",
+      "name": "Armenia",
+      "cell": 7
+    },
+    {
+      "id": "au",
+      "name": "Australia",
+      "cell": 8
+    },
+    {
+      "id": "at",
+      "name": "Austria",
+      "cell": 9
+    },
+    {
+      "id": "az",
+      "name": "Azerbaijan",
+      "cell": 10
+    },
+    {
+      "id": "bs",
+      "name": "Bahamas",
+      "cell": 11
+    },
+    {
+      "id": "bh",
+      "name": "Bahrain",
+      "cell": 12
+    },
+    {
+      "id": "bd",
+      "name": "Bangladesh",
+      "cell": 13
+    },
+    {
+      "id": "bb",
+      "name": "Barbados",
+      "cell": 14
+    },
+    {
+      "id": "by",
+      "name": "Belarus",
+      "cell": 15
+    },
+    {
+      "id": "be",
+      "name": "Belgium",
+      "cell": 16
+    },
+    {
+      "id": "bz",
+      "name": "Belize",
+      "cell": 17
+    },
+    {
+      "id": "bj",
+      "name": "Benin",
+      "cell": 18
+    },
+    {
+      "id": "bt",
+      "name": "Bhutan",
+      "cell": 19
+    },
+    {
+      "id": "bo",
+      "name": "Bolivia",
+      "cell": 20
+    },
+    {
+      "id": "ba",
+      "name": "Bosnia and Herzegovina",
+      "cell": 21
+    },
+    {
+      "id": "bw",
+      "name": "Botswana",
+      "cell": 22
+    },
+    {
+      "id": "br",
+      "name": "Brazil",
+      "cell": 23
+    },
+    {
+      "id": "bn",
+      "name": "Brunei",
+      "cell": 24
+    },
+    {
+      "id": "bg",
+      "name": "Bulgaria",
+      "cell": 25
+    },
+    {
+      "id": "bf",
+      "name": "Burkina Faso",
+      "cell": 26
+    },
+    {
+      "id": "bi",
+      "name": "Burundi",
+      "cell": 27
+    },
+    {
+      "id": "kh",
+      "name": "Cambodia",
+      "cell": 28
+    },
+    {
+      "id": "cm",
+      "name": "Cameroon",
+      "cell": 29
+    },
+    {
+      "id": "ca",
+      "name": "Canada",
+      "cell": 30
+    },
+    {
+      "id": "cv",
+      "name": "Cape Verde",
+      "cell": 31
+    },
+    {
+      "id": "cf",
+      "name": "Central African Republic",
+      "cell": 32
+    },
+    {
+      "id": "td",
+      "name": "Chad",
+      "cell": 33
+    },
+    {
+      "id": "cl",
+      "name": "Chile",
+      "cell": 34
+    },
+    {
+      "id": "cn",
+      "name": "China",
+      "cell": 35
+    },
+    {
+      "id": "co",
+      "name": "Colombia",
+      "cell": 36
+    },
+    {
+      "id": "km",
+      "name": "Comoros",
+      "cell": 37
+    },
+    {
+      "id": "cg",
+      "name": "Congo (Brazzaville)",
+      "cell": 38
+    },
+    {
+      "id": "cd",
+      "name": "Congo (Kinshasa)",
+      "cell": 39
+    },
+    {
+      "id": "cr",
+      "name": "Costa Rica",
+      "cell": 40
+    },
+    {
+      "id": "hr",
+      "name": "Croatia",
+      "cell": 41
+    },
+    {
+      "id": "cu",
+      "name": "Cuba",
+      "cell": 42
+    },
+    {
+      "id": "cy",
+      "name": "Cyprus",
+      "cell": 43
+    },
+    {
+      "id": "cz",
+      "name": "Czechia",
+      "cell": 44
+    },
+    {
+      "id": "dk",
+      "name": "Denmark",
+      "cell": 45
+    },
+    {
+      "id": "dj",
+      "name": "Djibouti",
+      "cell": 46
+    },
+    {
+      "id": "dm",
+      "name": "Dominica",
+      "cell": 47
+    },
+    {
+      "id": "do",
+      "name": "Dominican Republic",
+      "cell": 48
+    },
+    {
+      "id": "tl",
+      "name": "East Timor",
+      "cell": 49
+    },
+    {
+      "id": "ec",
+      "name": "Ecuador",
+      "cell": 50
+    },
+    {
+      "id": "eg",
+      "name": "Egypt",
+      "cell": 51
+    },
+    {
+      "id": "sv",
+      "name": "El Salvador",
+      "cell": 52
+    },
+    {
+      "id": "gq",
+      "name": "Equatorial Guinea",
+      "cell": 53
+    },
+    {
+      "id": "er",
+      "name": "Eritrea",
+      "cell": 54
+    },
+    {
+      "id": "ee",
+      "name": "Estonia",
+      "cell": 55
+    },
+    {
+      "id": "sz",
+      "name": "Eswatini",
+      "cell": 56
+    },
+    {
+      "id": "et",
+      "name": "Ethiopia",
+      "cell": 57
+    },
+    {
+      "id": "fj",
+      "name": "Fiji",
+      "cell": 58
+    },
+    {
+      "id": "fi",
+      "name": "Finland",
+      "cell": 59
+    },
+    {
+      "id": "fr",
+      "name": "France",
+      "cell": 60
+    },
+    {
+      "id": "ga",
+      "name": "Gabon",
+      "cell": 61
+    },
+    {
+      "id": "gm",
+      "name": "Gambia",
+      "cell": 62
+    },
+    {
+      "id": "ge",
+      "name": "Georgia",
+      "cell": 63
+    },
+    {
+      "id": "de",
+      "name": "Germany",
+      "cell": 64
+    },
+    {
+      "id": "gh",
+      "name": "Ghana",
+      "cell": 65
+    },
+    {
+      "id": "gr",
+      "name": "Greece",
+      "cell": 66
+    },
+    {
+      "id": "gd",
+      "name": "Grenada",
+      "cell": 67
+    },
+    {
+      "id": "gt",
+      "name": "Guatemala",
+      "cell": 68
+    },
+    {
+      "id": "gn",
+      "name": "Guinea",
+      "cell": 69
+    },
+    {
+      "id": "gw",
+      "name": "Guinea-Bissau",
+      "cell": 70
+    },
+    {
+      "id": "gy",
+      "name": "Guyana",
+      "cell": 71
+    },
+    {
+      "id": "ht",
+      "name": "Haiti",
+      "cell": 72
+    },
+    {
+      "id": "hn",
+      "name": "Honduras",
+      "cell": 73
+    },
+    {
+      "id": "hu",
+      "name": "Hungary",
+      "cell": 74
+    },
+    {
+      "id": "is",
+      "name": "Iceland",
+      "cell": 75
+    },
+    {
+      "id": "in",
+      "name": "India",
+      "cell": 76
+    },
+    {
+      "id": "id",
+      "name": "Indonesia",
+      "cell": 77
+    },
+    {
+      "id": "ir",
+      "name": "Iran",
+      "cell": 78
+    },
+    {
+      "id": "iq",
+      "name": "Iraq",
+      "cell": 79
+    },
+    {
+      "id": "ie",
+      "name": "Ireland",
+      "cell": 80
+    },
+    {
+      "id": "il",
+      "name": "Israel",
+      "cell": 81
+    },
+    {
+      "id": "it",
+      "name": "Italy",
+      "cell": 82
+    },
+    {
+      "id": "ci",
+      "name": "Ivory Coast",
+      "cell": 83
+    },
+    {
+      "id": "jm",
+      "name": "Jamaica",
+      "cell": 84
+    },
+    {
+      "id": "jp",
+      "name": "Japan",
+      "cell": 85
+    },
+    {
+      "id": "jo",
+      "name": "Jordan",
+      "cell": 86
+    },
+    {
+      "id": "kz",
+      "name": "Kazakhstan",
+      "cell": 87
+    },
+    {
+      "id": "ke",
+      "name": "Kenya",
+      "cell": 88
+    },
+    {
+      "id": "ki",
+      "name": "Kiribati",
+      "cell": 89
+    },
+    {
+      "id": "kw",
+      "name": "Kuwait",
+      "cell": 90
+    },
+    {
+      "id": "kg",
+      "name": "Kyrgyzstan",
+      "cell": 91
+    },
+    {
+      "id": "la",
+      "name": "Laos",
+      "cell": 92
+    },
+    {
+      "id": "lv",
+      "name": "Latvia",
+      "cell": 93
+    },
+    {
+      "id": "lb",
+      "name": "Lebanon",
+      "cell": 94
+    },
+    {
+      "id": "ls",
+      "name": "Lesotho",
+      "cell": 95
+    },
+    {
+      "id": "lr",
+      "name": "Liberia",
+      "cell": 96
+    },
+    {
+      "id": "ly",
+      "name": "Libya",
+      "cell": 97
+    },
+    {
+      "id": "li",
+      "name": "Liechtenstein",
+      "cell": 98
+    },
+    {
+      "id": "lt",
+      "name": "Lithuania",
+      "cell": 99
+    },
+    {
+      "id": "lu",
+      "name": "Luxembourg",
+      "cell": 100
+    },
+    {
+      "id": "mg",
+      "name": "Madagascar",
+      "cell": 101
+    },
+    {
+      "id": "mw",
+      "name": "Malawi",
+      "cell": 102
+    },
+    {
+      "id": "my",
+      "name": "Malaysia",
+      "cell": 103
+    },
+    {
+      "id": "mv",
+      "name": "Maldives",
+      "cell": 104
+    },
+    {
+      "id": "ml",
+      "name": "Mali",
+      "cell": 105
+    },
+    {
+      "id": "mt",
+      "name": "Malta",
+      "cell": 106
+    },
+    {
+      "id": "mh",
+      "name": "Marshall Islands",
+      "cell": 107
+    },
+    {
+      "id": "mr",
+      "name": "Mauritania",
+      "cell": 108
+    },
+    {
+      "id": "mu",
+      "name": "Mauritius",
+      "cell": 109
+    },
+    {
+      "id": "mx",
+      "name": "Mexico",
+      "cell": 110
+    },
+    {
+      "id": "fm",
+      "name": "Micronesia",
+      "cell": 111
+    },
+    {
+      "id": "md",
+      "name": "Moldova",
+      "cell": 112
+    },
+    {
+      "id": "mc",
+      "name": "Monaco",
+      "cell": 113
+    },
+    {
+      "id": "mn",
+      "name": "Mongolia",
+      "cell": 114
+    },
+    {
+      "id": "me",
+      "name": "Montenegro",
+      "cell": 115
+    },
+    {
+      "id": "ma",
+      "name": "Morocco",
+      "cell": 116
+    },
+    {
+      "id": "mz",
+      "name": "Mozambique",
+      "cell": 117
+    },
+    {
+      "id": "mm",
+      "name": "Myanmar",
+      "cell": 118
+    },
+    {
+      "id": "na",
+      "name": "Namibia",
+      "cell": 119
+    },
+    {
+      "id": "nr",
+      "name": "Nauru",
+      "cell": 120
+    },
+    {
+      "id": "np",
+      "name": "Nepal",
+      "cell": 121
+    },
+    {
+      "id": "nl",
+      "name": "Netherlands",
+      "cell": 122
+    },
+    {
+      "id": "nz",
+      "name": "New Zealand",
+      "cell": 123
+    },
+    {
+      "id": "ni",
+      "name": "Nicaragua",
+      "cell": 124
+    },
+    {
+      "id": "ne",
+      "name": "Niger",
+      "cell": 125
+    },
+    {
+      "id": "ng",
+      "name": "Nigeria",
+      "cell": 126
+    },
+    {
+      "id": "kp",
+      "name": "North Korea",
+      "cell": 127
+    },
+    {
+      "id": "mk",
+      "name": "North Macedonia",
+      "cell": 128
+    },
+    {
+      "id": "no",
+      "name": "Norway",
+      "cell": 129
+    },
+    {
+      "id": "om",
+      "name": "Oman",
+      "cell": 130
+    },
+    {
+      "id": "pk",
+      "name": "Pakistan",
+      "cell": 131
+    },
+    {
+      "id": "pw",
+      "name": "Palau",
+      "cell": 132
+    },
+    {
+      "id": "pa",
+      "name": "Panama",
+      "cell": 133
+    },
+    {
+      "id": "pg",
+      "name": "Papua New Guinea",
+      "cell": 134
+    },
+    {
+      "id": "py",
+      "name": "Paraguay",
+      "cell": 135
+    },
+    {
+      "id": "pe",
+      "name": "Peru",
+      "cell": 136
+    },
+    {
+      "id": "ph",
+      "name": "Philippines",
+      "cell": 137
+    },
+    {
+      "id": "pl",
+      "name": "Poland",
+      "cell": 138
+    },
+    {
+      "id": "pt",
+      "name": "Portugal",
+      "cell": 139
+    },
+    {
+      "id": "qa",
+      "name": "Qatar",
+      "cell": 140
+    },
+    {
+      "id": "ro",
+      "name": "Romania",
+      "cell": 141
+    },
+    {
+      "id": "ru",
+      "name": "Russia",
+      "cell": 142
+    },
+    {
+      "id": "rw",
+      "name": "Rwanda",
+      "cell": 143
+    },
+    {
+      "id": "kn",
+      "name": "Saint Kitts and Nevis",
+      "cell": 144
+    },
+    {
+      "id": "lc",
+      "name": "Saint Lucia",
+      "cell": 145
+    },
+    {
+      "id": "vc",
+      "name": "Saint Vincent and the Grenadines",
+      "cell": 146
+    },
+    {
+      "id": "ws",
+      "name": "Samoa",
+      "cell": 147
+    },
+    {
+      "id": "sm",
+      "name": "San Marino",
+      "cell": 148
+    },
+    {
+      "id": "st",
+      "name": "Sao Tome and Principe",
+      "cell": 149
+    },
+    {
+      "id": "sa",
+      "name": "Saudi Arabia",
+      "cell": 150
+    },
+    {
+      "id": "sn",
+      "name": "Senegal",
+      "cell": 151
+    },
+    {
+      "id": "rs",
+      "name": "Serbia",
+      "cell": 152
+    },
+    {
+      "id": "sc",
+      "name": "Seychelles",
+      "cell": 153
+    },
+    {
+      "id": "sl",
+      "name": "Sierra Leone",
+      "cell": 154
+    },
+    {
+      "id": "sg",
+      "name": "Singapore",
+      "cell": 155
+    },
+    {
+      "id": "sk",
+      "name": "Slovakia",
+      "cell": 156
+    },
+    {
+      "id": "si",
+      "name": "Slovenia",
+      "cell": 157
+    },
+    {
+      "id": "sb",
+      "name": "Solomon Islands",
+      "cell": 158
+    },
+    {
+      "id": "so",
+      "name": "Somalia",
+      "cell": 159
+    },
+    {
+      "id": "za",
+      "name": "South Africa",
+      "cell": 160
+    },
+    {
+      "id": "kr",
+      "name": "South Korea",
+      "cell": 161
+    },
+    {
+      "id": "ss",
+      "name": "South Sudan",
+      "cell": 162
+    },
+    {
+      "id": "es",
+      "name": "Spain",
+      "cell": 163
+    },
+    {
+      "id": "lk",
+      "name": "Sri Lanka",
+      "cell": 164
+    },
+    {
+      "id": "sd",
+      "name": "Sudan",
+      "cell": 165
+    },
+    {
+      "id": "sr",
+      "name": "Suriname",
+      "cell": 166
+    },
+    {
+      "id": "se",
+      "name": "Sweden",
+      "cell": 167
+    },
+    {
+      "id": "ch",
+      "name": "Switzerland",
+      "cell": 168
+    },
+    {
+      "id": "sy",
+      "name": "Syria",
+      "cell": 169
+    },
+    {
+      "id": "tj",
+      "name": "Tajikistan",
+      "cell": 170
+    },
+    {
+      "id": "tz",
+      "name": "Tanzania",
+      "cell": 171
+    },
+    {
+      "id": "th",
+      "name": "Thailand",
+      "cell": 172
+    },
+    {
+      "id": "tg",
+      "name": "Togo",
+      "cell": 173
+    },
+    {
+      "id": "to",
+      "name": "Tonga",
+      "cell": 174
+    },
+    {
+      "id": "tt",
+      "name": "Trinidad and Tobago",
+      "cell": 175
+    },
+    {
+      "id": "tn",
+      "name": "Tunisia",
+      "cell": 176
+    },
+    {
+      "id": "tr",
+      "name": "Turkey",
+      "cell": 177
+    },
+    {
+      "id": "tm",
+      "name": "Turkmenistan",
+      "cell": 178
+    },
+    {
+      "id": "tv",
+      "name": "Tuvalu",
+      "cell": 179
+    },
+    {
+      "id": "ug",
+      "name": "Uganda",
+      "cell": 180
+    },
+    {
+      "id": "ua",
+      "name": "Ukraine",
+      "cell": 181
+    },
+    {
+      "id": "ae",
+      "name": "United Arab Emirates",
+      "cell": 182
+    },
+    {
+      "id": "gb",
+      "name": "United Kingdom",
+      "cell": 183
+    },
+    {
+      "id": "us",
+      "name": "United States",
+      "cell": 184
+    },
+    {
+      "id": "uy",
+      "name": "Uruguay",
+      "cell": 185
+    },
+    {
+      "id": "uz",
+      "name": "Uzbekistan",
+      "cell": 186
+    },
+    {
+      "id": "vu",
+      "name": "Vanuatu",
+      "cell": 187
+    },
+    {
+      "id": "ve",
+      "name": "Venezuela",
+      "cell": 188
+    },
+    {
+      "id": "vn",
+      "name": "Vietnam",
+      "cell": 189
+    },
+    {
+      "id": "ye",
+      "name": "Yemen",
+      "cell": 190
+    },
+    {
+      "id": "zm",
+      "name": "Zambia",
+      "cell": 191
+    },
+    {
+      "id": "zw",
+      "name": "Zimbabwe",
+      "cell": 192
+    },
+    {
+      "id": "aw",
+      "name": "Aruba",
+      "cell": 193
+    },
+    {
+      "id": "bm",
+      "name": "Bermuda",
+      "cell": 194
+    },
+    {
+      "id": "ky",
+      "name": "Cayman Islands",
+      "cell": 195
+    },
+    {
+      "id": "cw",
+      "name": "Curacao",
+      "cell": 196
+    },
+    {
+      "id": "gb-eng",
+      "name": "England",
+      "cell": 197
+    },
+    {
+      "id": "eu",
+      "name": "European Union",
+      "cell": 198
+    },
+    {
+      "id": "fo",
+      "name": "Faroe Islands",
+      "cell": 199
+    },
+    {
+      "id": "gi",
+      "name": "Gibraltar",
+      "cell": 200
+    },
+    {
+      "id": "gl",
+      "name": "Greenland",
+      "cell": 201
+    },
+    {
+      "id": "gg",
+      "name": "Guernsey",
+      "cell": 202
+    },
+    {
+      "id": "hk",
+      "name": "Hong Kong",
+      "cell": 203
+    },
+    {
+      "id": "im",
+      "name": "Isle of Man",
+      "cell": 204
+    },
+    {
+      "id": "je",
+      "name": "Jersey",
+      "cell": 205
+    },
+    {
+      "id": "xk",
+      "name": "Kosovo",
+      "cell": 206
+    },
+    {
+      "id": "mo",
+      "name": "Macau",
+      "cell": 207
+    },
+    {
+      "id": "gb-nir",
+      "name": "Northern Ireland",
+      "cell": 208
+    },
+    {
+      "id": "ps",
+      "name": "Palestine",
+      "cell": 209
+    },
+    {
+      "id": "pr",
+      "name": "Puerto Rico",
+      "cell": 210
+    },
+    {
+      "id": "gb-sct",
+      "name": "Scotland",
+      "cell": 211
+    },
+    {
+      "id": "tw",
+      "name": "Taiwan",
+      "cell": 212
+    },
+    {
+      "id": "un",
+      "name": "United Nations",
+      "cell": 213
+    },
+    {
+      "id": "va",
+      "name": "Vatican City",
+      "cell": 214
+    },
+    {
+      "id": "gb-wls",
+      "name": "Wales",
+      "cell": 215
+    },
+    {
+      "id": "airline_kestrel",
+      "name": "Kestrel Air (livery)",
+      "cell": 216
+    },
+    {
+      "id": "airline_lantern",
+      "name": "Lantern Airways (livery)",
+      "cell": 217
+    },
+    {
+      "id": "airline_willow",
+      "name": "WillowJet (livery)",
+      "cell": 218
+    },
+    {
+      "id": "airline_saxton",
+      "name": "Saxton Airlines (livery)",
+      "cell": 219
+    }
+  ]
+}

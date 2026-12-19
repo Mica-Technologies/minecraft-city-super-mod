@@ -27,7 +27,9 @@ of the file names by module). Read the doc itself before changing its subsystem.
   full-block sets, why a tile grid is never turned), wall finishes and corner guards, the
   hospital fittings (accent panels, wayfinding stripes, room signs, nurse station screens) and
   their placing table, and where the decor track grows next
-- `assets/docs/ADVERTISING_SYSTEM.md` -- The Signage & Advertising boards: a board as one object
+- `assets/docs/ADVERTISING_SYSTEM.md` -- (also the hanging flags: one mount block, the cloth
+  drawn from a flag sheet that is not in the atlas, presets and custom designs, `/csm flag`, the
+  row hanger.) The Signage & Advertising boards: a board as one object
   (controller + tagged parts with no tile entity), drawn as one quad across the board, the three
   ad sources (generated, public-domain vintage, server-supplied), rotation and transitions,
   what server ads trust and why, and the traps (polygon offset, mipmap levels, render range)

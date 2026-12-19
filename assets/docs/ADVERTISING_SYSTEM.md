@@ -148,6 +148,51 @@ Nothing on either side is trusted:
 - Ids are made from file names (`server_<letters_digits>`) and never used as paths; names lose
   formatting codes and control characters.
 
+## Hanging flags
+
+`signage/flag/`. A flag is **one mount block** (`hanging_flag_large`, `hanging_flag_small`): a rod
+across the top of its cell, placed under a ceiling. The cloth hangs below it through open air,
+2.88 x 4.8 blocks (small: 1.8 x 3.0), both 3 to 5. Only the rod is a block; the cloth takes no
+cells and has no collision, so a row hangs over a concourse and people walk under and through it.
+
+- **What it shows** is two strings on `TileEntityHangingFlag`: `preset`, an id from
+  `FlagCatalogue` (`us`, `gb-sct`, `un`, `airline_kestrel`; default `un`), and `custom`, a
+  `FlagDesign` line, which wins while it is set. `/blockdata x y z {preset:"jp"}` is all a build
+  script needs; the tile entity keeps only a preset the catalogue has and a design that parses.
+- **The sheet.** Every preset is a 96 x 160 cell of one 2048 x 2048 texture,
+  `textures/flags/flags.png`, bound on its own and **never stitched into the block atlas**: 220
+  flags cost the atlas nothing. `flags/flags.json` (id, name, cell) is read from the jar by both
+  sides, so the server can check a preset's name. `gen_hanging_flags.py` writes both.
+- **Where the art comes from.** The 193 UN members and 23 observers, organisations and
+  territories are flag-icons 7.2.3 (MIT), rasterised by the generator from its 4x3 SVGs; the four
+  airline liveries are drawn by the generator. The licence ships in the jar
+  (`assets/csm/flags/LICENSE-flag-icons.txt`) and is credited in the README. A flag is hung by its
+  hoist: the landscape drawing is stretched to 5:3 and transposed, so the canton stays at the
+  observer's top left, as protocol has a flag hung vertically. **Never rename a preset id**:
+  worlds store it.
+- **Custom designs** (`FlagDesign`, pure Java): `ground;shape:colour;shape:colour`, up to 8
+  shapes, colours by dye name or `#RRGGBB`, e.g. `blue;stripe_top:white;circle:#FFCC00`. Each
+  shape is a test of a point on the cloth, so a design is rasterised by asking each pixel; the
+  client makes a 48 x 80 texture per design in sight (`FlagTextures`, at most 64 kept).
+- **Drawing** (`TileEntityHangingFlagRenderer`): one texture bind and 30 quads straight from the
+  tessellator, both sides (the back is the front mirrored). The cloth sways slowly, more at the
+  foot, each flag out of step by its position. On the Low performance preset, and past 48
+  blocks, it hangs still and is one quad. Nothing is cached: a swaying cloth is new every frame.
+  Measured 2026-12-19 (dev client, `client_profile_rendering`): 5.1 microseconds a flag, 1.05 ms
+  a frame for 207 large flags all in view and swaying. A mount hung below its ceiling (up to 12
+  open cells, light-up air counted as open) gets two cables up to it.
+- **Setting one**: an empty hand opens the editor (`GuiHangingFlag`, GUI id 82: search, the
+  list, a preview, the custom line); `/csm flag set <x> <y> <z> <preset>`,
+  `/csm flag design <x> <y> <z> <design>` and `/csm flag list [text]` (`FlagCommand`).
+- **The Flag Row Hanger** (`ItemFlagRowHanger`) hangs a row in one click: `count` flags (2 to 12)
+  `spacing` blocks apart (2 to 10) to the user's right, facing the user, each showing the next
+  preset in catalogue order, and remembers where the next row starts. Sneak-use in the air steps
+  the count, on a block the spacing; used on a flag, the next row starts from that flag. A small
+  flag in the other hand hangs small flags. A cell that is not free is skipped with its preset.
+- **Adding a preset**: a code in `EXTRA` (a flag flag-icons has) or an entry in `LIVERIES` (a
+  drawn one) in `gen_hanging_flags.py`, then re-run. New ones go after the existing cells of
+  their group; the sheet has room for 239.
+
 ## Adding
 
 - **An ad:** add it to `ad_art.py`'s `CATALOGUE` (and an illustration), run `gen_ads.py`, review

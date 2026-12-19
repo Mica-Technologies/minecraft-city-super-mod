@@ -1,5 +1,9 @@
 package com.micatechnologies.minecraft.csm.signage;
 
+import com.micatechnologies.minecraft.csm.signage.flag.BlockHangingFlag;
+import com.micatechnologies.minecraft.csm.signage.flag.GuiHangingFlag;
+import com.micatechnologies.minecraft.csm.signage.flag.TileEntityHangingFlag;
+
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.gui.ICsmGuiProvider;
 import javax.annotation.Nullable;
@@ -24,6 +28,11 @@ public class SignageGuiProvider implements ICsmGuiProvider {
   @Nullable
   @Override
   public Object getClientGuiElement(int id, EntityPlayer player, World world, BlockPos pos) {
+    if (id == BlockHangingFlag.GUI_ID) {
+      TileEntity flag = world.getTileEntity(pos);
+      return flag instanceof TileEntityHangingFlag
+          ? new GuiHangingFlag((TileEntityHangingFlag) flag) : null;
+    }
     if (id != AD_BOARD_GUI_ID) {
       return null;
     }

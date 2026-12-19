@@ -19,6 +19,7 @@ server's copy changes nothing for them.
 | Incandescent signal fade | on | on | off: lamps switch like LEDs | `incandescentFade` |
 | Ad board fades and scrolls | on | on | off: ads cut | `adBoardTransitions` |
 | Split-flap board flip and clatter | on | off: letters change at once | off | none: `HIGH` only |
+| Hanging flags sway | on, within 48 blocks | on, within 48 blocks | off: flags hang still | none: off on `LOW` only |
 | Chunk builders kept² | Minecraft's number | 4 per build thread | 2 per build thread | `chunkBuilderLimit` |
 | Chunk builders trimmed over | 40% of direct memory | 30% | 25% | `chunkBuilderBudgetPercent` |
 
