@@ -53,6 +53,8 @@ public class TrafficSignalProgrammedPhasePlan {
   private static final String K_MANUAL_PATTERN = "cpm";
   /** The pattern a linked switch selects, stored as slot + 1 (0 = switches ignored). */
   private static final String K_SWITCH_PATTERN = "cps";
+  /** Whether a coordinated pattern change is taken at the next barrier; absent = cycle end. */
+  private static final String K_CHANGE_AT_BARRIER = "cpb";
   private static final String K_PRIORITY = "pri";
   private static final String K_PREEMPTS = "pe";
   private static final String K_OVERLAPS = "ov";
@@ -79,6 +81,7 @@ public class TrafficSignalProgrammedPhasePlan {
    * {@link TrafficSignalPatternSelect#NONE} to ignore switches.
    */
   private int switchPatternSlot = TrafficSignalPatternSelect.DEFAULT_SWITCH_SLOT;
+  private boolean patternChangeAtBarrier = false;
   /**
    * The transit priority plans, one per bus movement served (one per direction on a corridor
    * with buses both ways). Never empty: entry 0 is the plan a controller has always had.
@@ -336,6 +339,21 @@ public class TrafficSignalProgrammedPhasePlan {
    */
   public void setManualPatternSlot(int slot) {
     this.manualPatternSlot = TrafficSignalPatternSelect.normalize(slot);
+  }
+
+  /**
+   * Whether a coordinated controller takes a wanted pattern up at its next barrier instead of
+   * waiting for the running cycle to end. Off by default, which is how every controller behaved
+   * before the setting existed. See {@code RingBarrierState.nextCoordinationSlot}.
+   *
+   * @return {@code true} to change at the next barrier
+   */
+  public boolean isPatternChangeAtBarrier() {
+    return patternChangeAtBarrier;
+  }
+
+  public void setPatternChangeAtBarrier(boolean patternChangeAtBarrier) {
+    this.patternChangeAtBarrier = patternChangeAtBarrier;
   }
 
   /** The pattern a linked switch selects, or {@link TrafficSignalPatternSelect#NONE}. */
@@ -683,6 +701,9 @@ public class TrafficSignalProgrammedPhasePlan {
     if (switchPatternSlot != TrafficSignalPatternSelect.DEFAULT_SWITCH_SLOT) {
       c.setInteger(K_SWITCH_PATTERN, switchPatternSlot + 1);
     }
+    if (patternChangeAtBarrier) {
+      c.setBoolean(K_CHANGE_AT_BARRIER, true);
+    }
     // One plan is written as the single compound it always was, so a world saved here still
     // reads in an older version; several are a list under the same key.
     List<TrafficSignalPriorityPlan> plans = getPriorities();
@@ -751,6 +772,7 @@ public class TrafficSignalProgrammedPhasePlan {
     plan.switchPatternSlot = c.hasKey(K_SWITCH_PATTERN)
         ? TrafficSignalPatternSelect.normalize(c.getInteger(K_SWITCH_PATTERN) - 1)
         : TrafficSignalPatternSelect.DEFAULT_SWITCH_SLOT;
+    plan.patternChangeAtBarrier = c.getBoolean(K_CHANGE_AT_BARRIER);
     if (c.hasKey(K_PRIORITY, 10)) {
       plan.priorities.add(TrafficSignalPriorityPlan.fromNBT(c.getCompoundTag(K_PRIORITY)));
     } else if (c.hasKey(K_PRIORITY, 9)) {

@@ -122,6 +122,13 @@ A night slot set to **Free** genuinely stops coordinating.
 
     Set `SINGLE` instead of `TOD` and the controller runs one plan, exactly as it always did.
 
+!!! tip "Long cycle? Change at the next barrier instead"
+
+    A game hour is 1000 ticks, so a 2400-tick cycle can hold a 6 AM pattern back until past 8.
+    The `@CYC` cell on the COORD screen (right of **Omit**) switches to `@BAR`: the controller
+    then takes the new pattern as soon as no green is in the middle of timing, which on a quiet
+    junction is at once. The first cycle afterwards is uneven while it falls into step.
+
 ### Event mode: choosing a pattern by hand or by switch
 
 The clock is not the only thing that can pick a pattern. A stadium's junctions want an egress plan

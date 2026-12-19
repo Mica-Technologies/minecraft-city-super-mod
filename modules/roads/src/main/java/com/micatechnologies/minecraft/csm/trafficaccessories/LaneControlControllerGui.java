@@ -97,7 +97,7 @@ public class LaneControlControllerGui extends GuiScreen {
       if (button.id == ID_MANUAL) {
         button.displayString = controller.getManualSlot()
             == TileEntityLaneControlController.MANUAL_OFF
-            ? "Mode: Clock"
+            ? (controller.getFollowedController() != null ? "Mode: Junction" : "Mode: Clock")
             : "Mode: Hold "
                 + TrafficTimeOfDaySchedule.SLOT_NAMES[controller.getManualSlot()];
       } else if (button.id >= ID_GROUP_BASE && button.id < groups * IDS_PER_GROUP) {
@@ -129,6 +129,19 @@ public class LaneControlControllerGui extends GuiScreen {
       x += SLOT_BUTTON_WIDTH + SLOT_GAP;
     }
     drawCenteredString(fontRenderer, "Clear", x + NARROW_WIDTH / 2, top - 12, 0x909090);
+
+    net.minecraft.util.math.BlockPos followed = controller.getFollowedController();
+    if (followed != null) {
+      // Under the footer buttons: which junction picks the slot, and what it last said.
+      int slot = controller.getFollowedSlot();
+      drawCenteredString(fontRenderer,
+          "Follows the signal controller at (" + followed.getX() + "," + followed.getY() + ","
+              + followed.getZ() + "): "
+              + (slot >= 0 && slot < TrafficTimeOfDaySchedule.SLOT_COUNT
+              ? "pattern " + (slot + 1) + " (" + TrafficTimeOfDaySchedule.SLOT_NAMES[slot] + ")"
+              : "no pattern running, using the clock"),
+          width / 2, top + groups * ROW_HEIGHT + 32, 0xFFD070);
+    }
 
     if (groups == 0) {
       drawCenteredString(fontRenderer,

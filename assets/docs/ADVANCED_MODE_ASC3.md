@@ -827,6 +827,18 @@ Two cases skip the wait, and both matter:
 - **Not coordinated.** A FREE pattern has no cycle to roll over. Without the exemption a controller
   whose night pattern is FREE could enter it and never leave.
 
+**A controller can give the rule up for promptness** (`patternChangeAtBarrier`, NBT `tcAdv.cpb`,
+written only when on; COORD cell `@CYC` / `@BAR`; JSON `schedule.changeAtBarrier`). The rule
+costs up to a cycle, and a game hour is 1000 ticks: a 2400-tick cycle can hold a 6 AM pattern
+back until past 8. With the setting on, `nextCoordinationSlot` also takes a wanted pattern as
+soon as both rings are at a boundary (`atPatternBoundary`): idle, clearing (where a ring crosses
+a barrier), resting, or green on a coordinated phase. The last is what makes a quiet junction,
+which sits on its coordinated phases all cycle, change at once. Phases then time against the new
+pattern from wherever its cycle is, so the first cycle is uneven and a phase cut short can come
+round a little late once; nobody waits two cycles, and from then on every phase is served every
+cycle. Clearances are not involved, and the omit rules below apply unchanged. It is off by
+default so that every existing corridor changes exactly as it did.
+
 ### GUI
 
 The **COORD** screen gains two cells: `SINGLE`/`TOD`, and a pattern selector that chooses which
@@ -953,7 +965,10 @@ offsets spread across the cycle in both directions, and holds every tick to two 
 goes green to red without a yellow, and the bus head and the right-turn head are never both out
 of red. It also covers the shared head, the minimum green of a phase omitted while green, a
 preempt dwelling on an omitted phase, a pattern that omits everything, the cold start, the save
-(all four patterns) and the JSON.
+(all four patterns) and the JSON. For the change at the barrier it measures the wait against the
+cycle-end rule on a 2400-tick cycle (never more than half a cycle, at once on a quiet junction),
+runs the same two rules through it, and checks that two patterns with different cycles and
+offsets fall into step.
 
 ## 5d. Transit signal priority (TSP)
 

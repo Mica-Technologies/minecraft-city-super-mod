@@ -2150,6 +2150,9 @@ public class RingBarrierState {
     // The omits come from the same pattern as everything below, and before any of it: the
     // windows are laid out over the phases this pattern serves.
     updatePatternOmits(plan, co, activeCoordinationSlot, now);
+    // Read before the coordinated phases are cleared below: it asks about last tick's.
+    boolean atBoundary = plan.isPatternChangeAtBarrier() && scheduled != activeCoordinationSlot
+        && atPatternBoundary(ring1) && atPatternBoundary(ring2);
     for (int i = 0; i < PHASE_SLOTS; i++) {
       windowStart[i] = 0L;
       windowEnd[i] = 0L;
@@ -2168,7 +2171,7 @@ public class RingBarrierState {
     cycleTime = now - co.getOffset();
 
     activeCoordinationSlot = nextCoordinationSlot(activeCoordinationSlot, scheduled, true,
-        localCycle, previousLocalCycle);
+        localCycle, previousLocalCycle, atBoundary);
     previousLocalCycle = localCycle;
 
     // Windows are laid out barrier by barrier, not ring by ring. The rings cross a barrier
@@ -2398,8 +2401,38 @@ public class RingBarrierState {
    * @param coordinated        whether the running pattern is coordinated at all
    * @param localCycle         this tick's position in the background cycle
    * @param previousLocalCycle last tick's position, or negative if there was none
+   * @param atBoundary         the plan asks for the change at the next barrier
+   *                           ({@code isPatternChangeAtBarrier}), a change is wanted and both
+   *                           rings are at one. That trades the rule above for promptness: the
+   *                           phases after the change time against the new pattern from wherever
+   *                           its cycle is, so the first cycle is uneven. Clearances are not
+   *                           affected, and a long cycle no longer delays a change by hours.
    *
    * @return the pattern to run from now on
+   */
+  static int nextCoordinationSlot(int activeSlot, int scheduledSlot, boolean coordinated,
+      long localCycle, long previousLocalCycle, boolean atBoundary) {
+    return atBoundary ? scheduledSlot
+        : nextCoordinationSlot(activeSlot, scheduledSlot, coordinated, localCycle,
+            previousLocalCycle);
+  }
+
+  /**
+   * Whether a ring is somewhere a new pattern may be taken up without cutting across a green
+   * that is timing against the old one: idle, clearing (yellow or red, which is where a ring
+   * crosses a barrier), resting, or green on a coordinated phase. The last matters most on a
+   * quiet junction, which sits on its coordinated phases all cycle and would otherwise never
+   * reach a boundary: a coordinated green has only its yield point to move, and if the new
+   * pattern omits it the omit ends it in the ordinary way.
+   */
+  private boolean atPatternBoundary(RingRuntime ring) {
+    return ring.activePhase == 0 || ring.interval != VehInterval.GREEN || ring.resting
+        || coordPhase[ring.activePhase];
+  }
+
+  /**
+   * {@link #nextCoordinationSlot(int, int, boolean, long, long, boolean)} for a controller that
+   * changes pattern at the cycle boundary only, which is the default.
    */
   static int nextCoordinationSlot(int activeSlot, int scheduledSlot, boolean coordinated,
       long localCycle, long previousLocalCycle) {
