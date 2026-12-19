@@ -1739,7 +1739,9 @@ PREEMPT, TSP (transit signal priority), ACT (actuation), OVL (overlaps) and HELP
 - `TrafficSignalProgrammedPhasePlan` — phases + ring sequence + coordination + preempt table +
   transit priority; NBT under key `tcAdv`, written only when an advanced plan exists. Coordination
   is **four** patterns indexed by time-of-day slot rather than one, with slot 0 being the plan a
-  controller has always had — see `ADVANCED_MODE_ASC3.md` §5c and §5d.
+  controller has always had — see `ADVANCED_MODE_ASC3.md` §5c and §5d. A pattern can also omit
+  phases and turn overlaps off, so one junction runs two schemes by time of day (§5c, "Phases a
+  pattern omits").
 - The controller dispatches `ADVANCED` directly in `onTick` (like the detection modes); a
   misconfigured plan enters fault state with a descriptive message.
 - **Leaving a faulted `ADVANCED` by changing mode.** A fault normally blocks every manual mode

@@ -17,6 +17,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalCont
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalPhase;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalPhaseApplicability;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalPhases;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalCoordinationPlan;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalPatternSelect;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalProgrammedPhasePlan;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalStartupFlash;
@@ -2421,6 +2422,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         plan.getCoordination(slot).setCoordinatedPhases(
             toggleInArray(plan.getCoordination(slot).getCoordinatedPhases(), (int) value));
         break;
+      case "co.omitToggle": {
+        // Toggles whether the pattern omits a phase (value: the phase number).
+        TrafficSignalCoordinationPlan pattern = plan.getCoordination(slot);
+        pattern.setPhaseOmitted((int) value, !pattern.isPhaseOmitted((int) value));
+        break;
+      }
       case "pri.enabled":
         plan.getPriority(index).setEnabled(value != 0);
         break;
@@ -2597,6 +2604,13 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         if (validOverlap(plan, index)) {
           TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
           ov.setModifierPhases(toggleInArray(ov.getModifierPhases(), (int) value));
+        }
+        break;
+      case "ov.patternToggle":
+        // Toggles whether the overlap is off in a pattern (value: the pattern's slot, 0-3).
+        if (validOverlap(plan, index)) {
+          TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
+          ov.setOffInPattern((int) value, !ov.isOffInPattern((int) value));
         }
         break;
       case "ov.permToggle":

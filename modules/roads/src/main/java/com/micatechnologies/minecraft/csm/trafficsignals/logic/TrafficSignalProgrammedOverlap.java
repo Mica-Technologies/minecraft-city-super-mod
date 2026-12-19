@@ -33,6 +33,10 @@ public class TrafficSignalProgrammedOverlap {
   private static final String K_MODIFIER = "md";
   private static final String K_CALL_PHASE = "cp";
   private static final String K_PERMISSIVE = "pm";
+  /** The patterns the overlap is off in, as pattern numbers 1-4; absent when none. */
+  private static final String K_OFF_PATTERNS = "op";
+
+  private static final int PATTERN_SLOTS = TrafficTimeOfDaySchedule.SLOT_COUNT;
 
   private boolean enabled = false;
   /** Overlap type (NORMAL or -GRN/YEL). */
@@ -74,8 +78,73 @@ public class TrafficSignalProgrammedOverlap {
    * overlap).
    */
   private int[] permissivePhases = new int[0];
+  /**
+   * The coordination patterns this overlap is off in, as a bit mask (bit {@code slot}); 0 = on in
+   * every pattern. Kept on the overlap, not on the pattern, because overlaps are a list and
+   * removing one renumbers the rest.
+   */
+  private int offPatterns = 0;
 
   // region: accessors
+
+  /**
+   * Whether this overlap is off while a coordination pattern runs: its heads go back to the
+   * phases of their own circuit, as if the overlap were disabled, and every other pattern runs it
+   * as usual. Only a vehicle overlap can be turned off this way ({@link #isPatternSwitchable}).
+   *
+   * @param slot the pattern's slot index, 0-3
+   *
+   * @return whether the overlap is off in that pattern
+   */
+  public boolean isOffInPattern(int slot) {
+    return slot >= 0 && slot < PATTERN_SLOTS && (offPatterns & (1 << slot)) != 0;
+  }
+
+  public void setOffInPattern(int slot, boolean off) {
+    if (slot >= 0 && slot < PATTERN_SLOTS) {
+      offPatterns = off ? offPatterns | (1 << slot) : offPatterns & ~(1 << slot);
+    }
+  }
+
+  /** @return the patterns this overlap is off in, as pattern numbers 1-4, ascending. */
+  public int[] getOffPatternNumbers() {
+    int[] out = new int[Integer.bitCount(offPatterns)];
+    int i = 0;
+    for (int slot = 0; slot < PATTERN_SLOTS; slot++) {
+      if (isOffInPattern(slot)) {
+        out[i++] = slot + 1;
+      }
+    }
+    return out;
+  }
+
+  /** @param patternNumbers pattern numbers 1-4; anything else is ignored */
+  public void setOffPatternNumbers(int[] patternNumbers) {
+    offPatterns = 0;
+    if (patternNumbers != null) {
+      for (int number : patternNumbers) {
+        setOffInPattern(number - 1, true);
+      }
+    }
+  }
+
+  /**
+   * Whether a pattern can turn this overlap off. A pedestrian overlap cannot be: taken off in the
+   * middle of a walk its head would drop to don't-walk with no clearance, and nothing times one
+   * for an overlap on its own.
+   */
+  public boolean isPatternSwitchable() {
+    return outputMovement != TrafficSignalPhaseMovement.PED;
+  }
+
+  /**
+   * @param slot the running pattern's slot index
+   *
+   * @return whether the overlap runs in that pattern: active, and not turned off in it
+   */
+  public boolean runsInPattern(int slot) {
+    return isActive() && !(isPatternSwitchable() && isOffInPattern(slot));
+  }
 
   public TrafficSignalOverlapType getType() {
     return type;
@@ -180,6 +249,9 @@ public class TrafficSignalProgrammedOverlap {
       c.setInteger(K_CALL_PHASE, callPhase);
     }
     c.setIntArray(K_PERMISSIVE, permissivePhases);
+    if (offPatterns != 0) {
+      c.setIntArray(K_OFF_PATTERNS, getOffPatternNumbers());
+    }
     return c;
   }
 
@@ -195,6 +267,9 @@ public class TrafficSignalProgrammedOverlap {
     o.modifierPhases = c.hasKey(K_MODIFIER) ? c.getIntArray(K_MODIFIER) : new int[0];
     o.callPhase = c.hasKey(K_CALL_PHASE) ? c.getInteger(K_CALL_PHASE) : 0;
     o.permissivePhases = c.hasKey(K_PERMISSIVE) ? c.getIntArray(K_PERMISSIVE) : new int[0];
+    if (c.hasKey(K_OFF_PATTERNS)) {
+      o.setOffPatternNumbers(c.getIntArray(K_OFF_PATTERNS));
+    }
     return o;
   }
 

@@ -81,6 +81,25 @@ public final class AdvancedPhaseBuilder {
       RingBarrierState.ServedMovement ring2,
       List<RingBarrierState.VehInterval> overlapIntervals,
       java.util.Set<Integer> holdFlash) {
+    return build(world, plan, circuits, overlaps, ring1, ring2, overlapIntervals, holdFlash,
+        null);
+  }
+
+  /**
+   * Build overload that also names the programmed overlaps, by plan index, that the running
+   * coordination pattern turns off ({@code overlapOff}; {@code null} or a short array for none).
+   * An overlap that is off is not applied at all, so its heads show what the phases of their own
+   * circuit give them, exactly as when the overlap is disabled.
+   */
+  public static TrafficSignalPhase build(World world,
+      TrafficSignalProgrammedPhasePlan plan,
+      TrafficSignalControllerCircuits circuits,
+      TrafficSignalControllerOverlaps overlaps,
+      RingBarrierState.ServedMovement ring1,
+      RingBarrierState.ServedMovement ring2,
+      List<RingBarrierState.VehInterval> overlapIntervals,
+      java.util.Set<Integer> holdFlash,
+      boolean[] overlapOff) {
     TrafficSignalPhase phase = redBaseline(circuits);
     applyServed(phase, plan, circuits, ring1);
     applyServed(phase, plan, circuits, ring2);
@@ -95,7 +114,8 @@ public final class AdvancedPhaseBuilder {
     }
     applyFyaLenses(phase, plan, circuits, served, holdFlash, false, null);
     applyOverlaps(phase, overlaps);
-    applyProgrammedOverlaps(phase, plan, circuits, served, overlapIntervals, null, false, null);
+    applyProgrammedOverlaps(phase, plan, circuits, served, overlapIntervals, null, false, null,
+        overlapOff);
     // No preempt is running on this path — preempt-driven blankout legends stay dark.
     applyAccessoryStates(world, phase, circuits, null);
     return phase;
@@ -123,12 +143,16 @@ public final class AdvancedPhaseBuilder {
       TrafficSignalControllerCircuits circuits,
       List<RingBarrierState.ServedMovement> served,
       List<RingBarrierState.VehInterval> overlapIntervals,
-      int[] upcomingGreen, boolean noPermissive, java.util.Set<Integer> keepFlashing) {
+      int[] upcomingGreen, boolean noPermissive, java.util.Set<Integer> keepFlashing,
+      boolean[] overlapOff) {
     List<TrafficSignalProgrammedOverlap> ovs = plan.getVehicleOverlaps();
     for (int i = 0; i < ovs.size(); i++) {
       TrafficSignalProgrammedOverlap ov = ovs.get(i);
       if (!ov.isActive() || ov.getOutputCircuitIndex() >= circuits.getCircuitCount()) {
         continue;
+      }
+      if (overlapOff != null && i < overlapOff.length && overlapOff[i]) {
+        continue; // off in the running pattern: the heads stay with their own circuit's phases
       }
       TrafficSignalControllerCircuit circuit = circuits.getCircuit(ov.getOutputCircuitIndex());
       List<BlockPos> heads = overlapOutputHeads(plan, ov.getOutputCircuitIndex(), circuit,
@@ -699,6 +723,28 @@ public final class AdvancedPhaseBuilder {
       int[] upcomingGreen,
       java.util.Set<Integer> keepLefts,
       java.util.Set<Integer> keepOverlaps) {
+    return buildForMovements(world, plan, circuits, overlaps, served, activePreempt,
+        upcomingGreen, keepLefts, keepOverlaps, null);
+  }
+
+  /**
+   * As {@link #buildForMovements(World, TrafficSignalProgrammedPhasePlan,
+   * TrafficSignalControllerCircuits, TrafficSignalControllerOverlaps, List, TrafficSignalPreempt,
+   * int[], java.util.Set, java.util.Set)}, naming the programmed overlaps, by plan index, that the
+   * running coordination pattern turns off ({@code null} for none). A preempt serves the phases
+   * it names whatever the pattern omits, but an overlap the pattern turned off stays off: its
+   * heads belong to their own circuit's phases while that pattern runs.
+   */
+  public static TrafficSignalPhase buildForMovements(World world,
+      TrafficSignalProgrammedPhasePlan plan,
+      TrafficSignalControllerCircuits circuits,
+      TrafficSignalControllerOverlaps overlaps,
+      List<RingBarrierState.ServedMovement> served,
+      TrafficSignalPreempt activePreempt,
+      int[] upcomingGreen,
+      java.util.Set<Integer> keepLefts,
+      java.util.Set<Integer> keepOverlaps,
+      boolean[] overlapOff) {
     TrafficSignalPhase phase = redBaseline(circuits);
     boolean anyGreen = false;
     for (RingBarrierState.ServedMovement movement : served) {
@@ -718,7 +764,7 @@ public final class AdvancedPhaseBuilder {
     // for the whole preempt, even on the approach being preempted (issue #341). Stateless here:
     // no lag, lead or parent-to-parent hold is run inside a preempt.
     applyProgrammedOverlaps(phase, plan, circuits, served, null, upcomingGreen, noPermissive,
-        keepOverlaps);
+        keepOverlaps, overlapOff);
     applyAccessoryStates(world, phase, circuits, activePreempt);
     return phase;
   }

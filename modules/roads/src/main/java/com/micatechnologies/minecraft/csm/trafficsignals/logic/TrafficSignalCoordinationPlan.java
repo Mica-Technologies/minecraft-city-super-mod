@@ -25,6 +25,8 @@ public class TrafficSignalCoordinationPlan {
   private static final String K_OFFSET = "of";
   private static final String K_COORD_PHASES = "cp";
   private static final String K_SPLITS = "sp";
+  /** The omitted phase numbers, as an int array (like {@code cp}); absent when none. */
+  private static final String K_OMITTED = "om";
 
   /** Number of phase slots (index 0 unused; phases 1-8). */
   private static final int SPLIT_SLOTS = 9;
@@ -36,6 +38,8 @@ public class TrafficSignalCoordinationPlan {
   private int[] coordinatedPhases = new int[] {2, 6};
   /** Per-phase split in ticks, indexed by phase number; 0 = unset/auto. */
   private final long[] splits = new long[SPLIT_SLOTS];
+  /** Phases this pattern omits, as a bit mask (bit {@code n} = phase {@code n}); 0 = none. */
+  private int omittedPhases = 0;
 
   public TrafficSignalCoordinationMode getMode() {
     return mode;
@@ -100,6 +104,53 @@ public class TrafficSignalCoordinationPlan {
     }
   }
 
+  /**
+   * Whether this pattern omits a phase: while the pattern runs the phase is not called and not
+   * served, as if it were disabled, and every other pattern serves it as usual (the ASC/3 split
+   * table's OMT mode). A free pattern can omit phases too.
+   *
+   * @param phaseNumber the phase number (1-8)
+   *
+   * @return whether the phase is omitted while this pattern runs
+   */
+  public boolean isPhaseOmitted(int phaseNumber) {
+    return phaseNumber >= 1 && phaseNumber < SPLIT_SLOTS
+        && (omittedPhases & (1 << phaseNumber)) != 0;
+  }
+
+  public void setPhaseOmitted(int phaseNumber, boolean omitted) {
+    if (phaseNumber >= 1 && phaseNumber < SPLIT_SLOTS) {
+      omittedPhases = omitted
+          ? omittedPhases | (1 << phaseNumber) : omittedPhases & ~(1 << phaseNumber);
+    }
+  }
+
+  /** @return the omitted phases as a bit mask: bit {@code n} set means phase {@code n}. */
+  public int getOmittedPhaseMask() {
+    return omittedPhases;
+  }
+
+  /** @return the omitted phase numbers, ascending. */
+  public int[] getOmittedPhases() {
+    int[] out = new int[Integer.bitCount(omittedPhases)];
+    int i = 0;
+    for (int n = 1; n < SPLIT_SLOTS; n++) {
+      if (isPhaseOmitted(n)) {
+        out[i++] = n;
+      }
+    }
+    return out;
+  }
+
+  public void setOmittedPhases(int[] phaseNumbers) {
+    omittedPhases = 0;
+    if (phaseNumbers != null) {
+      for (int n : phaseNumbers) {
+        setPhaseOmitted(n, true);
+      }
+    }
+  }
+
   // region: NBT
 
   public NBTTagCompound toNBT() {
@@ -116,6 +167,10 @@ public class TrafficSignalCoordinationPlan {
       }
     }
     c.setTag(K_SPLITS, splitsTag);
+    // Written only when a phase is omitted, so a plan that omits nothing saves as it always has.
+    if (omittedPhases != 0) {
+      c.setIntArray(K_OMITTED, getOmittedPhases());
+    }
     return c;
   }
 
@@ -135,6 +190,9 @@ public class TrafficSignalCoordinationPlan {
           p.splits[i] = splitsTag.getLong(key);
         }
       }
+    }
+    if (c.hasKey(K_OMITTED)) {
+      p.setOmittedPhases(c.getIntArray(K_OMITTED));
     }
     return p;
   }

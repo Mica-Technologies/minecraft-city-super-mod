@@ -154,6 +154,32 @@ says which pattern is running and why: `RUN P2 SW` is pattern 2 chosen by a swit
 clock change, a selected pattern is taken up at the end of the cycle, so expect up to one cycle
 before the junction changes. An emergency preempt still overrides whichever pattern is running.
 
+### A different set of phases by time of day
+
+A pattern can change more than timing. A kerb lane that is a bus lane from 6 to 9 and a general
+lane the rest of the day needs different signals in each: a bus phase of its own in the peak, and
+off-peak a right turn that simply follows the side street. Two settings do that.
+
+| Setting | Where | What it does |
+|---|---|---|
+| **Omit** | COORD screen, the right-hand column of the phase rows | `OMIT` means the pattern you are editing does not serve that phase. Its heads stay red while the pattern runs, and every other pattern serves it as usual. |
+| **Off in** | OVL screen, beside `Enabled` | `[2]` means the overlap is off while pattern 2 runs. Its heads then follow the phases of their own circuit, as if the overlap were disabled. |
+
+**To set up a part-time bus lane:** give the bus movement a phase of its own and the right turn an
+overlap. On the COORD screen, step to the off-peak patterns and set the bus phase to `OMIT`. On
+the OVL screen, turn the right-turn overlap off in the peak pattern. Then let the clock, a Hold or
+a pattern select switch choose the pattern, exactly as for timing. A lane control controller on
+the same hours changes the overhead lane signals with it.
+
+At a change of pattern the controller takes away first and gives back afterwards. A phase that is
+green when its pattern ends finishes its minimum green and its walk, then clears through yellow
+and red; an overlap that is switched off gets its yellow. Only when those have cleared do the new
+pattern's phases and overlaps start, so the two schemes never show together.
+
+Three things an omit leaves alone: a **preempt** still serves the phases it names; a **transit
+priority** plan whose transit phase is omitted simply does nothing until the phase is back; and a
+**pedestrian** overlap cannot be switched off by pattern (its cells show `-`).
+
 ## Transit signal priority (TSP)
 
 Priority is **not** a preempt, and the difference is the whole point of it. A preempt takes the

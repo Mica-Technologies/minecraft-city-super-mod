@@ -885,6 +885,76 @@ SPATT writes neither, and an import that leaves them out keeps the controller's 
 every phase being served on either pattern, and a preempt winning over both.
 `gen_pattern_select_switch.py` writes the switch's models, textures and blockstate.
 
+### Phases a pattern omits, and overlaps it turns off
+
+A pattern changes timing. Some junctions need the **scheme** to change too: a part-time bus lane
+whose kerb lane is a general lane off-peak (its right turn following the side street by overlap)
+and a bus lane in the peak (a bus phase of its own, and no overlap, because the turn would cross
+the buses). On an ASC/3 that is the split table's `OMT` mode and the pattern's overlap set. Here
+it is two settings:
+
+| Setting | Stored on | NBT | Panel | Plan JSON |
+|---|---|---|---|---|
+| Phases the pattern omits | the pattern (`TrafficSignalCoordinationPlan`) | `om`: int array of phase numbers, in `tcAdv.co` (pattern 1) and each `tcAdv.cop[]` entry (patterns 2-4) | COORD, `Omit` column | `omitPhases` on the pattern |
+| Patterns an overlap is off in | the overlap (`TrafficSignalProgrammedOverlap`) | `op`: int array of pattern numbers **1-4**, in each `tcAdv.ov[]` entry | OVL, `Off in` | `offInPatterns` on the overlap |
+
+Both keys are written only when they hold something, so a plan that uses neither saves as it
+always did. The overlap setting lives on the overlap because overlaps are a list: removing one
+renumbers the rest, and a per-pattern list of overlap indices would then point at the wrong ones.
+A FREE pattern can omit phases too, and nothing needs `TOD` on: a hold or a pattern select switch
+changes the scheme the same way.
+
+**An omitted phase is, to the rings, a disabled one.** `RingBarrierState.servable(p)` is
+`p.isActive()` and not omitted, and every place the rings decide what to call, serve, skip, lay a
+window over or wait for asks it. No shared object is changed, so nothing has to be undone. What is
+*shown* still goes by `isActive()`: an omitted phase's heads are red, not dark. Three things an
+omit does not reach:
+
+- **Preemption.** A preempt serves the phases it names whatever the pattern omits (a fire
+  station's exit phase is not a matter for the time of day). An overlap the pattern turned off
+  stays off inside a preempt.
+- **Transit priority.** A priority plan whose transit phase is omitted is inert for as long as it
+  is: no call, no early return, no queue jump.
+- **A pedestrian overlap.** `isPatternSwitchable()` is false for a `PED` output: taken off in the
+  middle of a walk its head would drop to don't-walk with no clearance, and nothing times one for
+  an overlap alone. Its `Off in` cells show `-`.
+
+**The change is the dangerous part**, because each pattern was written to be safe on its own and
+says nothing about a phase of one running beside an overlap of the other. `updatePatternOmits`
+(called from `computeCoordination`, so with the pattern the rest of the tick uses) holds what is
+*in force*, which trails what the pattern says:
+
+1. **Taking away is immediate.** A newly omitted phase stops being called at once. If it is
+   green, `advanceRing` ends it as a conflicting call would, with nothing needing to be waiting:
+   after its minimum green and its pedestrian clearance (never cut short), not held by a
+   coordinated hold or a barrier wait, and through its own yellow and red. An overlap newly off
+   stops at once and the output clearance gives its heads their yellow.
+2. **Giving back waits** until no ring is still serving an omitted phase, and until an overlap
+   that was just turned off has had the plan's longest yellow and red. Only then are newly served
+   phases callable and newly enabled overlaps run.
+
+So the bus phase and the right-turn overlap are never both out of red, in either direction, and a
+head that changes hands between its overlap and a phase of its own gets its yellow from whichever
+had it. A cold start (first tick, reload, a panel edit, which restarts the controller) has nothing
+showing and takes the pattern's omits as they are.
+
+`findOmitAdvisory` logs, each time a pattern is taken up, a pattern that omits every enabled phase
+(the junction shows red while it runs, which is a legitimate way to close one) or that omits a
+phase it also names as coordinated (it runs without it).
+
+**JSON.** `omitPhases` left out keeps the pattern's omits. The overlap list is replaced whole on
+import, so an overlap object without `offInPatterns` keeps the setting of the controller's overlap
+in the same place when it drives the same circuit and movement; otherwise it starts on in every
+pattern. SPATT's schema passes overlap objects through as written and does not yet know
+`omitPhases`.
+
+`PatternOmitTest` runs the bus lane fixture free, coordinated and mixed, changing pattern at
+offsets spread across the cycle in both directions, and holds every tick to two rules: no head
+goes green to red without a yellow, and the bus head and the right-turn head are never both out
+of red. It also covers the shared head, the minimum green of a phase omitted while green, a
+preempt dwelling on an omitted phase, a pattern that omits everything, the cold start, the save
+(all four patterns) and the JSON.
+
 ## 5d. Transit signal priority (TSP)
 
 ### What the ASC/3 does

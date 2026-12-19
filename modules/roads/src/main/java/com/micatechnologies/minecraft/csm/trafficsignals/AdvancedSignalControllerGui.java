@@ -757,6 +757,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
       cells.add(new Cell(lcdX + 150, ry, 40,
           () -> coord().isCoordinatedPhase(n) ? "COORD" : "-",
           dir -> sendForSlot("co.coordToggle", 0, n), null));
+      cells.add(new Cell(lcdX + 198, ry, 34,
+          () -> coord().isPhaseOmitted(n) ? "OMIT" : "-",
+          dir -> sendForSlot("co.omitToggle", 0, n), null));
     }
   }
 
@@ -980,6 +983,17 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     cells.add(new Cell(lcdX + 80, y, 40,
         () -> overlapText(oi, o -> o.isEnabled() ? "On" : "off"),
         dir -> overlapEdit(oi, o -> send("ov.enabled", oi, o.isEnabled() ? 0 : 1)), null));
+    for (int ps = 0; ps < TrafficTimeOfDaySchedule.SLOT_COUNT; ps++) {
+      final int slot = ps;
+      cells.add(new Cell(lcdX + 176 + ps * 22, y, 18,
+          () -> overlapText(oi, o -> !o.isPatternSwitchable() ? " - "
+              : o.isOffInPattern(slot) ? ("[" + (slot + 1) + "]") : (" " + (slot + 1) + " ")),
+          dir -> overlapEdit(oi, o -> {
+            if (o.isPatternSwitchable()) {
+              send("ov.patternToggle", oi, slot);
+            }
+          }), null));
+    }
     y += 12;
     cells.add(new Cell(lcdX + 80, y, 60,
         () -> overlapText(oi, o -> o.getType().getName()),
@@ -1690,6 +1704,18 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "A ring with no phase on a barrier waits there (T intersection:",
         "1,2,4 / 6 -> 6 = 1+2, not the whole cycle). 0 = even share.",
         "More on HELP.");
+    fontRenderer.drawString("Omit:", lcdX + 198, lcdY + 50, COLOR_AMBER_DIM);
+    addHelp(lcdX + 198, lcdY + 50, 66, 9, "Phase omit (this pattern)",
+        "OMIT = this pattern does not serve the phase: it is not called",
+        "and not served while the pattern runs, as if it were disabled,",
+        "and its heads stay red. Every other pattern serves it as usual.",
+        "Use it for a movement that only exists part of the day: a bus",
+        "lane's own phase in the peak pattern, omitted off-peak. Works",
+        "in a FREE pattern too. A phase that is green when the pattern",
+        "is taken up finishes its minimum green and its walk, then",
+        "clears. To change what an OVERLAP does by pattern, see",
+        "'Off in' on the OVL screen. A preempt still serves the",
+        "phases it names.");
     int rowH = 11;
     for (int pn = 1; pn <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; pn++) {
       int y = lcdY + 62 + (pn - 1) * rowH;
@@ -1904,6 +1930,16 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     int y = lcdY + 26;
     fontRenderer.drawString("Enabled:", lcdX, y, COLOR_AMBER_DIM);
     addHelp(lcdX, y, 76, 9, "Enabled", "Turn this vehicle overlap on or off.");
+    fontRenderer.drawString("Off in:", lcdX + 132, y, COLOR_AMBER_DIM);
+    addHelp(lcdX + 132, y, 132, 9, "Off in patterns",
+        "[n] = this overlap is off while coordination pattern n runs",
+        "(COORD screen: P1-P4, or AM Peak / Midday / PM Peak / Night).",
+        "Its heads then follow the phases of their own circuit, as if",
+        "the overlap were disabled; other patterns run it as usual.",
+        "Example: a right turn that follows its through by overlap",
+        "off-peak, and has a protected phase of its own in the peak.",
+        "At a change of pattern what is taken away clears first, and",
+        "what is given back starts after it. Not for a PED overlap.");
     y += 12;
     fontRenderer.drawString("Type:", lcdX, y, COLOR_AMBER_DIM);
     addHelp(lcdX, y, 76, 9, "Overlap Type",
