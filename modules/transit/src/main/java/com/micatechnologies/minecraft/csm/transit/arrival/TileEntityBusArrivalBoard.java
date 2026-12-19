@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.transit.arrival;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.light.CsmLightupAir;
 import com.micatechnologies.minecraft.csm.transit.board.BusStation;
 import com.micatechnologies.minecraft.csm.transit.stop.TransitRoute;
 import net.minecraft.block.state.IBlockState;
@@ -140,7 +141,7 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
     if (mount == BoardMount.HUNG && !board.isTotem()) {
       int gap = MAX_REACH;
       for (int i = 0; i < MAX_REACH; i++) {
-        if (!world.isAirBlock(pos.up(board.getHeight() + i))) {
+        if (!CsmLightupAir.isOpen(world, pos.up(board.getHeight() + i))) {
           gap = i;
           break;
         }

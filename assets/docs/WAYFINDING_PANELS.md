@@ -149,6 +149,11 @@ it has one) and drops custom colours, keeping the mount, scale and the rest.
   mount's wall, come from the world as the cell's section is meshed. A block placed next to a
   cell rebuilds its section, so a wall placed behind a panel is seen at once; a ceiling placed far
   above, in another section, is seen at the cell's next rebuild.
+- **Rods and posts see through light-up air.** The reach asks `CsmLightupAir.isOpen` (air or
+  `csm:lightupair`), not `isAirBlock`. A bright light near a hung panel leaves light-up air in
+  the column above it, and a rod that stopped there ended in mid-air under the ceiling (#438).
+  The transit panels' and the bus arrival board's rods use the same test. Any new rod, post or
+  cable drawn "to the first block" should too.
 - **Never look up a tile entity that might be created while light spreads.** `getLightValue`
   reads the cell's lit flag through the chunk with `CHECK`, never `World.getTileEntity`, which
   creates one.
