@@ -126,6 +126,24 @@ public class ItemSignalLinkTool extends AbstractItem {
       final BlockPos signalControllerPos =
           signalControllerPosMap.getOrDefault(player.getUniqueID(), null);
       final int circuitLinkIndex = circuitLinkIndexMap.getOrDefault(player.getUniqueID(), 1);
+      // Sneak-click a signal controller with a lane control controller selected: the lane
+      // controller follows that junction's running pattern (again to stop). A plain click still
+      // selects the signal controller, as it always has.
+      if (state.getBlock() instanceof BlockTrafficSignalController && player.isSneaking()
+          && laneControllerPosMap.containsKey(player.getUniqueID())) {
+        TileEntity laneTe = worldIn.getTileEntity(laneControllerPosMap.get(player.getUniqueID()));
+        if (laneTe instanceof TileEntityLaneControlController) {
+          TileEntityLaneControlController lane = (TileEntityLaneControlController) laneTe;
+          boolean stop = pos.equals(lane.getFollowedController());
+          lane.setFollowedController(stop ? null : pos);
+          player.sendMessage(new TextComponentString(stop
+              ? "The lane control controller follows its own clock again."
+              : "The lane control controller now follows this signal controller's running"
+                  + " pattern (pattern 1 = AM Peak column, and so on). Sneak-click again to"
+                  + " stop."));
+          return EnumActionResult.SUCCESS;
+        }
+      }
       if (state.getBlock() instanceof BlockTrafficSignalController) {
         signalControllerPosMap.put(player.getUniqueID(), pos);
         circuitLinkIndexMap.put(player.getUniqueID(), 1);

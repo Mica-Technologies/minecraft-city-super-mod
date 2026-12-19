@@ -722,6 +722,10 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         () -> patternLabel(plan().getManualPatternSlot(), "CLOCK"),
         dir -> send("co.manualSlot", 0, cyc(plan().getManualPatternSlot() + 1, dir,
             TrafficTimeOfDaySchedule.SLOT_COUNT + 1) - 1L), null));
+    cells.add(new Cell(lcdX + 232, lcdY + 50, 32,
+        () -> plan().isPatternChangeAtBarrier() ? "@BAR" : "@CYC",
+        dir -> send("co.changeAtBarrier", 0, plan().isPatternChangeAtBarrier() ? 0L : 1L),
+        null));
     cells.add(new Cell(lcdX + 204, lcdY + 26, 60,
         () -> patternLabel(plan().getSwitchPatternSlot(), "IGNORE")
             + (controller.getPatternSwitches().isEmpty() ? ""
@@ -1666,6 +1670,17 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "The pattern running and who chose it: CLK the clock, MAN the",
         "Hold setting, SW a pattern select switch. '> P2' means the",
         "controller changes to that pattern when this cycle ends.");
+    addHelp(lcdX + 232, lcdY + 50, 32, 9, "When a pattern change is taken",
+        "@CYC = a coordinated controller changes pattern when its",
+        "running cycle ends (the default: every phase keeps the",
+        "timing it started the cycle with).",
+        "@BAR = it changes at the next barrier instead: as soon as",
+        "no green is timing, or it is resting on its coordinated",
+        "phases. Use it where the cycle is long against the clock",
+        "(a game hour is 1000 ticks) or where the patterns change",
+        "which phases run. The first cycle after the change is",
+        "uneven while it falls into step; clearances are unaffected.",
+        "A FREE pattern always changes at once.");
     addHelp(lcdX + 218, lcdY, 46, 9, "Pattern start time",
         "The hour this pattern takes over. Each pattern runs until the",
         "next one begins, wrapping past midnight, so the four of them",
@@ -1705,7 +1720,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "1,2,4 / 6 -> 6 = 1+2, not the whole cycle). 0 = even share.",
         "More on HELP.");
     fontRenderer.drawString("Omit:", lcdX + 198, lcdY + 50, COLOR_AMBER_DIM);
-    addHelp(lcdX + 198, lcdY + 50, 66, 9, "Phase omit (this pattern)",
+    addHelp(lcdX + 198, lcdY + 50, 32, 9, "Phase omit (this pattern)",
         "OMIT = this pattern does not serve the phase: it is not called",
         "and not served while the pattern runs, as if it were disabled,",
         "and its heads stay red. Every other pattern serves it as usual.",

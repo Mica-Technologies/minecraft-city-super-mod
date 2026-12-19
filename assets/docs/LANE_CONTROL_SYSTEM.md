@@ -150,6 +150,33 @@ signal already shows, so the repeat costs a tile entity lookup per loaded signal
 A head that loads during a clearance gets the YELLOW X at the next repeat, or the target if the
 clearance has ended by then.
 
+### Following a junction
+
+A lane on its own clock changes on the hour. A junction does not: a coordinated ADVANCED
+controller takes a new pattern up at the end of its cycle or at its next barrier, and a cycle can
+be hours of game time (1000 ticks to the hour). Where the lane's use and the junction's phases
+belong together, as on a part-time bus lane, the lane controller can **follow** a signal
+controller instead of the clock:
+
+- `followPos` (NBT `fol`, a block position long; absent for none) names the signal controller.
+  Set with the link tool: select the lane controller, then **sneak-click the signal controller**
+  (again to stop), or by NBT.
+- Every tick of its own (10 game ticks) the lane controller reads
+  `TileEntityTrafficSignalController.getFollowablePatternSlot()`: the pattern the ADVANCED engine
+  is *running*, not the one wanted, and negative in any other mode. Pattern 1 is the AM Peak
+  column, pattern 2 Midday, and so on, which is the same slot the junction's own clock table
+  uses.
+- `resolveSlot` ranks the choices: a hold by hand, then a followed junction that is running a
+  pattern, then the clock. So a junction in flash, or one that was never read, leaves the lane on
+  its own clock, and an incident closure by hand still wins.
+- The last reading is saved (`fsl`) and an unloaded junction keeps it, for the reason the pattern
+  select switch does: the lane must not change because the cabinet down the road unloaded. A
+  position that no longer holds a signal controller is let go of.
+
+The group's own clearance still runs after the junction changes, so the heads show the YELLOW X
+for `cl` ticks and then the new aspect. This is the one place the two blocks touch, and it is a
+read of one number: the reasons above for keeping them apart stand.
+
 ---
 
 ## Linking
@@ -159,6 +186,8 @@ With `ItemSignalLinkTool`:
 1. **Right-click the controller** to select it, together with group 1. Sneak-click it again to step
    to the next group; the chat message names the group and how many there are.
 2. **Right-click each signal** to add it to the selected group. Sneak-click a signal to unlink it.
+3. **Sneak-click a signal controller** to have the selected lane controller follow it (again to
+   stop). A plain click on a signal controller still selects it for signal linking.
 
 Lane control is resolved in the tool *before* the signal controller flow, since it is its own
 subject with its own targets.
@@ -205,7 +234,8 @@ aspect cell per slot, the clearance, the linked signal count, and add/remove.
 
 ## Tests
 
-`LaneControlControllerRefreshTest` covers when the repeat is due. `LaneControlGroupTest` pins the
+`LaneControlControllerRefreshTest` covers when the repeat is due. `LaneControlControllerFollowTest`
+covers who chooses the slot (hold, followed junction, clock) and the save. `LaneControlGroupTest` pins the
 aspect ordinals, gives every aspect its own atlas tile, and covers the clearance rule (general
 traffic to buses warns, buses to general traffic does not, a bus lane closing warns, the older
 open and closed cases unchanged), as well as the open/closed reading of every aspect, a group starting dark in

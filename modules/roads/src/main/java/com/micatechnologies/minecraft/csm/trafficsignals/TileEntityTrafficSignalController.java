@@ -2238,6 +2238,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       setManualPattern((int) value);
       return;
     }
+    if ("co.changeAtBarrier".equals(action)) {
+      plan.setPatternChangeAtBarrier(value != 0);
+      markDirtySync(getWorld(), getPos());
+      syncServerToClient(getWorld());
+      return;
+    }
     if ("co.switchSlot".equals(action)) {
       plan.setSwitchPatternSlot((int) value);
       markDirtySync(getWorld(), getPos());
@@ -3249,6 +3255,17 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   }
 
   /**
+   * The pattern a lane control controller following this junction should show: the one the
+   * ADVANCED engine is running. In any other mode the junction runs no pattern (the last one it
+   * ran is still remembered, and would be stale), so there is nothing to follow.
+   *
+   * @return the slot index, or negative when this controller is not running a pattern
+   */
+  public int getFollowablePatternSlot() {
+    return operatingMode == TrafficSignalControllerMode.ADVANCED ? runningPatternSlot : -1;
+  }
+
+  /**
    * Holds a coordination pattern by hand, or lets go of it, without restarting the controller: the
    * running engine takes it up at its next cycle boundary.
    *
@@ -3333,7 +3350,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     if (runningPatternSlot == wanted) {
       return "Running " + wantedText;
     }
-    return "Running pattern " + (runningPatternSlot + 1) + "; " + wantedText + " at the next cycle";
+    return "Running pattern " + (runningPatternSlot + 1) + "; " + wantedText + " at the next "
+        + (programmedPhasePlan.isPatternChangeAtBarrier() ? "barrier" : "cycle");
   }
 
   // endregion

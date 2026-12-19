@@ -94,6 +94,21 @@ that closes altogether warns its buses.
 closure, or just to see what the PM peak looks like at ten in the morning. Real systems can be
 driven by hand, and without it the block would only ever be a clock.
 
+### Following a junction
+
+A lane on its own clock changes on the hour, but an intersection in
+[Advanced mode](advanced-mode-asc3.md) changes its pattern when its signals are ready to. On a
+part-time bus lane the two belong together, so the lane controller can take its cue from the
+intersection instead of the clock:
+
+1. Hold the **Signal Link Tool** and click the lane control controller.
+2. **Sneak-click the signal controller.** Sneak-click it again to stop.
+
+The button now reads **Mode: Junction**, and a line under it says which pattern the junction is
+running. Pattern 1 shows the AM Peak column, pattern 2 Midday, and so on. Holding a slot by hand
+still wins, and if the junction is not running a pattern (it is in flash, say) the lane goes by
+its own clock.
+
 ## See also
 
 - [Traffic Signals](traffic-signals.md) — the intersection controller, and the link tool these

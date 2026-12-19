@@ -139,6 +139,7 @@ public final class AdvancedPlanJson {
     // import that leaves them out keeps what the controller has.
     schedule.addProperty("manualSlot", plan.getManualPatternSlot());
     schedule.addProperty("switchSlot", plan.getSwitchPatternSlot());
+    schedule.addProperty("changeAtBarrier", plan.isPatternChangeAtBarrier());
     root.add("schedule", schedule);
     root.addProperty("redAmber", redAmber);
     root.addProperty("greenFlash", greenFlash);
@@ -417,6 +418,10 @@ public final class AdvancedPlanJson {
           TrafficTimeOfDaySchedule.SLOT_COUNT - 1);
       if (switchSlot != absent) {
         plan.setSwitchPatternSlot((int) switchSlot);
+      }
+      Boolean changeAtBarrier = bool(schedule, "changeAtBarrier", "schedule.changeAtBarrier");
+      if (changeAtBarrier != null) {
+        plan.setPatternChangeAtBarrier(changeAtBarrier);
       }
       JsonArray hours = array(schedule, "startHours", "schedule.startHours");
       if (hours != null) {

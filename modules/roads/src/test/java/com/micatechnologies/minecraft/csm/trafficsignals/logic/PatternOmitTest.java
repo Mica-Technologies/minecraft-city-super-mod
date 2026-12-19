@@ -344,6 +344,142 @@ class PatternOmitTest {
 
   // endregion
 
+  // region: changing at the next barrier
+
+  /** Haywood's case: a cycle that is 2.4 game hours long against a peak of three. */
+  private static final long LONG_CYCLE = 2400L;
+
+  /** How long the engine takes to reach {@code slot} once it is asked for. */
+  private static long ticksToTakeUp(Run run, int slot, String what) {
+    long asked = run.t;
+    run.plan.setManualPatternSlot(slot);
+    run.runUntilSlot(slot, 2 * LONG_CYCLE + 2L, what);
+    return run.t - asked;
+  }
+
+  @Test
+  void aControllerSetToChangeAtTheBarrierDoesNotWaitForTheCycleToEnd() {
+    long worstAtBarrier = 0L;
+    long worstAtCycle = 0L;
+    for (long offset = 0L; offset < LONG_CYCLE; offset += 173L) {
+      for (boolean atBarrier : new boolean[] {false, true}) {
+        TrafficSignalProgrammedPhasePlan plan = busLanePlan();
+        coordinate(plan, LONG_CYCLE);
+        plan.setPatternChangeAtBarrier(atBarrier);
+        Run run = new Run(plan);
+        String what = (atBarrier ? "at barrier" : "at cycle end") + ", change at +" + offset;
+        run.run(2 * LONG_CYCLE + offset, what);
+        long toPeak = ticksToTakeUp(run, PEAK, what);
+        run.run(2 * LONG_CYCLE + 97L, what);
+        long toOffPeak = ticksToTakeUp(run, OFF_PEAK, what);
+        run.run(2 * LONG_CYCLE, what);
+        if (atBarrier) {
+          worstAtBarrier = Math.max(worstAtBarrier, Math.max(toPeak, toOffPeak));
+        } else {
+          worstAtCycle = Math.max(worstAtCycle, Math.max(toPeak, toOffPeak));
+        }
+      }
+    }
+    assertTrue(worstAtCycle > LONG_CYCLE * 3 / 4,
+        "at the cycle end a change can wait most of a cycle (" + worstAtCycle + ")");
+    assertTrue(worstAtBarrier <= LONG_CYCLE / 2,
+        "at the barrier it never waits more than half of one (" + worstAtBarrier + ")");
+  }
+
+  @Test
+  void changingAtTheBarrierKeepsTheTwoSchemesApartToo() {
+    for (long offset = 0L; offset < LONG_CYCLE; offset += 131L) {
+      TrafficSignalProgrammedPhasePlan plan = busLanePlan();
+      coordinate(plan, LONG_CYCLE);
+      plan.setPatternChangeAtBarrier(true);
+      changeBothWays(plan, offset, 2 * LONG_CYCLE, 2 * LONG_CYCLE, "at barrier");
+    }
+  }
+
+  @Test
+  void aQuietJunctionRestingOnItsCoordinatedPhasesChangesAtOnce() {
+    TrafficSignalProgrammedPhasePlan plan = busLanePlan();
+    coordinate(plan, LONG_CYCLE);
+    plan.setPatternChangeAtBarrier(true);
+    Run run = new Run(plan);
+    run.demand = new Demand();
+    for (int c = 0; c < CIRCUITS; c++) {
+      run.demand.veh(c, 0, 0, 0);
+    }
+    run.run(2 * LONG_CYCLE + 700L, "quiet");
+    assertTrue(ticksToTakeUp(run, PEAK, "quiet") <= 2L, "nothing is timing: change at once");
+    run.run(LONG_CYCLE, "quiet");
+    assertTrue(ticksToTakeUp(run, OFF_PEAK, "quiet") <= 2L);
+  }
+
+  @Test
+  void patternsWithDifferentCyclesAndOffsetsFallIntoStepAfterAChangeAtTheBarrier() {
+    // No omits here: an ordinary corridor junction whose two patterns differ in timing only.
+    for (long offset = 0L; offset < 1800L; offset += 89L) {
+      TrafficSignalProgrammedPhasePlan plan = busLanePlan();
+      plan.getCoordination(OFF_PEAK).setOmittedPhases(new int[0]);
+      plan.getVehicleOverlaps().clear();
+      plan.setPatternChangeAtBarrier(true);
+      long[] cycle = {1200L, 1800L};
+      for (int slot : new int[] {OFF_PEAK, PEAK}) {
+        plan.getCoordination(slot).setMode(TrafficSignalCoordinationMode.COORDINATED);
+        plan.getCoordination(slot).setCycleLength(cycle[slot]);
+        plan.getCoordination(slot).setOffset(slot * 350L);
+      }
+      Run run = new Run(plan);
+      run.sharedHead = true; // no overlap in this plan: nothing to keep apart
+      String what = "timing only, change at +" + offset;
+      run.run(2400L + offset, what);
+      for (int pass = 0; pass < 2; pass++) {
+        for (int slot : new int[] {PEAK, OFF_PEAK}) {
+          plan.setManualPatternSlot(slot);
+          run.runUntilSlot(slot, cycle[1 - slot], what);
+          // Falling into step takes the first cycle and can run a little into the second (a
+          // phase cut short by the change comes round late once), so nobody waits two cycles;
+          // after that every phase is served in every cycle.
+          for (int n = 0; n < 4; n++) {
+            long span = n == 0 ? 2 * cycle[slot] : cycle[slot];
+            java.util.Set<Integer> served = new java.util.HashSet<>();
+            for (long end = run.t + span; run.t < end; ) {
+              run.tick(what);
+              for (int ring = 1; ring <= 2; ring++) {
+                ServedMovement m = run.rb.getLastServed(ring);
+                if (m != null && m.vehicle == VehInterval.GREEN) {
+                  served.add(m.phaseNumber);
+                }
+              }
+            }
+            assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(2, 3, 4, 6, 8)), served,
+                what + ": every phase served in "
+                    + (n == 0 ? "the first two cycles" : "cycle " + (n + 2)) + " of pattern "
+                    + (slot + 1));
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  void theChangeSettingSavesOnlyWhenItIsOnAndTravelsInThePlanJson() throws Exception {
+    TrafficSignalProgrammedPhasePlan plan = TrafficSignalProgrammedPhasePlan.createDefault();
+    assertFalse(plan.isPatternChangeAtBarrier());
+    assertFalse(plan.toNBT().hasKey("cpb"));
+    plan.setPatternChangeAtBarrier(true);
+    assertTrue(plan.toNBT().getBoolean("cpb"));
+    assertTrue(TrafficSignalProgrammedPhasePlan.fromNBT(plan.toNBT()).isPatternChangeAtBarrier());
+
+    String json = AdvancedPlanJson.export(plan, null, 20L, 60L, "t");
+    assertTrue(AdvancedPlanJson.apply(json, TrafficSignalProgrammedPhasePlan.createDefault())
+        .plan.isPatternChangeAtBarrier());
+    String without = json.replaceAll("\"changeAtBarrier\"\\s*:\\s*(true|false)\\s*,?", "")
+        .replaceAll(",(\\s*})", "$1");
+    assertFalse(without.contains("changeAtBarrier"));
+    assertTrue(AdvancedPlanJson.apply(without, plan).plan.isPatternChangeAtBarrier(),
+        "a file that does not say keeps the controller's setting");
+  }
+
+  // endregion
+
   // region: what an omit does not reach
 
   @Test

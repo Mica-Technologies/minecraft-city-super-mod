@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalController;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficTimeOfDaySchedule;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,13 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
   private static final String K_GROUPS = "grp";
   private static final String K_SCHEDULE = "sch";
   private static final String K_MANUAL = "man";
+  /** The signal controller followed, as a block position long; absent when none is. */
+  private static final String K_FOLLOW = "fol";
+  /** The pattern slot last read from it, so an unloaded junction is not forgotten. */
+  private static final String K_FOLLOW_SLOT = "fsl";
+
+  /** No pattern has been read from a followed junction. */
+  public static final int FOLLOW_UNKNOWN = -1;
 
   private final List<LaneControlGroup> groups = new ArrayList<>();
   private final TrafficTimeOfDaySchedule schedule = new TrafficTimeOfDaySchedule();
@@ -52,6 +60,21 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
    * by hand for an incident or a closure, and without this the block would only ever be a clock.
    */
   private int manualSlot = MANUAL_OFF;
+
+  /**
+   * A signal controller whose running coordination pattern picks the slot in place of this
+   * block's own clock, or {@code null}. The junction takes a new pattern up when its rings allow
+   * it, not on the hour, so a lane signal on its own clock disagrees with the junction for as
+   * long as that takes; following makes the overhead aspects change when the signals do.
+   */
+  private BlockPos followPos = null;
+
+  /**
+   * The slot last read from the followed junction, or {@link #FOLLOW_UNKNOWN}. Saved: a junction
+   * in a chunk that has unloaded is read as what it last was, not as nothing, so the lane does
+   * not fall back to the clock because the cabinet down the road unloaded.
+   */
+  private int followedSlot = FOLLOW_UNKNOWN;
 
   // Transient: what each group is actually showing, and when its clearance ends. Not saved --
   // a controller that came back mid-clearance would be holding a YELLOW X nobody asked for, and
@@ -108,9 +131,77 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
     sync();
   }
 
-  /** Which slot's aspects are in force: the hand-picked one, or whatever the clock says. */
+  /**
+   * Which slot's aspects are in force: the hand-picked one, else the followed junction's running
+   * pattern, else whatever the clock says.
+   */
   public int getActiveSlot() {
-    return manualSlot == MANUAL_OFF ? schedule.getActiveSlot(world) : manualSlot;
+    return resolveSlot(manualSlot, followPos != null, followedSlot,
+        schedule.getActiveSlot(world));
+  }
+
+  /**
+   * Ranks the three things that can choose the slot. A hold by hand outranks a followed
+   * junction, as it outranks the clock: it is how a lane is closed for an incident. A junction
+   * that has never been read, or is not running a pattern, leaves the choice to the clock.
+   *
+   * @param manualSlot   the held slot, or {@link #MANUAL_OFF}
+   * @param following    whether a junction is followed
+   * @param followedSlot the slot last read from it, or {@link #FOLLOW_UNKNOWN}
+   * @param clockSlot    the clock's slot
+   *
+   * @return the slot in force
+   */
+  static int resolveSlot(int manualSlot, boolean following, int followedSlot, int clockSlot) {
+    if (manualSlot != MANUAL_OFF) {
+      return manualSlot;
+    }
+    if (following && followedSlot >= 0 && followedSlot < TrafficTimeOfDaySchedule.SLOT_COUNT) {
+      return followedSlot;
+    }
+    return clockSlot;
+  }
+
+  /** The signal controller followed, or {@code null}. */
+  public BlockPos getFollowedController() {
+    return followPos;
+  }
+
+  /** The slot last read from the followed junction, or {@link #FOLLOW_UNKNOWN}. */
+  public int getFollowedSlot() {
+    return followedSlot;
+  }
+
+  /**
+   * Follows a signal controller's running pattern (pattern 1 is the first slot, and so on), or
+   * with {@code null} goes back to this block's own clock.
+   *
+   * @param controllerPos the signal controller's position, or {@code null}
+   */
+  public void setFollowedController(BlockPos controllerPos) {
+    followPos = controllerPos == null ? null : controllerPos.toImmutable();
+    followedSlot = FOLLOW_UNKNOWN;
+    sync();
+  }
+
+  /**
+   * Reads the followed junction's running pattern. An unloaded junction keeps its last reading;
+   * a position that no longer holds a signal controller is let go of.
+   */
+  private void readFollowedController() {
+    if (followPos == null || !world.isBlockLoaded(followPos)) {
+      return;
+    }
+    TileEntity te = world.getTileEntity(followPos);
+    if (!(te instanceof TileEntityTrafficSignalController)) {
+      setFollowedController(null);
+      return;
+    }
+    int slot = ((TileEntityTrafficSignalController) te).getFollowablePatternSlot();
+    if (slot != followedSlot) {
+      followedSlot = slot;
+      sync();
+    }
   }
 
   public LaneControlGroup addGroup() {
@@ -189,6 +280,7 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
     if (world == null || world.isRemote) {
       return;
     }
+    readFollowedController();
     int slot = getActiveSlot();
     long now = world.getTotalWorldTime();
     ensureTransientSize();
@@ -287,6 +379,9 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
       schedule.readNBT(compound.getCompoundTag(K_SCHEDULE));
     }
     manualSlot = compound.hasKey(K_MANUAL) ? compound.getInteger(K_MANUAL) : MANUAL_OFF;
+    followPos = compound.hasKey(K_FOLLOW) ? BlockPos.fromLong(compound.getLong(K_FOLLOW)) : null;
+    followedSlot = followPos != null && compound.hasKey(K_FOLLOW_SLOT)
+        ? compound.getInteger(K_FOLLOW_SLOT) : FOLLOW_UNKNOWN;
     shown = new ArrayList<>();
     clearanceUntil = new ArrayList<>();
   }
@@ -300,6 +395,12 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
     compound.setTag(K_GROUPS, list);
     compound.setTag(K_SCHEDULE, schedule.writeNBT(new NBTTagCompound()));
     compound.setInteger(K_MANUAL, manualSlot);
+    if (followPos != null) {
+      compound.setLong(K_FOLLOW, followPos.toLong());
+      if (followedSlot != FOLLOW_UNKNOWN) {
+        compound.setInteger(K_FOLLOW_SLOT, followedSlot);
+      }
+    }
     return compound;
   }
 }
