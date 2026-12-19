@@ -13,7 +13,7 @@ import javax.imageio.ImageIO;
  * Generates the lane control signal display face texture atlas. Composites individual textures into
  * a single atlas PNG for efficient rendering.
  *
- * <p>Atlas layout: 4x2 grid of tiles. Tiles are numbered left-to-right, top-to-bottom starting at
+ * <p>Atlas layout: 4x4 grid of tiles. Tiles are numbered left-to-right, top-to-bottom starting at
  * index 0, matching the ordinal order of {@code LaneControlSignalType}.
  *
  * <p>Run via IntelliJ run configuration or:
@@ -31,7 +31,7 @@ public class LaneControlSignalAtlasTool {
     private static final String INPUT_EXTENSION = ".png";
     private static final int TILE_SIZE = 256;
     private static final int COLS = 4;
-    private static final int ROWS = 2;
+    private static final int ROWS = 4;
     private static final int OUTPUT_WIDTH = COLS * TILE_SIZE;
     private static final int OUTPUT_HEIGHT = ROWS * TILE_SIZE;
 
@@ -48,6 +48,9 @@ public class LaneControlSignalAtlasTool {
         "yellow_left_arrow",    // 5: Yellow Left Arrow
         "yellow_right_arrow",   // 6: Yellow Right Arrow
         "yellow_x",             // 7: Yellow X
+        "bus_only",             // 8: Bus Only
+        "diamond",              // 9: Diamond (HOV)
+        "bus",                  // 10: Bus Symbol
     };
 
     public static void main(String[] args) {

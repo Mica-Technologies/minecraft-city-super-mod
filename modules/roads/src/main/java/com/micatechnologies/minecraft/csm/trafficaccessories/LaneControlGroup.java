@@ -117,6 +117,49 @@ public class LaneControlGroup {
         || aspect == LaneControlSignalType.TURN;
   }
 
+  /**
+   * Whether an aspect keeps the lane for one class of vehicle (buses, or whoever the diamond is
+   * posted for) and closes it to everyone else.
+   *
+   * @param aspect the aspect to test
+   *
+   * @return {@code true} for the preferential-lane legends
+   */
+  public static boolean isPreferential(LaneControlSignalType aspect) {
+    return aspect == LaneControlSignalType.BUS_ONLY
+        || aspect == LaneControlSignalType.DIAMOND
+        || aspect == LaneControlSignalType.BUS;
+  }
+
+  /**
+   * Whether a change of aspect has to run the clearance (YELLOW X) first.
+   *
+   * <p>The rule is that somebody who may be in the lane now may not stay in it:</p>
+   * <ul>
+   *   <li>leaving an open aspect always warns, whatever comes next: general traffic is in the
+   *       lane, and is being closed out, held to buses, or told to do something else with it;</li>
+   *   <li>leaving a preferential aspect warns only when the lane closes. Buses to general traffic
+   *       turns nobody out, and one preferential legend to another is the same lane;</li>
+   *   <li>leaving a closed aspect never warns, because there is nobody in the lane.</li>
+   * </ul>
+   *
+   * @param current what the group shows now, or {@code null} for nothing yet
+   * @param target  what it is changing to
+   *
+   * @return {@code true} if the YELLOW X has to be shown first
+   */
+  public static boolean needsClearance(LaneControlSignalType current,
+      LaneControlSignalType target) {
+    if (current == null || current == target) {
+      return false;
+    }
+    if (isOpen(current)) {
+      return true;
+    }
+    return isPreferential(current) && !isOpen(target) && !isPreferential(target)
+        && target != LaneControlSignalType.YELLOW_X;
+  }
+
   public NBTTagCompound toNBT() {
     NBTTagCompound c = new NBTTagCompound();
     c.setTag(K_SIGNALS, SerializationUtils.getBlockPosNBTArrayFromBlockPosList(signals));

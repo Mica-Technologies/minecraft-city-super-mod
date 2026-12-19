@@ -8,7 +8,7 @@ public class LaneControlSignalTextureMap {
             "textures/blocks/trafficaccessories/lane_control_signal/lane_control_signal_atlas.png");
 
     private static final int COLS = 4;
-    private static final int ROWS = 2;
+    private static final int ROWS = 4;
     private static final float TILE_U = 1.0f / COLS;
     private static final float TILE_V = 1.0f / ROWS;
 
