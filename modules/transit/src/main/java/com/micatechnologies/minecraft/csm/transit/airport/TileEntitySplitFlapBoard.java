@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.transit.panel.CellPanel;
 import com.micatechnologies.minecraft.csm.transit.panel.PanelLayout;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,8 +24,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * given is copied to the rest, {@link #spread}; a cell placed against a board takes the
  * board's):</p>
  * <ul>
- *   <li>{@code rows}: a list of strings, the board's own rows, a character a flap. Empty (the
- *       default) shows the flight schedule. At most {@link #MAX_ROWS} rows of
+ *   <li>{@code rows}: a list of strings, the board's own rows (a gate board has one), a
+ *       character a flap. Empty (the default) shows the flight schedule. At most {@link #MAX_ROWS} rows of
  *       {@link #MAX_ROW_LENGTH} characters; capitals are what the flaps carry.</li>
  *   <li>{@code yellow}: yellow letters in place of white.</li>
  *   <li>{@code frame}: 0 black (the baked frame), 1 bronze, 2 grey.</li>
@@ -52,9 +51,8 @@ public class TileEntitySplitFlapBoard extends AbstractTileEntity {
   private int frame;
   private int gate = 1;
 
-  /** Client only, never saved: the board this cell is in. */
-  private final PanelLayout layout = new PanelLayout(BlockSplitFlapBoard.class,
-      BlockSplitFlapBoard.MAX_WIDTH, BlockSplitFlapBoard.MAX_HEIGHT, true);
+  /** Client only, never saved: the board this cell is in; made when first asked for. */
+  private PanelLayout layout;
 
   // Client only, never saved, the controller's (TileEntitySplitFlapBoardRenderer): what the
   // board is turning to, what it was showing when that began and when, and what its list of
@@ -96,12 +94,11 @@ public class TileEntitySplitFlapBoard extends AbstractTileEntity {
     if (world == null || world.isRemote || isInvalid()) {
       return;
     }
-    CellPanel.forEachCell(world, pos, BlockSplitFlapBoard.MAX_WIDTH,
-        BlockSplitFlapBoard.MAX_HEIGHT, (at, te) -> {
-          if (te != this && te instanceof TileEntitySplitFlapBoard) {
-            ((TileEntitySplitFlapBoard) te).copyFrom(this);
-          }
-        });
+    BlockSplitFlapBoard.forEachCell(world, pos, (at, te) -> {
+      if (te != this && te instanceof TileEntitySplitFlapBoard) {
+        ((TileEntitySplitFlapBoard) te).copyFrom(this);
+      }
+    });
   }
 
   /**
@@ -220,18 +217,23 @@ public class TileEntitySplitFlapBoard extends AbstractTileEntity {
    */
   @SideOnly(Side.CLIENT)
   public void refreshLayout() {
-    layout.refresh(world, pos);
+    getLayout().refresh(world, pos);
   }
 
-  /** The board this cell is in, as last worked out. */
+  /** The board this cell is in, as last worked out. A gate board's cells join only sideways. */
   public PanelLayout getLayout() {
+    if (layout == null) {
+      layout = new PanelLayout(BlockSplitFlapBoard.class, BlockSplitFlapBoard.MAX_WIDTH,
+          BlockSplitFlapBoard.MAX_HEIGHT, true, getKind() == SplitFlapText.GATE);
+    }
     return layout;
   }
 
   @Override
   @SideOnly(Side.CLIENT)
   public AxisAlignedBB getRenderBoundingBox() {
-    return layout.getRenderBox(pos);
+    return world == null ? new AxisAlignedBB(pos, pos.add(1, 1, 1))
+        : getLayout().getRenderBox(pos);
   }
 
   /** A board meant to be read across a hall. */

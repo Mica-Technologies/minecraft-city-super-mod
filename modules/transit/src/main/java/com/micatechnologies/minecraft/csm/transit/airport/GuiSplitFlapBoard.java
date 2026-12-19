@@ -71,12 +71,13 @@ public class GuiSplitFlapBoard extends GuiScreen {
     if (state.getBlock() instanceof BlockSplitFlapBoard) {
       width = CellPanel.widthFrom(te.getWorld(), pos, state.getBlock(),
           state.getValue(BlockSplitFlapBoard.FACING), BlockSplitFlapBoard.MAX_WIDTH);
-      height = CellPanel.heightFrom(te.getWorld(), pos, state.getBlock(),
+      height = gateBoard ? 1 : CellPanel.heightFrom(te.getWorld(), pos, state.getBlock(),
           state.getValue(BlockSplitFlapBoard.FACING), BlockSplitFlapBoard.MAX_HEIGHT);
     }
     this.cols = SplitFlapText.cols(width);
     // every row the board has, and any kept from when it was taller
-    this.rows = new String[Math.max(SplitFlapText.rows(height), te.getRows().size())];
+    this.rows = new String[Math.max(SplitFlapText.rows(te.getKind(), height),
+        te.getRows().size())];
     for (int i = 0; i < rows.length; i++) {
       rows[i] = i < te.getRows().size() ? te.getRows().get(i) : "";
     }

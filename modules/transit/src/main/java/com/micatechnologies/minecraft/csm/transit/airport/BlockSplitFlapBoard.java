@@ -5,14 +5,13 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.transit.panel.CellPanel;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
+import java.util.function.BiConsumer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -31,8 +30,9 @@ import net.minecraft.world.World;
  *
  * <p>The flaps are one size, so a wider and taller board has more of them (6 by 4 on one block,
  * 57 by 22 on the largest; {@link SplitFlapText#cols}). The three boards are this class and do not join
- * each other: departures and arrivals list {@link FlightSchedule}, and the gate board shows the
- * next flight from one gate. Any of them shows rows of its own instead once it is given some
+ * each other: departures and arrivals list {@link FlightSchedule}, and the gate board is a strip
+ * of one row along the top of its block, joining only sideways, that shows the next flight
+ * from one gate. Any of them shows rows of its own instead once it is given some
  * (the editor, an empty-handed click; or {@code /blockdata}, see
  * {@link TileEntitySplitFlapBoard}).</p>
  *
@@ -48,6 +48,12 @@ public class BlockSplitFlapBoard extends BlockPlatformFixture implements ICsmTil
   public static final int MAX_WIDTH = 8;
   /** The tallest board, in blocks. */
   public static final int MAX_HEIGHT = 5;
+
+  /**
+   * A gate board's height, in sixteenths: a strip of one row of flaps along the top of its
+   * block, so it meets rods from a ceiling and sits under a soffit.
+   */
+  public static final float STRIP_HEIGHT = 5.4f;
 
   /** The editor's GUI id; ids are global across the mod. */
   public static final int GUI_ID = 81;
@@ -68,7 +74,9 @@ public class BlockSplitFlapBoard extends BlockPlatformFixture implements ICsmTil
    *                     {@link SplitFlapText#GATE}
    */
   public BlockSplitFlapBoard(String registryName, int kind) {
-    super(registryName, new double[]{0, 0, 12.4, 16, 16, 16});
+    super(registryName, kind == SplitFlapText.GATE
+        ? new double[]{0, 16 - STRIP_HEIGHT, 12.4, 16, 16, 16}
+        : new double[]{0, 0, 12.4, 16, 16, 16});
     this.kind = kind;
     setDefaultState(getDefaultState().withProperty(EDGE_LEFT, true)
         .withProperty(EDGE_RIGHT, true).withProperty(EDGE_TOP, true)
@@ -95,35 +103,89 @@ public class BlockSplitFlapBoard extends BlockPlatformFixture implements ICsmTil
     CellPanel.noteActualState(world);
     EnumFacing facing = state.getValue(FACING);
     EnumFacing left = CellPanel.leftOf(facing);
+    boolean strip = kind == SplitFlapText.GATE;
     return state
         .withProperty(EDGE_LEFT, !CellPanel.joins(world, pos.offset(left), this, facing))
         .withProperty(EDGE_RIGHT,
             !CellPanel.joins(world, pos.offset(left.getOpposite()), this, facing))
-        .withProperty(EDGE_TOP, !CellPanel.joins(world, pos.up(), this, facing))
-        .withProperty(EDGE_BOTTOM, !CellPanel.joins(world, pos.down(), this, facing));
+        .withProperty(EDGE_TOP, strip || !CellPanel.joins(world, pos.up(), this, facing))
+        .withProperty(EDGE_BOTTOM,
+            strip || !CellPanel.joins(world, pos.down(), this, facing));
   }
 
-  /** A cell placed against a board takes the board's settings, wherever it lands in it. */
+  /**
+   * The controller of the board a cell is in: its bottom-left cell as read, or a gate strip's
+   * leftmost.
+   *
+   * @param world the world
+   * @param pos   any cell of the board
+   * @param state its state
+   *
+   * @return the controller's position
+   */
+  public static BlockPos controllerOf(IBlockAccess world, BlockPos pos, IBlockState state) {
+    if (((BlockSplitFlapBoard) state.getBlock()).kind != SplitFlapText.GATE) {
+      return CellPanel.controllerOf(world, pos, state, MAX_WIDTH, MAX_HEIGHT);
+    }
+    EnumFacing facing = state.getValue(FACING);
+    EnumFacing left = CellPanel.leftOf(facing);
+    BlockPos at = pos;
+    for (int i = 0; i < MAX_WIDTH * 4
+        && CellPanel.joins(world, at.offset(left), state.getBlock(), facing); i++) {
+      at = at.offset(left);
+    }
+    return at;
+  }
+
+  /**
+   * Visits the tile entity of every cell of the board a cell is in.
+   *
+   * @param world   the world
+   * @param pos     any cell of the board
+   * @param visitor given each cell's position and tile entity (which may be null)
+   */
+  public static void forEachCell(World world, BlockPos pos,
+      BiConsumer<BlockPos, TileEntity> visitor) {
+    IBlockState state = world.getBlockState(pos);
+    if (!(state.getBlock() instanceof BlockSplitFlapBoard)) {
+      return;
+    }
+    if (((BlockSplitFlapBoard) state.getBlock()).kind != SplitFlapText.GATE) {
+      CellPanel.forEachCell(world, pos, MAX_WIDTH, MAX_HEIGHT, visitor);
+      return;
+    }
+    EnumFacing facing = state.getValue(FACING);
+    EnumFacing right = CellPanel.leftOf(facing).getOpposite();
+    BlockPos controller = controllerOf(world, pos, state);
+    int width = CellPanel.widthFrom(world, controller, state.getBlock(), facing, MAX_WIDTH);
+    for (int col = 0; col < width; col++) {
+      BlockPos at = controller.offset(right, col);
+      visitor.accept(at, world.getTileEntity(at));
+    }
+  }
+
+  /**
+   * A cell added to a board takes the board's settings, wherever it lands in it and whether a
+   * player or a command put it there (a command never reaches {@code onBlockPlacedBy}).
+   */
   @Override
-  public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
-      EntityLivingBase placer, ItemStack stack) {
-    super.onBlockPlacedBy(world, pos, state, placer, stack);
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
     if (world.isRemote) {
       return;
     }
-    TileEntity own = world.getTileEntity(pos);
-    if (!(own instanceof TileEntitySplitFlapBoard)) {
-      return;
-    }
-    IBlockState placed = world.getBlockState(pos);
-    if (placed.getBlock() != this) {
-      return;
-    }
-    EnumFacing facing = placed.getValue(FACING);
+    EnumFacing facing = state.getValue(FACING);
     EnumFacing left = CellPanel.leftOf(facing);
-    for (BlockPos at : new BlockPos[]{pos.offset(left), pos.offset(left.getOpposite()),
-        pos.down(), pos.up()}) {
+    BlockPos[] beside = kind == SplitFlapText.GATE
+        ? new BlockPos[]{pos.offset(left), pos.offset(left.getOpposite())}
+        : new BlockPos[]{pos.offset(left), pos.offset(left.getOpposite()), pos.down(),
+            pos.up()};
+    for (BlockPos at : beside) {
       if (CellPanel.joins(world, at, this, facing)) {
+        TileEntity own = world.getTileEntity(pos);
+        if (!(own instanceof TileEntitySplitFlapBoard)) {
+          return;
+        }
         TileEntity te = world.getTileEntity(at);
         if (te instanceof TileEntitySplitFlapBoard) {
           ((TileEntitySplitFlapBoard) own).copyFrom((TileEntitySplitFlapBoard) te);
@@ -141,7 +203,7 @@ public class BlockSplitFlapBoard extends BlockPlatformFixture implements ICsmTil
       return false;
     }
     if (world.isRemote) {
-      BlockPos controller = CellPanel.controllerOf(world, pos, state, MAX_WIDTH, MAX_HEIGHT);
+      BlockPos controller = controllerOf(world, pos, state);
       player.openGui(Csm.instance, GUI_ID, world, controller.getX(), controller.getY(),
           controller.getZ());
     }

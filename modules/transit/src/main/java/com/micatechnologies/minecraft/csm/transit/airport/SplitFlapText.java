@@ -12,7 +12,8 @@ import java.util.Locale;
  * <p>The flaps are one size whatever the board's, so a bigger board has more of them
  * ({@link #cols}, {@link #rows}). A flight board's first row is the column heads and each row after it a flight
  * from {@link FlightSchedule}; the columns it has room for are chosen by its width
- * ({@link #columns}). A gate board shows the next flight from one gate. A board with rows of its
+ * ({@link #columns}). A gate board is a strip of one row: the next flight from one gate, its
+ * city, and as much of its time and remark as the strip has room for. A board with rows of its
  * own shows them as written, a character a flap.</p>
  *
  * @since 2026.12
@@ -69,7 +70,7 @@ public final class SplitFlapText {
   }
 
   /**
-   * Rows of flaps down a board.
+   * Rows of flaps down a departures or arrivals board.
    *
    * @param height the board's height in blocks
    *
@@ -77,6 +78,18 @@ public final class SplitFlapText {
    */
   public static int rows(int height) {
     return Math.max(1, (int) ((16f * height - 2 * MARGIN) / PITCH_Y + 1e-3f));
+  }
+
+  /**
+   * Rows of flaps down a board of a kind: a gate board is a strip of one row.
+   *
+   * @param kind   {@link #DEPARTURES}, {@link #ARRIVALS} or {@link #GATE}
+   * @param height the board's height in blocks
+   *
+   * @return the rows
+   */
+  public static int rows(int kind, int height) {
+    return kind == GATE ? 1 : rows(height);
   }
 
   /**
@@ -180,8 +193,10 @@ public final class SplitFlapText {
   }
 
   /**
-   * A gate board: the gate, then the next flight from it that has not left (or a borrowed one,
-   * when the day has none from that gate), its city, and its time and remark. A board one row high shows the flight and the city on that row.
+   * A gate board's one row: the next flight from the gate that has not left (or a borrowed
+   * one, when the day has none from that gate), its city, and its time and remark where the
+   * strip is wide enough for them whole (four blocks for the time, six for the remark). The
+   * gate itself is not on it: the board is at the gate.
    */
   private static void gateBoard(char[][] grid, int gate, long now, int cols, int rows) {
     long[] slots = new long[FlightSchedule.SLOTS_PER_DAY];
@@ -196,7 +211,6 @@ public final class SplitFlapText {
         break;
       }
     }
-    String name = "GATE " + FlightSchedule.gateName(gate);
     if (slot == Long.MIN_VALUE) {
       // No flight of its own today (there are more gates than flights): the gate borrows one
       // of the next few that have not left, the same one whoever looks, so no board is blank.
@@ -213,27 +227,23 @@ public final class SplitFlapText {
       }
     }
     if (slot == Long.MIN_VALUE) {
-      put(grid[0], 0, cols, name);
+      put(grid[0], 0, cols, "GATE " + FlightSchedule.gateName(gate));
       return;
     }
     String flight = FlightSchedule.flight(slot, false);
     String city = FlightSchedule.city(slot, false);
     String time = FlightSchedule.clock(FlightSchedule.scheduled(slot, false));
     String remark = FlightSchedule.status(slot, false, now).getText();
-    if (rows == 1) {
-      put(grid[0], 0, cols, flight + " " + city);
-    } else if (rows == 2) {
-      put(grid[0], 0, cols, flight + " " + city);
-      put(grid[1], 0, cols, time + " " + remark);
-    } else if (rows == 3) {
-      put(grid[0], 0, cols, name + "  " + flight);
-      put(grid[1], 0, cols, city);
-      put(grid[2], 0, cols, time + " " + remark);
-    } else {
-      put(grid[0], 0, cols, name);
-      put(grid[1], 0, cols, flight);
-      put(grid[2], 0, cols, city);
-      put(grid[3], 0, cols, time + " " + remark);
+    // the flight and city always; the time, then the remark, only whole and in their own
+    // columns, so they do not jump about as the city's length changes
+    put(grid[0], 0, cols, flight + " " + city);
+    int x = FLIGHT_W + 1 + CITY_MAX + 1;
+    if (x + TIME_W <= cols) {
+      put(grid[0], x, TIME_W, time);
+      x += TIME_W + 1;
+      if (x + REMARKS_W <= cols) {
+        put(grid[0], x, REMARKS_W, remark);
+      }
     }
   }
 

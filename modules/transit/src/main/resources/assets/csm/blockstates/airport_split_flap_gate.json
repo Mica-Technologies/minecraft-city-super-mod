@@ -5,7 +5,7 @@
         "facing": "north"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_body"
+        "model": "csm:transit/airport/airport_split_flap_strip_body"
       }
     },
     {
@@ -13,7 +13,7 @@
         "facing": "east"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_body",
+        "model": "csm:transit/airport/airport_split_flap_strip_body",
         "y": 90
       }
     },
@@ -22,7 +22,7 @@
         "facing": "south"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_body",
+        "model": "csm:transit/airport/airport_split_flap_strip_body",
         "y": 180
       }
     },
@@ -31,7 +31,7 @@
         "facing": "west"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_body",
+        "model": "csm:transit/airport/airport_split_flap_strip_body",
         "y": 270
       }
     },
@@ -41,7 +41,7 @@
         "edge_left": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_left"
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_left"
       }
     },
     {
@@ -50,7 +50,7 @@
         "edge_left": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_left",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_left",
         "y": 90
       }
     },
@@ -60,7 +60,7 @@
         "edge_left": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_left",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_left",
         "y": 180
       }
     },
@@ -70,7 +70,7 @@
         "edge_left": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_left",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_left",
         "y": 270
       }
     },
@@ -80,7 +80,7 @@
         "edge_right": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_right"
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_right"
       }
     },
     {
@@ -89,7 +89,7 @@
         "edge_right": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_right",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_right",
         "y": 90
       }
     },
@@ -99,7 +99,7 @@
         "edge_right": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_right",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_right",
         "y": 180
       }
     },
@@ -109,7 +109,7 @@
         "edge_right": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_right",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_right",
         "y": 270
       }
     },
@@ -119,7 +119,7 @@
         "edge_top": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_top"
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_top"
       }
     },
     {
@@ -128,7 +128,7 @@
         "edge_top": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_top",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_top",
         "y": 90
       }
     },
@@ -138,7 +138,7 @@
         "edge_top": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_top",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_top",
         "y": 180
       }
     },
@@ -148,7 +148,7 @@
         "edge_top": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_top",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_top",
         "y": 270
       }
     },
@@ -158,7 +158,7 @@
         "edge_bottom": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_bottom"
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_bottom"
       }
     },
     {
@@ -167,7 +167,7 @@
         "edge_bottom": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_bottom",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_bottom",
         "y": 90
       }
     },
@@ -177,7 +177,7 @@
         "edge_bottom": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_bottom",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_bottom",
         "y": 180
       }
     },
@@ -187,7 +187,7 @@
         "edge_bottom": "true"
       },
       "apply": {
-        "model": "csm:transit/airport/airport_split_flap_edge_bottom",
+        "model": "csm:transit/airport/airport_split_flap_strip_edge_bottom",
         "y": 270
       }
     }

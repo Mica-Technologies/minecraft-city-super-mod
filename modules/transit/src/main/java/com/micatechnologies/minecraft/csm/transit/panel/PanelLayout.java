@@ -31,6 +31,7 @@ public final class PanelLayout {
   private final int maxWidth;
   private final int maxHeight;
   private final boolean wallStopsRods;
+  private final boolean singleRow;
 
   private long layoutAt = Long.MIN_VALUE;
   private int layoutGeneration;
@@ -52,10 +53,26 @@ public final class PanelLayout {
    */
   public PanelLayout(Class<? extends Block> type, int maxWidth, int maxHeight,
       boolean wallStopsRods) {
+    this(type, maxWidth, maxHeight, wallStopsRods, false);
+  }
+
+  /**
+   * Constructs a layout whose cells may join only side by side.
+   *
+   * @param type          the cells' block class
+   * @param maxWidth      the widest panel, in blocks
+   * @param maxHeight     the tallest panel, in blocks
+   * @param wallStopsRods whether a column with a block behind its top cell (a wall) has no rod
+   * @param singleRow     whether a cell above or below is another panel: the panel is one cell
+   *                      high and its controller is its leftmost cell
+   */
+  public PanelLayout(Class<? extends Block> type, int maxWidth, int maxHeight,
+      boolean wallStopsRods, boolean singleRow) {
     this.type = type;
     this.maxWidth = maxWidth;
-    this.maxHeight = maxHeight;
+    this.maxHeight = singleRow ? 1 : maxHeight;
     this.wallStopsRods = wallStopsRods;
+    this.singleRow = singleRow;
   }
 
   /** Makes the next {@link #refresh} walk the world whatever. */
@@ -93,12 +110,14 @@ public final class PanelLayout {
       return;
     }
     facing = state.getValue(AbstractBlockRotatableNSEW.FACING);
-    controller = CellPanel.isController(world, pos, block, facing);
+    controller = singleRow
+        ? !CellPanel.joins(world, pos.offset(CellPanel.leftOf(facing)), block, facing)
+        : CellPanel.isController(world, pos, block, facing);
     if (!controller) {
       return;
     }
     width = CellPanel.widthFrom(world, pos, block, facing, maxWidth);
-    height = CellPanel.heightFrom(world, pos, block, facing, maxHeight);
+    height = singleRow ? 1 : CellPanel.heightFrom(world, pos, block, facing, maxHeight);
     EnumFacing right = CellPanel.leftOf(facing).getOpposite();
     hangers(world, pos, right);
     renderBox = box(pos, right);
