@@ -222,6 +222,14 @@ public final class AdvancedPlanJson {
     }
     o.add("splits", splits);
     o.add("omitPhases", ints(co.getOmittedPhases()));
+    o.add("max2Phases", ints(co.getMax2Phases()));
+    JsonObject recall = new JsonObject();
+    for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+      if (co.getRecallOverride(n) != null) {
+        recall.addProperty(String.valueOf(n), co.getRecallOverride(n).name());
+      }
+    }
+    o.add("recallOverrides", recall);
     return o;
   }
 
@@ -651,6 +659,35 @@ public final class AdvancedPlanJson {
     // Left out (SPATT does not write it), the pattern keeps the omits the controller has.
     if (o.has("omitPhases") && !o.get("omitPhases").isJsonNull()) {
       co.setOmittedPhases(phaseList(o.get("omitPhases"), at + ".omitPhases"));
+    }
+    // The same for the MAX 2 select and the recall overrides: left out, they are kept.
+    if (o.has("max2Phases") && !o.get("max2Phases").isJsonNull()) {
+      co.setMax2Phases(phaseList(o.get("max2Phases"), at + ".max2Phases"));
+    }
+    if (o.has("recallOverrides") && !o.get("recallOverrides").isJsonNull()) {
+      if (!o.get("recallOverrides").isJsonObject()) {
+        throw new PlanFormatException(at + ".recallOverrides: expected an object of phase: recall mode");
+      }
+      JsonObject recall = o.getAsJsonObject("recallOverrides");
+      TrafficSignalRecallMode[] modes =
+          new TrafficSignalRecallMode[TrafficSignalProgrammedPhasePlan.PHASE_COUNT + 1];
+      for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : recall.entrySet()) {
+        int n;
+        try {
+          n = Integer.parseInt(e.getKey());
+        } catch (NumberFormatException ex) {
+          n = -1;
+        }
+        if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
+          throw new PlanFormatException(at + ".recallOverrides: \"" + e.getKey() + "\" is not a phase 1-"
+              + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
+        }
+        modes[n] = enumValue(recall, e.getKey(), at + ".recallOverrides." + n,
+            TrafficSignalRecallMode.class);
+      }
+      for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+        co.setRecallOverride(n, modes[n]);
+      }
     }
   }
 

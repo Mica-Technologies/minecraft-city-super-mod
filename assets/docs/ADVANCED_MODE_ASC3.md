@@ -280,8 +280,9 @@ These actuated features live as per-phase timers and are computed by the pure, w
 green-interval logic:
 
 - **`MAX 2`** — `effectiveMaxGreen(max1, max2, useMax2)`. `max2` (when set) replaces Max 1 **during
-  coordinated operation** (a common ASC/3 pattern); free/actuated operation always uses Max 1. `0`
-  disables it.
+  coordinated operation** (a common ASC/3 pattern), and for the phases a pattern selects it for
+  (the pattern's MAX 2 select, §5c "What else a pattern carries"); free operation otherwise uses
+  Max 1. `0` disables it.
 - **Added Initial / Max Initial** — `addedInitial(queueAtStart, perVehicle, maxInitial)`. Adapted to
   this mod's presence-count detectors: the **queue length at green start** (not actuation pulses
   during red) earns extra guaranteed initial green, `perVehicle` ticks each, capped at Max Initial.
@@ -988,6 +989,39 @@ preempt dwelling on an omitted phase, a pattern that omits everything, the cold 
 cycle-end rule on a 2400-tick cycle (never more than half a cycle, at once on a quiet junction),
 runs the same two rules through it, and checks that two patterns with different cycles and
 offsets fall into step.
+
+### What else a pattern carries: MAX 2 select and recall
+
+A pattern also says how long chosen phases may run and whether they are recalled (issue #442),
+which is how two FREE patterns differ at all: a coordinated pattern has its splits, a free one
+had nothing to change.
+
+| Setting | NBT (in `tcAdv.co` and each `tcAdv.cop[]` entry) | COORD screen | JSON (in a pattern) |
+|---|---|---|---|
+| MAX 2 select | `m2`: int array of phase numbers, absent when none | `Mx2` column, `MX2` / `-` | `max2Phases`: `[2, 6]` |
+| Recall override | `rc`: 9 ints by phase slot (index 0 unused), `-1` as programmed, else a `TrafficSignalRecallMode` ordinal (0 NONE, 1 MINIMUM, 2 MAXIMUM, 3 PEDESTRIAN, 4 SOFT); absent when no phase is overridden | `Recall` column, `-` / `NONE` / `MIN` / `MAX` / `PED` / `SOFT` | `recallOverrides`: `{"4": "MINIMUM"}` |
+
+- **MAX 2 select.** While the pattern runs, a selected phase times its `MAX 2` in place of its
+  `MAX 1`. The phase must have a `MAX 2` (0 keeps `MAX 1`). A coordinated pattern already times
+  `MAX 2` on every phase that has one, so the select matters in a FREE pattern.
+- **Recall override.** While the pattern runs the phase has the pattern's recall in place of its
+  own; `NONE` is an override too (a phase on minimum recall that this pattern calls only on
+  demand). The phase's `pedRecall` and `restInWalk` switches are not touched.
+
+The engine keeps the running pattern (`RingBarrierState.runningPattern`, set in
+`computeCoordination`) and asks it through `recallOf(phase)` and `patternMax2(n)`; nothing else
+reads a phase's recall. Unlike the omits there is nothing to clear at a change, so both follow
+the pattern on the tick it is taken up: a recall taken away stops calling at once, and a
+maximum that changes under a running green is compared with the green already timed. A green is
+never ended short of its minimum by either. Both are written only when set, so a plan that uses
+neither saves as it always did, and a JSON plan that leaves the keys out keeps the controller's.
+SPATT's schema does not yet know `max2Phases` or `recallOverrides`.
+
+`PatternRecallMax2Test` runs a free junction on two patterns and changes between them: the
+selected phases run to `MAX 2` and the others to `MAX 1`, a pattern gives the side street
+recall and takes a phase's own away, maximum recall from a pattern holds a green to its
+maximum, and every tick is held to no red-to-yellow, no green-to-red and no green under its
+minimum. It also covers the save and the JSON.
 
 ## 5d. Transit signal priority (TSP)
 
