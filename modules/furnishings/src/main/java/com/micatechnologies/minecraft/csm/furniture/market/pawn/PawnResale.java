@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.market.pawn;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
+import com.micatechnologies.minecraft.csm.furniture.market.InventoryRoom;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
@@ -49,6 +50,13 @@ public final class PawnResale {
       return;
     }
     int count = whole ? there.getCount() : 1;
+    // Room before money, as at the shops: nothing is sold onto the ground.
+    if (!InventoryRoom.fits(player, there, count)) {
+      ITextComponent full = new TextComponentTranslation("csm.pawn.msg.no_room");
+      full.getStyle().setColor(TextFormatting.RED);
+      player.sendMessage(full);
+      return;
+    }
     double price = priceEach(there) * count;
     ITextComponent refused = PawnEconomy.charge(player, price, "Pawn shop resale");
     if (refused != null) {

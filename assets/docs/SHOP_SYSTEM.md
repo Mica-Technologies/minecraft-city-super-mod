@@ -63,10 +63,15 @@ goods. If the goods can't move after all, the payment goes back.
 1. Is the shop decorative or not set up?
 2. Is the buyer its owner?
 3. Is there enough stock?
-4. Take the payment.
-5. Take the stock (refund if short).
-6. Add to the till (player shop only).
-7. Give the items, dropping what doesn't fit.
+4. Does the whole sale fit in the buyer's main inventory (`InventoryRoom.fits`)? If not, say
+   "No room in your inventory" and stop: nothing is charged. A sale to a full inventory used to
+   charge and leave the goods on the ground at the buyer's feet, where a full inventory cannot
+   pick them up and they despawn in five minutes (#443).
+5. Take the payment.
+6. Take the stock (refund if short).
+7. Add to the till (player shop only).
+8. Give the items. They fit, by step 4; `giveItemToPlayer` still drops anything that somehow
+   does not, so nothing is destroyed.
 
 **Sell** (the customer sells a buy-back's worth):
 1. Does the shop buy, and does the customer hold the items?

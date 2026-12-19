@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.furniture.market.shop;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSound;
 import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import com.micatechnologies.minecraft.csm.furnishings.CsmFurnishings;
+import com.micatechnologies.minecraft.csm.furniture.market.InventoryRoom;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import java.util.Locale;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -51,6 +52,11 @@ public final class ShopTrade {
     int amount = shop.getSellAmount();
     if (!shop.hasStock(amount)) {
       tell(player, "csm.shop.msg.out_of_stock");
+      return;
+    }
+    // Room before money: what does not fit would be left on the ground at their feet (#443).
+    if (!InventoryRoom.fits(player, shop.getTemplate(), amount)) {
+      tell(player, "csm.shop.msg.no_room");
       return;
     }
     // Payment first.
