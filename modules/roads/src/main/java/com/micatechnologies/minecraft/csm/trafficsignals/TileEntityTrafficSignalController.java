@@ -2435,6 +2435,19 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         pattern.setPhaseOmitted((int) value, !pattern.isPhaseOmitted((int) value));
         break;
       }
+      case "co.max2Toggle": {
+        // Toggles whether the pattern times MAX 2 on a phase (value: the phase number).
+        TrafficSignalCoordinationPlan pattern = plan.getCoordination(slot);
+        pattern.setMax2Phase((int) value, !pattern.isMax2Phase((int) value));
+        break;
+      }
+      case "co.recall": {
+        // The pattern's recall for phase `index`: -1 as programmed, else a recall mode ordinal.
+        TrafficSignalRecallMode[] modes = TrafficSignalRecallMode.values();
+        plan.getCoordination(slot).setRecallOverride(index,
+            value >= 0 && value < modes.length ? modes[(int) value] : null);
+        break;
+      }
       case "pri.enabled":
         plan.getPriority(index).setEnabled(value != 0);
         break;

@@ -356,6 +356,13 @@ public class RingBarrierState {
   // change is clearing (see updatePatternOmits). Transient: a reload takes the pattern's masks.
   /** The phases omitted now, as a bit mask (bit {@code n} = phase {@code n}). */
   private int omittedPhases = 0;
+  /**
+   * The pattern running this tick, for its recall overrides and MAX 2 select (issue #442).
+   * Unlike the omits these have nothing to clear: a recall taken away stops calling at once, a
+   * recall given stands as a call from the next tick, and a maximum that changes under a
+   * running green is compared with the green already timed, never with its minimum.
+   */
+  private TrafficSignalCoordinationPlan runningPattern = null;
   /** The programmed overlaps off now, by plan index. */
   private boolean[] overlapOff = new boolean[0];
   // Overlaps a pattern has just turned back on, until they can come on without showing a yellow
@@ -1110,7 +1117,7 @@ public class RingBarrierState {
         // (and rests otherwise). Treated only as a call, it gapped out at its min green exactly
         // like MIN recall.
         if (vehicleCount(phase) > 0 || transitCall(plan, phase)
-            || phase.getRecallMode() == TrafficSignalRecallMode.MAXIMUM) {
+            || recallOf(phase) == TrafficSignalRecallMode.MAXIMUM) {
           ring.lastActuation = now;
         }
         // A dual-entry companion that picks up demand of its own (a vehicle in its zone, a button
@@ -1278,7 +1285,7 @@ public class RingBarrierState {
         long effMinGreen = AdvancedActuationTiming.effectiveMinGreen(
             phase.getMinGreen(), addedInit, phase.getBikeMinGreen(), ring.bikeCall);
         long effMaxGreen = AdvancedActuationTiming.effectiveMaxGreen(
-            phase.getMaxGreen(), phase.getMax2(), coordinated);
+            phase.getMaxGreen(), phase.getMax2(), coordinated || patternMax2(phaseNum));
         effMaxGreen = applyPriorityToMaxGreen(plan, phaseNum, phase, ringNum, effMaxGreen,
             effMinGreen);
         // Green flash: the flash is the last part of the green, so the green is told to end that
@@ -1855,7 +1862,7 @@ public class RingBarrierState {
       TrafficSignalProgrammedPhase phase = plan.getPhase(n);
       if (phase != null && servable(phase) && (barrier < 0 || phase.getBarrier() == barrier)
           && !plan.excludes(n, beside)
-          && phase.getRecallMode() == TrafficSignalRecallMode.SOFT) {
+          && recallOf(phase) == TrafficSignalRecallMode.SOFT) {
         return n;
       }
     }
@@ -2147,6 +2154,21 @@ public class RingBarrierState {
 
   // endregion
 
+  /**
+   * A phase's recall now: the running pattern's for it, where the pattern says, else the
+   * phase's own.
+   */
+  private TrafficSignalRecallMode recallOf(TrafficSignalProgrammedPhase phase) {
+    TrafficSignalRecallMode pattern = runningPattern == null ? null
+        : runningPattern.getRecallOverride(phase.getPhaseNumber());
+    return pattern != null ? pattern : phase.getRecallMode();
+  }
+
+  /** Whether the running pattern selects MAX 2 for a phase. */
+  private boolean patternMax2(int phaseNumber) {
+    return runningPattern != null && runningPattern.isMax2Phase(phaseNumber);
+  }
+
   // region: Coordination
 
   /**
@@ -2164,6 +2186,7 @@ public class RingBarrierState {
       activeCoordinationSlot = scheduled;
     }
     TrafficSignalCoordinationPlan co = plan.getCoordination(activeCoordinationSlot);
+    runningPattern = co;
     coordinated = co.isCoordinated();
     // The omits come from the same pattern as everything below, and before any of it: the
     // windows are laid out over the phases this pattern serves.
@@ -2720,7 +2743,7 @@ public class RingBarrierState {
         continue;
       }
       boolean servesPedEveryCycle = p.isPedRecall() || p.isRestInWalk()
-          || p.getRecallMode() == TrafficSignalRecallMode.PEDESTRIAN;
+          || recallOf(p) == TrafficSignalRecallMode.PEDESTRIAN;
       long green = servesPedEveryCycle
           ? Math.max(p.getMinGreen(), p.getWalk() + p.getPedClear())
           : p.getMinGreen();
@@ -3328,7 +3351,7 @@ public class RingBarrierState {
     }
     for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
       TrafficSignalProgrammedPhase p = plan.getPhase(n);
-      if (p == null || !servable(p) || p.getRecallMode() != TrafficSignalRecallMode.SOFT) {
+      if (p == null || !servable(p) || recallOf(p) != TrafficSignalRecallMode.SOFT) {
         continue;
       }
       int ring = ringOf(plan, n);
@@ -3375,7 +3398,7 @@ public class RingBarrierState {
    */
   private boolean hasDemand(TrafficSignalProgrammedPhasePlan plan,
       TrafficSignalProgrammedPhase phase) {
-    TrafficSignalRecallMode recall = phase.getRecallMode();
+    TrafficSignalRecallMode recall = recallOf(phase);
     if (recall == TrafficSignalRecallMode.MINIMUM || recall == TrafficSignalRecallMode.MAXIMUM
         || recall == TrafficSignalRecallMode.PEDESTRIAN) {
       return true;
@@ -3598,7 +3621,7 @@ public class RingBarrierState {
   /** Whether {@code phase} would begin a pedestrian service if it greened now. */
   private boolean pedServiceAtStart(TrafficSignalProgrammedPhase phase) {
     return phase.isPedRecall()
-        || phase.getRecallMode() == TrafficSignalRecallMode.PEDESTRIAN
+        || recallOf(phase) == TrafficSignalRecallMode.PEDESTRIAN
         || pedRequestPresent(phase);
   }
 

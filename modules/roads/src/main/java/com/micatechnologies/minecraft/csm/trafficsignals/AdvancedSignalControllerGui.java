@@ -722,7 +722,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         () -> patternLabel(plan().getManualPatternSlot(), "CLOCK"),
         dir -> send("co.manualSlot", 0, cyc(plan().getManualPatternSlot() + 1, dir,
             TrafficTimeOfDaySchedule.SLOT_COUNT + 1) - 1L), null));
-    cells.add(new Cell(lcdX + 232, lcdY + 50, 32,
+    cells.add(new Cell(lcdX + 124, lcdY + 38, 32,
         () -> plan().isPatternChangeAtBarrier() ? "@BAR" : "@CYC",
         dir -> send("co.changeAtBarrier", 0, plan().isPatternChangeAtBarrier() ? 0L : 1L),
         null));
@@ -754,16 +754,27 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     for (int pn = 1; pn <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; pn++) {
       final int n = pn;
       int ry = y + (pn - 1) * rowH;
-      cells.add(new Cell(lcdX + 70, ry, 50,
+      cells.add(new Cell(lcdX + 70, ry, 36,
           () -> secs(coord().getSplit(n)),
           dir -> sendForSlot("co.split", n, coord().getSplit(n) + dir * 20L),
           sec -> sendForSlot("co.split", n, Math.round(sec * 20))));
-      cells.add(new Cell(lcdX + 150, ry, 40,
+      cells.add(new Cell(lcdX + 110, ry, 36,
           () -> coord().isCoordinatedPhase(n) ? "COORD" : "-",
           dir -> sendForSlot("co.coordToggle", 0, n), null));
-      cells.add(new Cell(lcdX + 198, ry, 34,
+      cells.add(new Cell(lcdX + 150, ry, 30,
           () -> coord().isPhaseOmitted(n) ? "OMIT" : "-",
           dir -> sendForSlot("co.omitToggle", 0, n), null));
+      cells.add(new Cell(lcdX + 184, ry, 26,
+          () -> coord().isMax2Phase(n) ? "MX2" : "-",
+          dir -> sendForSlot("co.max2Toggle", 0, n), null));
+      // "-" keeps the phase's own recall; the rest are the PHASE screen's recall modes
+      cells.add(new Cell(lcdX + 214, ry, 50,
+          () -> coord().getRecallOverride(n) == null ? "-"
+              : RECALL_ABBR[coord().getRecallOverride(n).ordinal()],
+          dir -> sendForSlot("co.recall", n,
+              cyc((coord().getRecallOverride(n) == null ? -1
+                  : coord().getRecallOverride(n).ordinal()) + 1, dir,
+                  TrafficSignalRecallMode.values().length + 1) - 1L), null));
     }
   }
 
@@ -1657,7 +1668,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "SINGLE). P1-P4 = hold that pattern until set back to CLOCK,",
         "whatever the clock says. Also: /csm signal pattern <clock|1-4>.",
         "Taken up at the end of the running cycle (or at the next",
-        "barrier, see @CYC / @BAR below); the controller is not",
+        "barrier, see the @CYC / @BAR cell); the controller is not",
         "restarted. A preempt still overrides any pattern.");
     addHelp(lcdX + 160, lcdY + 26, 104, 9, "Pattern select switch",
         "The pattern a Pattern Select Switch selects while it is ON:",
@@ -1671,8 +1682,8 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "The pattern running and who chose it: CLK the clock, MAN the",
         "Hold setting, SW a pattern select switch. '> P2' means the",
         "controller changes to that pattern when this cycle ends,",
-        "or at its next barrier when the cell below reads @BAR.");
-    addHelp(lcdX + 232, lcdY + 50, 32, 9, "When a pattern change is taken",
+        "or at its next barrier when the cell to the left reads @BAR.");
+    addHelp(lcdX + 124, lcdY + 38, 32, 9, "When a pattern change is taken",
         "@CYC = a coordinated controller changes pattern when its",
         "running cycle ends (the default: every phase keeps the",
         "timing it started the cycle with).",
@@ -1693,7 +1704,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     fontRenderer.drawString("Mode:", lcdX, lcdY + 14, COLOR_AMBER_DIM);
     fontRenderer.drawString("Cycle:", lcdX, lcdY + 26, COLOR_AMBER_DIM);
     fontRenderer.drawString("Offset:", lcdX, lcdY + 38, COLOR_AMBER_DIM);
-    fontRenderer.drawString("Splits / coordinated phases:", lcdX, lcdY + 50, COLOR_AMBER_DIM);
+    fontRenderer.drawString("Split / coord:", lcdX + 70, lcdY + 50, COLOR_AMBER_DIM);
     addHelp(lcdX, lcdY + 14, 64, 9, "Coordination Mode",
         "FREE = fully actuated (no fixed cycle). COORDINATED = run a",
         "fixed background cycle with per-phase splits and force-offs.");
@@ -1707,7 +1718,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "A controller knocked off its offset recovers by holding the",
         "coordinated phase green (past max) until it lines back up;",
         "no other phase's split or walk is ever shortened to catch up.");
-    addHelp(lcdX, lcdY + 50, lcdW - 6, 9, "Splits & coordinated phases",
+    addHelp(lcdX, lcdY + 50, 146, 9, "Splits & coordinated phases",
         "Split = the slice of the cycle budgeted to each phase, GREEN",
         "PLUS its yellow and red clearance — a phase starts clearing",
         "early enough that the next one goes green exactly when its own",
@@ -1721,8 +1732,30 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "A ring with no phase on a barrier waits there (T intersection:",
         "1,2,4 / 6 -> 6 = 1+2, not the whole cycle). 0 = even share.",
         "More on HELP.");
-    fontRenderer.drawString("Omit:", lcdX + 198, lcdY + 50, COLOR_AMBER_DIM);
-    addHelp(lcdX + 198, lcdY + 50, 32, 9, "Phase omit (this pattern)",
+    fontRenderer.drawString("Mx2:", lcdX + 184, lcdY + 50, COLOR_AMBER_DIM);
+    addHelp(lcdX + 184, lcdY + 50, 26, 9, "MAX 2 select (this pattern)",
+        "MX2 = while this pattern runs the phase times its MAX 2 in",
+        "place of its MAX 1 (set MAX 2 on the phase's timing screen;",
+        "0 there means the phase has none and keeps MAX 1). Use it",
+        "where two patterns differ only in how long a phase may run:",
+        "a longer maximum on the main road in the peak. It is how a",
+        "FREE pattern changes a maximum; a COORDINATED pattern times",
+        "MAX 2 on every phase that has one already, and its splits",
+        "end the green first. A green that is running when the",
+        "pattern changes is held to the new maximum from where it is,",
+        "and never ends short of its minimum green.");
+    fontRenderer.drawString("Recall:", lcdX + 214, lcdY + 50, COLOR_AMBER_DIM);
+    addHelp(lcdX + 214, lcdY + 50, 50, 9, "Recall (this pattern)",
+        "- = the phase keeps the recall set on the PHASE screen.",
+        "Anything else is the phase's recall while this pattern",
+        "runs: NONE (called on demand only), MIN, MAX, PED or SOFT.",
+        "Use it for a side street that should come up every cycle",
+        "in the peak and only on demand at night, or a main road",
+        "that rests in green in one pattern and not in another.",
+        "A recall taken away stops calling at once; a green already",
+        "running finishes as any green does.");
+    fontRenderer.drawString("Omit:", lcdX + 150, lcdY + 50, COLOR_AMBER_DIM);
+    addHelp(lcdX + 150, lcdY + 50, 30, 9, "Phase omit (this pattern)",
         "OMIT = this pattern does not serve the phase: it is not called",
         "and not served while the pattern runs, as if it were disabled,",
         "and its heads stay red. Every other pattern serves it as usual.",
