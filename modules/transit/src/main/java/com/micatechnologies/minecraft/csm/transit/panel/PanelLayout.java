@@ -121,7 +121,7 @@ public final class PanelLayout {
       rodX[i] = x;
       int column = Math.min(width - 1, (int) x);
       BlockPos top = pos.offset(right, column).up(height - 1);
-      if (wallStopsRods && !world.isAirBlock(top.offset(facing.getOpposite()))) {
+      if (wallStopsRods && !CsmLightupAir.isOpen(world, top.offset(facing.getOpposite()))) {
         rodDrop[i] = 0;
         continue;
       }
