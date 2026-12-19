@@ -1,0 +1,29 @@
+{
+  "type": "forge:ore_shaped",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "csm_signage"
+    }
+  ],
+  "pattern": [
+    "RRR",
+    " F ",
+    " S "
+  ],
+  "key": {
+    "R": {
+      "item": "csm:part_pole_section"
+    },
+    "F": {
+      "item": "csm:part_fastener_kit"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "csm:flag_row_hanger",
+    "count": 1
+  }
+}

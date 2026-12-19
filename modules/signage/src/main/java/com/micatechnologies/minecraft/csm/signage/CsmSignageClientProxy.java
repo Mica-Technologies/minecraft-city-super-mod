@@ -1,5 +1,8 @@
 package com.micatechnologies.minecraft.csm.signage;
 
+import com.micatechnologies.minecraft.csm.signage.flag.TileEntityHangingFlag;
+import com.micatechnologies.minecraft.csm.signage.flag.TileEntityHangingFlagRenderer;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IReloadableResourceManager;
@@ -25,6 +28,8 @@ public class CsmSignageClientProxy extends CsmSignageCommonProxy {
   public void init(FMLInitializationEvent event) {
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityAdBoard.class,
         new TileEntityAdBoardRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntityHangingFlag.class,
+        new TileEntityHangingFlagRenderer());
     IResourceManager resources = Minecraft.getMinecraft().getResourceManager();
     if (resources instanceof IReloadableResourceManager) {
       // Registered after the texture manager, so this runs once the textures are uploaded again.
