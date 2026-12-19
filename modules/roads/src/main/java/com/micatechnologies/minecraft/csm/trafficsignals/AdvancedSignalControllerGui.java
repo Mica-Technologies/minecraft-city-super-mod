@@ -1656,8 +1656,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "CLOCK = the time-of-day table decides (pattern 1 when it is",
         "SINGLE). P1-P4 = hold that pattern until set back to CLOCK,",
         "whatever the clock says. Also: /csm signal pattern <clock|1-4>.",
-        "Taken up at the end of the running cycle; the controller is",
-        "not restarted. A preempt still overrides any pattern.");
+        "Taken up at the end of the running cycle (or at the next",
+        "barrier, see @CYC / @BAR below); the controller is not",
+        "restarted. A preempt still overrides any pattern.");
     addHelp(lcdX + 160, lcdY + 26, 104, 9, "Pattern select switch",
         "The pattern a Pattern Select Switch selects while it is ON:",
         "an event plan thrown from a cabinet switch or a lever. Link",
@@ -1669,7 +1670,8 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     addHelp(lcdX + 160, lcdY + 38, 104, 9, "Pattern in force",
         "The pattern running and who chose it: CLK the clock, MAN the",
         "Hold setting, SW a pattern select switch. '> P2' means the",
-        "controller changes to that pattern when this cycle ends.");
+        "controller changes to that pattern when this cycle ends,",
+        "or at its next barrier when the cell below reads @BAR.");
     addHelp(lcdX + 232, lcdY + 50, 32, 9, "When a pattern change is taken",
         "@CYC = a coordinated controller changes pattern when its",
         "running cycle ends (the default: every phase keeps the",

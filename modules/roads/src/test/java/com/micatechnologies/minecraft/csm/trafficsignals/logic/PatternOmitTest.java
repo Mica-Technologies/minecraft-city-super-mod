@@ -434,9 +434,11 @@ class PatternOmitTest {
         for (int slot : new int[] {PEAK, OFF_PEAK}) {
           plan.setManualPatternSlot(slot);
           run.runUntilSlot(slot, cycle[1 - slot], what);
-          // Falling into step takes the first cycle and can run a little into the second (a
-          // phase cut short by the change comes round late once), so nobody waits two cycles;
-          // after that every phase is served in every cycle.
+          // Falling into step takes the first cycle and can run a little into the second: a
+          // phase that started early in the cycle of the change comes round at its proper
+          // place in the next, which is a little over a cycle later (traced: 1880 ticks on the
+          // 1800 cycle). So nobody waits two cycles, and after that every phase is served in
+          // every cycle, in the order a cold start on the pattern gives.
           for (int n = 0; n < 4; n++) {
             long span = n == 0 ? 2 * cycle[slot] : cycle[slot];
             java.util.Set<Integer> served = new java.util.HashSet<>();
@@ -457,6 +459,40 @@ class PatternOmitTest {
         }
       }
     }
+  }
+
+  @Test
+  void theBusPhaseIsServedWithinACycleOfBeingAskedForAtTheBarrier() {
+    // What the setting is for. The pattern is taken up within half a cycle, and the bus phase
+    // then waits for its place in the cycle like any coordinated phase, so a cycle is the bound.
+    // At the cycle end the same request can wait well over one.
+    long worstAtBarrier = 0L;
+    long worstAtCycle = 0L;
+    for (long offset = 0L; offset < LONG_CYCLE; offset += 97L) {
+      for (boolean atBarrier : new boolean[] {true, false}) {
+        TrafficSignalProgrammedPhasePlan plan = busLanePlan();
+        coordinate(plan, LONG_CYCLE);
+        plan.setPatternChangeAtBarrier(atBarrier);
+        Run run = new Run(plan);
+        String what = "bus service, change at +" + offset;
+        run.run(2 * LONG_CYCLE + offset, what);
+        plan.setManualPatternSlot(PEAK);
+        long asked = run.t;
+        run.forget();
+        while (!run.busGreen && run.t - asked < 3 * LONG_CYCLE) {
+          run.tick(what);
+        }
+        if (atBarrier) {
+          worstAtBarrier = Math.max(worstAtBarrier, run.t - asked);
+        } else {
+          worstAtCycle = Math.max(worstAtCycle, run.t - asked);
+        }
+      }
+    }
+    assertTrue(worstAtBarrier <= LONG_CYCLE,
+        "the bus phase is green within a cycle of the request (" + worstAtBarrier + ")");
+    assertTrue(worstAtCycle > LONG_CYCLE,
+        "which the cycle-end rule cannot promise (" + worstAtCycle + ")");
   }
 
   @Test

@@ -839,6 +839,13 @@ round a little late once; nobody waits two cycles, and from then on every phase 
 cycle. Clearances are not involved, and the omit rules below apply unchanged. It is off by
 default so that every existing corridor changes exactly as it did.
 
+What it buys, measured on a saturated 2400-tick junction: the pattern is taken within half a
+cycle (at once when quiet) where the cycle-end rule waits up to a whole one, and a phase the new
+pattern adds is green within one cycle of the request (mean about 1100 ticks) where the cycle-end
+rule can take about 3300. It cannot do better than that: a coordinated phase has one place in the
+cycle. A junction that must answer the clock faster needs a shorter cycle or a FREE pattern,
+which changes at once.
+
 ### GUI
 
 The **COORD** screen gains two cells: `SINGLE`/`TOD`, and a pattern selector that chooses which
