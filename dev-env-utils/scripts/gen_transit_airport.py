@@ -450,8 +450,8 @@ def scanner_top():
     return img
 
 
-def upholstery(colour, seed):
-    img = grain(16, colour, 3, seed)
+def upholstery(colour, seed, amount=3):
+    img = grain(16, colour, amount, seed)
     lc.rect(img, 0, 15, 16, 16, lc.shade(colour, 0.7))
     lc.rect(img, 0, 0, 16, 1, lc.shade(colour, 1.2))
     return img
@@ -691,6 +691,12 @@ def register_textures():
         "scanner_top": scanner_top,
         "seat_black": lambda: upholstery((36, 36, 40), 656),
         "seat_blue": lambda: upholstery((34, 70, 140), 657),
+        # the 1980s vinyls (#437), and a 2000s charcoal fabric: more grain, as cloth has
+        "seat_brown": lambda: upholstery((92, 58, 38), 663),
+        "seat_orange": lambda: upholstery((184, 86, 34), 664),
+        "seat_tan": lambda: upholstery((196, 170, 128), 665),
+        "seat_charcoal": lambda: upholstery((72, 74, 80), 666, amount=7),
+        "seat_table": lambda: grain(16, (134, 98, 62), 5, 667),
         "beam": lambda: grain(16, (58, 60, 64), 2, 658),
         "carousel_belt": lambda: conveyor(32, 8, 8, (40, 42, 46), (84, 86, 92), 659),
         "carousel_corner": carousel_corner, "carousel_end": carousel_end,
@@ -1189,12 +1195,60 @@ def seating_parts():
                                            beam_faces + ("east",))] + armrest(15.2))]
 
 
+def seating_table_parts():
+    """The table piece of a row (#437): the row's beam with a small top on it where a block of
+    seats would be. It joins a row as seats do and has no armrests of its own: the seats either
+    side bring theirs."""
+    F, T = False, True
+    beam_faces = ("north", "south", "up", "down")
+    body = [B((1, 3.2, 8.2), (15, 4.6, 9.6), "beam", beam_faces),
+            B((7.2, 0, 8.3), (8.8, 3.2, 9.5), "beam", SIDES),
+            B((6.2, 0, 4.2), (9.8, 0.5, 13.2), "beam", SIDES + ("up",)),
+            B((7.2, 4.6, 8.3), (8.8, 9.2, 9.5), "chrome", SIDES),
+            B((5.6, 9.2, 5.4), (10.4, 9.6, 10.6), "chrome", SIDES + ("down",)),
+            B((2.6, 9.6, 3.6), (13.4, 10.4, 11.0), "table")]
+    return [("body", {}, body),
+            ("join_left", {"left": T}, [B((0, 3.2, 8.2), (1, 4.6, 9.6), "beam", beam_faces)]),
+            ("join_right", {"right": T}, [B((15, 3.2, 8.2), (16, 4.6, 9.6), "beam",
+                                            beam_faces)]),
+            ("end_left", {"left": F}, [B((0.5, 3.2, 8.2), (1, 4.6, 9.6), "beam",
+                                         beam_faces + ("west",))]),
+            ("end_right", {"right": F}, [B((15, 3.2, 8.2), (15.5, 4.6, 9.6), "beam",
+                                           beam_faces + ("east",))])]
+
+
+def seating_table():
+    reg = "airport_seating_table"
+    tex = {"beam": C.T("beam"), "chrome": C.T("chrome"), "table": C.T("seat_table"),
+           "seat": C.T("seat_table"), "particle": C.T("seat_table")}
+    parts = seating_table_parts()
+    item = item_of(parts, tex)
+    parts = gp.beam_run_parts(parts, gp.beam_corner_parts((3.2, 4.6), (8.2, 9.6), "beam",
+                                                          "beam", "seat", (6.6, 7.8)))
+    models, state = multipart(parts, reg, tex)
+    # the registry name's family is the seats' (CsmJoinFamilies), so it joins a row in any colour
+    C.add(reg, 'new BlockPlatformBench("%s", new double[]{0, 0, 3.6, 16, 10.4, 11}, false)' % reg,
+          names_of("Airport Seating Table", "Flughafen-Sitzbank-Tisch",
+                   "Mesa para Asientos de Aeropuerto", "Flygplatsbänkbord"),
+          models, state, item=item, tab=TAB)
+
+
 def seating():
     for colour, names in (
             ("black", names_of("Airport Seating (Black)", "Flughafen-Sitzbank (Schwarz)",
                                "Asientos de Aeropuerto (Negro)", "Flygplatsbänk (Svart)")),
             ("blue", names_of("Airport Seating (Blue)", "Flughafen-Sitzbank (Blau)",
-                              "Asientos de Aeropuerto (Azul)", "Flygplatsbänk (Blå)"))):
+                              "Asientos de Aeropuerto (Azul)", "Flygplatsbänk (Blå)")),
+            ("brown", names_of("Airport Seating (Brown)", "Flughafen-Sitzbank (Braun)",
+                               "Asientos de Aeropuerto (Marrón)", "Flygplatsbänk (Brun)")),
+            ("orange", names_of("Airport Seating (Orange)", "Flughafen-Sitzbank (Orange)",
+                                "Asientos de Aeropuerto (Naranja)", "Flygplatsbänk (Orange)")),
+            ("tan", names_of("Airport Seating (Tan)", "Flughafen-Sitzbank (Beige)",
+                             "Asientos de Aeropuerto (Beige)", "Flygplatsbänk (Beige)")),
+            ("charcoal", names_of("Airport Seating (Charcoal)",
+                                  "Flughafen-Sitzbank (Anthrazit)",
+                                  "Asientos de Aeropuerto (Gris Carbón)",
+                                  "Flygplatsbänk (Antracit)"))):
         reg = "airport_seating_" + colour
         tex = {"beam": C.T("beam"), "chrome": C.T("chrome"), "seat": C.T("seat_" + colour),
                "pad": C.T("black"), "particle": C.T("seat_" + colour)}
@@ -1566,6 +1620,7 @@ security_line()
 trays()
 scanner()
 seating()
+seating_table()
 boards()
 boards_large()
 carousel()

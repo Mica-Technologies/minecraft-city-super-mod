@@ -1382,7 +1382,7 @@ the world: an install without Life Safety simply has no detector.
 | Security Roller Conveyor, Divesting Table | `csm:airport_security_roller`, `csm:airport_divest_table` | `BlockSecurityLine` |
 | Security Trays (Stack), Security Tray (With Belongings) | `csm:airport_security_trays`, `csm:airport_security_tray_items` | `BlockSecurityTray` |
 | Boarding Pass Scanner | `csm:airport_boarding_pass_scanner` | `BlockBoardingPassScanner` |
-| Airport Seating (Black, Blue) | `csm:airport_seating_black`, `_blue` | `transit.platform.BlockPlatformBench` |
+| Airport Seating (Black, Blue, Brown, Orange, Tan, Charcoal), Airport Seating Table | `csm:airport_seating_black`, `_blue`, `_brown`, `_orange`, `_tan`, `_charcoal`, `_table` | `transit.platform.BlockPlatformBench` |
 | Flight Information Board (Departures, Arrivals) | `csm:airport_flight_board_departures`, `_arrivals` | `BlockFlightBoard` |
 | Large Flight Board (Departures, Arrivals) | `csm:airport_flight_board_large_departures`, `_arrivals` | `BlockFlightBoardLarge` |
 | Baggage Carousel | `csm:airport_baggage_carousel` | `BlockBaggageCarousel` |
@@ -1614,12 +1614,15 @@ where a player means them to be. Not onto the X-ray, whose housing stands over i
   stand signs', the platform number sign's, the station name sign's and the line bullet's
   blockstates are multipart (`forge_multipart`, PERFORMANCE_AND_SECURITY.md "Memory"): each
   texture set a child model under `states/<block>/`, one model location a block instead of 320.
-- **Airport seating**: beam seating with upholstered seats, chrome armrests and a T leg, black or
-  blue. It is `BlockPlatformBench` with its own model: the seats are in the platform bench's places
+- **Airport seating**: beam seating with upholstered seats, chrome armrests and a T leg, in
+  black, blue, the 1980s vinyls (brown, burnt orange, tan) and a charcoal fabric (#437). It is `BlockPlatformBench` with its own model: the seats are in the platform bench's places
   (`SEATS`), so the bench's sitting code works unchanged, and seats side by side join the same way
   and turn corners round the same corner table (its top in the seat's colour, on a leg of the beam's steel). The
-  black and blue seating join each other (`CsmJoinFamilies.same`); neither joins the platform
-  bench.
+  colours join each other (`CsmJoinFamilies.same`: one class, and a registry name that starts
+  `airport_seating_`); none joins the platform bench. `airport_seating_table` is the row's
+  table piece: the beam with a small wood-grain top where a block of seats would be. It is the
+  same class built with `seats` false, which is what lets it join a row, and a click on it does
+  nothing. It has no armrests of its own; the seats either side bring theirs.
 
 ### Baggage claim
 

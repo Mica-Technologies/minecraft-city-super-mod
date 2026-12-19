@@ -300,6 +300,11 @@ public class CsmTabTransit extends CsmTab {
     initTabBlock(new BlockBoardingPassScanner("airport_boarding_pass_scanner", new double[]{4.5, 0, 4.5, 11.5, 14, 11}));
     initTabBlock(new BlockPlatformBench("airport_seating_black", new double[]{0, 0, 2.8, 16, 15, 11}));
     initTabBlock(new BlockPlatformBench("airport_seating_blue", new double[]{0, 0, 2.8, 16, 15, 11}));
+    initTabBlock(new BlockPlatformBench("airport_seating_brown", new double[]{0, 0, 2.8, 16, 15, 11}));
+    initTabBlock(new BlockPlatformBench("airport_seating_orange", new double[]{0, 0, 2.8, 16, 15, 11}));
+    initTabBlock(new BlockPlatformBench("airport_seating_tan", new double[]{0, 0, 2.8, 16, 15, 11}));
+    initTabBlock(new BlockPlatformBench("airport_seating_charcoal", new double[]{0, 0, 2.8, 16, 15, 11}));
+    initTabBlock(new BlockPlatformBench("airport_seating_table", new double[]{0, 0, 3.6, 16, 10.4, 11}, false));
     initTabBlock(new BlockFlightBoard("airport_flight_board_departures", new double[]{0, 3, 14.8, 16, 13, 16}, false));
     initTabBlock(new BlockFlightBoard("airport_flight_board_arrivals", new double[]{0, 3, 14.8, 16, 13, 16}, true));
     initTabBlock(new BlockFlightBoardLarge("airport_flight_board_large_departures", false));

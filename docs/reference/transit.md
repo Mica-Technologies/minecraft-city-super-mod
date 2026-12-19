@@ -2,7 +2,7 @@
 
 Public transit: bus stop flags, timetable and map cases and the arrival display (road signs, stood on the Road Signs tab's sign posts), bus shelters, bus station departure boards, fare gates, the fare vending machine and the tickets and cards they take, station and platform fit-out, station entrances and fare lines, and the airport terminal and airside.
 
-!!! info "180 blocks in this tab"
+!!! info "185 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -16,6 +16,11 @@ Public transit: bus stop flags, timetable and map cases and the arrival display 
 | Airport Beacon | `csm:airport_beacon` | 2.0 | 6.0 | pickaxe | 1 |
 | Airport Seating (Black) | `csm:airport_seating_black` | 2.0 | 6.0 | pickaxe | 1 |
 | Airport Seating (Blue) | `csm:airport_seating_blue` | 2.0 | 6.0 | pickaxe | 1 |
+| Airport Seating (Brown) | `csm:airport_seating_brown` | 2.0 | 6.0 | pickaxe | 1 |
+| Airport Seating (Charcoal) | `csm:airport_seating_charcoal` | 2.0 | 6.0 | pickaxe | 1 |
+| Airport Seating (Orange) | `csm:airport_seating_orange` | 2.0 | 6.0 | pickaxe | 1 |
+| Airport Seating (Tan) | `csm:airport_seating_tan` | 2.0 | 6.0 | pickaxe | 1 |
+| Airport Seating Table | `csm:airport_seating_table` | 2.0 | 6.0 | pickaxe | 1 |
 | Airport Sign (Arrivals) | `csm:airport_sign_arrivals` | 2.0 | 6.0 | pickaxe | 1 |
 | Airport Sign (Baggage Claim) | `csm:airport_sign_baggage_claim` | 2.0 | 6.0 | pickaxe | 1 |
 | Airport Sign (Check-In) | `csm:airport_sign_check_in` | 2.0 | 6.0 | pickaxe | 1 |

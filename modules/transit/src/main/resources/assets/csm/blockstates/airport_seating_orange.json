@@ -1,0 +1,511 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_left|end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "end_right|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "end_left|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "end_left|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "end_left|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "end_left|straight"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_join_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "single|end_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "single|end_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "single|end_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "single|end_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "single|end_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_end_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_right"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_right_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "outer_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_outer_end_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "shape": "inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "shape": "inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "shape": "inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "shape": "inner_left_end"
+      },
+      "apply": {
+        "model": "csm:transit/airport/airport_seating_orange_corner_inner_end_left",
+        "y": 270
+      }
+    }
+  ]
+}

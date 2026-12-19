@@ -1,0 +1,62 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "beam": "csm:blocks/transit/airport/beam",
+    "chrome": "csm:blocks/transit/airport/chrome",
+    "table": "csm:blocks/transit/airport/seat_table",
+    "seat": "csm:blocks/transit/airport/seat_table",
+    "particle": "csm:blocks/transit/airport/seat_table"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        3.2,
+        8.2
+      ],
+      "to": [
+        1,
+        4.6,
+        9.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#beam",
+          "uv": [
+            15,
+            11.4,
+            16,
+            12.8
+          ]
+        },
+        "south": {
+          "texture": "#beam",
+          "uv": [
+            0,
+            11.4,
+            1,
+            12.8
+          ]
+        },
+        "up": {
+          "texture": "#beam",
+          "uv": [
+            0,
+            8.2,
+            1,
+            9.6
+          ]
+        },
+        "down": {
+          "texture": "#beam",
+          "uv": [
+            0,
+            6.4,
+            1,
+            7.8
+          ]
+        }
+      }
+    }
+  ]
+}
