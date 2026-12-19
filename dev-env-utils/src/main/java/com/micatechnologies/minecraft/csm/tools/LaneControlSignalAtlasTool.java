@@ -16,6 +16,9 @@ import javax.imageio.ImageIO;
  * <p>Atlas layout: 4x4 grid of tiles. Tiles are numbered left-to-right, top-to-bottom starting at
  * index 0, matching the ordinal order of {@code LaneControlSignalType}.
  *
+ * <p>{@code dev-env-utils/scripts/gen_lane_control_aspects.py} draws the bus-only, diamond and bus
+ * symbol tiles and writes the same atlas, with a {@code --check}; use it when an aspect is added.
+ *
  * <p>Run via IntelliJ run configuration or:
  * {@code mvn exec:java -Dexec.mainClass="...LaneControlSignalAtlasTool" -Dexec.args="<project-root>"}
  */
