@@ -702,6 +702,18 @@ owes the full interval) plus yellow and red. It ends a coordinated green, with o
   - The service counts for that window, so the window does not accept the call again.
   - It applies only while no coordinated phase is up, so a coordinated phase never yields
     ahead of the cycle for a lead that is merely early.
+- A phase **behind another** on its barrier in its ring (3 then 4, or a bus phase ahead of the
+  side street) starts as soon as the phase ahead has finished, without waiting for its own
+  window (`effectiveWindowStart`, `inDonatedTime`). The phase ahead gives up the part of its
+  split it did not use, the same as a phase nothing called gives up all of it. Before, the
+  phase waited: with phase 8 alone in the other ring the rings crossed back to the coordinated
+  phases, which showed a minimum green and were cut again when the window opened, and with
+  splits too tight for that the phase was never served (`LagPhaseEarlyStartTest`).
+  - The time is given up only once the phase ahead has ended. While it is green its split is
+    its own, so a phase with traffic still runs to its force-off and the next starts at its
+    own window start.
+  - A coordinated phase never gives its window away to a phase behind it.
+  - The service counts for the window about to open, as for an early lead.
 - A coordinated phase sitting outside its own window **dwells** on green until the yield point comes
   round again. That is the whole of our offset correction, and it is add-only by construction: no
   side-street split and no pedestrian interval is ever cut short to catch up.

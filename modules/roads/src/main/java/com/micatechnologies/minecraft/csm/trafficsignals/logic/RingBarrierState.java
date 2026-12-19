@@ -358,6 +358,9 @@ public class RingBarrierState {
   private int omittedPhases = 0;
   /** The programmed overlaps off now, by plan index. */
   private boolean[] overlapOff = new boolean[0];
+  // Overlaps a pattern has just turned back on, until they can come on without showing a yellow
+  // they never had a green for (see computeOverlapIntervals).
+  private boolean[] overlapReturning = new boolean[0];
   /** Whether the two above have been taken from a pattern yet. */
   private boolean omitsResolved = false;
   /** The pattern whose omits were last checked for advisories, or {@code -1}. */
@@ -830,6 +833,16 @@ public class RingBarrierState {
         continue;
       }
       VehInterval base = AdvancedPhaseBuilder.overlapState(ov.getIncludedPhases(), m1, m2);
+      if (i < overlapReturning.length && overlapReturning[i]) {
+        // Turned back on by the pattern while a parent is already clearing: its heads were red
+        // all through that green, so they stay red for its yellow and come on with the next
+        // green. Following the parent at once took them from red to yellow and back.
+        if (base == VehInterval.YELLOW) {
+          result.add(VehInterval.RED);
+          continue;
+        }
+        overlapReturning[i] = false;
+      }
       VehInterval eff;
       if (base == VehInterval.GREEN) {
         overlapLastGreen.put(i, now);
@@ -1635,8 +1648,8 @@ public class RingBarrierState {
         // A lead started early serves the window about to open, not the one before it: counted
         // against that, its window would open after it had run and accept its call again.
         servedWindow[phase.getPhaseNumber()] = windowInstance(phase.getPhaseNumber())
-            + (tickPlan != null && beforeLeadWindow(tickPlan, phase.getPhaseNumber(), 0L, false)
-            ? 1L : 0L);
+            + (tickPlan != null && (beforeLeadWindow(tickPlan, phase.getPhaseNumber(), 0L, false)
+            || inDonatedTime(tickPlan, phase.getPhaseNumber())) ? 1L : 0L);
       }
     }
     ring.activePhase = phase.getPhaseNumber();
@@ -2082,7 +2095,8 @@ public class RingBarrierState {
    * and red. The two patterns were each written to be safe on their own, and say nothing about
    * a phase of one running beside an overlap of the other, which is exactly what a change would
    * otherwise show for a few seconds: a bus phase still green as the right turn overlap it
-   * replaces comes on across it.</p>
+   * replaces comes on across it. An overlap given back while one of its phases is already in
+   * yellow stays red for that yellow, and comes on with the phase's next green.</p>
    *
    * <p>A cold start (the first tick, a reload, a rewritten plan) has nothing showing and takes
    * the pattern's omits as they are.</p>
@@ -2106,6 +2120,7 @@ public class RingBarrierState {
     if (!omitsResolved || overlapOff.length != wantOff.length) {
       omittedPhases = wantPhases;
       overlapOff = wantOff;
+      overlapReturning = new boolean[wantOff.length];
       omitsResolved = true;
       omitSettleUntil = 0L;
       return;
@@ -2122,6 +2137,9 @@ public class RingBarrierState {
     }
     if (release && now >= omitSettleUntil
         && !omitted(ring1.activePhase) && !omitted(ring2.activePhase)) {
+      for (int i = 0; i < wantOff.length; i++) {
+        overlapReturning[i] = overlapOff[i] && !wantOff[i];
+      }
       omittedPhases = wantPhases;
       overlapOff = wantOff;
     }
@@ -2765,9 +2783,15 @@ public class RingBarrierState {
    * call, leaving the ring dark until the window caught up. A skipped phase's time belongs to the
    * phase that took it.</p>
    *
-   * <p>Walking back stops at the first phase that WAS served in its current window instance
-   * (including one being served right now), so this can only ever reach back to the barrier, and a
-   * phase whose predecessor really did run keeps its own window start.</p>
+   * <p>A phase ahead that WAS served and has finished gives up what is left of its split the same
+   * way: the ring goes on to the next phase at once, as a real controller does, and does not wait
+   * for that phase's own window. Waiting sent the ring back across the barrier to the coordinated
+   * phase, which came up for a minimum green and was cut again when the window opened, or with a
+   * tight split left the phase unserved every cycle.</p>
+   *
+   * <p>Walking back stops at a phase that is being served right now, whose time is still its own,
+   * and at a coordinated phase, whose window is never given away. So this can only ever reach back
+   * to the barrier.</p>
    */
   private long effectiveWindowStart(TrafficSignalProgrammedPhasePlan plan, int phaseNumber) {
     TrafficSignalProgrammedPhase phase = plan == null ? null : plan.getPhase(phaseNumber);
@@ -2782,12 +2806,25 @@ public class RingBarrierState {
     long start = windowStart[phaseNumber];
     for (int i = onBarrier.indexOf(phaseNumber) - 1; i >= 0; i--) {
       int earlier = onBarrier.get(i);
-      if (servedWindow[earlier] == windowInstance(earlier)) {
-        break; // that phase ran (or is running) in this window: its time was not donated
+      if (coordPhase[earlier] || earlier == ring1.activePhase || earlier == ring2.activePhase) {
+        break; // coordinated, or running now: its time is not given away
       }
       start = windowStart[earlier];
     }
     return start;
+  }
+
+  /**
+   * Whether the cycle is in time the phases ahead of {@code phaseNumber} gave up to it
+   * ({@link #effectiveWindowStart}), before its own window has opened. A phase served there is
+   * serving the window about to open, as a lead started early is.
+   */
+  private boolean inDonatedTime(TrafficSignalProgrammedPhasePlan plan, int phaseNumber) {
+    if (!coordinated || phaseNumber < 1 || phaseNumber >= PHASE_SLOTS || coordPhase[phaseNumber]) {
+      return false;
+    }
+    long lead = windowStart[phaseNumber] - effectiveWindowStart(plan, phaseNumber);
+    return lead > 0L && windowPos(windowStart[phaseNumber] - lead) < lead;
   }
 
   /**
@@ -3245,7 +3282,8 @@ public class RingBarrierState {
       return false;
     }
     // Before a lead's window (beforeLeadWindow) the call is for the window about to open.
-    long instance = windowInstance(n) + (beforeLeadWindow(plan, n, 0L, false) ? 1L : 0L);
+    long instance = windowInstance(n)
+        + (beforeLeadWindow(plan, n, 0L, false) || inDonatedTime(plan, n) ? 1L : 0L);
     if (acceptanceOpen(plan, n) && servedWindow[n] != instance) {
       windowAccepted[n] = true;
     }
