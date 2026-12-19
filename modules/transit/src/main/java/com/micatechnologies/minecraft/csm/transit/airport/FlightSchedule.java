@@ -38,7 +38,7 @@ public final class FlightSchedule {
 
   /** The gates flights leave from: A to D, 1 to {@link #GATE_NUMBERS}, as the gate sign's. */
   public static final int GATE_NUMBERS = 20;
-  private static final String GATE_LETTERS = "ABCD";
+  public static final String GATE_LETTERS = "ABCD";
 
   /** A flight every this many minutes, in each list. */
   public static final int SLOT_MINUTES = 20;

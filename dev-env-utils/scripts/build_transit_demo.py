@@ -645,6 +645,13 @@ for z in range(28, 34):
 for z in range(42, 46):
     for y in (HR - 4, HR - 3):
         put(140, y, z, 'airport_flight_board_large_arrivals', W)
+# split-flap boards deeper in the hall: a 5x2 departures hung from the roof with a bronze
+# frame, and a 3x1 gate board beside it (every cell given the settings; the controller's count)
+for z in range(36, 41):
+    for y in (HR - 4, HR - 3):
+        put(150, y, z, 'airport_split_flap_departures', W, '{frame:1}')
+for z in range(44, 47):
+    put(150, HR - 4, z, 'airport_split_flap_gate', W, '{yellow:1b,gate:32}')
 # the large kiosks, by the check-in sign
 for z in (25, 27, 29):
     put(122, Y, z, 'airport_self_checkin_kiosk_large', E)

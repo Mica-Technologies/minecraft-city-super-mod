@@ -1386,6 +1386,7 @@ the world: an install without Life Safety simply has no detector.
 | Airport Seating (Black, Blue, Brown, Orange, Tan, Charcoal), Airport Seating Table | `csm:airport_seating_black`, `_blue`, `_brown`, `_orange`, `_tan`, `_charcoal`, `_table` | `transit.platform.BlockPlatformBench` |
 | Flight Information Board (Departures, Arrivals) | `csm:airport_flight_board_departures`, `_arrivals` | `BlockFlightBoard` |
 | Large Flight Board (Departures, Arrivals) | `csm:airport_flight_board_large_departures`, `_arrivals` | `BlockFlightBoardLarge` |
+| Split-Flap Board (Departures, Arrivals, Gate) | `csm:airport_split_flap_departures`, `_arrivals`, `_gate` | `BlockSplitFlapBoard` |
 | Baggage Carousel | `csm:airport_baggage_carousel` | `BlockBaggageCarousel` |
 | Gate Sign | `csm:airport_gate_sign` | `BlockGateSign` |
 | Airport Sign (Gates, Arrivals, Check-In, Baggage Claim, Ground Transport) | `csm:airport_sign_<name>` | `transit.platform.BlockPlatformFixture` |
@@ -1524,6 +1525,59 @@ large one beside it (the small board is unchanged): `airport_flight_board_large_
   screen's list, the text list and the clock's. Measured 2026-10-29 at 5.1 to 6.5 µs a board,
   1 x 1 to 4 x 2 (57 drawn live); a compile, 80 to 400 µs, once a minute or a page turn, spread
   over frames by `CsmCompileBudget`.
+
+### The split-flap boards
+
+A Solari board for a period terminal or station: a black housing of flaps, a character a flap,
+that turn with a clatter when what the board says changes. `airport_split_flap_departures`,
+`_arrivals` and `_gate` are one class (`BlockSplitFlapBoard`) and do not join each other.
+
+- **Built to size, as the large flight board is.** Cells placed side by side and stacked, all
+  facing the same way, 1 x 1 to 8 x 5 (`CellPanel`, `PanelLayout`): the bottom-left cell as read
+  is the controller, the frame is on the board's outer edges only (`edge_*`, actual state), and a
+  board with nothing behind it hangs on rods, through light-up air, from the ceiling.
+- **The flaps are one size.** 2.2 by 3.5 sixteenths a flap, 1 clear inside the frame
+  (`SplitFlapText.PITCH_X`, `PITCH_Y`, `MARGIN`), so a bigger board has more of them:
+  `cols(width)` is 6, 13, 20, 28, 35, 42, 50, 57 and `rows(height)` 4, 8, 13, 17, 22.
+- **What it says** (`SplitFlapText.grid`, plain Java with a test). A departures or arrivals board
+  heads its columns on the first row and lists `FlightSchedule` under it, the same flights the
+  LCD boards list. The columns come with the width (`columns`): the city alone on one block; the
+  time and city on two; the gate from three; the remarks from five; the flight number from six.
+  A gate board shows the next flight from one gate that has not left: on a board 3 x 1,
+  "GATE B12  KS 482", the city, and the time and remark.
+- **Rows of its own.** Give a board rows and it shows them instead, as written, in capitals, a
+  character a flap, cut at the board's edge. An empty-handed click on any cell opens the editor
+  (`GuiSplitFlapBoard`, GUI id 81, saved by `SplitFlapBoardPacket`, reach the only permission):
+  letters white or yellow, frame black, bronze or grey, a gate board's gate, and the rows, six
+  to a page. From a command, on any cell of the board:
+  `/blockdata x y z {rows:["WELCOME TO ALTO","","GATE CHANGES  SEE AGENT"],yellow:1b,frame:1,gate:32}`.
+  `rows:[]` gives the board back to the schedule; `gate` is 1 to 80 (A1 to D20, B12 is 32).
+  Every cell holds a copy of the settings (`TileEntitySplitFlapBoard.spread`: what one cell is
+  given, by the editor or a command, the rest are given too, and a cell placed against a board
+  takes the board's), so the board keeps them whichever cell is its controller; a command
+  written to a cell tells from a chunk load by the tile entity having a world.
+- **A gate with no flight today borrows one.** There are 80 gates and 72 departures a day, so
+  most days some gates have none: such a gate board shows one of the next six flights that have
+  not left, picked by the gate's number, rather than a blank board.
+- **The flip is the `HIGH` graphics mode's.** On `HIGH` a change turns each changed flap through
+  its drum (`SplitFlapText.FLAPS`, at most `MAX_STEPS` steps of `STEP_TICKS` ticks) to its new
+  letter, each row starting `ROW_STAGGER` ticks after the one above, with the `split_flap`
+  clatter, played by the client, louder the more flaps turn and not at all past 40 blocks. A
+  change arriving mid-turn carries on from where the flaps are. On `MEDIUM`, `LOW` and `CUSTOM`
+  the letters change at once and nothing sounds.
+- **Drawing** (`TileEntitySplitFlapBoardRenderer`, global). Two flat lists a board on its
+  controller: the flaps and a coloured frame, quads on the block atlas, compiled again only when
+  the board's size or frame changes or the atlas is stitched again; and the letters, glyph quads
+  on the font atlas coloured per vertex, compiled again when the grid changes, as
+  `CsmCompileBudget` allows. While flaps turn the letters' list is compiled once every
+  `STEP_TICKS` ticks, for about one second for a remark and three for a whole 22-row board;
+  between changes nothing is compiled and what the board says is worked out once a game minute.
+  Each row's hinge line is one untextured quad a row, drawn every frame after the letters. The
+  bronze and grey frames are drawn over the baked black one, so the frame colour costs no block
+  state. The letters are lit at least as a lamp on the board's lip would light them (block light
+  11), so a board reads in a dark hall without glowing like a screen.
+- **The flap sprite** is put in the atlas by the item model, which shows a one-block board's
+  flaps; no placed cell bakes one.
 
 ### Check-in and the kiosk
 

@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
 import com.micatechnologies.minecraft.csm.materials.CsmFabricatorCosts;
+import com.micatechnologies.minecraft.csm.transit.airport.SplitFlapBoardPacket;
 import com.micatechnologies.minecraft.csm.transit.arrival.BusStopInfoPacket;
 import com.micatechnologies.minecraft.csm.transit.fare.FareGateOpModeHandler;
 import com.micatechnologies.minecraft.csm.transit.fare.FareGateOpModePacket;
@@ -99,6 +100,10 @@ public class CsmTransit {
     NETWORK.registerMessage(
         BusStopInfoPacket.Handler.class,
         BusStopInfoPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        SplitFlapBoardPacket.Handler.class,
+        SplitFlapBoardPacket.class,
         Side.SERVER);
 
     // Canopy and shelter light switches, spread over a few ticks
