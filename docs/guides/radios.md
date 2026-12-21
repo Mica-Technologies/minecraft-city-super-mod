@@ -91,29 +91,45 @@ to reach each other directly and that is the stronger path, they simply talk dir
 
 ### The repeater blocks
 
-Three telecom blocks from **CSM: Utilities** are repeaters:
+Five telecom blocks from **CSM: Utilities** are repeaters:
 
 | Block | Range |
 |---|---|
 | **Monopole Antenna Array** | 1,500 blocks, plus 12 for every block it stands above sea level (y 64), up to **4,000** |
+| **Large Monopole Antenna Array** | 2,000 blocks, plus 15 per block above y 64, up to **5,000** |
+| **Extra Large Monopole Antenna Array** | 2,500 blocks, plus 18 per block above y 64, up to **6,000** |
 | **Small Cell Canister Antenna** | 500 blocks, plus 4 per block above y 64, up to **1,000** |
 | **Small Cell Radio** | The same as the canister antenna |
 
 Height counts, as it does for a real site: a monopole on a hill or on top of a tall building
 covers far more than one at street level. A monopole or two on high ground covers a city's core;
-small cells on street poles fill the gaps.
+small cells on street poles fill the gaps. The bigger arrays reach further at every height: at
+y 144, for example, a standard array covers 2,460 blocks, a Large one 3,200 and an Extra Large one
+3,940.
 
 ### Putting one on the air
 
 1. **Place it.** A repeater comes on the air as soon as it is placed.
 2. **Towers built before repeaters existed** are not on the air yet: **right-click one with an
-   empty hand** and it comes on and tells you its range. (Sneak-clicking, or clicking with an item
-   in hand, does not.)
-3. **Breaking** a repeater takes it off the air.
-4. **`/csm radio repeaters`** lists how many repeaters the dimension has and the five nearest you,
-   with their range and how far away they are.
+   empty hand** and it comes on and tells you its range.
+3. **Sneak and right-click one with empty hands** to switch it between on the air and **decor
+   only**. The action bar says which: on the air with its range, or decor only, not a repeater.
+   A decor-only block stays that way through restarts; right-clicking it without sneaking only
+   reminds you it is decor only. (Clicking with an item in hand does neither, so you can still
+   place blocks against the tower. Your off hand must be empty too for the sneak-click to
+   reach the block.)
+4. **Breaking** a repeater takes it off the air. A new one placed in its spot starts on the air.
+5. **`/csm radio repeaters`** lists how many repeaters the dimension has and the five nearest you,
+   with their range and how far away they are. Decor-only blocks are not counted.
 
 A dimension holds up to 4,096 repeaters; past that, a tower says the list is full.
+
+!!! tip "One working array per pole is enough"
+
+    Real poles often carry two or three carriers' arrays, and a pole in your city can too. Only
+    one of them needs to be a repeater: sneak-click the others to make them decor only. Every
+    repeater in the dimension is linked anyway, so a second working array on the same pole adds
+    nothing but another entry in `/csm radio repeaters`.
 
 ## FM radio (LDEncore)
 

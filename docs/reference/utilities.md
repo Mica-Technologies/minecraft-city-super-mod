@@ -1,8 +1,8 @@
 # Utilities
 
-The services a city runs to its buildings: electric meters single and in banks, the meter socket, service disconnect, main breaker panel and switchboard, gas meters single and in banks, the water meter setter and utility room labels; and the water system: the water tower built to size (legs, riser, bracing, the pedestal column, tanks with their balcony and name band, the caged ladder), ground storage tanks, the pump station's pipes, valves, pumps and panel, air release and backflow enclosures, and the treatment skid; and sewer and stormwater: the lift station's access hatches, control panel and standby generator, the curb inlet, the outfall's headwall, flap gate, wingwalls and riprap, the detention pond's outlet riser and emergency spillway, and precast manhole sections whole and cut away; the gas yard: a regulator station's skid, gas pipe, ball valves, pressure regulator, turbine meter, line heater, vent stack and odorant tank, and its warning signs; and telecom: the fibre distribution cabinet, a cell site's cabinets, ice bridge and GPS antenna, a monopole built to height with its antenna array, and a small cell's canister antenna and radio for the street poles.
+The services a city runs to its buildings: electric meters single and in banks, the meter socket, service disconnect, main breaker panel and switchboard, gas meters single and in banks, the water meter setter and utility room labels; and the water system: the water tower built to size (legs, riser, bracing, the pedestal column, tanks with their balcony and name band, the caged ladder), ground storage tanks, the pump station's pipes, valves, pumps and panel, air release and backflow enclosures, and the treatment skid; and sewer and stormwater: the lift station's access hatches, control panel and standby generator, the curb inlet, the outfall's headwall, flap gate, wingwalls and riprap, the detention pond's outlet riser and emergency spillway, and precast manhole sections whole and cut away; the gas yard: a regulator station's skid, gas pipe, ball valves, pressure regulator, turbine meter, line heater, vent stack and odorant tank, and its warning signs; and telecom: the fibre distribution cabinet, a cell site's cabinets, ice bridge and GPS antenna, a monopole built to height with its antenna arrays (standard, large and a macro site's extra large), and a small cell's canister antenna and radio for the street poles.
 
-!!! info "106 blocks in this tab"
+!!! info "108 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -30,6 +30,7 @@ The services a city runs to its buildings: electric meters single and in banks, 
 | Electric Meter Bank | `csm:electric_meter_bank` | 2.0 | 6.0 | pickaxe | 1 |
 | Electric Meter Socket | `csm:electric_meter_socket` | 2.0 | 6.0 | pickaxe | 1 |
 | Emergency Spillway | `csm:emergency_spillway` | 2.5 | 12.0 | pickaxe | 1 |
+| Extra Large Monopole Antenna Array | `csm:monopole_antenna_array_xl` | 2.0 | 6.0 | pickaxe | 1 |
 | Fiber Distribution Cabinet | `csm:fiber_distribution_cabinet` | 3 | 12 | pickaxe | 1 |
 | Gas Ball Valve | `csm:gas_ball_valve` | 2.0 | 6.0 | pickaxe | 1 |
 | Gas Emergency Sign | `csm:gas_sign_emergency` | 2.0 | 6.0 | pickaxe | 1 |
@@ -48,6 +49,7 @@ The services a city runs to its buildings: electric meters single and in banks, 
 | Ground Storage Tank (Small) | `csm:ground_tank_small` | 3 | 12 | pickaxe | 1 |
 | Hydropneumatic Tank | `csm:water_hydropneumatic_tank` | 3 | 12 | pickaxe | 1 |
 | Ice Bridge Stanchion | `csm:ice_bridge_stanchion` | 3 | 10 | pickaxe | 1 |
+| Large Monopole Antenna Array | `csm:monopole_antenna_array_large` | 2.0 | 6.0 | pickaxe | 1 |
 | Lift Station Control Panel | `csm:lift_station_control_panel` | 3 | 12 | pickaxe | 1 |
 | Magnetic Flow Meter | `csm:water_flow_meter` | 2.0 | 6.0 | pickaxe | 1 |
 | Main Breaker Panel | `csm:main_panel` | 2.0 | 6.0 | pickaxe | 1 |
