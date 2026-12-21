@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.input.Keyboard;
@@ -25,6 +26,8 @@ public class RadioGui extends GuiScreen {
 
   private static final int PANEL_WIDTH = 200;
   private static final int PANEL_HEIGHT = 196;
+  /** The extra row a radio with free frequency entry has. */
+  private static final int VFO_ROW = 24;
 
   private static final int BUTTON_POWER = 0;
   private static final int BUTTON_CHANNEL_DOWN = 1;
@@ -36,6 +39,7 @@ public class RadioGui extends GuiScreen {
   private static final int BUTTON_CODE_DOWN = 7;
   private static final int BUTTON_CODE_UP = 8;
   private static final int BUTTON_SCAN = 9;
+  private static final int BUTTON_VFO = 10;
 
   private final RadioModel model;
   private final RadioSettings original;
@@ -46,6 +50,8 @@ public class RadioGui extends GuiScreen {
   private RadioSettings settings;
   @Nullable
   private GuiTextField unitIdField;
+  @Nullable
+  private GuiTextField frequencyField;
   private int left;
   private int top;
 
@@ -89,7 +95,7 @@ public class RadioGui extends GuiScreen {
   public void initGui() {
     Keyboard.enableRepeatEvents(true);
     left = (width - PANEL_WIDTH) / 2;
-    top = (height - PANEL_HEIGHT) / 2;
+    top = (height - panelHeight()) / 2;
     buttonList.clear();
 
     int rowA = top + 90;
@@ -114,18 +120,111 @@ public class RadioGui extends GuiScreen {
       buttonList.add(new GuiButton(BUTTON_SCAN, x, rowC, w, 20, "SCAN"));
     }
 
+    int rowD = top + 162;
+    if (model.hasVfo()) {
+      buttonList.add(new GuiButton(BUTTON_VFO, left + 20, rowD, 50, 20, vfoLabel()));
+      frequencyField = new GuiTextField(101, fontRenderer, left + 74, rowD + 2, 106, 16);
+      frequencyField.setMaxStringLength(10);
+      frequencyField.setText(frequencyText());
+    }
     if (model.hasUnitId()) {
       String text = unitIdField != null ? unitIdField.getText() : settings.getUnitId();
-      unitIdField = new GuiTextField(100, fontRenderer, left + 62, top + 164, 118, 16);
+      int unitY = model.hasVfo() ? top + 164 + VFO_ROW : top + 164;
+      unitIdField = new GuiTextField(100, fontRenderer, left + 62, unitY, 118, 16);
       unitIdField.setMaxStringLength(RadioSettings.MAX_UNIT_ID_LENGTH);
       unitIdField.setText(text);
+    }
+  }
+
+  private int panelHeight() {
+    return model.hasVfo() ? PANEL_HEIGHT + VFO_ROW : PANEL_HEIGHT;
+  }
+
+  private String vfoLabel() {
+    return I18n.format(settings.isVfo() ? "csm.radio.gui.vfo" : "csm.radio.gui.mr");
+  }
+
+  /** The VFO's frequency as the entry box shows it, in megahertz. */
+  private String frequencyText() {
+    RadioSettings narrowed = settings.forModel(model);
+    int hz = narrowed.getFrequencyHz();
+    RadioBand band = model.bandOf(hz);
+    if (band != null && band.isBroadcast()) {
+      return RadioTuning.fmText(hz);
+    }
+    return new RadioChannel("", hz, false).getFrequencyText();
+  }
+
+  /** Takes the entry box's frequency, if it is one the radio can tune; otherwise puts it back. */
+  private void applyFrequencyField() {
+    if (frequencyField == null) {
+      return;
+    }
+    long hz = RadioTuning.parseMegahertz(frequencyField.getText());
+    RadioBand band = hz < 0 ? null : model.bandOf(hz);
+    if (band != null) {
+      settings = settings.withVfo(true).withFrequencyHz(band.tune(hz));
+    }
+    frequencyField.setText(frequencyText());
+    for (GuiButton b : buttonList) {
+      if (b.id == BUTTON_VFO) {
+        b.displayString = vfoLabel();
+      }
+    }
+  }
+
+  /** CH up or down on the VFO: a channel step, or on broadcast FM the next station heard. */
+  private void stepVfo(int direction) {
+    RadioSettings narrowed = settings.forModel(model);
+    int hz = narrowed.getFrequencyHz();
+    RadioBand band = model.bandOf(hz);
+    if (band == null) {
+      return;
+    }
+    int next = band.step(hz, direction);
+    if (band.isBroadcast() && mc.player != null) {
+      int[] stations = RadioFm.receivable(mc.player.posX, mc.player.posY, mc.player.posZ);
+      int tenths = (int) Math.round(hz / 100_000.0);
+      int best = -1;
+      for (int station : stations) {
+        boolean ahead = direction > 0 ? station > tenths : station < tenths;
+        if (ahead && (best < 0 || Math.abs(station - tenths) < Math.abs(best - tenths))) {
+          best = station;
+        }
+      }
+      if (best < 0 && stations.length > 0) {
+        // Seek wraps round the dial, as a real one does.
+        best = stations[0];
+        for (int station : stations) {
+          best = direction > 0 ? Math.min(best, station) : Math.max(best, station);
+        }
+      }
+      if (best > 0) {
+        next = band.snap(best * 100_000L);
+      }
+    }
+    settings = settings.withFrequencyHz(next);
+    if (frequencyField != null) {
+      frequencyField.setText(frequencyText());
     }
   }
 
   @Override
   protected void actionPerformed(GuiButton button) {
     int channels = model.getChannels().size();
+    if (settings.isVfo() && model.hasVfo()
+        && (button.id == BUTTON_CHANNEL_DOWN || button.id == BUTTON_CHANNEL_UP)) {
+      stepVfo(button.id == BUTTON_CHANNEL_UP ? 1 : -1);
+      return;
+    }
     switch (button.id) {
+      case BUTTON_VFO:
+        settings = settings.withVfo(!settings.isVfo());
+        button.displayString = vfoLabel();
+        if (frequencyField != null) {
+          frequencyField.setText(frequencyText());
+        }
+        break;
       case BUTTON_POWER:
         settings = settings.withOn(!settings.isOn());
         break;
@@ -163,6 +262,17 @@ public class RadioGui extends GuiScreen {
 
   @Override
   protected void keyTyped(char typedChar, int keyCode) throws IOException {
+    if (frequencyField != null && frequencyField.isFocused() && keyCode != Keyboard.KEY_ESCAPE) {
+      if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
+        frequencyField.setFocused(false);
+        applyFrequencyField();
+        return;
+      }
+      if (Character.isDigit(typedChar) || typedChar == '.' || typedChar < ' ') {
+        frequencyField.textboxKeyTyped(typedChar, keyCode);
+      }
+      return;
+    }
     if (unitIdField != null && unitIdField.isFocused() && keyCode != Keyboard.KEY_ESCAPE) {
       if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
         unitIdField.setFocused(false);
@@ -191,6 +301,13 @@ public class RadioGui extends GuiScreen {
     if (unitIdField != null) {
       unitIdField.mouseClicked(mouseX, mouseY, mouseButton);
     }
+    if (frequencyField != null) {
+      boolean was = frequencyField.isFocused();
+      frequencyField.mouseClicked(mouseX, mouseY, mouseButton);
+      if (was && !frequencyField.isFocused()) {
+        applyFrequencyField();
+      }
+    }
   }
 
   @Override
@@ -198,11 +315,17 @@ public class RadioGui extends GuiScreen {
     if (unitIdField != null) {
       unitIdField.updateCursorCounter();
     }
+    if (frequencyField != null) {
+      frequencyField.updateCursorCounter();
+    }
   }
 
   @Override
   public void onGuiClosed() {
     Keyboard.enableRepeatEvents(false);
+    if (frequencyField != null && frequencyField.isFocused()) {
+      applyFrequencyField();
+    }
     RadioSettings result = current();
     if (result.equals(original)) {
       return;
@@ -234,7 +357,7 @@ public class RadioGui extends GuiScreen {
     drawDefaultBackground();
     int body = model.getBodyColor();
     int right = left + PANEL_WIDTH;
-    int bottom = top + PANEL_HEIGHT;
+    int bottom = top + panelHeight();
 
     // The body: a slab with a lit top-left edge and a shaded bottom-right one, corners clipped.
     drawRect(left + 2, top, right - 2, bottom, scale(body, 0.6F));
@@ -264,16 +387,19 @@ public class RadioGui extends GuiScreen {
     }
 
     if (unitIdField != null) {
-      fontRenderer.drawString("UNIT ID", left + 20, top + 168,
+      fontRenderer.drawString("UNIT ID", left + 20, unitIdField.y + 4,
           lightBody ? 0xFF16171A : 0xFFE8EAEC);
       unitIdField.drawTextBox();
+    }
+    if (frequencyField != null) {
+      frequencyField.drawTextBox();
     }
     super.drawScreen(mouseX, mouseY, partialTicks);
   }
 
   private void drawDisplay(int x0, int y0, int x1, int y1) {
     int ink = model.getScreenTextColor();
-    RadioChannel channel = model.getChannels().get(settings.getChannel());
+    RadioTuning tuning = new RadioTuning(model, settings);
 
     fontRenderer.drawString(model.getProduct(), x0 + 4, y0 + 3, ink);
     String unitId = unitIdField != null
@@ -283,7 +409,14 @@ public class RadioGui extends GuiScreen {
     }
 
     // The preset's name at twice the size, as the one thing a radio's display is for.
-    String name = channel.getName();
+    String name = tuning.getLabel();
+    if (tuning.isBroadcast() && hand != null && mc.player != null) {
+      String[] playing = RadioFm.nowPlaying(RadioClient.ownKey(hand == EnumHand.MAIN_HAND
+          ? mc.player.inventory.currentItem : RadioCarried.OFF_HAND_SLOT));
+      if (playing != null && playing.length > 0 && !playing[0].isEmpty()) {
+        name = playing[0];
+      }
+    }
     int nameWidth = fontRenderer.getStringWidth(name) * 2;
     GlStateManager.pushMatrix();
     GlStateManager.translate((x0 + x1 - nameWidth) / 2.0F, y0 + 15, 0);
@@ -291,8 +424,9 @@ public class RadioGui extends GuiScreen {
     fontRenderer.drawString(name, 0, 0, ink);
     GlStateManager.popMatrix();
 
-    String frequency = channel.getFrequencyText() + " MHz"
-        + (channel.isReceiveOnly() ? "  RX" : "");
+    String frequency = tuning.isBroadcast() ? "FM " + RadioTuning.fmText(tuning.getFrequencyHz())
+        + " MHz  RX" : new RadioChannel("", tuning.getFrequencyHz(), false).getFrequencyText()
+        + " MHz" + (tuning.canTransmit() ? "" : "  RX");
     fontRenderer.drawString(frequency,
         (x0 + x1 - fontRenderer.getStringWidth(frequency)) / 2, y0 + 35, ink);
 

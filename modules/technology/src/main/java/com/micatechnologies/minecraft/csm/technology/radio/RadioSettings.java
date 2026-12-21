@@ -43,6 +43,10 @@ public final class RadioSettings {
    * there replaced it, and the radio was dropped when its chunk next loaded.
    */
   private static final String KEY_UNIT_ID = "uid";
+  /** Whether the radio is on its VFO (free frequency entry) rather than a preset. */
+  private static final String KEY_VFO = "vfo";
+  /** The VFO's frequency, in hertz; 0 for the make's default. */
+  private static final String KEY_FREQUENCY = "fq";
 
   private final boolean on;
   private final int channel;
@@ -51,9 +55,17 @@ public final class RadioSettings {
   private final int privacyCode;
   private final boolean scan;
   private final String unitId;
+  private final boolean vfo;
+  private final int frequencyHz;
 
   /** A radio as it comes out of the box: off, first preset, middling volume and squelch. */
   public static final RadioSettings DEFAULT = new RadioSettings(false, 0, 5, 3, 0, false, "");
+
+  /** The settings of a radio on a preset (no VFO frequency set). */
+  public RadioSettings(boolean on, int channel, int volume, int squelch, int privacyCode,
+      boolean scan, String unitId) {
+    this(on, channel, volume, squelch, privacyCode, scan, unitId, false, 0);
+  }
 
   /**
    * Settings from values that may have come from anywhere; each is brought into range.
@@ -65,9 +77,11 @@ public final class RadioSettings {
    * @param privacyCode the privacy code, 0 for none
    * @param scan        whether the radio is scanning
    * @param unitId      the unit ID
+   * @param vfo         whether the radio is on its VFO rather than a preset
+   * @param frequencyHz the VFO's frequency in hertz, 0 for the make's default
    */
   public RadioSettings(boolean on, int channel, int volume, int squelch, int privacyCode,
-      boolean scan, String unitId) {
+      boolean scan, String unitId, boolean vfo, int frequencyHz) {
     this.on = on;
     this.channel = channel >= 0 && channel < MAX_CHANNELS ? channel : 0;
     this.volume = clamp(volume, 0, MAX_VOLUME);
@@ -75,6 +89,8 @@ public final class RadioSettings {
     this.privacyCode = clamp(privacyCode, 0, RadioModel.MAX_PRIVACY_CODE);
     this.scan = scan;
     this.unitId = cleanUnitId(unitId);
+    this.vfo = vfo;
+    this.frequencyHz = Math.max(0, frequencyHz);
   }
 
   private static int clamp(int value, int low, int high) {
@@ -120,7 +136,9 @@ public final class RadioSettings {
         compound.hasKey(KEY_SQUELCH) ? compound.getInteger(KEY_SQUELCH) : DEFAULT.squelch,
         compound.getInteger(KEY_PRIVACY_CODE),
         compound.getBoolean(KEY_SCAN),
-        compound.getString(KEY_UNIT_ID));
+        compound.getString(KEY_UNIT_ID),
+        compound.getBoolean(KEY_VFO),
+        compound.getInteger(KEY_FREQUENCY));
   }
 
   /**
@@ -138,6 +156,8 @@ public final class RadioSettings {
     compound.setByte(KEY_PRIVACY_CODE, (byte) privacyCode);
     compound.setBoolean(KEY_SCAN, scan);
     compound.setString(KEY_UNIT_ID, unitId);
+    compound.setBoolean(KEY_VFO, vfo);
+    compound.setInteger(KEY_FREQUENCY, frequencyHz);
     return compound;
   }
 
@@ -150,13 +170,20 @@ public final class RadioSettings {
    * @return the settings narrowed to it
    */
   public RadioSettings forModel(RadioModel model) {
+    int frequency = 0;
+    if (model.hasVfo()) {
+      RadioBand band = model.bandOf(frequencyHz);
+      frequency = band != null ? band.tune(frequencyHz) : model.getDefaultVfoHz();
+    }
     return new RadioSettings(on,
         channel < model.getChannels().size() ? channel : 0,
         volume,
         squelch,
         model.hasPrivacyCode() ? privacyCode : 0,
         model.hasScan() && scan,
-        model.hasUnitId() ? unitId : "");
+        model.hasUnitId() ? unitId : "",
+        model.hasVfo() && vfo,
+        frequency);
   }
 
   /** Whether the radio is on. */
@@ -194,39 +221,61 @@ public final class RadioSettings {
     return unitId;
   }
 
+  /** Whether the radio is on its VFO (free frequency entry) rather than a preset. */
+  public boolean isVfo() {
+    return vfo;
+  }
+
+  /** The VFO's frequency in hertz; 0 (for the make's default) until narrowed by forModel. */
+  public int getFrequencyHz() {
+    return frequencyHz;
+  }
+
+  /** These settings on the VFO or back on the presets. */
+  public RadioSettings withVfo(boolean value) {
+    return new RadioSettings(on, channel, volume, squelch, privacyCode, scan, unitId, value,
+        frequencyHz);
+  }
+
+  /** These settings with the VFO on another frequency. */
+  public RadioSettings withFrequencyHz(int value) {
+    return new RadioSettings(on, channel, volume, squelch, privacyCode, scan, unitId, vfo, value);
+  }
+
   /** These settings with the radio turned on or off. */
   public RadioSettings withOn(boolean value) {
-    return new RadioSettings(value, channel, volume, squelch, privacyCode, scan, unitId);
+    return new RadioSettings(value, channel, volume, squelch, privacyCode, scan, unitId, vfo, frequencyHz);
   }
 
   /** These settings on another preset. */
   public RadioSettings withChannel(int value) {
-    return new RadioSettings(on, value, volume, squelch, privacyCode, scan, unitId);
+    return new RadioSettings(on, value, volume, squelch, privacyCode, scan, unitId, vfo, frequencyHz);
   }
 
   /** These settings at another volume. */
   public RadioSettings withVolume(int value) {
-    return new RadioSettings(on, channel, value, squelch, privacyCode, scan, unitId);
+    return new RadioSettings(on, channel, value, squelch, privacyCode, scan, unitId, vfo, frequencyHz);
   }
 
   /** These settings at another squelch. */
   public RadioSettings withSquelch(int value) {
-    return new RadioSettings(on, channel, volume, value, privacyCode, scan, unitId);
+    return new RadioSettings(on, channel, volume, value, privacyCode, scan, unitId, vfo, frequencyHz);
   }
 
   /** These settings with another privacy code. */
   public RadioSettings withPrivacyCode(int value) {
-    return new RadioSettings(on, channel, volume, squelch, value, scan, unitId);
+    return new RadioSettings(on, channel, volume, squelch, value, scan, unitId, vfo, frequencyHz);
   }
 
   /** These settings with scan on or off. */
   public RadioSettings withScan(boolean value) {
-    return new RadioSettings(on, channel, volume, squelch, privacyCode, value, unitId);
+    return new RadioSettings(on, channel, volume, squelch, privacyCode, value, unitId, vfo, frequencyHz);
   }
 
   /** These settings with another unit ID. */
   public RadioSettings withUnitId(String value) {
-    return new RadioSettings(on, channel, volume, squelch, privacyCode, scan, value);
+    return new RadioSettings(on, channel, volume, squelch, privacyCode, scan, value, vfo,
+        frequencyHz);
   }
 
   @Override
@@ -236,7 +285,8 @@ public final class RadioSettings {
     }
     RadioSettings o = (RadioSettings) other;
     return on == o.on && channel == o.channel && volume == o.volume && squelch == o.squelch
-        && privacyCode == o.privacyCode && scan == o.scan && unitId.equals(o.unitId);
+        && privacyCode == o.privacyCode && scan == o.scan && unitId.equals(o.unitId)
+        && vfo == o.vfo && frequencyHz == o.frequencyHz;
   }
 
   @Override
@@ -246,6 +296,8 @@ public final class RadioSettings {
     hash = hash * 31 + volume;
     hash = hash * 31 + squelch;
     hash = hash * 31 + privacyCode;
+    hash = hash * 31 + frequencyHz;
+    hash = hash * 2 + (vfo ? 1 : 0);
     return hash * 4 + (on ? 2 : 0) + (scan ? 1 : 0);
   }
 }

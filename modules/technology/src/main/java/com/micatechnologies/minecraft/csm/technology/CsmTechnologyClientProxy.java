@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.technology.rack.RackModels;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioClient;
 import com.micatechnologies.minecraft.csm.technology.school.TileEntitySchoolClock;
 import com.micatechnologies.minecraft.csm.technology.school.TileEntitySchoolClockRenderer;
 import net.minecraftforge.common.MinecraftForge;
@@ -24,6 +25,8 @@ public class CsmTechnologyClientProxy extends CsmTechnologyCommonProxy {
     // Client only: ItemTooltipEvent references client classes, so subscribing to it on a
     // dedicated server crashes the boot.
     MinecraftForge.EVENT_BUS.register(new IphoneOpensSumPhone());
+    // The radios' keys, display, speaker, and broadcast FM through LDEncore when it is there.
+    RadioClient.register();
   }
 
   @Override

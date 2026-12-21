@@ -391,8 +391,9 @@ Five walkie-talkies of four invented makes, in the main Technology tab: the **Bo
 portable with a colour screen), the **Micarolla TalkMate EM-1000** (the blister-pack consumer
 radio) and the **Micarolla APEX 8000** in black and in high-visibility yellow-green (the rugged
 police and fire portable). They are the module's one exception to "nothing links, no screen of
-its own": each has a settings screen. **They do not transmit yet.** What they store is shaped so
-that push-to-talk can be added without migrating anything (below).
+its own": each has a settings screen. **They work** (2026.12): push to talk with the
+microphone, typed messages, Morse code, range and repeaters, and on two makes broadcast FM from
+LDEncore's stations (see "On the air", below).
 
 ### An item first, a block second
 
@@ -414,7 +415,8 @@ tool-requiring material would break without giving the radio back.
 ### Settings: one set of keys in the stack and in the tile entity
 
 `RadioSettings` is the whole of a radio's state: `on`, `ch` (preset index), `vol` (0..10), `sq`
-(0..9), `pc` (privacy code, 0 = none, up to 38), `scan`, `uid` (unit ID, at most 8 characters of
+(0..9), `pc` (privacy code, 0 = none, up to 38), `scan`, `vfo` (on free frequency entry rather than a
+preset), `fq` (the VFO's frequency in hertz; 0 means the make's default), `uid` (unit ID, at most 8 characters of
 capitals, digits, space and dash; not `id`, which in a tile entity's compound is the tag vanilla
 finds its class by). The same keys are written by `TileEntityRadio` and into the
 stack's `BlockEntityTag`, which vanilla's `ItemBlock` copies into the tile entity on placement.
@@ -472,12 +474,106 @@ body swatches. Models stand in the middle of the block on its floor, facing nort
 box in each tab line is the model's own extent. The display transforms enlarge the model in the
 hand, the inventory slot and an item frame.
 
+### On the air (2026.12)
+
+Everything that carries a transmission is in `technology.radio` and runs on the module's own
+network channel (four packets appended after `RadioSettingsPacket`).
+
+**What a radio is on.** `RadioTuning` reads a make and its settings: the frequency (a preset's,
+or the VFO's), the label its display shows, whether it may transmit there (not a weather preset,
+not broadcast FM, not outside the make's talk bands), and `hears(frequency, code)`. Matching is
+on hertz, as `RadioChannel` always said: a BF-5's VFO on 462.5625 hears a TalkMate's channel 1.
+A privacy code opens only to that code; a radio without one hears every code. A **scanning**
+radio hears any of its presets, and its display names the one that came in (`labelFor`), so scan
+finally does something. **Squelch** is a signal threshold: `0.07 x` the squelch step.
+
+**Free frequency entry (VFO).** The BF-5 and the XG-100 (the user's choice, 2026-12-21: the
+hobby radio and the front-panel-programmable multiband portable) have `RadioBand`s: broadcast FM
+first (receive only, the odd tenths 87.9 to 107.9, LDEncore's own dial), then their talk bands at
+12.5 kHz (BF-5 136-174 and 400-520 MHz; XG-100 136-174, 380-520 and 764-870). The screen gains a
+MEM/VFO key and a frequency box; CH +/- steps the VFO, and on FM **seeks** to the next station
+LDEncore reports as receivable. `forModel` snaps a stored frequency onto a band, and puts a radio
+whose frequency is off the dial back on the make's default channel.
+
+**Who carries what.** `RadioCarried` holds the rule both sides use: every radio switched on
+anywhere in a player's inventory listens (two radios on two channels are both heard); the one
+that **talks** is the main hand's, else the off hand's, else the first in the hotbar that may
+transmit.
+
+**Voice.** Push to talk (key `V`) opens the microphone only while the key is held (`RadioMic`:
+Java Sound, the first of 8/16/48/44.1 kHz the device takes, brought down to 8 kHz and encoded
+G.711 mu-law by `RadioVoiceCodec`, 400 bytes a 50 ms frame, so 8 KB/s a talker to each listener).
+The client sends a frame a tick in `RadioVoiceUpPacket`. `RadioServer` decides which radio talks,
+and when a transmission starts and every 10 ticks after works out its **audience**: each other
+player's best receiving radio, and each standing radio (`RadioRegistry` lists loaded
+`TileEntityRadio`s on both sides), whose signal (`RadioCoverage`) clears its squelch. A player
+hears it on their own radio, or else from the nearest receiving radio within 16 blocks of them
+(one another player carries, or one standing), so a radio on a desk or on a partner's belt is
+heard by the people round it. Half duplex: a talking player's radios hear nothing, and a talker
+never hears themselves. The server cuts a transmission at the time-out (config, 60 s), ends one
+whose frames stop for 10 ticks, and drops bytes past twice the real rate.
+
+**Coverage and repeaters.** `RadioCoverage.signal` is pure arithmetic (tested): radio to radio,
+1 at the radio falling straight to 0 at the pair's range (the mean of both makes' ranges, config:
+TalkMate 250, BF-5 500, the two public-safety radios 1000). Through repeaters, when both radios
+use them (every make but the licence-free TalkMate), it is the weaker of two legs: talker to the
+repeater that hears it best, and the repeater that reaches the listener best back to them. **All
+repeaters in a dimension are linked**, as a trunked system's sites are. The repeaters are Core's
+`CsmRadioRepeaters` (per-dimension saved data, so a tower in unloaded chunks still works) and
+`ICsmRadioRepeater`; Utilities' monopole antenna array and both small-cell blocks implement it
+(UTILITIES_SYSTEM.md, Telecom), so Technology never names Utilities.
+
+**Receiving.** `RadioAudioOut` is the radios' speaker: **one Java Sound line mixed on its own
+thread, no OpenAL source taken** (the game, LDEncore's stations and vehicle mods share those), as
+the TTS module's voice takes none. A transmission is a `StreamVoice`: two frames of jitter buffer,
+a 300 Hz-3 kHz band-pass, hiss and 50 ms drop-outs as the signal fades past its last quarter, and
+a short noise burst for the squelch tail. The client thread sets each voice's gain (radio volume
+x Master x Voice/Speech x config, then distance squared over 16 blocks for a radio not one's own)
+and stereo pan every tick. Two transmissions reaching one radio at once: the stronger is heard
+(FM capture). The public-safety radios chirp a talk-permit tone on key-up.
+
+**Typed messages and Morse.** Key `B` opens `RadioMessageGui`: Enter sends, Tab (or the mode
+button) switches between text and Morse. One message a second, 100 characters, formatting codes
+stripped (`RadioServer.clean`). A text message shows on the radio display and, with the TTS
+module, is read aloud on one's own radio (config `speakMessages`). A Morse message travels as its
+text and **every receiver keys it itself** (`RadioMorse`: international code, 18 WPM, 700 Hz,
+standard 1/3/1/3/7 timing), the display filling in each letter as its last element ends. The
+**Morse key** (`N`) is a straight key: held, it transmits a 700 Hz tone in voice frames (so it
+needs no microphone and is heard through the same path, hiss and all), keeps the transmission
+open for 1.5 s between letters, plays sidetone to the sender, and reads their keying back to
+them as letters (`RadioClient.MorseKeyer`, dots up to two units).
+
+**The echo test.** `/csm radio echo` (`RadioCommand`, op) records an echoing player's
+transmissions on the server (at most 30 s) and plays each back to their own radio, a frame a
+tick, a second after they let go (stream id `-1 - entityId`, label `ECHO`), as an amateur parrot
+repeater does; their messages come back to them too. It is how one client tests the whole voice
+path, and how a player checks their microphone. `/csm radio repeaters` counts the dimension's
+repeaters and lists the nearest five.
+
+**The display.** `RadioHud`, right of the screen above the hotbar, while a radio is on: the
+talking radio's make, label and frequency; TX with a timer (or "no microphone"); RX, the label,
+the talker's unit ID and a four-bar meter; on FM the station's call sign with its signal and the
+track; the last four messages for 20 s.
+
+**Broadcast FM (LDEncore).** `RadioFm` reaches LDEncore's static facade
+`dev.theatricalmod.theatrical.api.radio.PortableRadio` by reflection, only when mod `theatrical`
+is loaded and its `apiVersion()` is 1 (agreed with the LDEncore session, 2026-12-21). Each client
+tick CSM calls `tune(key, tenths, volume, x, y, z, atListener)` for every radio it can hear that
+is on broadcast FM: its own (key `csm:inv:<slot>`, in the ear), another player's held radio
+(`csm:ent:<id>:<slot>`) and standing radios (`csm:blk:<pos>`) within 16 blocks; `endTick`
+releases the keys not tuned this tick, and LDEncore itself drops a key not refreshed for 20 ticks.
+LDEncore owns the audio, the coverage (judged on its server at the given position, within 128
+blocks of the player), and plays each station once from the nearest key. `nowPlaying` and
+`signal` feed the display, `receivable` the seek. A call that throws turns the bridge off for the
+session.
+
+**Config** (`config/csm_technology.cfg`, `RadioConfig`): server `voice`, `messages`,
+`maxTransmitSeconds`, `range_<make>`; client `microphone`, `microphoneGain`, `volume`,
+`speakMessages`, `showHud`.
+
 ### Left for later
 
-- **Push-to-talk**: a key bind and a transmit state on the held item, a channel map in saved
-  data, and whatever carries the sound (chat relay, the TTS module, or a voice mod's API).
 - A desk charger or a multi-unit charging rack, a speaker microphone, a belt or vest slot.
-- `scan` and `sq` only show on the display; they have nothing to act on until radios receive.
 
 ## Generators
 

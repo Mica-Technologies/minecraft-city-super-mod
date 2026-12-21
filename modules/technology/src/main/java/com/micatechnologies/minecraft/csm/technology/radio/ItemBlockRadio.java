@@ -99,14 +99,22 @@ public class ItemBlockRadio extends ItemBlock {
       @Nonnull List<String> tooltip, @Nonnull ITooltipFlag flag) {
     RadioModel model = getRadioModel();
     RadioSettings settings = getSettings(stack);
-    RadioChannel channel = model.getChannels().get(settings.getChannel());
-    tooltip.add(I18n.format("csm.radio.tooltip.channel", channel.getName(),
-        channel.getFrequencyText()));
+    if (settings.isVfo()) {
+      RadioTuning tuning = new RadioTuning(model, settings);
+      tooltip.add(I18n.format("csm.radio.tooltip.vfo", tuning.getLabel(),
+          new RadioChannel("", tuning.getFrequencyHz(), false).getFrequencyText()));
+    } else {
+      RadioChannel channel = model.getChannels().get(settings.getChannel());
+      tooltip.add(I18n.format("csm.radio.tooltip.channel", channel.getName(),
+          channel.getFrequencyText()));
+    }
     tooltip.add(I18n.format(settings.isOn() ? "csm.radio.tooltip.on" : "csm.radio.tooltip.off"));
     if (!settings.getUnitId().isEmpty()) {
       tooltip.add(I18n.format("csm.radio.tooltip.unit", settings.getUnitId()));
     }
     tooltip.add(I18n.format("csm.radio.tooltip.use"));
+    tooltip.add(I18n.format("csm.radio.tooltip.keys", RadioClient.TALK.getDisplayName(),
+        RadioClient.MESSAGE.getDisplayName(), RadioClient.MORSE.getDisplayName()));
     tooltip.add(I18n.format("csm.radio.tooltip.place"));
   }
 }

@@ -19,6 +19,10 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmRadioRepeater;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumHand;
+import net.minecraft.world.World;
 
 /**
  * A small cell's canister antenna on the top of a street pole: a round radome over a block tall
@@ -31,7 +35,7 @@ import net.minecraft.world.IBlockAccess;
  * @since 2026.9
  */
 public class BlockSmallCell extends AbstractBlock implements ICsmPostTopFixture,
-    ICsmTrafficPoleIgnored {
+    ICsmTrafficPoleIgnored, ICsmRadioRepeater {
 
   private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
 
@@ -123,5 +127,31 @@ public class BlockSmallCell extends AbstractBlock implements ICsmPostTopFixture,
   @Override
   public BlockRenderLayer getBlockRenderLayer() {
     return BlockRenderLayer.SOLID;
+  }
+
+  /** A two-way radio repeater (small cell: a street-level site). */
+  @Override
+  public int getRepeaterRange(World world, BlockPos pos) {
+    return TelecomRepeaters.range(pos, 500, 4, 1000);
+  }
+
+  @Override
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
+    TelecomRepeaters.added(this, world, pos);
+  }
+
+  @Override
+  public void breakBlock(World world, BlockPos pos, IBlockState state) {
+    TelecomRepeaters.broken(world, pos);
+    super.breakBlock(world, pos, state);
+  }
+
+  @Override
+  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+      EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY,
+      float hitZ) {
+    return TelecomRepeaters.activated(this, world, pos, player, hand)
+        || super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
   }
 }

@@ -9,6 +9,7 @@ to be an op. `/csmclient` runs in your own game and anyone can use it.
 | [`/csm`](#csm) (alias `/citysupermod`) | Core | The config file, traffic pole connections, and diagnostics |
 | [`/csm biome`](#csm-biome) | Biomes | Painting city biomes onto a district |
 | [`/csm flag`](#csm-flag) | Signage & Advertising | Setting what a hanging flag shows |
+| [`/csm radio`](#csm-radio) | Technology | The handheld radios' echo test, and listing the repeaters |
 | [`/csmfirealarm`](#csmfirealarm) | Life Safety | Wiring a whole building to a fire alarm panel at once, checking a panel, and testing it without touching it |
 | [`/csmhvac`](#csmhvac) | HVAC | Inspecting and testing the room temperature simulation |
 | [`/csmlighting`](#csmlighting) | Lighting | Repairing the light a lamp throws |
@@ -78,6 +79,20 @@ Added by **CSM: Signage & Advertising**. `set` gives the hanging flag at that po
 (`us`, `jp`, `gb-sct`, `un`, `airline_kestrel`, ...) and drops any custom design. `design` gives
 it a custom design, such as `blue;stripe_top:white;circle:#FFCC00`. `list` shows the preset ids
 and names, or only those matching `text`. See [Hanging flags](../guides/advertising.md#hanging-flags).
+
+### `/csm radio`
+
+```
+/csm radio echo [on|off]
+/csm radio repeaters
+```
+
+Added by **CSM: Technology**. `echo` turns on (or off, or with no word toggles) your echo test:
+everything you transmit on a handheld radio is played back to your own radio a second after you
+let go of the talk key, and your typed messages come back to you, so you can hear how your
+microphone sounds on the air with nobody else around. `repeaters` says how many radio repeaters
+this dimension has and lists the five nearest with their range. See
+[Handheld radios](../guides/technology.md#handheld-radios).
 
 ### Diagnostics
 
