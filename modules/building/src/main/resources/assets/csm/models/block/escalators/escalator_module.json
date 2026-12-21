@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "up": "csm:blocks/escalators/tread_aluminium",
+    "down": "csm:blocks/escalators/module_side",
+    "north": "csm:blocks/escalators/module_side",
+    "south": "csm:blocks/escalators/module_side",
+    "east": "csm:blocks/escalators/module_side",
+    "west": "csm:blocks/escalators/module_side",
+    "particle": "csm:blocks/escalators/module_side"
+  }
+}

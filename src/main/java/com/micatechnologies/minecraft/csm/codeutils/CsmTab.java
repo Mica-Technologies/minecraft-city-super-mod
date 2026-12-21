@@ -33,7 +33,7 @@ import org.apache.logging.log4j.Logger;
  * <pre>
  *   Order -16 = CsmTabCoreHidden        (hidden, Core: light-up air)
  *   Order -15 = CsmTabHvacHidden        (hidden: the lab exhaust fan's cells)
- *   Order -13 = CsmTabBuildingHidden    (hidden: the automatic door activation mat)
+ *   Order -13 = CsmTabBuildingHidden    (hidden: the automatic door activation mat, escalator cells)
  *   Order -12 = CsmTabVenuesHidden      (hidden: Sports &amp; Venues' unit cells)
  *   Order -11 = CsmTabHealthcareHidden  (hidden: a hospital bed's foot cell)
  *   Order -10 = CsmTabRoadsHidden       (hidden: retired road/signal blocks)
@@ -76,6 +76,14 @@ import org.apache.logging.log4j.Logger;
  *   Order 33 = CsmTabStairsRailings   (Building)
  *   Order 34 = CsmTabVenuesSeating    (Sports &amp; Venues)
  *   Order 35 = CsmTabVenuesArena      (Sports &amp; Venues)
+ *   Order 36 = CsmTabVenuesConcourse  (Sports &amp; Venues)
+ *   Order 37 = CsmTabVenuesBallpark   (Sports &amp; Venues)
+ *   Order 38 = CsmTabVenuesFootball   (Sports &amp; Venues)
+ *   Order 39 = CsmTabVenuesBowling    (Sports &amp; Venues)
+ *   Order 40 = CsmTabVenuesCourts     (Sports &amp; Venues)
+ *   Order 41 = CsmTabVenuesGolf       (Sports &amp; Venues)
+ *   Order 42 = CsmTabVenuesSkate      (Sports &amp; Venues)
+ *   Order 43 = CsmTabEscalators       (Building: Escalators &amp; Walkways)
  * </pre>
  * <p>When adding a new tab, choose the next available order value and update this list. A tab
  * split into several keeps the original's order and tells the parts apart with

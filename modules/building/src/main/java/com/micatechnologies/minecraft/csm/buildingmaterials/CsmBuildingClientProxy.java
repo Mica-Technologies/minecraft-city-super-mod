@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorClient;
 import com.micatechnologies.minecraft.csm.buildingmaterials.plaques.PlaqueBakedModel;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBakedModelWrappers;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
@@ -45,6 +46,8 @@ public class CsmBuildingClientProxy extends CsmBuildingCommonProxy {
     PlaqueBakedModel.register();
     // A glazing window's frame, sashes and trim, baked from its shape; its stack rebuilt whole.
     GlazingWindowBakedModel.register();
+    // The escalator planner's screen and preview, and the escalator cells' baked model.
+    EscalatorClient.register();
   }
 
   @Override

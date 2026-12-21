@@ -7,9 +7,9 @@ import net.minecraft.util.EnumFacing;
  * rider's motion each tick to get there.
  *
  * <p><b>Speed.</b> {@link #SPEED} is 0.025 blocks a tick along the run, 0.5 m/s, the speed of a
- * real escalator and a little under a real moving walk's 0.65. The step texture scrolls one
- * block every 32 ticks (eight frames of two ticks, a pixel a frame, over an 8 px step), which is
- * the same speed, so a rider standing still keeps pace with the steps.</p>
+ * real escalator and a little under a real moving walk's 0.65. The step texture scrolls a pixel a
+ * frame over eight frames held 2 and 3 ticks in turn, 8 px every 20 ticks and so a block every
+ * 40: the same speed, so a rider standing still keeps pace with the steps.</p>
  *
  * <p><b>Why motion, not position.</b> A rider is carried by adding to its motion before it moves
  * ({@code LivingUpdateEvent} runs ahead of {@code travel}), never by moving it: a position change

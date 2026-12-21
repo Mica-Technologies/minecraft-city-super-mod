@@ -1,0 +1,28 @@
+{
+  "type": "forge:ore_shaped",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "csm_building"
+    }
+  ],
+  "pattern": [
+    "SCS",
+    " P "
+  ],
+  "key": {
+    "S": {
+      "item": "csm:part_sheet_metal"
+    },
+    "C": {
+      "item": "csm:part_control_board"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "item": "csm:escalator_planner",
+    "count": 1
+  }
+}

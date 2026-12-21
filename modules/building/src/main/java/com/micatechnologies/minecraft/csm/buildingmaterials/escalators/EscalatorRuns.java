@@ -1,0 +1,273 @@
+package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
+
+import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorPlanner.Space;
+import javax.annotation.Nullable;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+/**
+ * What happens to a whole run in the world, server side: building it, keeping its motion in step
+ * with redstone, and taking it down.
+ *
+ * <p>Nothing here keeps a list of runs: a cell's tile entity names its run's landings and
+ * options, and {@link EscalatorPlanner#plan} gives back every cell from those. A cell in a chunk
+ * that is not loaded is left alone, never loaded to be read or changed ({@code isBlockLoaded}
+ * first, always); the random tick ({@link #verify}) finishes the job when it loads.</p>
+ *
+ * @version 1.0
+ * @since 2026.12
+ */
+public final class EscalatorRuns {
+
+  /** Ticks from a neighbour change to the run's redstone pass. */
+  public static final int POWER_DELAY = 2;
+
+  /** Set while a run comes down, so the cells being replaced do not each start a teardown. */
+  private static boolean tearingDown;
+
+  private EscalatorRuns() {
+  }
+
+  public static boolean tearingDown() {
+    return tearingDown;
+  }
+
+  // --- the world, as the planner sees it ------------------------------------------------------
+
+  /** The server's {@link EscalatorPlanner.Probe} for a player: loaded, editable, floor or not. */
+  public static EscalatorPlanner.Probe probe(World world, EntityPlayer player, ItemStack held) {
+    return new EscalatorPlanner.Probe() {
+      @Override
+      public Space space(BlockPos pos) {
+        return classify(world, pos);
+      }
+
+      @Override
+      public boolean mayEdit(BlockPos pos) {
+        return world.isBlockModifiable(player, pos)
+            && player.canPlayerEdit(pos, EnumFacing.UP, held);
+      }
+    };
+  }
+
+  /** What the planner finds at a block: never loads its chunk. */
+  public static Space classify(World world, BlockPos pos) {
+    if (pos.getY() < 0 || pos.getY() >= world.getHeight() || !world.isBlockLoaded(pos)) {
+      return Space.UNLOADED;
+    }
+    IBlockState state = world.getBlockState(pos);
+    Block block = state.getBlock();
+    if (block.isAir(state, world, pos) || block.isReplaceable(world, pos)) {
+      return Space.CLEAR;
+    }
+    if (state.isFullCube() && state.isOpaqueCube() && !block.hasTileEntity(state)
+        && state.getBlockHardness(world, pos) >= 0 && !(block instanceof BlockEscalatorCell)) {
+      return Space.FLOOR;
+    }
+    return Space.BLOCKED;
+  }
+
+  // --- building -------------------------------------------------------------------------------
+
+  /** The Escalator Module, which a run costs one of a cell in survival. */
+  @Nullable
+  public static Item moduleItem() {
+    return CsmRegistry.getItem(BlockEscalatorModule.REGISTRY_NAME);
+  }
+
+  /** How many Escalator Modules the player carries. */
+  public static int modulesCarried(EntityPlayer player) {
+    Item module = moduleItem();
+    if (module == null) {
+      return 0;
+    }
+    int n = 0;
+    for (ItemStack s : player.inventory.mainInventory) {
+      if (s.getItem() == module) {
+        n += s.getCount();
+      }
+    }
+    for (ItemStack s : player.inventory.offHandInventory) {
+      if (s.getItem() == module) {
+        n += s.getCount();
+      }
+    }
+    return n;
+  }
+
+  private static void takeModules(EntityPlayer player, int count) {
+    Item module = moduleItem();
+    if (module == null) {
+      return;
+    }
+    count = take(player.inventory.mainInventory, module, count);
+    take(player.inventory.offHandInventory, module, count);
+    player.inventory.markDirty();
+  }
+
+  private static int take(NonNullList<ItemStack> stacks, Item module, int count) {
+    for (int i = 0; i < stacks.size() && count > 0; i++) {
+      ItemStack s = stacks.get(i);
+      if (s.getItem() == module) {
+        int n = Math.min(count, s.getCount());
+        s.shrink(n);
+        count -= n;
+      }
+    }
+    return count;
+  }
+
+  /**
+   * Builds a checked plan: each cell placed facing the run's way, the floor block it replaces
+   * kept to put back, and, unless the player is in creative, an Escalator Module taken for it.
+   * The caller has already run {@link EscalatorPlanner#check} and counted the modules.
+   */
+  public static void build(World world, EntityPlayer player, RunPlan plan) {
+    BlockEscalatorCell block = BlockEscalatorCell.instance();
+    if (block == null) {
+      return;
+    }
+    boolean paid = !player.capabilities.isCreativeMode;
+    if (paid) {
+      takeModules(player, plan.cells().size());
+    }
+    for (RunPlan.Cell cell : plan.cells()) {
+      IBlockState old = world.getBlockState(cell.pos);
+      IBlockState keep = classify(world, cell.pos) == Space.FLOOR ? old : null;
+      IBlockState state = block.getDefaultState()
+          .withProperty(BlockEscalatorCell.FACING, plan.facing())
+          .withProperty(BlockEscalatorCell.MOTION,
+              cell.shape.moving() ? RunMotion.STOPPED : RunMotion.STATIC);
+      world.setBlockState(cell.pos, state, 2);
+      TileEntity te = world.getTileEntity(cell.pos);
+      if (te instanceof TileEntityEscalatorCell) {
+        ((TileEntityEscalatorCell) te).setup(plan, cell, keep, paid);
+      }
+    }
+    refreshMotion(world, plan.low());
+  }
+
+  // --- redstone -------------------------------------------------------------------------------
+
+  /**
+   * Sets every loaded moving cell of the run whose first landing is at {@code low} to the motion
+   * its options and redstone ask for: any cell powered stops (or reverses) the whole run.
+   */
+  public static void refreshMotion(World world, BlockPos low) {
+    if (!world.isBlockLoaded(low)) {
+      return;
+    }
+    TileEntity te = world.getTileEntity(low);
+    if (!(te instanceof TileEntityEscalatorCell)) {
+      return;
+    }
+    TileEntityEscalatorCell origin = (TileEntityEscalatorCell) te;
+    RunPlan plan = origin.plan();
+    if (!plan.ok()) {
+      return;
+    }
+    boolean powered = false;
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (world.isBlockLoaded(cell.pos) && world.isBlockPowered(cell.pos)) {
+        powered = true;
+        break;
+      }
+    }
+    RunMotion want = RunMotion.of(origin.options(), powered);
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (!cell.shape.moving() || !world.isBlockLoaded(cell.pos)) {
+        continue;
+      }
+      IBlockState state = world.getBlockState(cell.pos);
+      if (state.getBlock() instanceof BlockEscalatorCell
+          && state.getValue(BlockEscalatorCell.MOTION) != want) {
+        world.setBlockState(cell.pos, state.withProperty(BlockEscalatorCell.MOTION, want), 2);
+      }
+    }
+  }
+
+  // --- coming down ----------------------------------------------------------------------------
+
+  /**
+   * Takes down the run the cell at {@code broken} belongs to: every other loaded cell of it is
+   * replaced by the block it replaced (or air), and the modules the run cost drop at
+   * {@code broken}. {@code restoreBroken} puts back the broken cell's own block too (a player
+   * broke it; anything else breaking it has already replaced it).
+   */
+  public static void tearDown(World world, BlockPos broken, TileEntityEscalatorCell te,
+      boolean restoreBroken) {
+    if (tearingDown) {
+      return;
+    }
+    tearingDown = true;
+    int modules = 0;
+    try {
+      RunPlan plan = te.plan();
+      if (te.paid()) {
+        modules++;
+      }
+      for (RunPlan.Cell cell : plan.cells()) {
+        if (cell.pos.equals(broken) || !world.isBlockLoaded(cell.pos)) {
+          continue;
+        }
+        TileEntity other = world.getTileEntity(cell.pos);
+        if (!(other instanceof TileEntityEscalatorCell)
+            || !((TileEntityEscalatorCell) other).sameRun(te)) {
+          continue;
+        }
+        TileEntityEscalatorCell o = (TileEntityEscalatorCell) other;
+        if (o.paid()) {
+          modules++;
+        }
+        world.setBlockState(cell.pos, o.replacedState(), 3);
+      }
+      if (restoreBroken) {
+        world.setBlockState(broken, te.replacedState(), 3);
+      }
+    } finally {
+      tearingDown = false;
+    }
+    Item module = moduleItem();
+    while (module != null && modules > 0) {
+      int n = Math.min(modules, 64);
+      Block.spawnAsEntity(world, broken, new ItemStack(module, n));
+      modules -= n;
+    }
+  }
+
+  /**
+   * Checks the run of the cell at {@code pos} is whole, as far as its loaded cells show, and takes
+   * the cell down with the rest if not (a run broken while part of it was not loaded).
+   */
+  public static void verify(World world, BlockPos pos) {
+    TileEntity te = world.getTileEntity(pos);
+    if (!(te instanceof TileEntityEscalatorCell)) {
+      return;
+    }
+    TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
+    RunPlan plan = self.plan();
+    if (!plan.ok()) {
+      return;   // a cell placed by hand: nothing to be whole
+    }
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (cell.pos.equals(pos) || !world.isBlockLoaded(cell.pos)) {
+        continue;
+      }
+      TileEntity other = world.getTileEntity(cell.pos);
+      if (!(other instanceof TileEntityEscalatorCell)
+          || !((TileEntityEscalatorCell) other).sameRun(self)) {
+        tearDown(world, pos, self, true);
+        return;
+      }
+    }
+  }
+}
