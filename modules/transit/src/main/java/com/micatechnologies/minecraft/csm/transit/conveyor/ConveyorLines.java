@@ -33,8 +33,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * the client reads to predict items, and what the line sets. Floods happen only on those events,
  * so a running line costs nothing here; a line queued twice in a tick is flooded once.</p>
  *
- * <p>The warning devices ({@link TileEntityConveyorWarning}) register here while loaded. One
- * within a block of any cell of a line (its 3 x 3 x 3 neighbourhood) is that line's device.</p>
+ * <p>The warning devices ({@link TileEntityConveyorWarning}) and status panels
+ * ({@link TileEntityConveyorStatusPanel}) register here while loaded. One within a block of any
+ * cell of a line (its 3 x 3 x 3 neighbourhood) is that line's device.</p>
  *
  * @since 2026.12
  */
@@ -275,7 +276,8 @@ public final class ConveyorLines {
         }
       }
     }
-    List<TileEntityConveyorWarning> devices = devicesOf(world, lines, cellSet);
+    List<TileEntityConveyorWarning> devices = devicesOf(world, lines, cellSet,
+        TileEntityConveyorWarning.class);
     int warnTicks = 0;
     for (TileEntityConveyorWarning d : devices) {
       warnTicks = Math.max(warnTicks, d.startupWarnTicks());
@@ -297,6 +299,10 @@ public final class ConveyorLines {
     for (TileEntityConveyorWarning d : devices) {
       d.setEStop(estop);
     }
+    for (TileEntityConveyorStatusPanel p : devicesOf(world, lines, cellSet,
+        TileEntityConveyorStatusPanel.class)) {
+      p.lineEvaluated(estop, action.pending != null, cells.size());
+    }
     if (action.warn) {
       for (TileEntityConveyorWarning d : devices) {
         d.startWarning(warnTicks);
@@ -309,17 +315,17 @@ public final class ConveyorLines {
     }
   }
 
-  private static List<TileEntityConveyorWarning> devicesOf(World world, WorldLines lines,
-      Set<BlockPos> cells) {
-    List<TileEntityConveyorWarning> out = new ArrayList<>();
+  private static <T> List<T> devicesOf(World world, WorldLines lines, Set<BlockPos> cells,
+      Class<T> kind) {
+    List<T> out = new ArrayList<>();
     for (BlockPos d : lines.devices) {
       if (!world.isBlockLoaded(d)) {
         continue;
       }
       if (nearAny(d, cells)) {
         TileEntity te = world.getTileEntity(d);
-        if (te instanceof TileEntityConveyorWarning) {
-          out.add((TileEntityConveyorWarning) te);
+        if (kind.isInstance(te)) {
+          out.add(kind.cast(te));
         }
       }
     }

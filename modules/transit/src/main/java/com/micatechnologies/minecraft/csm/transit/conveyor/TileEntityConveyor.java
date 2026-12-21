@@ -47,6 +47,11 @@ public class TileEntityConveyor extends AbstractTileEntity {
     markDirty();
   }
 
+  /** The power the cell last saw. */
+  public boolean isPowered() {
+    return lastPowered;
+  }
+
   /** Records the power the cell sees; returns whether it changed. */
   public boolean updatePowered(boolean powered) {
     if (powered == lastPowered) {

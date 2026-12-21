@@ -123,6 +123,7 @@ public final class ConveyorWorld implements ConveyorGrid {
         ores.add(OreDictionary.getOreName(ore));
       }
     }
-    return new ConveyorItemKey(id == null ? "" : id.toString(), stack.getMetadata(), ores);
+    return new ConveyorItemKey(id == null ? "" : id.toString(), stack.getMetadata(), ores,
+        BagTags.of(stack));
   }
 }

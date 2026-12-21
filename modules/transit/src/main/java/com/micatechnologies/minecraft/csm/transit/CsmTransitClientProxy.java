@@ -21,6 +21,11 @@ import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusArrivalDispl
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusArrivalDisplayRenderer;
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusStopFlag;
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusStopFlagRenderer;
+import com.micatechnologies.minecraft.csm.transit.conveyor.BagTagTooltip;
+import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorGate;
+import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorGateRenderer;
+import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorStatusPanel;
+import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorStatusPanelRenderer;
 import com.micatechnologies.minecraft.csm.transit.conveyor.EntityBaggage;
 import com.micatechnologies.minecraft.csm.transit.conveyor.RenderBaggage;
 import net.minecraftforge.common.MinecraftForge;
@@ -69,6 +74,11 @@ public class CsmTransitClientProxy extends CsmTransitCommonProxy {
         new TileEntityBusBayDisplayRenderer());
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBusArrivalBoard.class,
         new TileEntityBusArrivalBoardRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntityConveyorGate.class,
+        new TileEntityConveyorGateRenderer());
+    ClientRegistry.bindTileEntitySpecialRenderer(TileEntityConveyorStatusPanel.class,
+        new TileEntityConveyorStatusPanelRenderer());
+    MinecraftForge.EVENT_BUS.register(new BagTagTooltip());
     BusBoardAnnouncer announcer = new BusBoardAnnouncer();
     MinecraftForge.EVENT_BUS.register(announcer);
     CsmLifecycleHooks.onClientDisconnect(() -> {

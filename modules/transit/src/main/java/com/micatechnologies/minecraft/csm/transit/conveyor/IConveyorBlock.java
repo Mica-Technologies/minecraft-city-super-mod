@@ -3,8 +3,10 @@ package com.micatechnologies.minecraft.csm.transit.conveyor;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 
 /**
  * A block items ride: every conveyor cell, and the baggage carousels. The transport asks it how it
@@ -39,5 +41,12 @@ public interface IConveyorBlock {
   /** Whether its line sets its motion (an unpowered piece runs regardless). */
   default boolean drivenByLine(IBlockState state) {
     return true;
+  }
+
+  /**
+   * Called on the server for each item it carries, each tick, after the item has moved (a tag
+   * printer prints on it). The item may have moved into the next cell.
+   */
+  default void onCarried(World world, BlockPos pos, EntityItem item) {
   }
 }

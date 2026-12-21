@@ -39,6 +39,8 @@ public final class ConveyorTransport {
   /** The item's saved route: the routing cell (packed position) and the exit it chose. */
   static final String ROUTE_CELL = "csmConvCell";
   static final String ROUTE_EXIT = "csmConvExit";
+  /** How long it has waited in a right-angle transfer. */
+  static final String DWELL = "csmConvDwell";
 
   /** What a living entity's own motion is given each tick, of the belt's speed: with ground
    *  friction (0.546 a tick) it settles at about the belt's speed. */
@@ -91,6 +93,7 @@ public final class ConveyorTransport {
     it.count = stack.getCount();
     it.handle = item;
     it.routeChanged = false;
+    it.dwellChanged = false;
     it.routeCell = BeltItem.NO_ROUTE;
     it.routeExit = ConveyorDirs.NONE;
     NBTTagCompound data = item.getEntityData();
@@ -98,6 +101,7 @@ public final class ConveyorTransport {
       it.routeCell = data.getLong(ROUTE_CELL);
       it.routeExit = data.getByte(ROUTE_EXIT);
     }
+    it.dwell = data.getByte(DWELL);
     it.key = () -> ConveyorWorld.keyOf(stack);
     boolean server = !world.isRemote;
     ConveyorMotion.Outcome outcome =
@@ -141,6 +145,16 @@ public final class ConveyorTransport {
     }
     if (server && item.lifespan < Integer.MAX_VALUE - 1) {
       item.lifespan++;
+    }
+    if (it.dwellChanged) {
+      if (it.dwell == 0) {
+        data.removeTag(DWELL);
+      } else {
+        data.setByte(DWELL, (byte) Math.min(it.dwell, Byte.MAX_VALUE));
+      }
+    }
+    if (server && outcome != ConveyorMotion.Outcome.DROPPED) {
+      ((IConveyorBlock) state.getBlock()).onCarried(world, pos, item);
     }
     if (it.routeChanged) {
       saveRoute(item, it);

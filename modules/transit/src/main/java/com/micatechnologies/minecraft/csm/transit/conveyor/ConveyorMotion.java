@@ -22,6 +22,8 @@ public final class ConveyorMotion {
 
   /** Where along an item waits at a belt's end that it cannot leave. */
   public static final double HOLD_AT = 1.0 - SPEED / 2;
+  /** How long an item waits in a right-angle transfer's middle while the strips lift it. */
+  public static final int TRANSFER_TICKS = 10;
 
   /** How far past a cell's exit edge an item handed on is put, to be in the next cell. */
   static final double EDGE = 1.0E-4;
@@ -82,6 +84,21 @@ public final class ConveyorMotion {
     }
     if (cell.stopped) {
       place(it, cx, cy, cz, exit, along, lateral, cy + surface);
+      return Outcome.HELD;
+    }
+    if (cell.transfer && exit != cell.exit && it.dwell < TRANSFER_TICKS) {
+      // a right-angle transfer: to the middle first, wait for the strips to lift it, then off
+      // sideways (the steps below, once it has waited)
+      double a = along(fx, fz, cell.exit);
+      double l = lateral(fx, fz, cell.exit);
+      if (Math.abs(a - 0.5) > 1e-9 || Math.abs(l) > 1e-9) {
+        place(it, cx, cy, cz, cell.exit, towardValue(a, 0.5, SPEED), towardZero(l, SPEED),
+            cy + surface);
+        return Outcome.MOVED;
+      }
+      it.dwell++;
+      it.dwellChanged = true;
+      place(it, cx, cy, cz, cell.exit, 0.5, 0, cy + surface);
       return Outcome.HELD;
     }
     double next = along + SPEED;
@@ -167,6 +184,10 @@ public final class ConveyorMotion {
         it.routeExit = ConveyorDirs.NONE;
         it.routeChanged = true;
       }
+      if (it.dwell != 0) {
+        it.dwell = 0;
+        it.dwellChanged = true;
+      }
       return Outcome.MOVED;
     }
     ConveyorGrid.Beyond what = grid.beyond(nx, ny0, nz, exit, exitY - ny0);
@@ -186,6 +207,10 @@ public final class ConveyorMotion {
       return Outcome.HELD;
     }
     place(it, cx, cy, cz, exit, Math.max(next, 1 + EDGE), lateral, exitY);
+    if (it.dwell != 0) {
+      it.dwell = 0;
+      it.dwellChanged = true;
+    }
     return Outcome.DROPPED;
   }
 

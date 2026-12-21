@@ -16,6 +16,7 @@ import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyor;
 import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyorWarning;
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorType;
 import com.micatechnologies.minecraft.csm.transit.conveyor.GuiConveyorFilter;
+import com.micatechnologies.minecraft.csm.transit.conveyor.GuiConveyorTags;
 import com.micatechnologies.minecraft.csm.transit.conveyor.GuiConveyorWarning;
 import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorRouter;
 import com.micatechnologies.minecraft.csm.transit.conveyor.TileEntityConveyorWarning;
@@ -30,8 +31,9 @@ import net.minecraft.world.World;
  * fare vending machine (16), the fare gate's configuration (17) and the arrival board's and info
  * totem's editor (80, {@code BlockBusArrivalBoard.GUI_ID}) and the split-flap board's (81,
  * {@code BlockSplitFlapBoard.GUI_ID}), the conveyor diverter's and screening machine's filter
- * (83, {@code BlockConveyor.GUI_ID}) and the conveyor warning devices' settings (84,
- * {@code BlockConveyorWarning.GUI_ID}). GUI ids are global across the
+ * (83, {@code BlockConveyor.GUI_ID}), the conveyor warning devices' settings (84,
+ * {@code BlockConveyorWarning.GUI_ID}) and the bag tag printer's and reader's codes (85,
+ * {@code BlockConveyor.TAG_GUI_ID}). GUI ids are global across the
  * mod; both kept the ids they had before the fare equipment moved here from Technology. The large
  * hanging sign's editor (46) is Core's, shared by every wayfinding panel.
  *
@@ -71,6 +73,15 @@ public class TransitGuiProvider implements ICsmGuiProvider {
         return new GuiConveyorFilter((TileEntityConveyorRouter) tileEntity,
             ((BlockConveyor) world.getBlockState(pos).getBlock()).getType()
                 == ConveyorType.SCREENING);
+      }
+    }
+    if (id == BlockConveyor.TAG_GUI_ID) {
+      TileEntity tileEntity = world.getTileEntity(pos);
+      if (tileEntity instanceof TileEntityConveyorRouter
+          && world.getBlockState(pos).getBlock() instanceof BlockConveyor) {
+        return new GuiConveyorTags((TileEntityConveyorRouter) tileEntity,
+            ((BlockConveyor) world.getBlockState(pos).getBlock()).getType()
+                == ConveyorType.TAG_READER);
       }
     }
     if (id == BlockConveyorWarning.GUI_ID) {

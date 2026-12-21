@@ -2,7 +2,10 @@ package com.micatechnologies.minecraft.csm.transit.conveyor;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -74,6 +77,17 @@ public class ConveyorRoutePacket implements IMessage {
           it.routeCell = message.cell;
           it.routeExit = message.exit;
           ConveyorTransport.saveRoute((EntityItem) e, it);
+          // a gate shows its moving part for an item it sends off
+          BlockPos at = BlockPos.fromLong(message.cell);
+          TileEntity te = mc.world.getTileEntity(at);
+          IBlockState state = mc.world.getBlockState(at);
+          if (te instanceof TileEntityConveyorGate && state.getBlock() instanceof BlockConveyor) {
+            ConveyorCell cell = ((BlockConveyor) state.getBlock()).describe(mc.world, at, state);
+            if (cell != null) {
+              ((TileEntityConveyorGate) te).fired(message.exit, cell.exit,
+                  mc.world.getTotalWorldTime());
+            }
+          }
         }
       });
     }

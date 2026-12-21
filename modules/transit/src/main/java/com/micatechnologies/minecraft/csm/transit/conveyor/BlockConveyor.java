@@ -24,6 +24,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -68,6 +69,8 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
 
   /** The filter GUI's id (global across CSM). */
   public static final int GUI_ID = 83;
+  /** The tag printer's and tag reader's GUI. */
+  public static final int TAG_GUI_ID = 85;
 
   private static final AxisAlignedBB FLAT = new AxisAlignedBB(0, 0, 0, 1, 0.5, 1);
   private static final AxisAlignedBB OVERHEAD = new AxisAlignedBB(0, 0.3125, 0, 1, 0.5, 1);
@@ -208,7 +211,10 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     if (t.isRouter()) {
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntityConveyorRouter) {
-        router = ((TileEntityConveyorRouter) te).routerFor(t);
+        TileEntityConveyorRouter r = (TileEntityConveyorRouter) te;
+        // a gate or reader fires on its own redstone: every item goes off while it is powered
+        r.getDiverter().setForced(t.ownsRedstone() && r.isPowered());
+        router = r.routerFor(t);
       }
     }
     ConveyorCell cell = t.describe(facing, state.getValue(STOPPED), reversed, reverseExit,
@@ -224,7 +230,7 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
       boolean ahead = ConveyorSensors.occupied(w, BeltItem.pack(ax, pos.getY(), az));
       if (ConveyorAccumulation.holds(ahead, mode, w.isBlockPowered(pos))) {
         cell = new ConveyorCell(cell.kind, cell.exit, cell.base, cell.rise, false, cell.centring,
-            true, cell.carriesLiving, null);
+            true, cell.carriesLiving, null, false);
       }
     }
     return cell;
@@ -232,7 +238,7 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
 
   @Override
   public boolean votes(IBlockState state) {
-    return getType() != ConveyorType.ACCUMULATION && !getType().isUnpowered();
+    return !getType().ownsRedstone() && !getType().isUnpowered();
   }
 
   @Override
@@ -423,6 +429,24 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
       }
       return true;
     }
+    if (!held.isEmpty() && getType() == ConveyorType.TAG_PRINTER && !player.isSneaking()) {
+      // a bag in hand: print its tag at the desk
+      if (!world.isRemote) {
+        TileEntity te = world.getTileEntity(pos);
+        String code = te instanceof TileEntityConveyorRouter
+            ? ((TileEntityConveyorRouter) te).getPrintCode() : "";
+        if (code.isEmpty()) {
+          player.sendStatusMessage(new TextComponentTranslation("csm.conveyor.tag.none"), true);
+        } else {
+          player.setHeldItem(hand, BagTags.print(held, code));
+          player.sendStatusMessage(new TextComponentTranslation("csm.conveyor.tag.printed",
+              code), true);
+          world.playSound(null, pos, TransitSounds.KIOSK_PRINT.getSoundEvent(),
+              SoundCategory.BLOCKS, 0.6F, 1.2F);
+        }
+      }
+      return true;
+    }
     if (!held.isEmpty()) {
       return false;
     }
@@ -446,9 +470,15 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
       }
       return true;
     }
-    if (getType() == ConveyorType.DIVERTER || getType() == ConveyorType.SCREENING) {
+    if (getType().hasFilter()) {
       if (world.isRemote) {
         player.openGui(Csm.instance, GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
+      }
+      return true;
+    }
+    if (getType() == ConveyorType.TAG_PRINTER || getType() == ConveyorType.TAG_READER) {
+      if (world.isRemote) {
+        player.openGui(Csm.instance, TAG_GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
       }
       return true;
     }
@@ -601,19 +631,52 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
   // Tile entity
   // ---------------------------------------------------------------------------------------------
 
+  /** Whether its tile entity is a router's (it routes, or keeps a tag printer's code). */
+  private boolean routerTile() {
+    return getType().isRouter() || getType() == ConveyorType.TAG_PRINTER;
+  }
+
   @Override
   public Class<? extends TileEntity> getTileEntityClass() {
-    return getType().isRouter() ? TileEntityConveyorRouter.class : TileEntityConveyor.class;
+    if (getType().isGate()) {
+      return TileEntityConveyorGate.class;
+    }
+    return routerTile() ? TileEntityConveyorRouter.class : TileEntityConveyor.class;
   }
 
   @Override
   public String getTileEntityName() {
-    return getType().isRouter() ? "tileentityconveyorrouter" : "tileentityconveyor";
+    if (getType().isGate()) {
+      return "tileentityconveyorgate";
+    }
+    return routerTile() ? "tileentityconveyorrouter" : "tileentityconveyor";
   }
 
   @Nullable
   @Override
   public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return getType().isRouter() ? new TileEntityConveyorRouter() : new TileEntityConveyor();
+    if (getType().isGate()) {
+      return new TileEntityConveyorGate();
+    }
+    return routerTile() ? new TileEntityConveyorRouter() : new TileEntityConveyor();
+  }
+
+  /** A tag printer prints its code on every item it carries that does not carry it yet. */
+  @Override
+  public void onCarried(World world, BlockPos pos, EntityItem item) {
+    if (getType() != ConveyorType.TAG_PRINTER) {
+      return;
+    }
+    TileEntity te = world.getTileEntity(pos);
+    if (!(te instanceof TileEntityConveyorRouter)) {
+      return;
+    }
+    String code = ((TileEntityConveyorRouter) te).getPrintCode();
+    ItemStack stack = item.getItem();
+    if (!code.isEmpty() && !stack.isEmpty() && !BagTags.printed(stack, code)) {
+      item.setItem(BagTags.print(stack, code));
+      world.playSound(null, pos, TransitSounds.KIOSK_PRINT.getSoundEvent(), SoundCategory.BLOCKS,
+          0.4F, 1.4F);
+    }
   }
 }

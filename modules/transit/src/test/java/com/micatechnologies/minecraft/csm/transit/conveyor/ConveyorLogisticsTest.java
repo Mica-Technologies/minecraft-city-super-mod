@@ -343,4 +343,207 @@ class ConveyorLogisticsTest {
     assertTrue(reset.warn);
     assertEquals(280, reset.pending.due);
   }
+
+  // ---------------------------------------------------------------------------------------
+  // Destination tags and the tag reader
+  // ---------------------------------------------------------------------------------------
+
+  @Test
+  void tagCodesAreCanonicalAndBounded() {
+    assertEquals("LAX", BagTags.normalize(" lax "));
+    assertEquals("MU-3", BagTags.normalize("mu-3"));
+    assertNull(BagTags.normalize(""));
+    assertNull(BagTags.normalize("TOOLONGCODE"));
+    assertNull(BagTags.normalize("L A"));
+    assertNull(BagTags.normalize("§cLAX"), "no formatting codes");
+    assertEquals(new java.util.LinkedHashSet<>(java.util.Arrays.asList("LAX", "JFK")),
+        BagTags.parseList("lax, JFK  lax ;;; bad!"));
+    StringBuilder many = new StringBuilder();
+    for (int i = 0; i < 20; i++) {
+      many.append("C").append(i).append(',');
+    }
+    assertEquals(BagTags.MAX_CODES, BagTags.parseList(many.toString()).size());
+    assertEquals("LAX", BagTags.fromName("Blue suitcase #lax"));
+    assertEquals("", BagTags.fromName("Blue suitcase"));
+    assertEquals("", BagTags.fromName("Blue #not a code"));
+  }
+
+  private static ConveyorItemKey tagged(String code) {
+    return new ConveyorItemKey("csm:baggage_duffel", 0, Collections.emptySet(), code);
+  }
+
+  @Test
+  void aTagReaderSendsOffTheDestinationsItListsAndPassesTheRest() {
+    ConveyorRouter.Diverter reader = new ConveyorRouter.Diverter();
+    reader.setDestinations(java.util.Arrays.asList("lax", "JFK", "not valid"));
+    assertEquals(new java.util.LinkedHashSet<>(java.util.Arrays.asList("LAX", "JFK")),
+        reader.getDestinations());
+    reader.setDivertRight(true);
+    int right = ConveyorDirs.right(N);
+    assertEquals(right, reader.route(() -> tagged("LAX"), N, d -> true));
+    assertEquals(right, reader.route(() -> tagged("JFK"), N, d -> true));
+    assertEquals(N, reader.route(() -> tagged("ORD"), N, d -> true));
+    assertEquals(N, reader.route(() -> tagged(""), N, d -> true), "an untagged bag");
+    assertEquals(N, reader.route(() -> tagged("LAX"), N, d -> d != right),
+        "the side leads nowhere: straight on");
+  }
+
+  /** A line: printer-free (tags set by hand), a reader sending LAX right into one bin. */
+  @Test
+  void taggedBagsAreSortedByTheReaderOnALine() {
+    Grid grid = new Grid();
+    ConveyorRouter.Diverter reader = new ConveyorRouter.Diverter();
+    reader.setDestinations(Collections.singletonList("LAX"));
+    reader.setDivertRight(true);
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, new ConveyorCell(ConveyorCell.Kind.FLAT, E, ConveyorCell.BELT, 0, false,
+        true, false, true, reader));
+    grid.cell(2, 0, 0, ConveyorCell.belt(E, false));
+    grid.inventory(3, 0, 0, 64);                      // straight on: everything else
+    grid.cell(1, 0, 1, ConveyorCell.belt(S, false));  // right of east is south
+    grid.inventory(1, 0, 2, 64);                      // LAX
+    List<BeltItem> items = new ArrayList<>();
+    String[] codes = {"LAX", "ORD", "LAX", "", "JFK", "LAX"};
+    for (int t = 0; t < 600; t++) {
+      if (t % 20 == 0 && t / 20 < codes.length) {
+        ConveyorItemKey k = tagged(codes[t / 20]);
+        items.add(new BeltItem(0.5, 0.5, 0.5, 1, () -> k));
+      }
+      tick(grid, items);
+    }
+    assertTrue(items.isEmpty());
+    assertEquals(3, grid.held(1, 0, 2), "the three LAX bags");
+    assertEquals(3, grid.held(3, 0, 0), "the rest");
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // Gates: redstone firing and the right-angle transfer
+  // ---------------------------------------------------------------------------------------
+
+  @Test
+  void aPoweredGateSendsEveryItemOffAndAnUnpoweredOneOnlyItsMatches() {
+    ConveyorRouter.Diverter gate = new ConveyorRouter.Diverter();
+    int left = ConveyorDirs.left(E);
+    assertEquals(E, gate.route(() -> tagged(""), E, d -> true), "no filter, unpowered: straight");
+    gate.setForced(true);
+    assertEquals(left, gate.route(() -> tagged(""), E, d -> true), "fired: off to the side");
+    assertEquals(E, gate.route(() -> tagged(""), E, d -> d != left),
+        "unless the side leads nowhere");
+    gate.setForced(false);
+    assertEquals(E, gate.route(() -> tagged(""), E, d -> true));
+  }
+
+  @Test
+  void theGateStrokeGoesOutHoldsAndComesBack() {
+    assertEquals(0f, TileEntityConveyorGateRenderer.stroke(0, 16, 5), 1e-6);
+    assertEquals(1f, TileEntityConveyorGateRenderer.stroke(8, 16, 5), 1e-6);
+    assertEquals(0f, TileEntityConveyorGateRenderer.stroke(16, 16, 5), 1e-6);
+    assertTrue(TileEntityConveyorGateRenderer.stroke(13, 16, 5) < 1f);
+  }
+
+  @Test
+  void aTransferStopsTheItemInTheMiddleThenSendsItOffAtARightAngle() {
+    Grid grid = new Grid();
+    ConveyorRouter.Diverter gate = new ConveyorRouter.Diverter();
+    gate.setForced(true);
+    gate.setDivertRight(true);   // right of east is south
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, new ConveyorCell(ConveyorCell.Kind.FLAT, E, ConveyorCell.BELT, 0, false,
+        true, false, true, gate, true));
+    grid.cell(1, 0, 1, ConveyorCell.belt(S, false));
+    grid.inventory(1, 0, 2, 64);
+    grid.inventory(2, 0, 0, 64);
+    BeltItem it = item(0.5, 0.5, 0.5);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    int atMiddle = 0;
+    boolean leftAlongTheLine = false;
+    for (int t = 0; t < 200 && !items.isEmpty(); t++) {
+      tick(grid, items);
+      if (Math.floor(it.x) == 1 && Math.abs(it.x - 1.5) < 1e-9 && Math.abs(it.z - 0.5) < 1e-9) {
+        atMiddle++;
+      }
+      if (it.x > 1.5 + 1e-9) {
+        leftAlongTheLine = true;
+      }
+    }
+    assertTrue(items.isEmpty());
+    assertEquals(1, grid.held(1, 0, 2), "off at a right angle, into the side bin");
+    assertEquals(0, grid.held(2, 0, 0));
+    assertFalse(leftAlongTheLine, "never past the middle along the line");
+    assertTrue(atMiddle >= ConveyorMotion.TRANSFER_TICKS,
+        "it waited in the middle: " + atMiddle + " ticks");
+  }
+
+  @Test
+  void aTransferPassesItemsItDoesNotSendOffStraightThrough() {
+    Grid grid = new Grid();
+    ConveyorRouter.Diverter gate = new ConveyorRouter.Diverter();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, new ConveyorCell(ConveyorCell.Kind.FLAT, E, ConveyorCell.BELT, 0, false,
+        true, false, true, gate, true));
+    grid.inventory(2, 0, 0, 64);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(item(0.5, 0.5, 0.5)));
+    int ticks = 0;
+    while (!items.isEmpty() && ticks < 100) {
+      tick(grid, items);
+      ticks++;
+    }
+    assertEquals(1, grid.held(2, 0, 0));
+    assertTrue(ticks <= 26, "no wait: " + ticks + " ticks");
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // The line status panel
+  // ---------------------------------------------------------------------------------------
+
+  @Test
+  void theStatusPanelCountsItemsAMinuteAndPutsTheEmergencyStopFirst() {
+    ConveyorLineStatus s = new ConveyorLineStatus();
+    int entered = 100;
+    s.sample(Motion.FORWARD, false, false, false, entered);   // the count it starts from
+    for (int i = 0; i < 30; i++) {                              // 30 s, an item every second
+      entered++;
+      assertTrue(s.sample(Motion.FORWARD, false, false, true, entered));
+    }
+    assertEquals(ConveyorLineStatus.State.RUNNING, s.getState());
+    assertEquals(30, s.getPerMinute());
+    assertEquals(30, s.getTotal());
+    for (int i = 0; i < 70; i++) {                              // a quiet minute and more
+      s.sample(Motion.FORWARD, false, false, false, entered);
+    }
+    assertEquals(0, s.getPerMinute(), "a minute later, none");
+    assertEquals(30, s.getTotal());
+    assertFalse(s.sample(Motion.FORWARD, false, false, false, entered), "nothing changed");
+    s.sample(Motion.STOPPED, true, false, false, entered);
+    assertEquals(ConveyorLineStatus.State.ESTOP, s.getState());
+    s.sample(Motion.STOPPED, false, true, false, entered);
+    assertEquals(ConveyorLineStatus.State.STARTING, s.getState());
+    s.sample(Motion.REVERSE, false, false, false, entered);
+    assertEquals(ConveyorLineStatus.State.REVERSED, s.getState());
+    s.sample(Motion.STOPPED, false, false, false, entered);
+    assertEquals(ConveyorLineStatus.State.STOPPED, s.getState());
+  }
+
+  @Test
+  void theStatusPanelCallsAJamOnlyWhenAnItemSitsStillOnARunningLine() {
+    ConveyorLineStatus s = new ConveyorLineStatus();
+    int entered = 0;
+    s.sample(Motion.FORWARD, false, false, false, entered);
+    // a steady stream keeps the cell occupied but is no jam
+    for (int i = 0; i < 20; i++) {
+      entered++;
+      s.sample(Motion.FORWARD, false, false, true, entered);
+    }
+    assertEquals(ConveyorLineStatus.State.RUNNING, s.getState());
+    // one item stuck: occupied, nothing new, line running
+    for (int i = 0; i < ConveyorLineStatus.JAM_SECONDS - 1; i++) {
+      s.sample(Motion.FORWARD, false, false, true, entered);
+    }
+    assertEquals(ConveyorLineStatus.State.RUNNING, s.getState());
+    s.sample(Motion.FORWARD, false, false, true, entered);
+    assertEquals(ConveyorLineStatus.State.JAMMED, s.getState());
+    // a stopped line holding its items is not jammed
+    s.sample(Motion.STOPPED, false, false, true, entered);
+    assertEquals(ConveyorLineStatus.State.STOPPED, s.getState());
+  }
 }
