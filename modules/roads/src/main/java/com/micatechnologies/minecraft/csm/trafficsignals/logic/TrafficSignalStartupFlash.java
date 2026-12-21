@@ -75,18 +75,19 @@ public final class TrafficSignalStartupFlash {
   /**
    * Whether a restart of a running NORMAL or ADVANCED controller has to go through the start-up
    * flash: the controller is, and stays, in that operation and its heads show a phase. A reset
-   * forgets the phase on display. In ADVANCED the ring engine is not saved and a new one starts
-   * on its own first phases whatever is showing, so a restart over a live display (a controller
-   * reset from a panel edit, a link or unlink, a retiming or a rebuilt phase cache, and a chunk
-   * load) took heads from green straight to red and brought the conflicting movement up in the
-   * same tick. NORMAL put its all-red up on the next tick: nothing conflicting came up, but a
-   * green still went to red with no yellow. Flashing first, as when the power returns, and then
-   * coming up on the main street never shows either.
+   * forgets the phase on display. In ADVANCED a new ring engine starts on its own first phases
+   * whatever is showing, so a restart over a live display (a controller reset from a panel edit,
+   * a link or unlink, a retiming or a rebuilt phase cache) took heads from green straight to red
+   * and brought the conflicting movement up in the same tick. NORMAL put its all-red up on the
+   * next tick: nothing conflicting came up, but a green still went to red with no yellow.
+   * Flashing first, as when the power returns, and then coming up on the main street never shows
+   * either.
    *
-   * <p>A mode change, a fault and a power loss are not restarts of a running controller and
-   * keep their own behaviour: the operating mode is a different one, or the controller is
-   * faulted, by the time they reset it. A controller with nothing on display (dark, or just out
-   * of flash) starts as before.</p>
+   * <p>A chunk load is not a restart and does not flash ({@link #adoptsOnChunkLoad}). A mode
+   * change, a fault and a power loss are not restarts of a running controller either and keep
+   * their own behaviour: the operating mode is a different one, or the controller is faulted, by
+   * the time they reset it. A controller with nothing on display (dark, or just out of flash)
+   * starts as before.</p>
    *
    * @param configured   the configured mode
    * @param operating    the operating mode, as it will be after the restart
@@ -102,6 +103,33 @@ public final class TrafficSignalStartupFlash {
     return (configured == TrafficSignalControllerMode.ADVANCED
         || configured == TrafficSignalControllerMode.NORMAL)
         && operating == configured && !faulted && showingPhase;
+  }
+
+  /**
+   * Whether a chunk load of an ADVANCED controller takes over from the phase on display without
+   * flashing. The phase on display comes back from NBT but the ring engine does not, so a new
+   * engine is built for it: one that adopts the ring stage saved with the phase
+   * ({@code RingBarrierState.beginAdopting}), so nothing on the street changes, or, when that
+   * cannot be done (no saved stage, a plan that cannot run it, heads that disagree with the
+   * display, or a first output that would not reproduce it), one that clears from the display
+   * through yellow and all red and comes up on the rest phases
+   * ({@code RingBarrierState.beginAfter}). A chunk load is not a restart: nobody touched the
+   * program, so it does not go through the start-up flash. NORMAL saves all it runs on and
+   * carries on as before.
+   *
+   * @param configured   the configured mode
+   * @param operating    the operating mode
+   * @param faulted      whether the controller is in a fault state
+   * @param showingPhase whether a phase is on display
+   *
+   * @return whether the chunk load takes over from the display
+   *
+   * @since 2026.12
+   */
+  public static boolean adoptsOnChunkLoad(TrafficSignalControllerMode configured,
+      TrafficSignalControllerMode operating, boolean faulted, boolean showingPhase) {
+    return configured == TrafficSignalControllerMode.ADVANCED
+        && operating == TrafficSignalControllerMode.ADVANCED && !faulted && showingPhase;
   }
 
   /**

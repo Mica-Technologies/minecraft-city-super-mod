@@ -150,4 +150,23 @@ class TrafficSignalStartupFlashTest {
       }
     }
   }
+
+  @Test
+  void aChunkLoadTakesOverFromTheDisplayWithoutAFlash() {
+    TrafficSignalControllerMode adv = TrafficSignalControllerMode.ADVANCED;
+    // ADVANCED with a phase on display: the new engine takes over from it, no start-up flash
+    assertTrue(TrafficSignalStartupFlash.adoptsOnChunkLoad(adv, adv, false, true));
+    // nothing on display, a fault, or another operating mode: as before
+    assertFalse(TrafficSignalStartupFlash.adoptsOnChunkLoad(adv, adv, false, false));
+    assertFalse(TrafficSignalStartupFlash.adoptsOnChunkLoad(adv, adv, true, true));
+    assertFalse(TrafficSignalStartupFlash.adoptsOnChunkLoad(adv,
+        TrafficSignalControllerMode.FLASH, false, true));
+    for (TrafficSignalControllerMode other : TrafficSignalControllerMode.values()) {
+      if (other != adv) {
+        // NORMAL keeps everything it runs on in NBT and carries on as it did
+        assertFalse(TrafficSignalStartupFlash.adoptsOnChunkLoad(other, other, false, true),
+            other + " is left as it was");
+      }
+    }
+  }
 }

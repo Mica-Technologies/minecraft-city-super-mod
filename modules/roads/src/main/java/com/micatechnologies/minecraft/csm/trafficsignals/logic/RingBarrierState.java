@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.apache.logging.log4j.LogManager;
@@ -12,8 +13,9 @@ import org.apache.logging.log4j.Logger;
 
 /**
  * Runtime state machine for {@code ADVANCED} (NEMA dual-ring, dual-barrier) operation. One instance
- * lives on the controller tile entity (transient — rebuilt on chunk load) and is advanced once per
- * controller tick via {@link #tick}.
+ * lives on the controller tile entity (transient — rebuilt on chunk load, where it adopts the
+ * stage saved with the phase on display: {@link #servedState()}, {@link #beginAdopting}) and is
+ * advanced once per controller tick via {@link #tick}.
  *
  * <p>Model: two rings each serve their phases in {@link TrafficSignalProgrammedPhasePlan#getRingSequence(int)
  * sequence} order. A phase from each ring may run concurrently as long as both are on the same
@@ -101,6 +103,138 @@ public class RingBarrierState {
       this.queueJump = queueJump;
       this.redAmber = redAmber;
       this.flashingGreen = flashingGreen;
+    }
+  }
+
+  /**
+   * A small summary of what the rings were serving at the engine's last tick: for each ring the
+   * phase, the stage of its vehicle interval, its pedestrian interval and a few flags, plus the
+   * barrier being served and the phase-next and locked calls. The controller saves it with the
+   * phase on display, so that after a chunk load a new engine can take up the same stage
+   * ({@link #beginAdopting}) instead of starting over a live display. Everything else in the
+   * engine (coordination windows, pattern, transit grants, overlap lag) is rebuilt from the plan
+   * and the world clock, or simply lost, which is why the controller checks that the adopted
+   * engine's first output reproduces the display before keeping it.
+   *
+   * @since 2026.12
+   */
+  public static final class ServedState {
+    /** Stage codes: what a ring's vehicle heads were doing. */
+    static final int IDLE = 0;
+    static final int GREEN = 1;
+    static final int GREEN_FLASH = 2;
+    static final int YELLOW = 3;
+    static final int RED_CLEAR = 4;
+    /** Delayed green (a leading pedestrian interval): the walk runs, the vehicles are held red. */
+    static final int DELAY = 5;
+    static final int RED_AMBER = 6;
+
+    static final int F_RESTING = 1;
+    static final int F_DUAL_ENTRY = 2;
+    /** The ring is idle and has already served and cleared beside the other ring's green. */
+    static final int F_CLEARED_ALONGSIDE = 4;
+
+    private static final String KEY_BARRIER = "b";
+    private static final String KEY_RING_1 = "r1";
+    private static final String KEY_RING_2 = "r2";
+    private static final String KEY_COMMITTED = "cc";
+    private static final String KEY_LOCKED = "lk";
+    private static final int RING_FIELDS = 6;
+
+    final int barrier;
+    /** Per ring, indexed 1 and 2: phase, stage, ped ordinal, flags, sequence position, green. */
+    final int[][] rings;
+    final int committedMask;
+    final int lockedMask;
+
+    ServedState(int barrier, int[] ring1, int[] ring2, int committedMask, int lockedMask) {
+      this.barrier = barrier;
+      this.rings = new int[][] {null, ring1, ring2};
+      this.committedMask = committedMask;
+      this.lockedMask = lockedMask;
+    }
+
+    /** The phase ring {@code ring} (1 or 2) was serving, or 0 for an idle ring. */
+    public int getPhase(int ring) {
+      return rings[ring][0];
+    }
+
+    /** The stage code of ring {@code ring} (see the constants). */
+    int getStage(int ring) {
+      return rings[ring][1];
+    }
+
+    /** The vehicle interval ring {@code ring}'s heads were showing ({@code RED} for idle). */
+    public VehInterval getVehicle(int ring) {
+      switch (getStage(ring)) {
+        case GREEN:
+        case GREEN_FLASH:
+          return VehInterval.GREEN;
+        case YELLOW:
+          return VehInterval.YELLOW;
+        default:
+          return VehInterval.RED;
+      }
+    }
+
+    /** The pedestrian interval ring {@code ring} was showing. */
+    public PedInterval getPedestrian(int ring) {
+      int ordinal = rings[ring][2];
+      PedInterval[] values = PedInterval.values();
+      return ordinal >= 0 && ordinal < values.length ? values[ordinal] : PedInterval.NONE;
+    }
+
+    int getFlags(int ring) {
+      return rings[ring][3];
+    }
+
+    int getSequencePos(int ring) {
+      return rings[ring][4];
+    }
+
+    long getGreenElapsed(int ring) {
+      return rings[ring][5];
+    }
+
+    /** The barrier the rings were serving. */
+    public int getBarrier() {
+      return barrier;
+    }
+
+    /** This summary as a compound, for the controller's NBT. */
+    public NBTTagCompound toNBT() {
+      NBTTagCompound nbt = new NBTTagCompound();
+      nbt.setInteger(KEY_BARRIER, barrier);
+      nbt.setIntArray(KEY_RING_1, rings[1].clone());
+      nbt.setIntArray(KEY_RING_2, rings[2].clone());
+      if (committedMask != 0) {
+        nbt.setInteger(KEY_COMMITTED, committedMask);
+      }
+      if (lockedMask != 0) {
+        nbt.setInteger(KEY_LOCKED, lockedMask);
+      }
+      return nbt;
+    }
+
+    /**
+     * Reads a summary written by {@link #toNBT()}.
+     *
+     * @param nbt the compound, may be null
+     *
+     * @return the summary, or {@code null} if there is none or it is malformed
+     */
+    public static ServedState fromNBT(NBTTagCompound nbt) {
+      if (nbt == null || !nbt.hasKey(KEY_BARRIER) || !nbt.hasKey(KEY_RING_1)
+          || !nbt.hasKey(KEY_RING_2)) {
+        return null;
+      }
+      int[] r1 = nbt.getIntArray(KEY_RING_1);
+      int[] r2 = nbt.getIntArray(KEY_RING_2);
+      if (r1.length != RING_FIELDS || r2.length != RING_FIELDS) {
+        return null;
+      }
+      return new ServedState(nbt.getInteger(KEY_BARRIER), r1.clone(), r2.clone(),
+          nbt.getInteger(KEY_COMMITTED), nbt.getInteger(KEY_LOCKED));
     }
   }
 
@@ -194,6 +328,12 @@ public class RingBarrierState {
   private boolean startOnRestPhases = false;
   /** Whether {@link #beginAfter} handed this engine a phase on display to take over from. */
   private boolean tookOver = false;
+  /** The saved stage {@link #beginAdopting} handed this engine, until its first tick takes it up. */
+  private ServedState adopting = null;
+  /** Whether this engine's first tick took up the stage {@link #beginAdopting} handed it. */
+  private boolean adopted = false;
+  /** The world tick of the last {@link #tick}, for {@link #servedState()}. */
+  private long lastTickNow = 0L;
   /**
    * Whether the engine is still joining a coordinated cycle it started in (cold start, out of
    * flash or a program write): from its first tick until the rings first cross a barrier after a
@@ -514,6 +654,17 @@ public class RingBarrierState {
     this.tickCircuits = circuits;
     this.tickPlan = plan;
     this.demand = demandSource;
+    this.lastTickNow = now;
+
+    // A saved stage this plan cannot run (beginAdopting): take over from the display instead,
+    // as beginAfter and beginOnRestPhases do.
+    if (adopting != null && (initialized || findAdoptionProblem(plan, circuits, adopting) != null)) {
+      adopting = null;
+      tookOver = true;
+      entryClearance = true;
+      entryClearanceStart = -1L;
+      startOnRestPhases = true;
+    }
 
     // Taking over from a phase another program was showing (beginAfter): clear it to all red
     // before the rings start, the old greens through their yellow (the output clearance).
@@ -534,6 +685,13 @@ public class RingBarrierState {
 
     // Compute coordination windows for this tick (no-op in FREE mode).
     computeCoordination(plan, now, world);
+
+    // A chunk load taking up the stage that was on display (beginAdopting): set the rings to it
+    // before anything reads them, so this tick runs on from that stage as if never unloaded.
+    if (adopting != null) {
+      adopt(plan, adopting, now);
+      adopting = null;
+    }
 
     // Transit priority: decide whether a call is being honoured before any phase is timed.
     computePriority(plan, now);
@@ -1964,8 +2122,10 @@ public class RingBarrierState {
    * longest red clearance, and only then start the rings. A plan rewritten on a running
    * controller (an NBT write such as {@code /blockdata}, or a whole-plan import) restarts the
    * engine this way, so a head is never taken from green or FYA straight to red and the new
-   * program's first greens never come up beside the old program's. A chunk load has nothing
-   * showing yet and cold-starts as before.
+   * program's first greens never come up beside the old program's. A chunk load takes the same
+   * way when it cannot take up the saved stage ({@link #beginAdopting}): there is no saved stage
+   * (a save from before it was kept), the plan cannot run it, the heads disagree with the
+   * phase on display, or the adopted engine's first output would not reproduce the display.
    *
    * @param shown the phase the controller shows now; {@code null} cold-starts as before
    *
@@ -1995,6 +2155,360 @@ public class RingBarrierState {
   /** Whether the engine is still in the clearance {@link #beginAfter} starts it with. */
   public boolean isInEntryClearance() {
     return entryClearance;
+  }
+
+  /**
+   * What the rings are serving, as of the last tick, for the controller to save with the phase
+   * on display; or {@code null} when the display is not the rings' alone and could not be taken
+   * up again from such a summary: before the first tick, during a changeover clearance
+   * ({@link #beginAfter}), a preempt, a transit priority grant or queue jump, or while the output
+   * stage is holding a head in a yellow the rings did not time. A chunk load with no summary
+   * clears from the display instead of adopting it.
+   *
+   * @return the summary, or {@code null}
+   *
+   * @since 2026.12
+   */
+  public ServedState servedState() {
+    if (adopting != null) {
+      return adopting; // not ticked yet: what was handed in is still what is on display
+    }
+    if (!initialized || entryClearance || preemptStage != PreemptStage.NONE
+        || !outputClearanceHolds.isEmpty()) {
+      return null;
+    }
+    for (boolean granted : priorityGranted) {
+      if (granted) {
+        return null;
+      }
+    }
+    int[] r1 = ringSummary(ring1, ring2, lastServed1);
+    int[] r2 = ringSummary(ring2, ring1, lastServed2);
+    if (r1 == null || r2 == null) {
+      return null;
+    }
+    int committed = 0;
+    int locked = 0;
+    for (int n = 1; n < PHASE_SLOTS; n++) {
+      committed |= committedCalls[n] ? 1 << n : 0;
+      locked |= lockedCalls[n] ? 1 << n : 0;
+    }
+    return new ServedState(currentBarrier, r1, r2, committed, locked);
+  }
+
+  /** One ring's part of {@link #servedState()}, or {@code null} if it cannot be summarised. */
+  private int[] ringSummary(RingRuntime ring, RingRuntime other, ServedMovement served) {
+    int flags = (ring.resting ? ServedState.F_RESTING : 0)
+        | (ring.dualEntry ? ServedState.F_DUAL_ENTRY : 0);
+    if (ring.activePhase == 0) {
+      if (served != null) {
+        return null;
+      }
+      if (other.activePhase != 0 && ring.clearedAlongside == other.serviceSeq) {
+        flags |= ServedState.F_CLEARED_ALONGSIDE;
+      }
+      return new int[] {0, ServedState.IDLE, PedInterval.NONE.ordinal(), flags,
+          ring.sequencePos, 0};
+    }
+    if (served == null || served.phaseNumber != ring.activePhase) {
+      return null; // the last description is not of this phase: nothing to go by
+    }
+    int stage;
+    switch (ring.interval) {
+      case GREEN:
+        if (ring.delayActive) {
+          if (ring.queueJump) {
+            return null; // a queue jump is a bus's, and its grant is not kept
+          }
+          stage = ServedState.DELAY;
+        } else if (ring.raActive) {
+          stage = ServedState.RED_AMBER;
+        } else if (ring.gfActive) {
+          stage = ServedState.GREEN_FLASH;
+        } else {
+          stage = ServedState.GREEN;
+        }
+        break;
+      case YELLOW:
+        stage = ServedState.YELLOW;
+        break;
+      case RED:
+      default:
+        stage = ServedState.RED_CLEAR;
+        break;
+    }
+    long greenElapsed = Math.max(0L, Math.min(Integer.MAX_VALUE, lastTickNow - ring.greenStart));
+    return new int[] {ring.activePhase, stage, served.pedestrian.ordinal(), flags,
+        ring.sequencePos, (int) greenElapsed};
+  }
+
+  /**
+   * Makes this engine, which must not have ticked yet, take up {@code saved}, the stage the
+   * controller's engine was serving when its chunk was saved, with {@code shown} the phase still
+   * on display: the chunk load that dropped the old engine then changes nothing anyone can see.
+   * Its first tick sets the rings to the saved stage and runs on from there, every interval timed
+   * afresh from that tick, so nothing is ever cut short:
+   *
+   * <ul>
+   *   <li>a green stays green with its minimum green and passage restarted (it may run long, which
+   *       is legal), resting if it was resting; on a coordinated plan its green keeps the time it
+   *       had already run, so its yield point and force-off stay where the cycle puts them;</li>
+   *   <li>a flashing green flashes for its whole green flash time, then turns yellow;</li>
+   *   <li>a yellow runs a whole yellow, then its red clearance, then on as normal;</li>
+   *   <li>a red clearance runs a whole red clearance;</li>
+   *   <li>a delayed green (leading walk) or a red+amber runs its whole length again;</li>
+   *   <li>a walk starts its whole walk again, a flashing don't walk its whole clearance, and a
+   *       don't walk stays don't walk: a walk never goes straight to don't walk;</li>
+   *   <li>an idle ring stays idle, at the same place in its sequence.</li>
+   * </ul>
+   *
+   * <p>The barrier, the sequence positions, the dual-entry and rest flags and the phase-next and
+   * locked calls are taken up too. A summary this plan cannot run (a phase disabled, moved to
+   * another ring or barrier, or excluded beside the other ring's) makes the first tick take over
+   * from {@code shown} instead, as {@link #beginAfter} and {@link #beginOnRestPhases} do.</p>
+   *
+   * @param saved the saved stage
+   * @param shown the phase on display, which the first tick's output is compared against
+   *
+   * @since 2026.12
+   */
+  public void beginAdopting(ServedState saved, TrafficSignalPhase shown) {
+    if (saved == null || shown == null) {
+      beginAfter(shown);
+      beginOnRestPhases();
+      return;
+    }
+    adopting = saved;
+    lastApplied = shown;
+  }
+
+  /**
+   * A new engine that takes over from {@code shown} through the changeover clearance and comes
+   * up on the rest phases: {@link #beginAfter} then {@link #beginOnRestPhases}.
+   *
+   * @param shown the phase on display
+   *
+   * @return the engine, not yet ticked
+   *
+   * @since 2026.12
+   */
+  public static RingBarrierState takingOver(TrafficSignalPhase shown) {
+    RingBarrierState engine = new RingBarrierState();
+    engine.beginAfter(shown);
+    engine.beginOnRestPhases();
+    return engine;
+  }
+
+  /** Whether the first tick took up the stage handed to {@link #beginAdopting}. */
+  public boolean wasAdopted() {
+    return adopted;
+  }
+
+  /**
+   * Whether an adopting engine's first output, {@code first} ({@code null}: unchanged), shows
+   * every head what {@code shown} shows: the check the controller makes before keeping an
+   * adopted engine. Vehicle heads are compared on what they display (red+amber, flashing green
+   * and FYA apart from red, green and yellow), pedestrian heads as walk, flashing don't walk and
+   * don't walk.
+   *
+   * @param shown the phase on display
+   * @param first what the adopting engine's first tick returned
+   *
+   * @return whether nothing on the street would change
+   *
+   * @since 2026.12
+   */
+  public static boolean reproduces(TrafficSignalPhase shown, TrafficSignalPhase first) {
+    if (first == null) {
+      return true;
+    }
+    if (shown == null) {
+      return false;
+    }
+    return shown.resolveVehicleSignalStates().equals(first.resolveVehicleSignalStates())
+        && new java.util.HashSet<>(shown.getWalkSignals())
+        .equals(new java.util.HashSet<>(first.getWalkSignals()))
+        && new java.util.HashSet<>(shown.getFlashDontWalkSignals())
+        .equals(new java.util.HashSet<>(first.getFlashDontWalkSignals()))
+        && new java.util.HashSet<>(shown.getDontWalkSignals())
+        .equals(new java.util.HashSet<>(first.getDontWalkSignals()));
+  }
+
+  /**
+   * What stops {@code plan} running the saved stage, or {@code null}: each ring's phase must be
+   * enabled, wired to a circuit, in that ring, on the saved barrier, in a stage its pedestrian
+   * interval can go with, and not excluded beside the other ring's.
+   */
+  String findAdoptionProblem(TrafficSignalProgrammedPhasePlan plan,
+      TrafficSignalControllerCircuits circuits, ServedState saved) {
+    if (plan == null || circuits == null || saved == null) {
+      return "nothing to adopt";
+    }
+    boolean barrierUsed = false;
+    for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+      TrafficSignalProgrammedPhase p = plan.getPhase(n);
+      barrierUsed |= p != null && p.isActive() && p.getBarrier() == saved.getBarrier();
+    }
+    if (!barrierUsed) {
+      return "barrier " + saved.getBarrier() + " has no enabled phase";
+    }
+    for (int r = 1; r <= 2; r++) {
+      int n = saved.getPhase(r);
+      int stage = saved.getStage(r);
+      PedInterval ped = saved.getPedestrian(r);
+      int[] seq = plan.getRingSequence(r);
+      int pos = saved.getSequencePos(r);
+      if (pos < -1 || pos >= seq.length) {
+        return "ring " + r + "'s sequence position " + pos + " is outside its sequence";
+      }
+      if (n == 0) {
+        if (stage != ServedState.IDLE || ped != PedInterval.NONE) {
+          return "ring " + r + " is idle with an interval";
+        }
+        continue;
+      }
+      if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
+        return "ring " + r + " served phase " + n;
+      }
+      TrafficSignalProgrammedPhase p = plan.getPhase(n);
+      if (p == null || !p.isActive() || p.getCircuitIndex() < 0
+          || p.getCircuitIndex() >= circuits.getCircuitCount()) {
+        return "phase " + n + " is not enabled on a circuit";
+      }
+      if (ringOf(plan, n) != r) {
+        return "phase " + n + " is not in ring " + r;
+      }
+      if (p.getBarrier() != saved.getBarrier()) {
+        return "phase " + n + " is not on barrier " + saved.getBarrier();
+      }
+      if (stage < ServedState.GREEN || stage > ServedState.RED_AMBER) {
+        return "ring " + r + " has stage " + stage;
+      }
+      boolean vehicleGreenInterval = stage == ServedState.GREEN || stage == ServedState.DELAY
+          || stage == ServedState.RED_AMBER;
+      if (ped != PedInterval.NONE && !vehicleGreenInterval) {
+        return "phase " + n + " shows a pedestrian interval outside its green";
+      }
+      if (stage == ServedState.DELAY && ped != PedInterval.WALK) {
+        // A delayed green runs only with its walk (a queue jump, the other delay, is not kept).
+        return "phase " + n + " has a delayed green without its walk";
+      }
+    }
+    int n1 = saved.getPhase(1);
+    int n2 = saved.getPhase(2);
+    if (n1 != 0 && n2 != 0 && plan.excludes(n1, n2)) {
+      return "phases " + n1 + " and " + n2 + " are excluded from timing together";
+    }
+    return null;
+  }
+
+  /** Sets the rings to {@code saved}; see {@link #beginAdopting}. */
+  private void adopt(TrafficSignalProgrammedPhasePlan plan, ServedState saved, long now) {
+    initialized = true;
+    adopted = true;
+    coordinatedEntry = false; // in step: the cycle is the world clock's, as before the unload
+    currentBarrier = saved.getBarrier();
+    for (int n = 1; n < PHASE_SLOTS; n++) {
+      committedCalls[n] = (saved.committedMask & (1 << n)) != 0;
+      lockedCalls[n] = (saved.lockedMask & (1 << n)) != 0;
+    }
+    adoptRing(ring1, plan, 1, saved, now);
+    adoptRing(ring2, plan, 2, saved, now);
+    if ((saved.getFlags(1) & ServedState.F_CLEARED_ALONGSIDE) != 0 && ring2.activePhase != 0) {
+      ring1.clearedAlongside = ring2.serviceSeq;
+    }
+    if ((saved.getFlags(2) & ServedState.F_CLEARED_ALONGSIDE) != 0 && ring1.activePhase != 0) {
+      ring2.clearedAlongside = ring1.serviceSeq;
+    }
+  }
+
+  /** Sets one ring to its part of {@code saved}, every interval timed afresh from {@code now}. */
+  private void adoptRing(RingRuntime ring, TrafficSignalProgrammedPhasePlan plan, int ringNum,
+      ServedState saved, long now) {
+    resetRing(ring);
+    int n = saved.getPhase(ringNum);
+    ring.sequencePos = saved.getSequencePos(ringNum);
+    if (n == 0) {
+      return;
+    }
+    TrafficSignalProgrammedPhase phase = plan.getPhase(n);
+    // The green's own bookkeeping (served this window, its locked and committed calls
+    // discharged), then the stage on top of it.
+    startGreen(ring, phase, now);
+    int flags = saved.getFlags(ringNum);
+    int seqPos = saved.getSequencePos(ringNum);
+    ring.sequencePos = seqPos;
+    ring.resting = (flags & ServedState.F_RESTING) != 0;
+    ring.dualEntry = (flags & ServedState.F_DUAL_ENTRY) != 0;
+    ring.delayActive = false;
+    ring.delayLength = 0L;
+    ring.queueJump = false;
+    ring.raActive = false;
+    ring.raDefersWalk = false;
+    ring.gfActive = false;
+    int stage = saved.getStage(ringNum);
+    PedInterval ped = saved.getPedestrian(ringNum);
+    switch (stage) {
+      case ServedState.GREEN_FLASH:
+        ring.gfActive = true;
+        ring.gfStart = now;
+        break;
+      case ServedState.YELLOW:
+        ring.interval = VehInterval.YELLOW;
+        break;
+      case ServedState.RED_CLEAR:
+        ring.interval = VehInterval.RED;
+        break;
+      case ServedState.DELAY:
+        ring.delayActive = true;
+        ring.delayStart = now;
+        ring.delayLength = Math.max(1L, startDelay(phase, true));
+        ring.raActive = redAmberTicks > 0L; // red+amber, if on, follows the delay
+        ring.raStart = now;
+        break;
+      case ServedState.RED_AMBER:
+        ring.raActive = true;
+        ring.raStart = now;
+        // No walk yet: it waits for the green, as it did.
+        ring.raDefersWalk = ped == PedInterval.DONT_WALK || ped == PedInterval.NONE;
+        break;
+      case ServedState.GREEN:
+      default:
+        break;
+    }
+    if (coordinated && (stage == ServedState.GREEN || stage == ServedState.GREEN_FLASH)) {
+      // The cycle did not stop for the unload: a coordinated plan's green keeps the time it has
+      // run, so that its yield point and force-off are where the cycle puts them.
+      ring.greenStart = now - saved.getGreenElapsed(ringNum);
+      lastGreenStart[n] = cycleTime - saved.getGreenElapsed(ringNum);
+    }
+    ring.intervalStart = now;
+    ring.lastActuation = now;
+    ring.walkHold = ring.delayActive ? Math.max(phase.getWalk(), ring.delayLength)
+        : phase.getWalk();
+    switch (ped) {
+      case WALK:
+        ring.pedServing = true;
+        ring.pedStart = now; // the whole walk again
+        break;
+      case FDW:
+        ring.pedServing = true;
+        ring.pedStart = now - ring.walkHold; // the whole clearance again
+        break;
+      case DONT_WALK:
+        ring.pedServing = true;
+        if (!(stage == ServedState.RED_AMBER && ring.raDefersWalk)) {
+          ring.pedStart = now - ring.walkHold - phase.getPedClear(); // already cleared
+        } else {
+          ring.pedStart = now;
+        }
+        break;
+      case NONE:
+      default:
+        ring.pedServing = false;
+        ring.pedStart = now;
+        break;
+    }
   }
 
   private int firstBarrier(TrafficSignalProgrammedPhasePlan plan) {

@@ -522,20 +522,73 @@ timing falls (phase 6 gapping out early can no longer bring 5 up beside 1).
   nothing, because the reset had cleared the phase it compares against and a new engine's first
   phase was exempt. Now the controller restarts as a real cabinet does when its program is
   touched: `TrafficSignalStartupFlash.restartsThroughFlash` (configured and operating in
-  ADVANCED, not faulted, a phase on display) arms the start-up flash, from `resetController`
-  when an engine is running and at the top of `onTick` when a phase is on display with no
-  engine. The controller flashes for `DURATION_TICKS` in its configured flash and then comes up
-  on the rest phases, exactly as when its power returns. So **every panel edit on a running
-  ADVANCED controller flashes the junction for the start-up flash time**; a batch of edits made
-  during the flash does not extend it. A mode change, a fault and a power loss keep their own
-  behaviour, and a program rewritten by NBT or imported whole still takes over through the
-  changeover clearance above without flashing. A new engine therefore only ever starts with
-  nothing on display, and its first phase is no longer exempt from the conflict monitor.
+  ADVANCED, not faulted, a phase on display) arms the start-up flash from `resetController`
+  when an engine is running. The controller flashes for `DURATION_TICKS` in its configured
+  flash and then comes up on the rest phases, exactly as when its power returns. So **every
+  panel edit on a running ADVANCED controller flashes the junction for the start-up flash
+  time**; a batch of edits made during the flash does not extend it. A mode change, a fault and
+  a power loss keep their own behaviour, and a program rewritten by NBT or imported whole still
+  takes over through the changeover clearance above without flashing. A chunk load does not
+  flash either (next item). No new engine ever cold-starts over a live display, and its first
+  phase is not exempt from the conflict monitor.
   NORMAL resets go through the same flash (its reset put the all-red up at once, a green to red
   with no yellow); see TRAFFIC_SIGNAL_SYSTEM.md, "Restarting over a live display".
   `OverlapClearanceReplayTest` replays the junction's program: the engine started bare over the
   display shows the reported fault at 360 of 700 start points, and the restart through flash
   keeps every rule from all 700.
+
+- **A chunk load adopts the stage on display, without a flash** — the first fix for issue #445
+  sent a chunk load through the start-up flash too, and a server with players coming and going
+  flashed its junctions every time a chunk reloaded. A chunk load is not an edit: nobody touched
+  the program. So the controller now saves a small summary of the ring stage with the phase on
+  display, `tcAdvRt` (`RingBarrierState.ServedState`, written by `writeNBT` whenever an ADVANCED
+  engine runs normally with a phase on display; `servedState()` is `null`, and nothing is
+  written, during a changeover clearance, a preempt, a transit grant or queue jump, or while the
+  output stage holds a head in a yellow the rings did not time). It holds the barrier, the
+  phase-next and locked calls (`cc`, `lk` bit masks, only when set), and per ring (`r1`, `r2`, six
+  ints) the phase (0 idle), its stage (green, flashing green, yellow, red clearance, delayed green,
+  red+amber), its pedestrian interval, the rest, dual-entry and cleared-alongside flags, its
+  sequence position and how long its green had run. On the first tick after a chunk load
+  (`advancedRuntime == null`, ADVANCED, a phase on display, not faulted, not leaving flash:
+  `TrafficSignalStartupFlash.adoptsOnChunkLoad`), `takeOverAfterChunkLoad` builds the engine:
+  - If the summary is there and every linked head in a loaded chunk shows what the phase on
+    display gives it (`TrafficSignalPhase.findHeadNotShowing`: block colour plus the head tile
+    entity's FYA, red+amber and green flash flags; pedestrian heads by colour; push buttons and
+    unloaded heads skipped), the engine adopts the stage (`RingBarrierState.beginAdopting`).
+    Its first tick sets the rings to it, after the coordination windows are computed and before
+    any demand is read, and every interval restarts from that tick, so nothing is cut short: a
+    green restarts its minimum green and passage (it may run long, which is legal) and keeps
+    resting if it rested; a flashing green flashes its whole flash time; a yellow runs a whole
+    yellow, then its red clearance; a red clearance runs a whole red clearance; a delayed green
+    or a red+amber runs its whole length; a WALK runs its whole walk again, an FDW its whole
+    clearance, a don't walk stays; an idle ring stays idle at its sequence position. On a
+    coordinated plan a green instead keeps the time it had run (`greenStart` set back by it), so
+    that its yield point and force-off stay where the background cycle, which is the world
+    clock's, puts them; the window bookkeeping (`servedWindow`) is redone as at any green start
+    and `coordinatedEntry` is off, since the engine is already in step. A stage the plan cannot
+    run (a phase disabled, wired to no circuit, moved to another ring or barrier, excluded beside
+    the other ring's) makes that first tick clear from the display instead
+    (`findAdoptionProblem`).
+  - **Safety net.** The adopting engine's `lastApplied` is the phase on display, so a perfect
+    adoption returns nothing on its first tick. The controller keeps it only if that first output
+    reproduces the display head for head (`RingBarrierState.reproduces`: vehicle heads as
+    displayed, red+amber, flashing green and FYA included, and the pedestrian heads); otherwise
+    it drops it for `RingBarrierState.takingOver` (below) in the same tick. Each outcome logs a
+    debug line.
+  - Otherwise (no summary: a save from before it was kept; heads that disagree: a head chunk
+    saved at another time than the controller, still showing an older phase; or the safety net)
+    the engine takes over from the display through the changeover clearance, as a program write
+    does (`beginAfter` + `beginOnRestPhases`): greens and FYA through their yellow, all red for the
+    longest red clearance, then the rest phases. No flash.
+  A reset after that (any edit, a rebuilt phase cache) finds an engine running and flashes as
+  before. `ChunkLoadAdoptionTest` reloads the issue's program at all 700 start points (all
+  adopted, nothing on the street changes, every rule holds after), with red+amber and green
+  flash on, under changing demand with both preempts and transit calls, with disagreeing heads
+  and with no summary; checks that an adopted walk, flashing don't walk, yellow and red clearance
+  each run in full; and `CoordinatedRestartInStepTest` reloads a coordinated plan at 40 points of
+  each of two cycle lengths: all adopted, every MAX-recall phase green in every cycle after and
+  no whole-cycle dwell. `ControllerChunkLoadTest` does the whole chunk load through the tile
+  entity in a stand-in world, forty times in a row.
 
 - **Circuit keys load at their own index** — `tcCrc` holds one compound per circuit under its
   index, "0", "1", and so on. The loader used to count the keys and read "0" to count-1, so a
@@ -770,7 +823,9 @@ owes the full interval) plus yellow and red. It ends a coordinated green, with o
 written to a running controller) joins the coordinated cycle in step rather than dwelling into it.
 This applies only from its first tick until the rings first cross a barrier after a coordinated
 phase has come up (`coordinatedEntry`). In service nothing changes: an out-of-step controller still
-dwells.
+dwells. A chunk load that adopts the saved stage is not joining: it was in step before the unload,
+the background cycle is the world clock's, and its greens keep the time they had run, so
+`coordinatedEntry` stays off (see "A chunk load adopts the stage on display").
 - A **program write** onto a coordinated plan clears to all red as before. The rings then fill from
   the calls the windows accept at that moment, as a cold start does. They no longer come up on the
   rest phases wherever the background cycle stands. A ring rested on a non-coordinated phase
