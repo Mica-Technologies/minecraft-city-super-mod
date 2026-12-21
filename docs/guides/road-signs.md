@@ -41,7 +41,7 @@ reads the way the manual does — regulatory, warning, guide, and so on, in grou
 
 The full list, with the registry id for each, is in the
 [Road Signs block reference](../reference/road-signs.md). That page is generated from the source, so
-it is complete — the old wiki was missing 136 of these.
+it is complete.
 
 !!! tip "Registry ids are not descriptive"
 

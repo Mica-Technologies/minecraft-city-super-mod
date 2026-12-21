@@ -7,9 +7,12 @@ a server owner edits, and what each entry does.
 
 | File | Written by | Holds |
 |---|---|---|
-| `config/csm.cfg` | Core | The general and performance options, plus the parking meter, shop, HVAC and Parks tool settings, whichever modules you installed |
+| `config/csm.cfg` | Core | The general and performance options, plus the parking meter, shop, pawn shop, HVAC, Parks tool, zipline and automatic door settings, whichever modules you installed |
 | `config/csm_signage.cfg` | CSM: Signage & Advertising | Whether a server offers its own ads, and whether a client takes them |
+| `config/csm_technology.cfg` | CSM: Technology | The handheld radios: voice, messages and range on a server; the microphone and volume for a player (see [csm_technology.cfg](#csm_technologycfg)) |
+| `config/csm_biomes.cfg` | CSM: Biomes | Which climates' city biomes are registered (see [csm_biomes.cfg](#csm_biomescfg)) |
 | `config/csm/ads/` | You | A folder of PNG images a server shows on the advertising boards (see [Advertising](../guides/advertising.md)) |
+| `config/csm/pawn_values.json` | Furniture & Novelties, then you | The pawn shop's item values (see [pawn](#pawn)) |
 | `config/csm_pack.cfg` | A modpack, optionally | Limits a pack sets for its players without touching their `csm.cfg` (see [csm_pack.cfg](#csm_packcfg-for-modpacks)) |
 
 `config/` is the folder next to `mods/` in your game or server directory. Each file is written the
@@ -17,11 +20,14 @@ first time the game starts with the jar that owns it, with every entry at its de
 above it. You only need to edit a file to change something. Delete it to go back to the defaults;
 the next launch writes it again.
 
-!!! note "Modules don't add their own files"
-    The parking settings are used only by CSM: Roads & Traffic, the shop settings only by CSM:
-    Furniture & Novelties, the HVAC settings only by CSM: HVAC, and the chainsaw setting only by
-    CSM: Parks & Greenery. They all still live in Core's `csm.cfg`, and Core writes them whether or
-    not those modules are installed. An entry for a module you don't have does nothing.
+!!! note "Most module settings live in Core's file"
+    The parking settings are used only by CSM: Roads & Traffic, the shop and pawn settings only by
+    CSM: Furniture & Novelties, the HVAC settings only by CSM: HVAC, the chainsaw and zipline
+    settings only by CSM: Parks & Greenery, and the automatic door settings only by CSM: Building
+    Materials. They all still live in Core's `csm.cfg`, and Core writes them whether or not those
+    modules are installed. An entry for a module you don't have does nothing. Three modules do
+    write a file of their own: Signage & Advertising (`csm_signage.cfg`), Technology
+    (`csm_technology.cfg`) and Biomes (`csm_biomes.cfg`).
 
 ### Reading the format
 
@@ -63,7 +69,8 @@ The *Side* column in each table below tells you which copy to edit.
 | File | How to apply an edit |
 |---|---|
 | `csm.cfg` | Restart the game, or run [`/csm reloadconfig`](commands.md#csm-reloadconfig) (operator) |
-| `csm_signage.cfg` | Restart. It is read once at startup. |
+| `csm_signage.cfg`, `csm_technology.cfg`, `csm_biomes.cfg` | Restart. They are read once at startup. |
+| `config/csm/pawn_values.json` | [`/csmpawn reload`](commands.md#csmpawn), or restart the server |
 | `config/csm/ads/` | Restart the server |
 
 `/csm reloadconfig` re-reads `csm.cfg` in the game that runs it. In single player that is your
@@ -314,6 +321,36 @@ installed and allows the `csm_furnishings` integration (see
 The two distances are each player's own, and lowering them is one of the
 [frame rate](../performance/frame-rate.md#csms-own-options) options.
 
+### pawn
+
+**Server.** The Market & Store tab's pawn shop from CSM: Furniture & Novelties: blocks that buy
+any item a player hands them (see [Shops & Pawn Shop](../guides/shops-and-pawn.md)). An item's
+value is its entry in `config/csm/pawn_values.json` if it has one, else what its crafting,
+smelting or Fabricator recipe costs from the raw values in that file, else `defaultValue`. A
+player is paid `payoutFraction` of it: money when the optional SUM economy is installed and allows
+the `csm_furnishings` integration, emeralds at `moneyPerEmerald` otherwise.
+
+| Entry | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `enabled` | `B:` | `true` | | Whether pawn shops buy anything. Off, they still quote prices |
+| `payoutFraction` | `D:` | `0.5` | 0–1 | The share of an item's value a pawn shop pays |
+| `resaleMarkup` | `D:` | `1.5` | 1–100 | A reselling pawn counter's price over an item's value. Kept above `payoutFraction`, so buying back and pawning again never makes money |
+| `defaultValue` | `D:` | `1.0` | 0–1000000 | The value of an item with no entry in the file and no recipe to work one out from. `0` refuses such items |
+| `moneyPerEmerald` | `D:` | `10.0` | 0.01–1000000 | Without the economy mod, how much value one emerald pays for. A remainder is kept for each player and paid once it reaches a whole emerald |
+| `smeltFuelCost` | `D:` | `0.05` | 0–1000 | Value added for each smelt in the cheapest way to make an item |
+| `enchantValuePerLevel` | `D:` | `2.0` | 0–1000000 | Value added per enchantment level on an item or enchanted book |
+| `maxPayoutPerDay` | `D:` | `0.0` | 0–1000000000 | The most one player may be paid by pawn shops in a real-time day (the server's date), in money; an emerald payout counts at `moneyPerEmerald`. `0` for no limit |
+| `allowCreative` | `B:` | `false` | | Whether players in creative mode may pawn items |
+| `binAcceptsHoppers` | `B:` | `true` | | Whether a pawn drop-off bin takes items from a hopper, paying whoever has claimed the bin (sneak + right-click it with an empty hand to claim it). An unclaimed bin takes nothing from a hopper |
+
+**`pawn_values.json`** is written with its defaults the first time a server starts, and from then
+on is the server's own: a later CSM version never rewrites it. It has three parts: `raw` (what the
+things no recipe makes are worth, such as logs, ores and mob drops), `overrides` (any item's value,
+over what its recipes make it) and `blocked` (items a pawn shop never takes). Keys are
+`modid:item`, or `modid:item@meta` for one subtype. [`/csmpawn`](commands.md#csmpawn) sets,
+blocks, explains and reloads values without editing the file by hand; `set` and `block` rewrite
+it, dropping any comments you added.
+
 ### hvac
 
 **Server.** The HVAC module's room temperature simulation. What lightweight mode does, and when to
@@ -344,6 +381,32 @@ How many brush piles a tree felled with the Parks chainsaw leaves around its stu
 Piles go only on open ground under the sky, never replacing a block. Fewer may appear than the
 table says if there isn't room. Any other value is read as `FEW`. See
 [Parks & Greenery](../guides/parks-and-greenery.md).
+
+### zipline
+
+**Server.** The rideable zipline from CSM: Parks & Greenery (see
+[Ziplines](../guides/parks-and-greenery.md#ziplines)). A rider runs downhill under gravity up to
+`maxSpeed`, the trolley pulls a level or rising line at `minSpeed`, and every line brakes to a walk
+before its landing anchor.
+
+| Entry | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `maxLength` | `I:` | `128` | 4–512 | The longest line, in blocks from anchor to anchor, that the linker or `/csmzipline link` will string. Lines already strung keep working if this is lowered |
+| `maxSpeed` | `D:` | `14.0` | 2–40 | The fastest a rider goes, in blocks a second. 14 is about 31 mph |
+| `minSpeed` | `D:` | `3.0` | 0.5–10 | The trolley's own pull, in blocks a second: the slowest a rider goes outside the brake zone, and the speed on a level or rising line |
+
+### automaticDoors
+
+**Server.** The approach sensor of the automatic sliding doors from CSM: Building Materials (see
+[Automatic sliding doors](../guides/doors.md#automatic-sliding-doors)). A sliding door opens when a
+player comes within `sensorRange` blocks of either face, and shuts a few seconds after the last one
+has gone.
+
+| Entry | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `sensorEnabled` | `B:` | `true` | | Whether sliding doors open as a player approaches. Off, they open only for redstone, a click, a linked keypad or button, or an activation mat |
+| `sensorRange` | `S:` (a decimal) | `2.5` | 1–6 | How far in front of or behind a door, in blocks, a player opens it |
+| `sensorIntervalTicks` | `I:` | `4` | 1–20 | How often the sensor looks, in ticks (20 a second). Higher is cheaper on a busy server, and a door a little slower to notice someone |
 
 ### wiki
 
@@ -382,6 +445,43 @@ See [Running out of memory after a while](../performance/memory.md#running-out-o
 
 The file is read at startup and by `/csm reloadconfig`.
 [`/csmclient performance`](commands.md#csmclient) shows a pack's limit as "(modpack)".
+
+## csm_technology.cfg
+
+Written by CSM: Technology, for the [handheld radios](../guides/radios.md). Restart to apply a
+change.
+
+| Entry | Category | Side | Type | Default | Range | What it does |
+|---|---|---|---|---|---|---|
+| `voice` | `radio_server` | Server | `B:` | `true` | | Let players talk over the radios with their microphones. Off, the radios still carry typed messages, Morse and FM |
+| `messages` | `radio_server` | Server | `B:` | `true` | | Let players send typed messages, and messages keyed as Morse |
+| `maxTransmitSeconds` | `radio_server` | Server | `I:` | `60` | 5–600 | The longest one transmission may last before the radio stops it: the time-out timer |
+| `range_micarolla_em1000` | `radio_server` | Server | `I:` | `250` | 16–100000 | How far a TalkMate EM-1000 reaches radio to radio, in blocks |
+| `range_bowfeng_bf5` | `radio_server` | Server | `I:` | `500` | 16–100000 | The same for the BF-5 |
+| `range_harrow_xg100` | `radio_server` | Server | `I:` | `1000` | 16–100000 | The same for the Unison XG-100 |
+| `range_micarolla_apex8000` | `radio_server` | Server | `I:` | `1000` | 16–100000 | The same for the APEX 8000 |
+| `microphone` | `radio_client` | Client | `B:` | `true` | | Use the microphone for push to talk. Off, the talk key does nothing and the microphone is never opened |
+| `microphoneGain` | `radio_client` | Client | `S:` (a decimal) | `1.0` | 0.1–8 | A fixed boost for the microphone, applied before the automatic gain |
+| `microphoneAutomaticGain` | `radio_client` | Client | `B:` | `true` | | Bring the microphone to a steady speaking level, as a real radio's mic amplifier does. Off, only `microphoneGain` is applied |
+| `volume` | `radio_client` | Client | `S:` (a decimal) | `1.0` | 0–2 | How loud the radios play, on top of each radio's own volume and the game's Master and Voice/Speech sliders |
+| `speakMessages` | `radio_client` | Client | `B:` | `true` | | Read typed radio messages aloud through CSM: Text to Speech, when it is installed |
+| `showHud` | `radio_client` | Client | `B:` | `true` | | Show the radio's display (channel, talk and receive, messages) on screen while a radio you carry is on |
+
+The ranges are radio to radio. Repeaters carry the radios that use them further: see
+[Repeaters](../guides/radios.md#repeaters).
+
+## csm_biomes.cfg
+
+Written by CSM: Biomes. Restart to apply a change.
+
+| Entry | Category | Type | Default | What it does |
+|---|---|---|---|---|
+| `enabledClimates` | `general` | `S:` list | every climate | The climates whose [city biomes](../guides/biomes.md) are registered: `tropical`, `seasonal`, `winter`, `desert`, `coastal`, `northern`. Each adds one biome per location, about 35 |
+
+Turn climates off only if biome ids run short, which happens without RoughlyEnoughIDs.
+
+!!! warning "Turning a climate off on an existing world"
+    Every district painted with a climate you turn off goes back to the world's default biome.
 
 ## csm_signage.cfg
 

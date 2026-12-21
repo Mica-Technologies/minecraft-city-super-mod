@@ -46,12 +46,32 @@ How each system works, and how to build with it.
 
     The realistically scaled curved upsweeps, why they are several blocks, and what mounts to them.
 
+-   :material-bridge:{ .lg .middle } **[Bridge Cables](bridge-cables.md)**
+
+    ---
+
+    Suspension and cable-stayed bridge cables strung between anchors with the Cable Tool,
+    hanging in a true catenary.
+
 -   :material-traffic-cone:{ .lg .middle } **[Roadside & Work Zones](roadside-and-work-zones.md)**
 
     ---
 
     Cones, drums, barricades and the arrow board; guardrails and their end treatments; overhead
     sign trusses, concrete and pedestal poles, enforcement cameras and mile markers.
+
+-   :material-train:{ .lg .middle } **[Railroad Crossings](railroad-crossings.md)**
+
+    ---
+
+    The approach signs, the crossbuck at the tracks, and the flashers and gates.
+
+-   :material-road-variant:{ .lg .middle } **[Road Markings](road-markings.md)**
+
+    ---
+
+    Lane lines, centre lines, stop bars and crosswalk bars, straight or slanted for streets at
+    any angle to the grid, and the bike lane and shared lane symbols.
 
 -   :material-car-emergency:{ .lg .middle } **[Vehicles & Preemption](vehicles.md)**
 
@@ -77,7 +97,7 @@ How each system works, and how to build with it.
 
     ---
 
-    Nearly 700 MUTCD signs, automatic post extensions, and why stacking them aligns them for you.
+    Nearly 900 MUTCD signs, automatic post extensions, and why stacking them aligns them for you.
 
 -   :material-sign-direction:{ .lg .middle } **[Guide & Street Signs](dynamic-signs.md)**
 
@@ -97,6 +117,13 @@ How each system works, and how to build with it.
 
     Covers, utility boxes, bollards, hydrants and news racks; mailboxes that lock, and parking
     meters that take emeralds or the server's money.
+
+-   :material-signpost-big:{ .lg .middle } **[Wayfinding Panels](wayfinding.md)**
+
+    ---
+
+    Multi-cell airport, hospital and building wayfinding signs, laid out and lettered in one
+    editor.
 
 </div>
 
@@ -179,6 +206,13 @@ How each system works, and how to build with it.
     Computers and network gear, a school's clocks, bells and PA on a schedule, and a block that
     reads text aloud.
 
+-   :material-radio-handheld:{ .lg .middle } **[Handheld Radios & Repeaters](radios.md)**
+
+    ---
+
+    Walkie-talkies that really talk: push-to-talk voice, typed and Morse messages, city-wide
+    repeaters, and LDEncore FM stations.
+
 </div>
 
 ## Everything else
@@ -223,5 +257,26 @@ How each system works, and how to build with it.
 
     Fare gates and cards, bus stops on Roads' sign posts, shelters, departure boards, station
     fit-out and entrances, and an airport's terminal and airside.
+
+-   :material-hospital-building:{ .lg .middle } **[Healthcare](healthcare.md)**
+
+    ---
+
+    A hospital fit-out that works: beds, nurse call, monitors, a waiting room queue, code blue
+    and the ED tracking board.
+
+-   :material-stadium:{ .lg .middle } **[Sports & Venues](venues.md)**
+
+    ---
+
+    Arenas, ballparks and fields, scoreboards with a clock, ribbon boards, turnstiles and
+    tickets, bowling, courts, golf and a skate park.
+
+-   :material-store:{ .lg .middle } **[Shops & Pawn Shop](shops-and-pawn.md)**
+
+    ---
+
+    Working shops players stock and price, and a pawn shop that buys and resells, with SUM
+    money or emeralds.
 
 </div>

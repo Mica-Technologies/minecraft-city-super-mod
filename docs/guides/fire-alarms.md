@@ -64,6 +64,35 @@ device the panel does not have tells you it was not linked.
 since a device that has been broken can no longer be clicked. The linker reports how many it
 removed.
 
+### Zones
+
+A panel has **zones 1 to 8**, plus **zone 0, the general zone**. Zones let one panel sound only
+the part of a building where the alarm is: a pull station on the third floor sounds the third
+floor's horns and leaves the rest quiet.
+
+**Setting a zone.** The Fire Alarm Appliance Linker and the Fire Alarm Area Linker each carry a
+zone. **Right-click the air** (not sneaking, and not looking at a block) to step it 0, 1 ... 8 and
+back to 0. The action bar says which zone is set, and the tooltip shows it. Every device you link
+from then on goes into that zone, and clicking a device that is already linked moves it into the
+linker's zone.
+
+| Device | In zone 0 | In zone 1-8 |
+|---|---|---|
+| **Pull station or detector** | Puts **every** zone in alarm | Puts **its own** zone in alarm |
+| **Horn, strobe, bell, speaker** | Sounds for **any** alarm | Sounds while **its** zone is in alarm |
+
+- A second device in another zone **adds** its zone to the alarm. The first device stays the one
+  the panel names as the origin.
+- **DRILL**, redstone, `/csmfirealarm alarm` and the config tool put every zone in alarm.
+- The display names the first device's zone (`ZONE 3 FROM 12, 64, -30  Pull Station`) and lists
+  the zones in alarm on the top row (`ZONES 1,3` or `ALL ZONES`).
+- **RESET** clears every zone.
+
+Devices linked before zones existed are in zone 0, so an older building sounds exactly as it did.
+From a command, give the zone as the last argument:
+[`/csmfirealarm link <panel> <corner> <corner> <zone>`](../getting-started/commands.md#csmfirealarm),
+or `/csmfirealarm alarm <panel> <zone>` to put just one zone in alarm.
+
 !!! tip "Panels heal their own index"
 
     A panel keeps a reverse index of what feeds it, and writes to it both when a linker is used and
@@ -177,6 +206,42 @@ room rather than everything below it in the building.
 The **Gentex 710CS-C** is a smoke detector with a strobe built in. You link it to a panel like any
 other detector, and it reports to that panel like one. When the panel goes into alarm, its strobe
 flashes with the panel's other strobes, whatever set the alarm off.
+
+## Home smoke and CO alarms
+
+Three home alarms detect and sound on their own, and interconnect so that every alarm in the house
+sounds together:
+
+| Alarm | Detects | Sounds |
+|---|---|---|
+| **Kidde Smoke Alarm** | Smoke | Temporal-three: three beeps and a pause |
+| **ADT Carbon Monoxide Detector** | Carbon monoxide | Temporal-four: four short beeps and a long pause |
+| **Nest Protect 2nd Generation** | Both | Temporal-three (smoke outranks CO) |
+
+There is no smoke or CO in the game, so all three look for fire, as every detector does. A newly
+placed alarm does nothing until you link it, so the ones already in your world stay decorative.
+(The **Gentex Smoke Alarm** stays an ordinary detector that only reports to a panel.)
+
+**A home with no panel.** With **no panel selected** on the Fire Alarm Appliance Linker, click one
+alarm, then each other alarm in the house. They join that first alarm's group. Sneak-click an
+alarm with the linker to take it off its group. To do a whole house at once, use the Fire Alarm
+Area Linker with nothing selected: click one alarm, then two corners (sneak-click the second
+corner to disconnect them instead). [`/csmfirealarm link <alarm x y z> <corner> <corner>`](../getting-started/commands.md#csmfirealarm)
+does the same with an alarm's position in place of a panel's.
+
+- When one alarm detects a fire, every alarm in its group beeps together. They stop about half a
+  minute after the fire goes out: nothing latches.
+- **Right-click an alarm** (empty hand, or anything but a linker or config tool) to press its
+  **test button**: a quiet group sounds for two cycles. Pressed while the group is sounding, it
+  **hushes** the group for ten minutes.
+
+**A home with a keypad.** Place a **Home Fire & Security Keypad** (a control panel), select it
+with the linker, and link the alarms, horns and strobes to it as on any panel; the linker's zone
+applies. Linked to a panel, an alarm reports to it and sounds when the panel is in alarm, in
+temporal-four if every report was carbon monoxide (the display says `*** CO ALARM ***`). SILENCE
+and RESET stop the alarms with the horns. Right-clicking such an alarm tells you which panel and
+zone it reports to; test the home with **DRILL** on the keypad. Linking an alarm to a panel takes
+it off any group, and joining a group unlinks it from its panel.
 
 ## Sound
 

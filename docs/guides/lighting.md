@@ -35,14 +35,20 @@ full light. Turn the light off and the block is removed.
 So a street light on a tall pole lights the pavement under it the way it should, and you do not have
 to do anything to get that.
 
+!!! tip "A lamp that is on but leaves the street dark"
+
+    The light-up air can be lost, for example to a world edit that copied the lamps but not the air
+    under them. An operator can put it back with
+    [`/csmlighting relight <x1 y1 z1> <x2 y2 z2>`](../getting-started/commands.md#csmlighting): it
+    checks every lit CSM lamp in the box and adds any light block that is missing.
+
 ## What is in the tab
 
 Fixtures modelled after real manufacturers and styles — Acuity, Alto and others — across street
 lights, area and flood lighting, post-top lights, and wall packs. Many come in a range of pole
 colours.
 
-The [Lighting reference](../reference/lighting.md) lists all 139 of them. The old wiki was missing
-38.
+The [Lighting reference](../reference/lighting.md) lists every one of them.
 
 ## The decorative family
 

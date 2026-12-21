@@ -45,6 +45,5 @@ entities, nothing to configure. Place and enjoy.
 
 ## What is in the tabs
 
-35 novelty blocks and 19 gaming blocks, listed in the
-[Novelties](../reference/novelties.md) and [Gaming](../reference/gaming.md) references. The old wiki
-was missing 27 novelties and had no Gaming page at all.
+Every block is listed in the [Novelties](../reference/novelties.md) and
+[Gaming](../reference/gaming.md) references.
