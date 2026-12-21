@@ -384,3 +384,6 @@ tile.smoke_detector_photoelectric.black.name=Optischer Rauchmelder (Schwarz)
 tile.eyewash_station_wall.name=Augendusche (Wandmontage)
 tile.eyewash_station_deck.name=Augendusche (Tischmontage, schwenkbar)
 tile.home_fire_alarm_keypad.name=Brand- und Einbruchmelde-Bedienteil (Haus)
+csm.fire_alarm_nac_booster.note=Steuert Brandmelde-Signalgeber fern ihrer Zentrale
+csm.fire_alarm_nac_booster.howto=Verknüpfer: Zentrale wählen, Netzteil klicken, dann seine Signalgeber
+tile.fire_alarm_nac_booster.name=NAC-Erweiterungsnetzteil

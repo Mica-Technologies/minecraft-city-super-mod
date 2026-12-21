@@ -55,6 +55,21 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     BlockPos panelPos = getSelectedPanel(stack);
     TileEntity panelTe = panelPos == null ? null : world.getTileEntity(panelPos);
 
+    // On a NAC booster: link it to the selected panel, if one is, and select it; the box then
+    // links appliances to the booster. Sneaking, the linker's own sneak-click handles it.
+    if (world.getBlockState(pos).getBlock() instanceof BlockFireAlarmNacBooster
+        && getCorner(stack) == null) {
+      if (player.isSneaking()) {
+        return super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
+      }
+      if (!world.isRemote) {
+        linkBooster(world, player, stack, pos, panelPos);
+        say(world, player, "Click two opposite corners of the area the NAC booster serves.");
+      }
+      return EnumActionResult.SUCCESS;
+    }
+    boolean booster = panelTe instanceof TileEntityFireAlarmNacBooster;
+
     // With nothing selected, a residential alarm is selected as the head of a home system of
     // alarms, and the box interconnects every smoke and CO alarm in it with it (#335)
     if (panelTe == null && getCorner(stack) == null
@@ -67,7 +82,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     boolean residential = panelPos != null && panelTe instanceof TileEntityFireAlarmSensor
         && world.getBlockState(panelPos).getBlock() instanceof BlockResidentialAlarm;
 
-    if (!(panelTe instanceof TileEntityFireAlarmControlPanel) && !residential) {
+    if (!(panelTe instanceof TileEntityFireAlarmControlPanel) && !residential && !booster) {
       say(world, player, panelPos == null ? "No panel selected!"
           : "The area linker links to a fire alarm control panel; click one first");
       return EnumActionResult.SUCCESS;
@@ -85,7 +100,15 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     if (!world.isRemote) {
       try {
         String text;
-        if (residential) {
+        if (booster) {
+          TileEntityFireAlarmNacBooster nac = (TileEntityFireAlarmNacBooster) panelTe;
+          int zone = getZone(stack);
+          text = player.isSneaking() ? FireAlarmAreaLink.unlink(world, nac, corner, pos)
+              .describeUnlink()
+              : FireAlarmAreaLink.describeBoosterLink(
+                  FireAlarmAreaLink.link(world, nac, corner, pos, zone)) + " in "
+                  + FireAlarmZones.describeZone(zone);
+        } else if (residential) {
           TileEntityFireAlarmSensor head = (TileEntityFireAlarmSensor) panelTe;
           text = player.isSneaking()
               ? FireAlarmAreaLink.disconnect(world, head, corner, pos).describeUnlink()
@@ -127,6 +150,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
       ITooltipFlag flag) {
     list.add("Link every fire alarm device in a box to a panel");
     list.add("Click a panel, then two opposite corners");
+    list.add("Or click a NAC booster, then the corners of the area it serves");
     list.add("Sneak-click the second corner to unlink the box");
     list.add("Sneak-click the air to clear the corner, then the panel");
     list.add("Right-click the air to change the zone");

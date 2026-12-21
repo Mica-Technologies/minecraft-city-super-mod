@@ -13,8 +13,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -119,21 +117,22 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       "EST Preintelligent Voice Evac",
       "FCI Voice Evac (Female)",
       "FCI Voice Evac (Male)"};
-  private static final String STORM_SOUND_NAME = "csm:notifier_tornado_voice_evac";
-  private static final float SOUNDER_VOLUME = 2.0f;
-  private static final float VOICE_EVAC_VOLUME = 3.0f;
-  private static final float STORM_VOICE_EVAC_VOLUME = 3.0f;
+  static final String STORM_SOUND_NAME = "csm:notifier_tornado_voice_evac";
   /** How often the appliance cache is rebuilt, to catch a horn's tone changed by hand. */
-  private static final int CACHE_REFRESH_TICKS = 6000; // ~5 minutes
+  static final int CACHE_REFRESH_TICKS = 6000; // ~5 minutes
 
-  private static final String CHANNEL_VOICE_EVAC = "voiceevac";
-  private static final String CHANNEL_STORM = "storm";
-  private static final String CHANNEL_STROBE_ONLY = "strobeonly";
   /** The panel's own buzzer: a channel per panel (the position is appended), heard close by. */
-  private static final String CHANNEL_BUZZER_PREFIX = "panelbuzzer_";
+  private static final String CHANNEL_BUZZER_PREFIX = FireAlarmNacChannels.CHANNEL_BUZZER_PREFIX;
   private static final float BUZZER_HEARING_RANGE = 12.0f;
 
+  /**
+   * The NAC boosters linked to this panel, as a flat IntArray of x, y, z triples. The booster keeps
+   * the link itself; this is the reverse index, for the status, the census and supervision.
+   */
+  private static final String boostersKey = "nacB";
+
   private final ArrayList<BlockPos> connectedAppliances = new ArrayList<>();
+  private final ArrayList<BlockPos> linkedBoosters = new ArrayList<>();
   private int soundIndex;
   private boolean alarm;
   private boolean alarmStorm;
@@ -165,12 +164,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   private boolean alarmWasActive = false;
   private int cacheRefreshTickCounter = 0;
 
-  // Channel-based active player tracking (voice evac, storm, and each horn sound)
-  private final Map<String, HashSet<UUID>> channelActivePlayers = new HashMap<>();
-  private final Set<String> lastActiveChannels = new HashSet<>();
-
-  /** The positions each channel last went out with, so a changed list is sent on (#259). */
-  private final Map<String, List<BlockPos>> lastSentPositions = new HashMap<>();
+  /**
+   * The channels this panel plays (voice evac, storm, each horn tone, the strobes, the buzzer),
+   * and which players have each: shared with the NAC booster. Made on first use, once the panel
+   * knows its position and world.
+   */
+  private transient FireAlarmNacChannels channels;
 
   /**
    * How many linked devices were in loaded chunks at the last look. The appliance cache skips a
@@ -178,17 +177,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    * strobe whose chunk loaded after the alarm started was not flashed for up to five minutes.
    */
   private transient int loadedDeviceCount = -1;
-  private String lastVoiceEvacSoundSent = null;
-  private boolean lastGlitchySent = false;
 
   // Cached appliance categorization — avoids getBlockState on every appliance every tick.
   // Rebuilt when connectedAppliances changes or periodically to catch manual sound changes.
+  // cachedVoiceEvacPositions being null is the "rebuild" flag, as it always was.
   private transient List<BlockPos> cachedVoiceEvacPositions;
-  private transient Map<String, List<BlockPos>> cachedHornGroups;
-  private transient List<BlockPos> cachedStrobeOnlyPositions;
-  private transient List<BlockPos> cachedAllStrobePositions;
-  /** Every speaker, whatever its zone: the storm warning is not a zoned alarm. */
-  private transient List<BlockPos> cachedAllVoiceEvacPositions;
+  private transient FireAlarmApplianceSort cachedSort;
   /** Residential alarms indexed as initiating devices whose zone is in alarm; they sound too. */
   private transient List<BlockPos> cachedResidentialPositions;
 
@@ -255,6 +249,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       }
     }
     compound.removeTag(appliancesListKey);
+
+    linkedBoosters.clear();
+    int[] boosters = compound.getIntArray(boostersKey);
+    for (int i = 0; i + 2 < boosters.length; i += 3) {
+      linkedBoosters.add(new BlockPos(boosters[i], boosters[i + 1], boosters[i + 2]));
+    }
 
     applianceZones.clear();
     int[] zones = compound.getIntArray(applianceZonesKey);
@@ -342,6 +342,33 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
     if (alarmStorm && FireAlarmPanelRegistry.registerStormAlarm(dim, getPos())) {
       MinecraftForge.EVENT_BUS.post(new FireAlarmEvent.StormActivated(world, getPos()));
+    }
+    // A panel that loads still sounding keeps its chunk from here on (a no-op when its ticket was
+    // restored with the world)
+    updateChunkTicket();
+  }
+
+  /**
+   * Whether this panel keeps its own chunk loaded: while its appliances sound or flash, in fire
+   * alarm (silenced or not) or running the storm warning. See {@link FireAlarmChunkKeeper}.
+   *
+   * @return whether the panel wants its chunk ticket
+   *
+   * @since 2026.12
+   */
+  public boolean wantsChunkLoaded() {
+    return FireAlarmChunkKeeper.wantsChunk(alarm, alarmStorm);
+  }
+
+  /** Holds or releases this panel's chunk ticket to match its state. Server side only. */
+  private void updateChunkTicket() {
+    if (world == null || world.isRemote || isInvalid()) {
+      return;
+    }
+    if (wantsChunkLoaded()) {
+      FireAlarmChunkKeeper.hold(world, getPos());
+    } else {
+      FireAlarmChunkKeeper.release(world, getPos());
     }
   }
 
@@ -441,6 +468,17 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
           .append("\n");
     }
     compound.setString(connectedAppliancesKey, connectedAppliancesString.toString());
+
+    if (!linkedBoosters.isEmpty()) {
+      int[] boosters = new int[linkedBoosters.size() * 3];
+      for (int i = 0; i < linkedBoosters.size(); i++) {
+        BlockPos bp = linkedBoosters.get(i);
+        boosters[i * 3] = bp.getX();
+        boosters[i * 3 + 1] = bp.getY();
+        boosters[i * 3 + 2] = bp.getZ();
+      }
+      compound.setIntArray(boostersKey, boosters);
+    }
 
     if (!applianceZones.isEmpty()) {
       int[] zones = new int[applianceZones.size() * 4];
@@ -700,6 +738,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       if (wasActive != alarmState) {
         syncServerToClient(world);
       }
+      // In alarm the panel keeps its chunk loaded, so the far end of a large building keeps
+      // sounding; a reset lets it go unless the storm warning still runs
+      updateChunkTicket();
     }
   }
 
@@ -848,6 +889,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       if (wasActive != alarmStormState) {
         syncServerToClient(world);
       }
+      updateChunkTicket();
     }
   }
 
@@ -950,8 +992,10 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
 
   public void toggleGlitchy() {
     glitchy = !glitchy;
-    // Force the voice evac channel to restart so clients pick up the new glitchy setting
-    lastVoiceEvacSoundSent = null;
+    // The voice evac channel restarts at the next tick, when the channels see the setting change
+    if (channels != null) {
+      channels.forgetVoiceEvac();
+    }
     markDirty();
   }
 
@@ -990,9 +1034,19 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     return SOUND_NAMES[validSoundIndex(soundIndex)];
   }
 
+  /**
+   * The block was broken or replaced: the panel lets its chunk go. (A chunk unload is
+   * {@link #onChunkUnload} instead, and keeps the ticket: a held chunk only unloads with its world,
+   * which saves the ticket to restore it.)
+   */
   @Override
   public void invalidate() {
-    CsmServerThread.runOnUnloadByPos(this, this::withdraw);
+    CsmServerThread.runOnUnloadByPos(this, () -> {
+      withdraw();
+      if (world != null && !world.isRemote) {
+        FireAlarmChunkKeeper.release(world, getPos());
+      }
+    });
     super.invalidate();
   }
 
@@ -1051,16 +1105,20 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       }
       manageResidentialAlarms();
 
+      // Sounding, the panel holds its chunk; asked again each second (a no-op when held), so a
+      // ticket Forge refused once is asked for again after its back-off
+      if (wantsChunkLoaded()) {
+        FireAlarmChunkKeeper.hold(world, getPos());
+      }
+
       MinecraftServer mcserv = FMLCommonHandler.instance().getMinecraftServerInstance();
       if (mcserv == null) {
         return;
       }
       List<EntityPlayerMP> players = mcserv.getPlayerList().getPlayers();
+      FireAlarmNacChannels ch = channels();
 
       if (alarm) {
-        // Fire alarm active -- stop storm channel if it was playing
-        stopChannel(players, CHANNEL_STORM);
-
         // Announce alarm if not announced
         if (!alarmWasActive) {
           alarmWasActive = true;
@@ -1078,78 +1136,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
             setAlarmAnnouncedState(true);
           }
         }
-
-        String voiceEvacSoundName = getCurrentSoundResourceName();
-        float voiceEvacHearingRange = VOICE_EVAC_VOLUME * 16.0f;
-        List<BlockPos> voiceEvacPositions = cachedVoiceEvacPositions;
-        Map<String, List<BlockPos>> hornGroups = cachedHornGroups;
-        List<BlockPos> strobeOnlyPositions = cachedStrobeOnlyPositions;
-
-        // Track which channels are active this tick
-        Set<String> currentActiveChannels = new HashSet<>();
-
-        if (audibleSilence) {
-          // Audible silence: stop all horn and voice evac sounds, keep strobes active
-          stopChannel(players, CHANNEL_VOICE_EVAC);
-          float hornHearingRange = SOUNDER_VOLUME * 16.0f;
-          for (String hornChannel : hornGroups.keySet()) {
-            stopChannel(players, hornChannel);
-          }
-
-          if (!cachedAllStrobePositions.isEmpty()) {
-            List<BlockPos> allStrobePositions = cachedAllStrobePositions;
-            manageSoundForPlayers(players, allStrobePositions, CHANNEL_STROBE_ONLY,
-                "", hornHearingRange);
-            currentActiveChannels.add(CHANNEL_STROBE_ONLY);
-          }
-        } else {
-          // Normal alarm: manage all sounds
-
-          // Voice evac: manage client-side MovingSound via packets
-          if (!voiceEvacPositions.isEmpty()) {
-            // If the sound or glitchy setting changed, restart on all active clients
-            boolean soundChanged = lastVoiceEvacSoundSent != null &&
-                !lastVoiceEvacSoundSent.equals(voiceEvacSoundName);
-            boolean glitchyChanged = lastGlitchySent != glitchy;
-            if (soundChanged || glitchyChanged) {
-              stopChannel(players, CHANNEL_VOICE_EVAC);
-            }
-
-            manageSoundForPlayers(players, voiceEvacPositions, CHANNEL_VOICE_EVAC,
-                voiceEvacSoundName, voiceEvacHearingRange, glitchy);
-            lastVoiceEvacSoundSent = voiceEvacSoundName;
-            lastGlitchySent = glitchy;
-            currentActiveChannels.add(CHANNEL_VOICE_EVAC);
-          }
-
-          // Horns: one MovingSound channel per unique horn sound
-          float hornHearingRange = SOUNDER_VOLUME * 16.0f;
-          for (Map.Entry<String, List<BlockPos>> entry : hornGroups.entrySet()) {
-            String hornChannel = entry.getKey();
-            List<BlockPos> hornPositions = entry.getValue();
-            manageSoundForPlayers(players, hornPositions, hornChannel, hornChannel,
-                hornHearingRange);
-            currentActiveChannels.add(hornChannel);
-          }
-
-          // Strobe-only devices: send positions with empty sound resource so the client
-          // registers them in ActiveStrobeRegistry without creating a MovingSound
-          if (!strobeOnlyPositions.isEmpty()) {
-            manageSoundForPlayers(players, strobeOnlyPositions, CHANNEL_STROBE_ONLY,
-                "", hornHearingRange);
-            currentActiveChannels.add(CHANNEL_STROBE_ONLY);
-          }
-        }
-
-        // Stop channels that were active last tick but are no longer (horn removed/sound changed)
-        for (String oldChannel : lastActiveChannels) {
-          if (!currentActiveChannels.contains(oldChannel)) {
-            stopChannel(players, oldChannel);
-          }
-        }
-        lastActiveChannels.clear();
-        lastActiveChannels.addAll(currentActiveChannels);
-
+        // Voice evac, a channel per horn tone and the strobes, or the strobes alone while
+        // silenced; the storm channel stops (a fire alarm outranks it)
+        ch.soundAlarm(players, cachedSort, audibleSilence, getCurrentSoundResourceName(), glitchy);
       } else {
         // Alarm has ended
         if (alarmWasActive) {
@@ -1167,20 +1156,14 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
           setAlarmAnnouncedState(false);
 
           // Stop all fire alarm sounds on all clients
-          stopAllChannels(players);
-          lastVoiceEvacSoundSent = null;
+          ch.stopAll(players);
         }
 
-        // Handle storm alarm (reuses cached voice evac positions — same speakers)
+        // Handle storm alarm (every speaker, whatever its zone)
         if (alarmStorm) {
-          float stormHearingRange = STORM_VOICE_EVAC_VOLUME * 16.0f;
-          if (!cachedAllVoiceEvacPositions.isEmpty()) {
-            manageSoundForPlayers(players, cachedAllVoiceEvacPositions, CHANNEL_STORM,
-                STORM_SOUND_NAME, stormHearingRange);
-          }
+          ch.soundStorm(players, cachedSort.allVoiceEvac, STORM_SOUND_NAME);
         } else {
-          // Storm alarm off - stop storm sounds
-          stopChannel(players, CHANNEL_STORM);
+          ch.stopStorm(players);
         }
       }
 
@@ -1191,111 +1174,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
   }
 
-  /**
-   * Manages the client-side MovingSound for a specific channel for all players. Sends start
-   * packets to players who are in range but don't have the sound playing yet. Sends stop
-   * packets to players who have moved out of range of all speakers/horns.
-   */
-  private void manageSoundForPlayers(List<EntityPlayerMP> players,
-      List<BlockPos> positions, String channel, String soundName, float hearingRange) {
-    manageSoundForPlayers(players, positions, channel, soundName, hearingRange, false);
-  }
-
-  /**
-   * Manages the client-side MovingSound for a specific channel for all players. Sends start
-   * packets to players who are in range but don't have the sound playing yet. Sends stop
-   * packets to players who have moved out of range of all speakers/horns.
-   *
-   * @param glitchy if true, the client-side sound will play with occasional stutters/dropouts
-   */
-  private void manageSoundForPlayers(List<EntityPlayerMP> players,
-      List<BlockPos> positions, String channel, String soundName, float hearingRange,
-      boolean glitchy) {
-    double hearingRangeSq = hearingRange * (double) hearingRange;
-    HashSet<UUID> activePlayers =
-        channelActivePlayers.computeIfAbsent(channel, k -> new HashSet<>());
-
-    // The list changed (devices came into or went out of loaded chunks): the players already on
-    // this channel take the new list without their sound restarting
-    String scopedChannel = scoped(channel);
-    List<BlockPos> lastSent = lastSentPositions.get(channel);
-    if (lastSent != null && !lastSent.equals(positions) && !activePlayers.isEmpty()) {
-      FireAlarmSoundPacket update = FireAlarmSoundPacket.update(scopedChannel, positions);
-      for (EntityPlayerMP player : players) {
-        if (activePlayers.contains(player.getUniqueID())) {
-          CsmLifeSafety.NETWORK.sendTo(update, player);
-        }
-      }
+  /** This panel's channels, made on first use (the position and world are known by then). */
+  private FireAlarmNacChannels channels() {
+    if (channels == null) {
+      channels = new FireAlarmNacChannels(getPos(), world.provider.getDimension());
     }
-    lastSentPositions.put(channel, new ArrayList<>(positions));
-
-    for (EntityPlayerMP player : players) {
-      UUID playerId = player.getUniqueID();
-      boolean inRange = isPlayerInRangeOfAny(player, positions, hearingRangeSq);
-
-      if (inRange && !activePlayers.contains(playerId)) {
-        // Player entered range - start their client-side MovingSound
-        CsmLifeSafety.NETWORK.sendTo(
-            FireAlarmSoundPacket.start(scoped(channel), soundName, hearingRange, positions,
-                glitchy),
-            player);
-        activePlayers.add(playerId);
-      } else if (!inRange && activePlayers.contains(playerId)) {
-        // Player left range - stop their client-side MovingSound for this channel
-        CsmLifeSafety.NETWORK.sendTo(FireAlarmSoundPacket.stop(scoped(channel)), player);
-        activePlayers.remove(playerId);
-      }
-    }
-
-    // Clean up players who disconnected (use HashSet for O(1) lookup)
-    Set<UUID> onlinePlayerIds = new HashSet<>();
-    for (EntityPlayerMP p : players) {
-      onlinePlayerIds.add(p.getUniqueID());
-    }
-    activePlayers.removeIf(id -> !onlinePlayerIds.contains(id));
-  }
-
-  /**
-   * Stops a specific channel: sends stop packets to all active players on that channel.
-   */
-  private void stopChannel(List<EntityPlayerMP> players, String channel) {
-    lastSentPositions.remove(channel);
-    HashSet<UUID> activePlayers = channelActivePlayers.get(channel);
-    if (activePlayers == null || activePlayers.isEmpty()) {
-      return;
-    }
-    FireAlarmSoundPacket stopPacket = FireAlarmSoundPacket.stop(scoped(channel));
-    for (EntityPlayerMP player : players) {
-      if (activePlayers.contains(player.getUniqueID())) {
-        CsmLifeSafety.NETWORK.sendTo(stopPacket, player);
-      }
-    }
-    activePlayers.clear();
-  }
-
-  /**
-   * Stops all of this panel's channels: a stop for each channel to every player it is playing
-   * for. Never the stop-all packet, which would also silence every other panel the player hears.
-   */
-  private void stopAllChannels(List<EntityPlayerMP> players) {
-    for (String channel : new ArrayList<>(channelActivePlayers.keySet())) {
-      stopChannel(players, channel);
-    }
-    channelActivePlayers.clear();
-    lastActiveChannels.clear();
-  }
-
-  /**
-   * The name a channel goes out under: the panel's position appended, so two panels that play
-   * the same sound (or both run strobes) keep separate channels on a client that hears both.
-   * Shared names let one panel's start replace the other's positions and its stop put the other's
-   * sound and strobes out. The buzzer's channel already carries the position.
-   */
-  private String scoped(String channel) {
-    if (channel.startsWith(CHANNEL_BUZZER_PREFIX)) {
-      return channel;
-    }
-    return channel + "@" + getPos().getX() + "_" + getPos().getY() + "_" + getPos().getZ();
+    return channels;
   }
 
   /**
@@ -1307,23 +1191,14 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     if (world != null && !world.isRemote) {
       ResidentialInterconnect.setPanel(world, getPos(), null, null);
     }
-    if (world == null || world.isRemote || channelActivePlayers.isEmpty()) {
+    if (world == null || world.isRemote || channels == null || channels.isEmpty()) {
       return;
     }
-    stopAllChannels(world.getPlayers(EntityPlayerMP.class, p -> true));
-  }
-
-  /**
-   * Checks if a specific player is within hearing range of any position in the list.
-   */
-  private boolean isPlayerInRangeOfAny(EntityPlayerMP player, List<BlockPos> positions,
-      double hearingRangeSq) {
-    for (BlockPos pos : positions) {
-      if (player.getDistanceSq(pos) <= hearingRangeSq) {
-        return true;
-      }
-    }
-    return false;
+    // Every online player, not only this world's: one who has just changed dimension may still
+    // have the sound
+    MinecraftServer mcserv = FMLCommonHandler.instance().getMinecraftServerInstance();
+    channels.stopAll(mcserv != null ? mcserv.getPlayerList().getPlayers()
+        : world.getPlayers(EntityPlayerMP.class, p -> true));
   }
 
   /** How many linked appliances and initiating devices are in loaded chunks. */
@@ -1343,60 +1218,17 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   }
 
   /**
-   * Sorts the linked appliances into the lists the channels play from. Only appliances that sound
-   * for the zones in alarm go in (#335): an appliance in zone 0 sounds for any alarm, one in zone
-   * 1-8 while its zone is in alarm. The speakers are also kept whatever their zone, for the storm
+   * Sorts the linked appliances into the lists the channels play from
+   * ({@link FireAlarmApplianceSort}, shared with the NAC booster). Only appliances that sound for
+   * the zones in alarm go in (#335): an appliance in zone 0 sounds for any alarm, one in zone 1-8
+   * while its zone is in alarm. The speakers are also kept whatever their zone, for the storm
    * warning, which is not a zoned alarm. Rebuilt whenever the zones in alarm change.
    */
   private void rebuildApplianceCache() {
-    cachedVoiceEvacPositions = new ArrayList<>();
-    cachedHornGroups = new HashMap<>();
-    cachedStrobeOnlyPositions = new ArrayList<>();
-    cachedAllStrobePositions = new ArrayList<>();
-    cachedAllVoiceEvacPositions = new ArrayList<>();
-    cachedResidentialPositions = new ArrayList<>();
     int zones = getAlarmZones();
-
-    for (BlockPos bp : connectedAppliances) {
-      if (!world.isBlockLoaded(bp)) continue;
-
-      IBlockState blockStateAtPos = world.getBlockState(bp);
-      Block blockAtPos = blockStateAtPos.getBlock();
-
-      if (blockAtPos instanceof IStrobeBlock && world.getTileEntity(bp) == null) {
-        world.setTileEntity(bp, new TileEntityFireAlarmStrobe());
-      }
-
-      boolean hasStrobe = blockAtPos instanceof IStrobeBlock;
-      if (blockAtPos instanceof AbstractBlockFireAlarmSounderVoiceEvac) {
-        cachedAllVoiceEvacPositions.add(bp);
-      }
-      if (!FireAlarmZones.sounds(getApplianceZone(bp), zones)) {
-        continue;
-      }
-
-      if (blockAtPos instanceof AbstractBlockFireAlarmSounderVoiceEvac) {
-        cachedVoiceEvacPositions.add(bp);
-        if (hasStrobe) cachedAllStrobePositions.add(bp);
-      } else if (blockAtPos instanceof AbstractBlockFireAlarmSounder) {
-        AbstractBlockFireAlarmSounder sounder = (AbstractBlockFireAlarmSounder) blockAtPos;
-        String soundName;
-        if (blockAtPos instanceof ISoundIndexBlock) {
-          // Its tone is stored per placed block rather than in metadata, so it takes the world.
-          soundName = ((ISoundIndexBlock) blockAtPos)
-              .getSoundResourceName(world, bp, blockStateAtPos);
-        } else {
-          soundName = sounder.getSoundResourceName(blockStateAtPos);
-        }
-        if (soundName != null) {
-          cachedHornGroups.computeIfAbsent(soundName, k -> new ArrayList<>()).add(bp);
-          if (hasStrobe) cachedAllStrobePositions.add(bp);
-        } else if (hasStrobe) {
-          cachedStrobeOnlyPositions.add(bp);
-          cachedAllStrobePositions.add(bp);
-        }
-      }
-    }
+    FireAlarmApplianceSort sort =
+        FireAlarmApplianceSort.of(world, connectedAppliances, applianceZones, zones);
+    cachedResidentialPositions = new ArrayList<>();
 
     // Detectors with a strobe built in (the Gentex 710CS-C) are initiating devices, not
     // appliances, but their strobe flashes with the rest in an alarm
@@ -1416,13 +1248,15 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
         continue;
       }
       if (block instanceof IStrobeBlock) {
-        cachedStrobeOnlyPositions.add(bp);
-        cachedAllStrobePositions.add(bp);
+        sort.strobeOnly.add(bp);
+        sort.allStrobes.add(bp);
       }
       if (block instanceof BlockResidentialAlarm) {
         cachedResidentialPositions.add(bp);
       }
     }
+    cachedSort = sort;
+    cachedVoiceEvacPositions = sort.voiceEvac;
   }
 
   /**
@@ -1499,7 +1333,81 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   }
 
   private int countMissingDevices() {
-    return getMissingAppliances().size() + getMissingInitiatingDevices().size();
+    return getMissingAppliances().size() + getMissingInitiatingDevices().size()
+        + getMissingBoosters().size();
+  }
+
+  /**
+   * Indexes a NAC booster as driven by this panel. The booster keeps the link itself (it reads
+   * this panel's state); the index is what lets the panel count its boosters and supervise them.
+   *
+   * @param blockPos the booster's position
+   *
+   * @return {@code true} if it was not indexed already
+   *
+   * @since 2026.12
+   */
+  public synchronized boolean addLinkedBooster(BlockPos blockPos) {
+    BlockPos bp = blockPos.toImmutable();
+    if (linkedBoosters.contains(bp)) {
+      return false;
+    }
+    linkedBoosters.add(bp);
+    markDirty();
+    if (world != null && !world.isRemote) {
+      syncServerToClient(world);
+    }
+    return true;
+  }
+
+  /**
+   * Takes a NAC booster off this panel's index.
+   *
+   * @param blockPos the booster's position
+   *
+   * @return {@code true} if it was indexed
+   *
+   * @since 2026.12
+   */
+  public synchronized boolean removeLinkedBooster(BlockPos blockPos) {
+    boolean removed = linkedBoosters.remove(blockPos);
+    if (removed) {
+      afterUnlink();
+    }
+    return removed;
+  }
+
+  /**
+   * The NAC boosters indexed on this panel.
+   *
+   * @return an unmodifiable copy of their positions
+   *
+   * @since 2026.12
+   */
+  public List<BlockPos> getLinkedBoosters() {
+    return Collections.unmodifiableList(new ArrayList<>(linkedBoosters));
+  }
+
+  /**
+   * Indexed NAC boosters that are loaded but no longer a booster -- broken or replaced. A missing
+   * booster is trouble, as a missing appliance is: everything on it has gone quiet.
+   *
+   * @return the missing boosters' positions, in link order
+   *
+   * @since 2026.12
+   */
+  public List<BlockPos> getMissingBoosters() {
+    List<BlockPos> missing = new ArrayList<>();
+    if (world == null) {
+      return missing;
+    }
+    for (BlockPos bp : linkedBoosters) {
+      if (CsmChunks.isReallyLoaded(world, bp)
+          && !(world.getTileEntity(bp) instanceof TileEntityFireAlarmNacBooster)) {
+        missing.add(bp);
+      }
+    }
+    return missing;
   }
 
   /**
@@ -1547,9 +1455,11 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   public synchronized int removeMissingDevices() {
     List<BlockPos> appliances = getMissingAppliances();
     List<BlockPos> initiating = getMissingInitiatingDevices();
+    List<BlockPos> boosters = getMissingBoosters();
     connectedAppliances.removeAll(appliances);
     initiatingDevices.removeAll(initiating);
-    int removed = appliances.size() + initiating.size();
+    linkedBoosters.removeAll(boosters);
+    int removed = appliances.size() + initiating.size() + boosters.size();
     if (removed > 0) {
       afterUnlink();
     }
@@ -1567,10 +1477,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    * @since 2026.10
    */
   public synchronized int removeLinkedDevices(Predicate<BlockPos> which) {
-    int before = connectedAppliances.size() + initiatingDevices.size();
+    int before = connectedAppliances.size() + initiatingDevices.size() + linkedBoosters.size();
     connectedAppliances.removeIf(which);
     initiatingDevices.removeIf(which);
-    int removed = before - connectedAppliances.size() - initiatingDevices.size();
+    linkedBoosters.removeIf(which);
+    int removed = before - connectedAppliances.size() - initiatingDevices.size()
+        - linkedBoosters.size();
     if (removed > 0) {
       afterUnlink();
     }
@@ -1640,20 +1552,21 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     } else if (block != null && trouble) {
       sound = block.getBuzzerTroubleSound();
     }
+    FireAlarmNacChannels ch = channels();
     if (sound == null) {
       if (lastBuzzerSound != null) {
-        stopChannel(players, channel);
+        ch.stopChannel(players, channel);
         lastBuzzerSound = null;
       }
       return;
     }
     String resource = "csm:" + sound.getSoundName();
     if (!resource.equals(lastBuzzerSound)) {
-      stopChannel(players, channel);
+      ch.stopChannel(players, channel);
       lastBuzzerSound = resource;
     }
-    manageSoundForPlayers(players, Collections.singletonList(getPos()), channel, resource,
-        BUZZER_HEARING_RANGE);
+    ch.manage(players, Collections.singletonList(getPos()), channel, resource,
+        BUZZER_HEARING_RANGE, false);
   }
 
   /** Plays a one-off tone at the panel (the reset chirp). */

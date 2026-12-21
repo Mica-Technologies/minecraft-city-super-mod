@@ -7,7 +7,7 @@ a server owner edits, and what each entry does.
 
 | File | Written by | Holds |
 |---|---|---|
-| `config/csm.cfg` | Core | The general and performance options, plus the parking meter, shop, pawn shop, HVAC, Parks tool, zipline and automatic door settings, whichever modules you installed |
+| `config/csm.cfg` | Core | The general and performance options, plus the parking meter, shop, pawn shop, HVAC, Parks tool, zipline, fire alarm and automatic door settings, whichever modules you installed |
 | `config/csm_signage.cfg` | CSM: Signage & Advertising | Whether a server offers its own ads, and whether a client takes them |
 | `config/csm_technology.cfg` | CSM: Technology | The handheld radios: voice, messages and range on a server; the microphone and volume for a player (see [csm_technology.cfg](#csm_technologycfg)) |
 | `config/csm_biomes.cfg` | CSM: Biomes | Which climates' city biomes are registered (see [csm_biomes.cfg](#csm_biomescfg)) |
@@ -23,8 +23,8 @@ the next launch writes it again.
 !!! note "Most module settings live in Core's file"
     The parking settings are used only by CSM: Roads & Traffic, the shop and pawn settings only by
     CSM: Furniture & Novelties, the HVAC settings only by CSM: HVAC, the chainsaw and zipline
-    settings only by CSM: Parks & Greenery, and the automatic door settings only by CSM: Building
-    Materials. They all still live in Core's `csm.cfg`, and Core writes them whether or not those
+    settings only by CSM: Parks & Greenery, the fire alarm settings only by CSM: Life Safety, and the
+    automatic door settings only by CSM: Building Materials. They all still live in Core's `csm.cfg`, and Core writes them whether or not those
     modules are installed. An entry for a module you don't have does nothing. Three modules do
     write a file of their own: Signage & Advertising (`csm_signage.cfg`), Technology
     (`csm_technology.cfg`) and Biomes (`csm_biomes.cfg`).
@@ -394,6 +394,24 @@ before its landing anchor.
 | `maxLength` | `I:` | `128` | 4–512 | The longest line, in blocks from anchor to anchor, that the linker or `/csmzipline link` will string. Lines already strung keep working if this is lowered |
 | `maxSpeed` | `D:` | `14.0` | 2–40 | The fastest a rider goes, in blocks a second. 14 is about 31 mph |
 | `minSpeed` | `D:` | `3.0` | 0.5–10 | The trolley's own pull, in blocks a second: the slowest a rider goes outside the brake zone, and the speed on a level or rising line |
+
+### fireAlarms
+
+**Server.** The fire alarms from CSM: Life Safety (see
+[Fire Alarm Systems](../guides/fire-alarms.md#big-buildings)). A player hears an appliance within
+its range, and its volume falls off over that distance; a client needs no setting of its own, as
+the server sends the range with the sound. Changes apply on `/csm reloadconfig`, to sounds started
+after it.
+
+| Entry | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `hornHearingRange` | `I:` | `32` | 8–256 | How far, in blocks, a player hears a horn, bell or sounder, and sees its strobe flash, from the nearest one sounding |
+| `voiceEvacHearingRange` | `I:` | `48` | 8–256 | How far, in blocks, a player hears the voice evacuation message and the storm warning from the nearest speaker |
+| `keepAlarmingPanelsLoaded` | `B:` | `true` | | Whether a panel in alarm, or running the storm warning, keeps its own chunk loaded until it is reset, so a large building's far end keeps sounding with no player near the panel. Each such panel holds one Forge chunk loading ticket for one chunk |
+
+Forge limits how many chunk loading tickets one mod may hold: `maximumTicketCount` for
+`csm_lifesafety` in `config/forgeChunkLoading.cfg`, 200 by default. A panel past the limit sounds
+only while a player is near it, and the server log says so once.
 
 ### automaticDoors
 

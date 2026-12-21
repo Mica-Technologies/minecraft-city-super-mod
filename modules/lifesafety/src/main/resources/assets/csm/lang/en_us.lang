@@ -384,3 +384,6 @@ tile.smoke_detector_photoelectric.black.name=Photoelectric Smoke Detector (Black
 tile.eyewash_station_wall.name=Wall-Mounted Eyewash Station
 tile.eyewash_station_deck.name=Deck-Mounted Eyewash (Swing-Down)
 tile.home_fire_alarm_keypad.name=Home Fire & Security Keypad
+csm.fire_alarm_nac_booster.note=Drives fire alarm appliances far from their panel
+csm.fire_alarm_nac_booster.howto=Linker: select the panel, click the booster, then its appliances
+tile.fire_alarm_nac_booster.name=NAC Booster Power Supply

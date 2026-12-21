@@ -8,7 +8,9 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 ## Fire Alarm System
 
 The fire alarm system uses a channel-based `MovingSound` architecture. Key files:
-- `TileEntityFireAlarmControlPanel.java` -- Server-side: groups horns by sound, sends packets per channel
+- `TileEntityFireAlarmControlPanel.java` -- Server-side panel state; sounds its appliances through the two shared classes below
+- `FireAlarmApplianceSort.java` / `FireAlarmNacChannels.java` -- shared by the panel and the NAC booster: sort appliances (zones, horn groups, speakers, strobes), then start/update/stop each channel per player in range and in the same dimension
+- `FireAlarmRanges.java` -- the hearing ranges in force (server config `fireAlarms.hornHearingRange` 32, `voiceEvacHearingRange` 48); the client falloff uses the range in the packet
 - `FireAlarmSoundPacket.java` -- Network packet with `channel`, `soundResource`, `hearingRange`, `speakerPositions`
 - `FireAlarmSoundPacketHandler.java` -- Client-side: manages `Map<String, FireAlarmVoiceEvacSound>` by channel
 - `FireAlarmVoiceEvacSound.java` -- Client-side `MovingSound` with distance-based volume
@@ -34,6 +36,16 @@ converted in place from decorative blocks) detects and sounds; `ResidentialInter
 positional `world.playSound`. `BlockFireAlarmHomePanel` (`home_fire_alarm_keypad`) is the optional
 keypad. Details in `FIRE_ALARM_SYSTEM.md` § Zones and § Residential Smoke and CO Alarms.
 
+Range (2026-12): a sounding panel holds a Forge chunk ticket on its own chunk
+(`FireAlarmChunkKeeper`; callback registered in `CsmLifeSafety.preInit`, restored after a restart,
+released on reset/break, swept every 100 ticks; off with `fireAlarms.keepAlarmingPanelsLoaded`).
+`activateLinkedPanel` loads an unloaded panel's chunk on the server, so a far pull station still
+reports. `fire_alarm_nac_booster` (`BlockFireAlarmNacBooster`, `TileEntityFireAlarmNacBooster`,
+`NacBoosterState`) follows its panel through `FireAlarmPanelRegistry` and sounds its own appliances
+from where it is; the panel indexes its boosters (`nacB`) and a missing one is trouble.
+`FireAlarmAreaLink` loads the box's chunks before linking. Details in `FIRE_ALARM_SYSTEM.md`
+§ Keeping a sounding panel loaded, § Waking the panel, § NAC booster power supplies.
+
 Code 3 horn sound targets: ~4.024s total, bursts at ~0.040/1.020/2.000, ~9,900 burst RMS.
 Voice evac sound volume target: ~4,500 RMS.
 
@@ -51,7 +63,7 @@ Voice evac sound volume target: ~4,500 RMS.
   rectangles, two turned 45 degrees, since a square plus the same square turned 45 is a star
 - `gen_fire_protection.py` -- the Fire Protection tab (extinguishers, cabinets with doors that
   open, standpipe, fire department connections, riser room valves, the water motor gong, door
-  holders, sign plates, the lab's wall and deck eyewashes) and the new detectors, remote annunciator and home fire and security keypad in Fire Alarm & Detection;
+  holders, sign plates, the lab's wall and deck eyewashes) and the new detectors, remote annunciator, home fire and security keypad and NAC booster cabinet in Fire Alarm & Detection;
   `--check`, `--fragments`. The annunciator's face layout (`ANN_*`: the 4 x 20 LCD window, LED centres) is
   mirrored in pixels by `TileEntityRemoteAnnunciatorRenderer`; move one, move the other
 - `gen_standpipe_system.py` -- the connectable dry standpipe in Fire Protection: free-standing

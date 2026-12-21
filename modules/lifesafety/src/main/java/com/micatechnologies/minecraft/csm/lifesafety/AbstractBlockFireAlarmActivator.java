@@ -72,6 +72,20 @@ public abstract class AbstractBlockFireAlarmActivator extends AbstractBlockRotat
 
   abstract public int getBlockTickRate();
 
+  /**
+   * The device reports an alarm to its panel: a pull, a detection, a residential alarm tripping or
+   * {@code /csmfirealarm trigger}. Every caller is an alarm, never a routine look, so on the server
+   * a panel whose chunk is not loaded is loaded here (synchronously, as the panel is one chunk) and
+   * put in alarm; in alarm it then keeps its own chunk loaded ({@link FireAlarmChunkKeeper}). A pull
+   * station at the far end of a large building used to report "lost connection" whenever no player
+   * was near the panel. A device whose panel is gone or that has none still fails.
+   *
+   * @param world    the device's world
+   * @param blockPos the device
+   * @param p        the player who pulled it, or {@code null}
+   *
+   * @return whether a panel took the alarm
+   */
   public boolean activateLinkedPanel(World world, BlockPos blockPos, EntityPlayer p) {
     boolean activated = false;
     TileEntity tileEntityAtPos = world.getTileEntity(blockPos);
@@ -79,7 +93,20 @@ public abstract class AbstractBlockFireAlarmActivator extends AbstractBlockRotat
       TileEntityFireAlarmSensor tileEntityFireAlarmSensor =
           (TileEntityFireAlarmSensor) tileEntityAtPos;
       BlockPos linkedPanelPos = tileEntityFireAlarmSensor.getLinkedPanelPos(world);
-      if (linkedPanelPos != null && world.isBlockLoaded(linkedPanelPos)) {
+      // On the server, World.getTileEntity below loads the panel's chunk if it must (and only a
+      // generated one: a panel was placed there). The client only ever sees loaded chunks.
+      boolean reachable = linkedPanelPos != null && (world.isRemote
+          ? world.isBlockLoaded(linkedPanelPos)
+          : world.isValid(linkedPanelPos) && (world.isBlockLoaded(linkedPanelPos)
+              || world.getChunkProvider().isChunkGeneratedAt(linkedPanelPos.getX() >> 4,
+              linkedPanelPos.getZ() >> 4)));
+      if (reachable) {
+        if (!world.isRemote && !world.isBlockLoaded(linkedPanelPos)) {
+          // Woken for this report: a panel that goes into alarm keeps its chunk with a ticket,
+          // and one that does not is let go again at the end of the tick.
+          FireAlarmChunkKeeper.releaseLater(world,
+              new net.minecraft.util.math.ChunkPos(linkedPanelPos));
+        }
         TileEntity tileEntityAtLinkedPanelPos = world.getTileEntity(linkedPanelPos);
         if (tileEntityAtLinkedPanelPos instanceof TileEntityFireAlarmControlPanel) {
           TileEntityFireAlarmControlPanel fireAlarmControlPanel

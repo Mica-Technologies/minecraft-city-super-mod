@@ -250,6 +250,21 @@ public class CsmConfig {
   private static double ziplineMaxSpeed = FIELD_DEFAULT_ZIPLINE_MAX_SPEED;
   private static double ziplineMinSpeed = FIELD_DEFAULT_ZIPLINE_MIN_SPEED;
 
+  private static final String CATEGORY_FIRE_ALARMS = "fireAlarms";
+  private static final String CATEGORY_FIRE_ALARMS_DESCRIPTION =
+      "The Life Safety module's fire alarms (csm_lifesafety), on the server: how far a player "
+          + "hears the appliances, and whether a panel in alarm keeps its own chunk loaded. A "
+          + "player hears a horn, bell or sounder within hornHearingRange blocks of one, and a "
+          + "voice evacuation or storm message within voiceEvacHearingRange blocks of a speaker; "
+          + "the volume falls off over that distance. Applies on /csm reloadconfig, to sounds "
+          + "started after it.";
+  private static final int FIELD_DEFAULT_FIRE_ALARM_HORN_RANGE = 32;
+  private static final int FIELD_DEFAULT_FIRE_ALARM_VOICE_RANGE = 48;
+  private static final boolean FIELD_DEFAULT_FIRE_ALARM_KEEP_LOADED = true;
+  private static int fireAlarmHornRange = FIELD_DEFAULT_FIRE_ALARM_HORN_RANGE;
+  private static int fireAlarmVoiceRange = FIELD_DEFAULT_FIRE_ALARM_VOICE_RANGE;
+  private static boolean fireAlarmKeepLoaded = FIELD_DEFAULT_FIRE_ALARM_KEEP_LOADED;
+
   private static final String CATEGORY_PERFORMANCE = "performance";
   private static final String CATEGORY_PERFORMANCE_DESCRIPTION =
       "Client memory. Minecraft builds chunk meshes with a pool of builders in direct (off-heap) "
@@ -604,6 +619,22 @@ public class CsmConfig {
         "The trolley's own pull, in blocks a second: the slowest a rider goes outside the brake "
             + "zone, and the speed of a level or rising line.", 0.5, 10.0)
         .getDouble(FIELD_DEFAULT_ZIPLINE_MIN_SPEED);
+    config.setCategoryComment(CATEGORY_FIRE_ALARMS, CATEGORY_FIRE_ALARMS_DESCRIPTION);
+    fireAlarmHornRange = config.getInt("hornHearingRange", CATEGORY_FIRE_ALARMS,
+        FIELD_DEFAULT_FIRE_ALARM_HORN_RANGE, 8, 256,
+        "How far, in blocks, a player hears a fire alarm horn, bell or sounder, and sees its "
+            + "strobe flash, from the nearest one sounding.");
+    fireAlarmVoiceRange = config.getInt("voiceEvacHearingRange", CATEGORY_FIRE_ALARMS,
+        FIELD_DEFAULT_FIRE_ALARM_VOICE_RANGE, 8, 256,
+        "How far, in blocks, a player hears the voice evacuation message and the storm "
+            + "warning from the nearest speaker playing it.");
+    fireAlarmKeepLoaded = config.getBoolean("keepAlarmingPanelsLoaded", CATEGORY_FIRE_ALARMS,
+        FIELD_DEFAULT_FIRE_ALARM_KEEP_LOADED,
+        "Whether a fire alarm control panel in alarm (or running the storm warning) keeps its "
+            + "own chunk loaded until it is reset, so a large building's far end keeps sounding "
+            + "when no player is near the panel. Each such panel holds one Forge chunk loading "
+            + "ticket for one chunk, within the limits in config/forgeChunkLoading.cfg. Off, a "
+            + "panel whose chunk unloads goes quiet until a player comes back near it.");
     config.setCategoryComment(CATEGORY_PERFORMANCE, CATEGORY_PERFORMANCE_DESCRIPTION);
     performanceMode = config.getString(FIELD_KEY_PERFORMANCE_MODE, CATEGORY_PERFORMANCE,
         FIELD_DEFAULT_PERFORMANCE_MODE, FIELD_DESCRIPTION_PERFORMANCE_MODE,
@@ -766,6 +797,40 @@ public class CsmConfig {
    */
   public static double getZiplineMinSpeed() {
     return Math.min(ziplineMinSpeed, ziplineMaxSpeed);
+  }
+
+  /**
+   * How far a player hears a fire alarm horn, bell or sounder, in blocks. Read by the Life Safety
+   * module's panels and NAC boosters.
+   *
+   * @return the range, 8 to 256; 32 by default
+   *
+   * @since 2026.12
+   */
+  public static int getFireAlarmHornHearingRange() {
+    return fireAlarmHornRange;
+  }
+
+  /**
+   * How far a player hears a fire alarm's voice evacuation message or storm warning, in blocks.
+   *
+   * @return the range, 8 to 256; 48 by default
+   *
+   * @since 2026.12
+   */
+  public static int getFireAlarmVoiceEvacHearingRange() {
+    return fireAlarmVoiceRange;
+  }
+
+  /**
+   * Whether a fire alarm control panel in alarm keeps its own chunk loaded with a Forge ticket.
+   *
+   * @return whether alarming panels keep their chunk loaded; true by default
+   *
+   * @since 2026.12
+   */
+  public static boolean isFireAlarmKeepPanelsLoaded() {
+    return fireAlarmKeepLoaded;
   }
 
   /**

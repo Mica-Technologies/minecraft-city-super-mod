@@ -21,6 +21,14 @@ import net.minecraft.world.World;
  * holders, annunciators) are pointed at it. A device linked to another panel is moved, as a click
  * moves it; an appliance listed on another panel stays listed there too, as it would after a
  * click, since appliances keep no back-reference to find it by.
+ * <p>
+ * The chunks the box covers are loaded first ({@link #loadChunks}), so a building bigger than a
+ * player's view links in one pass. A 128-block box is at most 9 x 9 chunks; chunks never
+ * generated are not generated, and their cells still count as skipped.
+ * <p>
+ * A NAC booster in the box is pointed at the panel. With a booster as the target instead
+ * ({@link #link(World, TileEntityFireAlarmNacBooster, BlockPos, BlockPos, int)}), the appliances
+ * in the box are linked to the booster and taken off its panel.
  *
  * @author Mica Technologies
  * @since 2026.10
@@ -46,13 +54,21 @@ public final class FireAlarmAreaLink {
     public int initiatingAlready;
     public int followersLinked;
     public int followersAlready;
+    /** NAC boosters pointed at the panel. */
+    public int boostersLinked;
+    public int boostersAlready;
+    /** Appliances left alone because a NAC booster of this panel drives them. */
+    public int appliancesOnBoosters;
+    /** Booster linking only: appliances taken off the booster's panel, where they were listed too. */
+    public int appliancesMoved;
     /** Unlinking only: devices that were linked to this panel and no longer are. */
     public int unlinked;
-    /** Cells skipped because their chunk was not loaded. */
+    /** Cells skipped because their chunk was not loaded (and had never been generated). */
     public int unloaded;
 
     public int changed() {
-      return appliancesLinked + initiatingLinked + initiatingMoved + followersLinked + unlinked;
+      return appliancesLinked + initiatingLinked + initiatingMoved + followersLinked
+          + boostersLinked + unlinked;
     }
 
     /** One line for chat: what was linked, what already was, and what could not be reached. */
@@ -69,8 +85,17 @@ public final class FireAlarmAreaLink {
         sb.append(", ").append(followersLinked)
             .append(plural(followersLinked, " follower", " followers"));
       }
-      int already = appliancesAlready + initiatingAlready + followersAlready;
+      if (boostersLinked > 0) {
+        sb.append(", ").append(boostersLinked)
+            .append(plural(boostersLinked, " NAC booster", " NAC boosters"));
+      }
+      int already = appliancesAlready + initiatingAlready + followersAlready + boostersAlready;
       sb.append("; ").append(already).append(" already linked");
+      if (appliancesOnBoosters > 0) {
+        sb.append("; ").append(appliancesOnBoosters)
+            .append(plural(appliancesOnBoosters, " appliance", " appliances"))
+            .append(" left on this panel's NAC boosters");
+      }
       if (unloaded > 0) {
         sb.append("; ").append(unloaded).append(" blocks not loaded were skipped");
       }
@@ -116,15 +141,27 @@ public final class FireAlarmAreaLink {
   public static Result link(World world, TileEntityFireAlarmControlPanel panel, BlockPos a,
       BlockPos b, int zone) {
     checkVolume(a, b);
+    loadChunks(world, a, b);
     BlockPos panelPos = panel.getPos();
     Result result = new Result();
+    Set<BlockPos> onBoosters = appliancesOnBoosters(world, panel);
     for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
       if (!world.isBlockLoaded(cell)) {
         result.unloaded++;
         continue;
       }
       Block block = world.getBlockState(cell).getBlock();
-      if (block instanceof CsmFireAlarmLink.Follower) {
+      if (block instanceof BlockFireAlarmNacBooster) {
+        TileEntity te = world.getTileEntity(cell);
+        if (te instanceof TileEntityFireAlarmNacBooster) {
+          if (((TileEntityFireAlarmNacBooster) te).linkToPanel(panel)
+              == TileEntityFireAlarmSensor.LinkResult.ALREADY_LINKED) {
+            result.boostersAlready++;
+          } else {
+            result.boostersLinked++;
+          }
+        }
+      } else if (block instanceof CsmFireAlarmLink.Follower) {
         // another module's follower (a fare gate, a station gate)
         if (((CsmFireAlarmLink.Follower) block).followFireAlarmPanel(world, cell.toImmutable(),
             panelPos)) {
@@ -143,7 +180,9 @@ public final class FireAlarmAreaLink {
           }
         }
       } else if (block instanceof AbstractBlockFireAlarmSounder) {
-        if (panel.addLinkedAlarm(cell.toImmutable(), zone)) {
+        if (onBoosters.contains(cell)) {
+          result.appliancesOnBoosters++;
+        } else if (panel.addLinkedAlarm(cell.toImmutable(), zone)) {
           result.appliancesLinked++;
         } else {
           result.appliancesAlready++;
@@ -185,7 +224,9 @@ public final class FireAlarmAreaLink {
     checkVolume(a, b);
     BlockPos panelPos = panel.getPos();
     Result result = new Result();
+    loadChunks(world, a, b);
     Set<BlockPos> indexedBefore = new HashSet<>(panel.getLinkedInitiatingDevices());
+    indexedBefore.addAll(panel.getLinkedBoosters());
     // The panel's own lists are walked rather than the box, so a device that has since been
     // broken is unlinked too; only the devices' own back-references need the world.
     result.unlinked = panel.removeLinkedDevices(p -> inBox(p, a, b));
@@ -195,6 +236,17 @@ public final class FireAlarmAreaLink {
         continue;
       }
       Block block = world.getBlockState(cell).getBlock();
+      if (block instanceof BlockFireAlarmNacBooster) {
+        TileEntity te = world.getTileEntity(cell);
+        if (te instanceof TileEntityFireAlarmNacBooster
+            && panelPos.equals(((TileEntityFireAlarmNacBooster) te).getLinkedPanelPos())) {
+          ((TileEntityFireAlarmNacBooster) te).clearLinkedPanel();
+          if (!indexedBefore.contains(cell)) {
+            result.unlinked++;
+          }
+        }
+        continue;
+      }
       if (!(block instanceof IFireAlarmPanelFollower)
           && !(block instanceof AbstractBlockFireAlarmActivator)) {
         continue;
@@ -229,6 +281,7 @@ public final class FireAlarmAreaLink {
   public static Result interconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
       BlockPos b) {
     checkVolume(a, b);
+    loadChunks(world, a, b);
     Result result = new Result();
     BlockPos group = head.getInterconnectGroup();
     if (group == null) {
@@ -275,6 +328,7 @@ public final class FireAlarmAreaLink {
   public static Result disconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
       BlockPos b) {
     checkVolume(a, b);
+    loadChunks(world, a, b);
     Result result = new Result();
     BlockPos group = head.getInterconnectGroup();
     for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
@@ -294,6 +348,128 @@ public final class FireAlarmAreaLink {
       }
     }
     return result;
+  }
+
+  /**
+   * Links every appliance in the box to a NAC booster in one zone: the area form of clicking each
+   * with the booster selected. An appliance also listed on the booster's panel is taken off the
+   * panel ({@link Result#appliancesMoved}), so the booster alone sounds it. Initiating devices and
+   * followers report to panels, not boosters, and are left alone. Server side only.
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result link(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
+      BlockPos b, int zone) {
+    checkVolume(a, b);
+    loadChunks(world, a, b);
+    Result result = new Result();
+    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
+      if (!world.isBlockLoaded(cell)) {
+        result.unloaded++;
+        continue;
+      }
+      if (!(world.getBlockState(cell).getBlock() instanceof AbstractBlockFireAlarmSounder)) {
+        continue;
+      }
+      switch (booster.linkAppliance(cell.toImmutable(), zone)) {
+        case MOVED_FROM_PANEL:
+          result.appliancesMoved++;
+          result.appliancesLinked++;
+          break;
+        case LINKED:
+        case REZONED:
+          result.appliancesLinked++;
+          break;
+        default:
+          result.appliancesAlready++;
+      }
+    }
+    if (result.changed() > 0) {
+      booster.afterBulkLink();
+    }
+    return result;
+  }
+
+  /**
+   * Unlinks every appliance in the box from a NAC booster. Server side only.
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result unlink(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
+      BlockPos b) {
+    checkVolume(a, b);
+    Result result = new Result();
+    // the booster's own list is walked, so nothing in the world needs loading
+    result.unlinked = booster.removeLinkedDevices(p -> inBox(p, a, b));
+    return result;
+  }
+
+  /** One line for chat after linking a box to a NAC booster. */
+  public static String describeBoosterLink(Result result) {
+    StringBuilder sb = new StringBuilder("Linked ").append(result.appliancesLinked)
+        .append(result.appliancesLinked == 1 ? " appliance" : " appliances")
+        .append(" to the NAC booster");
+    if (result.appliancesMoved > 0) {
+      sb.append(" (").append(result.appliancesMoved).append(" moved off its panel)");
+    }
+    sb.append("; ").append(result.appliancesAlready).append(" already linked");
+    if (result.unloaded > 0) {
+      sb.append("; ").append(result.unloaded).append(" blocks not loaded were skipped");
+    }
+    return sb.toString();
+  }
+
+  /**
+   * Loads every chunk the box covers that has been generated, so a pass over the box sees the
+   * whole building and not only the part near a player. Synchronous: a 128-block box is at most
+   * 9 x 9 chunks, read from disk once, and only on a deliberate link. A chunk that was never
+   * generated is not generated here. They unload again in the usual way once nobody is near.
+   *
+   * @param world the world (does nothing on a client)
+   * @param a     one corner
+   * @param b     the other
+   *
+   * @return how many chunks had to be loaded
+   * @since 2026.12
+   */
+  public static int loadChunks(World world, BlockPos a, BlockPos b) {
+    if (world.isRemote) {
+      return 0;
+    }
+    int loaded = 0;
+    int cx0 = Math.min(a.getX(), b.getX()) >> 4;
+    int cx1 = Math.max(a.getX(), b.getX()) >> 4;
+    int cz0 = Math.min(a.getZ(), b.getZ()) >> 4;
+    int cz1 = Math.max(a.getZ(), b.getZ()) >> 4;
+    for (int cx = cx0; cx <= cx1; cx++) {
+      for (int cz = cz0; cz <= cz1; cz++) {
+        if (world.getChunkProvider().getLoadedChunk(cx, cz) == null
+            && world.getChunkProvider().isChunkGeneratedAt(cx, cz)) {
+          world.getChunk(cx, cz);
+          // Let it go again once the link is done, unless a player is watching it by then.
+          FireAlarmChunkKeeper.releaseLater(world, new net.minecraft.util.math.ChunkPos(cx, cz));
+          loaded++;
+        }
+      }
+    }
+    return loaded;
+  }
+
+  /** The appliances on a panel's NAC boosters that are loaded: a panel link leaves them there. */
+  private static Set<BlockPos> appliancesOnBoosters(World world,
+      TileEntityFireAlarmControlPanel panel) {
+    Set<BlockPos> out = new HashSet<>();
+    for (BlockPos bp : panel.getLinkedBoosters()) {
+      if (world.isBlockLoaded(bp)) {
+        TileEntity te = world.getTileEntity(bp);
+        if (te instanceof TileEntityFireAlarmNacBooster) {
+          out.addAll(((TileEntityFireAlarmNacBooster) te).getConnectedAppliances());
+        }
+      }
+    }
+    return out;
   }
 
   /** One line for chat after {@link #interconnect}. */
