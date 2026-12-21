@@ -97,7 +97,7 @@ container per jar.
 | `modules/powergrid` | `csm_powergrid` | CSM: Utilities | power grid, building services, water, sewer, gas, telecom (was Power Grid; mod id kept); requires Roads |
 | `modules/technology` | `csm_technology` | CSM: Technology | AV, computers, networking and racks, the school time and PA set |
 | `modules/furnishings` | `csm_furnishings` | CSM: Furniture & Novelties | `furniture`, `novelties`, the Market & Store tab and working shops |
-| `modules/building` | `csm_building` | CSM: Building Materials | `buildingmaterials`: materials, framing, interior finishes, construction site, stairs and railings |
+| `modules/building` | `csm_building` | CSM: Building Materials | `buildingmaterials`: materials, framing, interior finishes, construction site, stairs and railings, escalators |
 | `modules/tts` | `csm_tts` | CSM: Text to Speech | the Redstone TTS block and MaryTTS; requires Technology |
 | `modules/signage` | `csm_signage` | CSM: Signage & Advertising | ad kiosks, poster boards, billboards |
 | `modules/parks` | `csm_parks` | CSM: Parks & Greenery | street trees, tree tools, plantings, planters, park amenities |
@@ -286,7 +286,8 @@ its subsystem. What each one covers, a paragraph per doc:
 - **Life Safety:** `FIRE_ALARM_SYSTEM.md`, `EXIT_SIGN_SYSTEM.md`, `EMERGENCY_SERVICES.md`,
   `STATION_ALERTING_SYSTEM.md`
 - **Building Materials:** `WALL_MATERIALS.md`, `FRAMING_SYSTEM.md`, `STAIRS_AND_RAILINGS.md`,
-  `INTERIOR_FINISHES.md`, `DOORS.md`, `GARAGE_DOORS.md`, `CONSTRUCTION_SITE.md`
+  `INTERIOR_FINISHES.md`, `DOORS.md`, `GARAGE_DOORS.md`, `CONSTRUCTION_SITE.md`,
+  `ESCALATOR_SYSTEM.md`
 - **Furniture & Novelties:** `NOVELTIES_SYSTEM.md`, `SHOP_SYSTEM.md`, `PAWN_SHOP_SYSTEM.md`
 - **One doc each:** `LIGHTING_SYSTEM.md`, `HVAC_SYSTEM.md`, `UTILITIES_SYSTEM.md`,
   `ADVERTISING_SYSTEM.md` (Signage), `PARKS_GREENERY_SYSTEM.md`, `TECHNOLOGY_SYSTEM.md` and

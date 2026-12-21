@@ -139,6 +139,7 @@ nav:
       - Utilities: guides/utilities.md
       - Building Materials: guides/building-materials.md
       - Doors: guides/doors.md
+      - Escalators & Walkways: guides/escalators.md
       - Address Plaques: guides/address-plaques.md
       - Construction Site: guides/construction-site.md
       - Technology & Text to Speech: guides/technology.md
@@ -159,6 +160,7 @@ nav:
       - Commercial & Office: reference/commercial-office.md
       - Construction Site: reference/construction-site.md
       - Emergency Services: reference/emergency-services.md
+      - Escalators & Walkways: reference/escalators-and-walkways.md
       - Exits & Emergency Lighting: reference/exits-and-emergency-lighting.md
       - Fire Alarm & Detection: reference/life-safety.md
       - Fire Protection: reference/fire-protection.md

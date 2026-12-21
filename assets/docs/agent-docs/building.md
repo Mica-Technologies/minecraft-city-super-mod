@@ -48,6 +48,12 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   either corner for landings, #400) as OBJ, a set and MTL per finish,
   with a JSON icon from the level cell; the stairs keep vanilla's volumes and rotations without
   uvlock so the nosing stays at each tread's front; `--check`, `--fragments`, `--report`
+- `gen_escalators.py` -- the Escalators & Walkways tab: the tread textures (still, and the
+  eight-frame moving sprite with its `.mcmeta`, held 2 and 3 ticks so it scrolls at the belt's
+  0.025 blocks a tick), the landing plate, steel and panelled balustrades, the Escalator Module,
+  the planner icon, the cell's particle-only blockstate (its geometry is baked in Java by
+  `EscalatorCellModel`), and every lang key the planner, its screen and its messages use;
+  `--check`, `--fragments`
 - `gen_ceilings.py` -- the modern ceiling finishes (`BlockCeilingFinish`, full blocks): tegular,
   fissured and embossed tiles, perforated metal and pressed tin as `cube_all` textures with the
   relief shaded in; wood slats and corrugated metal storing the axis they run along; the open cell

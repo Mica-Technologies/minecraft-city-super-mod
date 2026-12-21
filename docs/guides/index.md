@@ -185,6 +185,13 @@ How each system works, and how to build with it.
     Doors that pair, close themselves and lock with a keypad, and garage doors built to the size of
     the opening, with openers.
 
+-   :material-escalator:{ .lg .middle } **[Escalators & Walkways](escalators.md)**
+
+    ---
+
+    Escalators and moving walkways built whole between two landings, that carry you up and along
+    and stop or reverse on redstone.
+
 -   :material-numeric:{ .lg .middle } **[Address Plaques](address-plaques.md)**
 
     ---

@@ -1,0 +1,87 @@
+# Escalators & Moving Walkways
+
+Escalators, moving walkways and inclined moving walkways for malls, stations and airport
+concourses. They're in the **CSM: Building Materials** module, in the **Escalators & Walkways**
+creative tab, and you don't place them block by block: the **Escalator Planner** builds a whole
+run between two landings.
+
+## Building a run
+
+1. Hold the **Escalator Planner** and click the **bottom landing**: the floor block a rider steps
+   on from. For an escalator or an inclined walkway you can click either end first; the lower one
+   is always the foot.
+2. Click the **top landing**: the floor block at the other end. The planner's screen opens.
+3. Pick what to build (below). The line under the choices says whether it fits, and if not, why
+   and where.
+4. **Preview** closes the screen and outlines the run in the world: green for the run, faint blue
+   for the space riders need above it, red for whatever is in the way. Click the air with the
+   planner to open the screen again.
+5. **Build**.
+
+Sneak-click with the planner to start over.
+
+The two landing blocks become the run's landing plates, flush with the floor, so click the floor
+blocks themselves (plain solid blocks, not slabs or anything with an inventory). Whatever the run
+replaces is put back when it comes down.
+
+## The choices
+
+| Choice | Options |
+|---|---|
+| **Type** | **Escalator**, **Moving walkway** (level), **Inclined walkway** |
+| **Width** | **1 person** (one block wide) or **2 people** (two lanes side by side) |
+| **2nd lane** | for two people: to the **right** or the **left** of the landings you clicked, looking from the first to the second |
+| **Runs** | **Up** or **Down** (a level walkway: toward the second landing or the first) |
+| **Redstone** | power on any part of the run **stops it** (an emergency stop) or **reverses it** |
+| **Balustrade** | **Glass**, **Brushed steel** or **Panelled** (solid) |
+| **Steps** | **Aluminium**, **Yellow edges** (aluminium with yellow safety lines) or **Black** |
+| **Handrail** | **Black**, **Red** or **Blue**, for the handrails and the comb plates |
+
+## How far apart the landings go
+
+The landings must line up along X or Z, and riders need **two clear blocks** above every part of
+the run.
+
+| Type | Climbs | Rise | Landings apart (rise H) |
+|---|---|---|---|
+| Escalator | 1 up for 2 along (about 27 degrees) | 1 to 12 blocks | 2H + 3 to 2H + 9 |
+| Inclined walkway | 1 up for 5 along (about 11 degrees) | 1 to 3 blocks | 5H + 3 to 64 |
+| Moving walkway | level | none | 3 to 64 |
+
+So an escalator up one storey of four blocks needs its landings 11 to 17 blocks apart. The flat
+steps at each end take up the difference, as on a real escalator. Real escalators climb at 30
+degrees; on the block grid that would need steps of seven different heights, so CSM's climb one
+block in two, with steps to scale (8 px deep and 4 px high).
+
+The first step of the incline sits one block above the lower floor, and the last one ends level
+with the upper floor, so the upper floor needs an opening over the escalator.
+
+## Riding
+
+Stand on the steps or pallets and you're carried at half a metre a second, the speed of a real
+escalator. Walk with it to go faster, against it to go slower, or sneak and still ride. Mobs ride
+too. Nobody takes fall damage stepping off at the bottom. The steps' grooves scroll at the speed
+you're carried, and stop when the run stops.
+
+## Redstone
+
+Redstone dust, a lever, a button or a powered block next to any part of a run reaches the whole
+run. With **Stops it**, power is an emergency stop; with **Reverses it**, power runs it the other
+way, for an escalator that changes direction with the rush hour.
+
+## Taking one down
+
+Break any part of a run and the whole run comes down: the floor blocks it replaced are put back
+and you get back the Escalator Modules it cost. Pick block on a run gives you the planner.
+
+## In survival
+
+A run costs one **Escalator Module** for every block of it (both lanes, landings included); the
+screen tells you how many, and the CSM Fabricator makes them. In creative a run is free.
+
+The planner is crafted:
+
+| | | |
+|---|---|---|
+| Sheet Metal | Control Board | Sheet Metal |
+| | Paper | |
