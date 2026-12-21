@@ -27,6 +27,9 @@ import org.junit.jupiter.api.Test;
  * its yield point, dwelled round the whole cycle, and the other barrier went unserved for one
  * cycle. Both now join the cycle in step.</p>
  *
+ * <p>A chunk load of an engine already in step adopts the stage it was saving
+ * ({@link RingBarrierState#beginAdopting}) and must stay in step the same way.</p>
+ *
  * <p>The program is the one from the issue, a one-way x two-way junction: ring 1 [1, 2, 4],
  * ring 2 [6, 7, 8], cycle 1500, offset 48, phase 4 coordinated (window 739-1500), every enabled
  * phase on MAX recall, no detection. The engine is ticked every 2 ticks, as the controller does
@@ -99,6 +102,18 @@ class CoordinatedRestartInStepTest {
     int firstChecked;
     /** Whether the coordinated phase was green through the whole of the other barrier's time. */
     boolean dwelled;
+    /** For a reload: whether the saved stage was adopted. */
+    boolean adopted;
+  }
+
+  /** How the engine that is checked comes to run the coordinated plan. */
+  enum Start {
+    /** A cold start at the switch point. */
+    COLD,
+    /** A program write from the FREE plan at the switch point (issue #408). */
+    RESTART,
+    /** A chunk load at the switch point of an engine that has run the plan since tick 0. */
+    RELOAD
   }
 
   /**
@@ -106,7 +121,8 @@ class CoordinatedRestartInStepTest {
    * coordinated one as the controller does; otherwise cold-start the coordinated program at the
    * same moment.
    */
-  private static Run run(long cycle, long switchAt, boolean restart) throws Exception {
+  private static Run run(long cycle, long switchAt, Start start) throws Exception {
+    boolean restart = start == Start.RESTART;
     TrafficSignalProgrammedPhasePlan free = plan(cycle, false);
     TrafficSignalProgrammedPhasePlan coord = plan(cycle, true);
     TrafficSignalControllerCircuits ckts = circuits(coord);
@@ -125,8 +141,29 @@ class CoordinatedRestartInStepTest {
       ringsStart += RingBarrierState.outputClearanceYellow(coord)
           + RingBarrierState.entryClearanceRed(coord);
     }
-    long firstCycle = Math.floorDiv(switchAt - OFFSET, cycle);
+    TrafficSignalPhase reloadFirst = null;
+    boolean reloaded = false;
     Run run = new Run();
+    if (start == Start.RELOAD) {
+      RingBarrierState old = new RingBarrierState();
+      for (long t = 0; t < switchAt; t += STEP) {
+        TrafficSignalPhase p = old.tick(coord, ckts, RingBarrierStateTest.NO_OVERLAPS, t, none);
+        shown = p != null ? p : shown;
+      }
+      ChunkLoadAdoptionTest.Reload r = ChunkLoadAdoptionTest.reload(old.servedState(), shown,
+          true, coord, ckts, switchAt, none);
+      rb = r.engine;
+      run.adopted = r.adopted;
+      reloadFirst = r.first;
+      reloaded = true;
+      if (!r.adopted) {
+        ringsStart += RingBarrierState.outputClearanceYellow(coord)
+            + RingBarrierState.entryClearanceRed(coord);
+      } else {
+        assertNull(r.first, "switch at " + switchAt + ": the reload changes nothing");
+      }
+    }
+    long firstCycle = Math.floorDiv(switchAt - OFFSET, cycle);
     run.firstChecked =
         (int) (Math.floorDiv(ringsStart - OFFSET + cycle - 1, cycle) - firstCycle);
     TrafficSignalPhase prev = shown;
@@ -135,7 +172,8 @@ class CoordinatedRestartInStepTest {
     long barrierA = cycle * 739L / 1500L;
     long[] coordInA = new long[CYCLES_RUN + 1];
     for (long t = switchAt; t < end; t += STEP) {
-      TrafficSignalPhase p = rb.tick(coord, ckts, RingBarrierStateTest.NO_OVERLAPS, t, none);
+      TrafficSignalPhase p = reloaded && t == switchAt ? reloadFirst
+          : rb.tick(coord, ckts, RingBarrierStateTest.NO_OVERLAPS, t, none);
       if (p != null) {
         if (prev != null) {
           String skipped =
@@ -174,12 +212,19 @@ class CoordinatedRestartInStepTest {
   }
 
   /** The start points that miss a phase or dwell the coordinated phase, with their tables. */
-  private static List<String> failures(long cycle, boolean restart) throws Exception {
+  private static List<String> failures(long cycle, Start start) throws Exception {
+    return failures(cycle, start, new int[1]);
+  }
+
+  /** {@link #failures(long, Start)}, counting the reloads that adopted in {@code adopted[0]}. */
+  private static List<String> failures(long cycle, Start start, int[] adopted)
+      throws Exception {
     List<String> bad = new ArrayList<>();
     for (int k = 0; k < SWITCH_POINTS; k++) {
       long switchAt = FREE_RUN + k * cycle / SWITCH_POINTS;
       switchAt -= switchAt % STEP;
-      Run run = run(cycle, switchAt, restart);
+      Run run = run(cycle, switchAt, start);
+      adopted[0] += run.adopted ? 1 : 0;
       boolean missed = false;
       for (int c = run.firstChecked; c < run.greens.length; c++) {
         for (long g : run.greens[c]) {
@@ -200,7 +245,7 @@ class CoordinatedRestartInStepTest {
       + "point: no whole-cycle dwell, every MAX-recall phase green in every cycle after it")
   void coldStartJoinsInStep() throws Exception {
     for (long cycle : new long[] {1500L, 3000L}) {
-      List<String> bad = failures(cycle, false);
+      List<String> bad = failures(cycle, Start.COLD);
       assertTrue(bad.isEmpty(), "cycle " + cycle + ": " + bad.size() + " of " + SWITCH_POINTS
           + " start points fail:" + String.join("\n", bad));
     }
@@ -212,9 +257,24 @@ class CoordinatedRestartInStepTest {
       + "green in every cycle after the changeover (issue #408)")
   void restartOntoCoordinatedPlanJoinsInStep() throws Exception {
     for (long cycle : new long[] {1500L, 3000L}) {
-      List<String> bad = failures(cycle, true);
+      List<String> bad = failures(cycle, Start.RESTART);
       assertTrue(bad.isEmpty(), "cycle " + cycle + ": " + bad.size() + " of " + SWITCH_POINTS
           + " switch points fail:" + String.join("\n", bad));
+    }
+  }
+
+  @Test
+  @DisplayName("a chunk load at every point of a coordinated cycle adopts the saved stage, "
+      + "changes nothing on the street and stays in step: no whole-cycle dwell, every "
+      + "MAX-recall phase green in every cycle after it")
+  void reloadOnACoordinatedPlanStaysInStep() throws Exception {
+    for (long cycle : new long[] {1500L, 3000L}) {
+      int[] adopted = new int[1];
+      List<String> bad = failures(cycle, Start.RELOAD, adopted);
+      assertTrue(bad.isEmpty(), "cycle " + cycle + ": " + bad.size() + " of " + SWITCH_POINTS
+          + " reload points fail:" + String.join("\n", bad));
+      assertTrue(adopted[0] == SWITCH_POINTS, "cycle " + cycle + ": " + adopted[0] + " of "
+          + SWITCH_POINTS + " reloads adopted the saved stage");
     }
   }
 }

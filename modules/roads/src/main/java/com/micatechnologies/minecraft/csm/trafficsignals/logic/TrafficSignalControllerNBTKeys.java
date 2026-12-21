@@ -291,8 +291,12 @@ public class TrafficSignalControllerNBTKeys {
   public static final String ADVANCED_PLAN = "tcAdv";
 
   /**
-   * The key for storing and retrieving the controller's ADVANCED-mode runtime snapshot (active ring
-   * phases, interval, elapsed, barrier, cycle position) so a chunk reload doesn't visibly glitch.
+   * The key for the controller's ADVANCED-mode ring stage, saved with the phase on display so a
+   * chunk load can take it up again without anything on the street changing
+   * ({@code RingBarrierState.ServedState}: per ring the phase, its vehicle and pedestrian interval,
+   * flags and sequence position, plus the barrier and the phase-next and locked calls). Written
+   * only while an ADVANCED engine is running normally with a phase on display; absent (any older
+   * save) means there is none, and a chunk load clears from the display instead.
    *
    * @since 2026.6
    */

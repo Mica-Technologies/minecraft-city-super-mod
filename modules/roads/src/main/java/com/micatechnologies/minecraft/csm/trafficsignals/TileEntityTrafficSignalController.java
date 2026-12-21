@@ -144,12 +144,26 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
 
   /**
    * Transient runtime state machine for ADVANCED (NEMA ring-and-barrier) operation. Rebuilt on
-   * demand (and on chunk load / controller reset); not persisted, so the controller re-derives its
-   * indications within one tick after loading.
+   * demand (and on chunk load / controller reset); not persisted itself, but a summary of the
+   * stage it serves is ({@link #savedServedState}), which a chunk load adopts so the street shows
+   * no change ({@link #takeOverAfterChunkLoad()}).
    *
    * @since 2026.6
    */
   private transient RingBarrierState advancedRuntime = null;
+
+  /**
+   * The ring stage read back from NBT with the phase on display, until a chunk load takes it up
+   * ({@link #takeOverAfterChunkLoad()}). Written back as it was if the controller is saved again
+   * before its first tick.
+   */
+  private transient RingBarrierState.ServedState savedServedState = null;
+
+  /**
+   * Whether the engine was just built to adopt the saved ring stage, so its first output still
+   * has to be checked against the phase on display before it is kept.
+   */
+  private transient boolean verifyAdoption = false;
 
   /** How often the linked pattern select switches are read, in ticks. */
   private static final long PATTERN_SWITCH_POLL_INTERVAL_TICKS = 20L;
@@ -766,15 +780,15 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     // Place the entire tick event in a try/catch block to catch any exceptions and enter fault
     // state
     try {
-      // A chunk load brings the phase on display back from NBT but not the ADVANCED engine,
-      // which is not saved. A new engine must not start over that display (see
-      // armRestartFlash): flash first. Before anything below can reset the controller and
-      // forget what is showing.
+      // A chunk load brings the phase on display back from NBT but not the ADVANCED engine. A
+      // new engine must not cold-start over that display (issue #445), and a chunk load is no
+      // reason to flash: the new engine takes over from it (takeOverAfterChunkLoad). Before
+      // anything below can reset the controller and forget what is showing; a reset from here
+      // on finds an engine running and flashes as any other does.
       if (advancedRuntime == null && !resumeOnPrimaryGreen
-          && operatingMode == TrafficSignalControllerMode.ADVANCED
-          && TrafficSignalStartupFlash.restartsThroughFlash(mode, operatingMode,
+          && TrafficSignalStartupFlash.adoptsOnChunkLoad(mode, operatingMode,
           isInFaultState(), currentPhase != null)) {
-        armRestartFlash();
+        takeOverAfterChunkLoad();
       }
 
       // Verify integrity of cached phases and reset controller if necessary. A cache built under
@@ -870,21 +884,44 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           return;
         }
         if (advancedRuntime == null) {
-          // A new engine only ever starts with nothing on display: out of flash, out of a
+          // A new engine only ever starts here with nothing on display: out of flash, out of a
           // fault, after a mode change or from dark. A restart over a live display went
-          // through the start-up flash first (armRestartFlash), and a rewritten program takes
-          // over from the display (restartAdvancedRuntime). Its ring state is not saved, so it
-          // starts at the plan's first barrier, or on the rest phases out of flash.
+          // through the start-up flash first (armRestartFlash), a chunk load took over from
+          // the display (takeOverAfterChunkLoad), and a rewritten program takes over from it
+          // too (restartAdvancedRuntime). This one starts at the plan's first barrier, or on
+          // the rest phases out of flash.
           advancedRuntime = new RingBarrierState();
           if (resumeOnPrimaryGreen) {
             // Out of flash: come up on the main street, whatever happens to be calling.
             advancedRuntime.beginOnRestPhases();
           }
         }
+        boolean patternSwitch = readPatternSwitches(tickTime);
         advancedRuntime.setRedAmberTicks(redAmberTime);
         advancedRuntime.setGreenFlashTicks(greenFlashTime);
-        advancedRuntime.setPatternSwitchOn(readPatternSwitches(tickTime));
+        advancedRuntime.setPatternSwitchOn(patternSwitch);
         newPhase = advancedRuntime.tick(getWorld(), plan, circuits, overlaps, tickTime);
+        if (verifyAdoption) {
+          // The safety net under a chunk load's adoption: the adopted engine is kept only if
+          // its first output shows every head what is on display. Otherwise it is dropped for
+          // one that clears from the display through yellow and all red.
+          verifyAdoption = false;
+          if (!advancedRuntime.wasAdopted()) {
+            LOGGER.debug("Traffic signal controller at " + getPos() + ": the saved ring stage"
+                + " does not fit the plan; clearing from the display after the chunk load");
+          } else if (RingBarrierState.reproduces(currentPhase, newPhase)) {
+            LOGGER.debug("Traffic signal controller at " + getPos() + ": took up the saved ring"
+                + " stage after the chunk load");
+          } else {
+            LOGGER.debug("Traffic signal controller at " + getPos() + ": the adopted ring stage"
+                + " would change the display; clearing from it after the chunk load instead");
+            advancedRuntime = RingBarrierState.takingOver(currentPhase);
+            advancedRuntime.setRedAmberTicks(redAmberTime);
+            advancedRuntime.setGreenFlashTicks(greenFlashTime);
+            advancedRuntime.setPatternSwitchOn(patternSwitch);
+            newPhase = advancedRuntime.tick(getWorld(), plan, circuits, overlaps, tickTime);
+          }
+        }
         int runningSlot = advancedRuntime.getActiveCoordinationSlot();
         if (runningSlot != runningPatternSlot) {
           runningPatternSlot = runningSlot;   // a pattern change: a few times a day
@@ -933,8 +970,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         // the offending head named instead of displaying it — exactly what a real MMU does on a
         // skipped yellow clearance. Manual mode changes, resets and power loss forget the phase
         // on display, so there is nothing to compare and they are not checked. A new ADVANCED
-        // engine is checked like any other tick: it starts with nothing on display, and one
-        // that ever started over a live display would be exactly the fault this is here for.
+        // engine is checked like any other tick: it starts with nothing on display or takes
+        // over from it (a chunk load, a program write), and one that ever cold-started over a
+        // live display would be exactly the fault this is here for.
         if (!isInFaultState()
             && (operatingMode == TrafficSignalControllerMode.NORMAL
                 || operatingMode == TrafficSignalControllerMode.ADVANCED)) {
@@ -1292,6 +1330,15 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           compound.getCompoundTag(TrafficSignalControllerNBTKeys.ADVANCED_PLAN));
     }
 
+    // The ring stage saved with the phase on display, for a chunk load to take up. Absent in a
+    // save from before it was kept: the chunk load then clears from the display instead. A
+    // re-read into a running controller (an NBT write) has its engine already: nothing to take up.
+    savedServedState = advancedRuntime == null
+        && compound.hasKey(TrafficSignalControllerNBTKeys.ADVANCED_RUNTIME)
+        ? RingBarrierState.ServedState.fromNBT(
+            compound.getCompoundTag(TrafficSignalControllerNBTKeys.ADVANCED_RUNTIME))
+        : null;
+
     // Load the traffic signal controller upgrade previous NBT data format flag
     if (compound.hasKey(TrafficSignalControllerNBTKeys.UPGRADED_PREVIOUS_NBT_FORMAT)) {
       upgradedPreviousNBTFormat = compound.getBoolean(
@@ -1346,11 +1393,10 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       // The flash program is precomputed from the plan's FLSH overrides.
       cachedPhases = new TrafficSignalPhases(getWorld(), circuits, programmedPhasePlan);
     }
+    savedServedState = null; // the old program's ring stage is nothing to take up
+    verifyAdoption = false;
     if (operatingMode == TrafficSignalControllerMode.ADVANCED && currentPhase != null) {
-      RingBarrierState fresh = new RingBarrierState();
-      fresh.beginAfter(currentPhase);
-      fresh.beginOnRestPhases();
-      advancedRuntime = fresh;
+      advancedRuntime = RingBarrierState.takingOver(currentPhase);
     } else {
       advancedRuntime = null;
     }
@@ -1524,6 +1570,19 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       compound.setTag(TrafficSignalControllerNBTKeys.ADVANCED_PLAN, programmedPhasePlan.toNBT());
     } else {
       compound.removeTag(TrafficSignalControllerNBTKeys.ADVANCED_PLAN);
+    }
+
+    // The ring stage the ADVANCED engine is serving, saved with the phase on display so that a
+    // chunk load can take it up without changing what the street shows (takeOverAfterChunkLoad).
+    // Before the first tick after a load it is the one read back, written again as it was.
+    RingBarrierState.ServedState served = null;
+    if (operatingMode == TrafficSignalControllerMode.ADVANCED && currentPhase != null) {
+      served = advancedRuntime != null ? advancedRuntime.servedState() : savedServedState;
+    }
+    if (served != null) {
+      compound.setTag(TrafficSignalControllerNBTKeys.ADVANCED_RUNTIME, served.toNBT());
+    } else {
+      compound.removeTag(TrafficSignalControllerNBTKeys.ADVANCED_RUNTIME);
     }
 
     // Write the upgrade previous NBT data format flag to NBT
@@ -3047,13 +3106,15 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   }
 
   /**
-   * Starts the start-up flash because the ADVANCED engine is about to be rebuilt from nothing
-   * while the heads show a phase. A new engine knows nothing of what is showing and comes up on
-   * its own first phases at once: started over a green it took that green, and every overlap
-   * with it, straight to red and brought the conflicting movement up in the same tick, with
-   * the conflict monitor seeing nothing because the phase on display had been forgotten. So the
-   * controller restarts as a real one does after its program is touched: it flashes, as when
-   * its power returns ({@link #onPowerRestored()}), and comes up on the rest phases.
+   * Starts the start-up flash because a reset (a panel edit, a link or unlink, a retiming, a
+   * rebuilt phase cache) is about to rebuild the engine from nothing while the heads show a
+   * phase. A new engine knows nothing of what is showing and comes up on its own first phases at
+   * once: started over a green it took that green, and every overlap with it, straight to red
+   * and brought the conflicting movement up in the same tick, with the conflict monitor seeing
+   * nothing because the phase on display had been forgotten. So the controller restarts as a
+   * real one does after its program is touched: it flashes, as when its power returns
+   * ({@link #onPowerRestored()}), and comes up on the rest phases. A chunk load is not such a
+   * restart and does not flash: see {@link #takeOverAfterChunkLoad()}.
    *
    * @see TrafficSignalStartupFlash#restartsThroughFlash
    * @since 2026.12
@@ -3062,6 +3123,43 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     if (getWorld() != null) {
       startupFlashUntilTick =
           TrafficSignalStartupFlash.armedUntil(mode, getWorld().getTotalWorldTime());
+    }
+  }
+
+  /**
+   * Builds the ADVANCED engine for a controller whose chunk has just loaded with a phase on
+   * display: the phase came back from NBT, the engine did not. No flash, since nobody touched the
+   * program. When the ring stage saved with the phase is there and every linked head in a loaded
+   * chunk shows what the phase gives it, the new engine adopts that stage
+   * ({@link RingBarrierState#beginAdopting}) and nothing on the street changes; its first output
+   * is still checked against the display before it is kept (in {@link #onTick()}). Otherwise (a
+   * save from before the stage was kept, or heads saved at another time than the controller and
+   * showing an older phase) it takes over from the display through yellow and all red and comes
+   * up on the rest phases ({@link RingBarrierState#takingOver}).
+   *
+   * @since 2026.12
+   */
+  private void takeOverAfterChunkLoad() {
+    RingBarrierState.ServedState saved = savedServedState;
+    savedServedState = null;
+    String why = null;
+    if (saved == null) {
+      why = "no ring stage was saved";
+    } else if (getWorld() != null) {
+      BlockPos disagrees = currentPhase.findHeadNotShowing(getWorld());
+      if (disagrees != null) {
+        why = "the head at " + disagrees + " does not show the phase on display";
+      }
+    }
+    if (why == null) {
+      advancedRuntime = new RingBarrierState();
+      advancedRuntime.beginAdopting(saved, currentPhase);
+      verifyAdoption = true;
+    } else {
+      LOGGER.debug("Traffic signal controller at " + getPos() + ": " + why
+          + "; clearing from the display after the chunk load");
+      advancedRuntime = RingBarrierState.takingOver(currentPhase);
+      verifyAdoption = false;
     }
   }
 
@@ -3103,6 +3201,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     overheightCircuitHoldTimers.clear();
     // Rebuild the ADVANCED state machine on any reset (mode change, device link/unlink, retiming).
     advancedRuntime = null;
+    savedServedState = null;
+    verifyAdoption = false;
     // Prune trailing empty circuits before regenerating phases
     pruneTrailingEmptyCircuits();
     if (regeneratePhaseCache) {

@@ -991,6 +991,79 @@ public class TrafficSignalPhase {
     return firstMissing;
   }
 
+  /**
+   * The first linked head, in a loaded chunk, that does not show what this phase gives it, or
+   * {@code null} when every loaded one does. A vehicle head is read from its block's colour and
+   * its tile entity's FYA, red+amber and green flash flags; a pedestrian head from its colour
+   * (walk green, flashing don't walk yellow, don't walk red). Push buttons are not read: their
+   * state is theirs. Heads in unloaded chunks are skipped: the controller writes them the phase
+   * when they load.
+   *
+   * <p>A chunk load asks this before adopting the saved ring stage: a head saved at another time
+   * than its controller (its chunk unloaded first, while the controller ran on) can show an older
+   * phase, and the saved stage then is not what the street shows.</p>
+   *
+   * @param world the world
+   *
+   * @return the first head that disagrees, or {@code null}
+   *
+   * @since 2026.12
+   */
+  public BlockPos findHeadNotShowing(World world) {
+    for (Map.Entry<BlockPos, Integer> entry : resolveVehicleSignalStates().entrySet()) {
+      BlockPos pos = entry.getKey();
+      if (!world.isBlockLoaded(pos)) {
+        continue;
+      }
+      int indication = entry.getValue();
+      if (!headShows(world, pos, indicationColor(indication))) {
+        return pos;
+      }
+      net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+      if (te instanceof com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) {
+        com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead head =
+            (com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) te;
+        if (head.isFyaActive() != (indication == INDICATION_FYA)
+            || head.isRedAmberActive() != (indication == INDICATION_RED_AMBER)
+            || head.isGreenFlashActive() != (indication == INDICATION_FLASHING_GREEN)) {
+          return pos;
+        }
+      }
+    }
+    BlockPos wrong = findPedestrianHeadNotShowing(world, walkSignals,
+        AbstractBlockControllableSignal.SIGNAL_GREEN);
+    if (wrong == null) {
+      wrong = findPedestrianHeadNotShowing(world, flashDontWalkSignals,
+          AbstractBlockControllableSignal.SIGNAL_YELLOW);
+    }
+    if (wrong == null) {
+      wrong = findPedestrianHeadNotShowing(world, dontWalkSignals,
+          AbstractBlockControllableSignal.SIGNAL_RED);
+    }
+    return wrong;
+  }
+
+  private static BlockPos findPedestrianHeadNotShowing(World world, List<BlockPos> signals,
+      int color) {
+    for (BlockPos pos : signals) {
+      if (!world.isBlockLoaded(pos)
+          || world.getBlockState(pos).getBlock() instanceof AbstractBlockTrafficSignalRequester) {
+        continue;
+      }
+      if (!headShows(world, pos, color)) {
+        return pos;
+      }
+    }
+    return null;
+  }
+
+  /** Whether the controllable signal at {@code pos} is a signal showing {@code color}. */
+  private static boolean headShows(World world, BlockPos pos, int color) {
+    net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+    return state.getBlock() instanceof AbstractBlockControllableSignal
+        && state.getValue(AbstractBlockControllableSignal.COLOR) == color;
+  }
+
   /** Pseudo-indication for the permissive flashing yellow arrow (distinct from solid green). */
   static final int INDICATION_FYA = 4;
 

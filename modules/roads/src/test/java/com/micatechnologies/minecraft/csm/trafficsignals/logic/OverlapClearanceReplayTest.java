@@ -47,7 +47,9 @@ import org.junit.jupiter.api.Test;
  * <p>The one thing that breaks them is a fresh engine started over a live display without
  * {@code beginAfter}, which is what {@code TileEntityTrafficSignalController.resetController}
  * (any panel edit, a link or unlink, a mode change, a cleared fault, a stale phase cache format)
- * and a chunk load do. The last test pins that down.</p>
+ * and, before the fix, a chunk load did. The last test pins down what a reset does instead (the
+ * start-up flash); {@link ChunkLoadAdoptionTest} what a chunk load does (it adopts the saved
+ * ring stage, or clears from the display, and never flashes).</p>
  */
 class OverlapClearanceReplayTest {
 
@@ -115,32 +117,32 @@ class OverlapClearanceReplayTest {
   }
 
   /** The controller ticks ADVANCED every 2 ticks. */
-  private static final long STEP = 2L;
+  static final long STEP = 2L;
 
-  private static final int C_PH2 = 0;
-  private static final int C_PH6 = 1;
-  private static final int C_PH5 = 2;
-  private static final int C_PH4 = 3;
-  private static final int C_OV6 = 4;
-  private static final int C_OV2 = 5;
-  private static final int C_OV5 = 6;
+  static final int C_PH2 = 0;
+  static final int C_PH6 = 1;
+  static final int C_PH5 = 2;
+  static final int C_PH4 = 3;
+  static final int C_OV6 = 4;
+  static final int C_OV2 = 5;
+  static final int C_OV5 = 6;
   private static final int CIRCUITS = 7;
 
   // The heads, named for what they are. x is the group, z the head within it.
-  private static final List<BlockPos> EB_THROUGH = heads(0, 2);
-  private static final BlockPos WB_KERB = new BlockPos(1, 64, 0);
-  private static final BlockPos WB_OUTER = new BlockPos(1, 64, 1);
-  private static final BlockPos WB_INNER = new BlockPos(1, 64, 2);
-  private static final BlockPos WB_BAY = new BlockPos(1, 64, 3);
-  private static final List<BlockPos> EB_LEFT = heads(2, 1);
-  private static final List<BlockPos> SIDE_STREET = heads(3, 2);
-  private static final List<BlockPos> BIKES = heads(4, 7);
-  private static final List<BlockPos> EB_BUS = heads(5, 1);
-  private static final List<BlockPos> BUS_CROSSINGS = heads(6, 5);
-  private static final List<BlockPos> WB_WALK = heads(7, 2);
-  private static final List<BlockPos> WB_BUTTONS = heads(8, 2);
-  private static final List<BlockPos> SIDE_WALK = heads(9, 6);
-  private static final List<BlockPos> SIDE_BUTTONS = heads(10, 6);
+  static final List<BlockPos> EB_THROUGH = heads(0, 2);
+  static final BlockPos WB_KERB = new BlockPos(1, 64, 0);
+  static final BlockPos WB_OUTER = new BlockPos(1, 64, 1);
+  static final BlockPos WB_INNER = new BlockPos(1, 64, 2);
+  static final BlockPos WB_BAY = new BlockPos(1, 64, 3);
+  static final List<BlockPos> EB_LEFT = heads(2, 1);
+  static final List<BlockPos> SIDE_STREET = heads(3, 2);
+  static final List<BlockPos> BIKES = heads(4, 7);
+  static final List<BlockPos> EB_BUS = heads(5, 1);
+  static final List<BlockPos> BUS_CROSSINGS = heads(6, 5);
+  static final List<BlockPos> WB_WALK = heads(7, 2);
+  static final List<BlockPos> WB_BUTTONS = heads(8, 2);
+  static final List<BlockPos> SIDE_WALK = heads(9, 6);
+  static final List<BlockPos> SIDE_BUTTONS = heads(10, 6);
 
   private static List<BlockPos> heads(int group, int count) {
     List<BlockPos> list = new ArrayList<>();
@@ -225,7 +227,7 @@ class OverlapClearanceReplayTest {
   }
 
   /** What the heads of each of the seven circuits show: one letter per circuit. */
-  private static final class Display {
+  static final class Display {
     final char[] circuit = new char[CIRCUITS];
     final Map<BlockPos, Integer> heads;
 
@@ -260,7 +262,7 @@ class OverlapClearanceReplayTest {
   }
 
   /** Holds every phase the engine hands back to the three rules. */
-  private static final class Monitor {
+  static final class Monitor {
     final TrafficSignalControllerCircuits ckts;
     final String name;
     TrafficSignalPhase shown;
@@ -331,7 +333,7 @@ class OverlapClearanceReplayTest {
   }
 
   /** Changing demand: cars, pedestrians, and detector calls for the preempts and priority. */
-  private static final class Traffic {
+  static final class Traffic {
     final Random random;
     final boolean vehicles;
     final boolean preempts;
@@ -666,10 +668,10 @@ class OverlapClearanceReplayTest {
   }
 
   @Test
-  @DisplayName("a controller reset or a chunk load over a live display goes through the "
-      + "start-up flash from every point of the cycle, and the engine that follows comes up on "
-      + "the rest phases and keeps the rules")
-  void resetOrChunkLoadOverALiveDisplayGoesThroughFlash() throws Exception {
+  @DisplayName("a controller reset over a live display goes through the start-up flash from "
+      + "every point of the cycle, and the engine that follows comes up on the rest phases and "
+      + "keeps the rules; a chunk load does not flash")
+  void resetOverALiveDisplayGoesThroughFlash() throws Exception {
     TrafficSignalProgrammedPhasePlan plan = plan(false);
     TrafficSignalControllerCircuits ckts = circuits();
     Demand none = new Demand();
@@ -683,11 +685,15 @@ class OverlapClearanceReplayTest {
         continue;
       }
       points++;
-      // The controller's decision, for a reset (the engine is running) and for a chunk load
-      // (the phase on display came back from NBT, the engine did not): flash first.
+      // The controller's decision for a reset (the engine is running): flash first. A chunk
+      // load (the phase on display came back from NBT, the engine did not) takes over from the
+      // display instead, without a flash (ChunkLoadAdoptionTest).
       assertTrue(TrafficSignalStartupFlash.restartsThroughFlash(
           TrafficSignalControllerMode.ADVANCED, TrafficSignalControllerMode.ADVANCED, false,
           shown != null), "a restart at " + t + " flashes first");
+      assertTrue(TrafficSignalStartupFlash.adoptsOnChunkLoad(
+          TrafficSignalControllerMode.ADVANCED, TrafficSignalControllerMode.ADVANCED, false,
+          shown != null), "a chunk load at " + t + " takes over from the display");
       long flashEnds = TrafficSignalStartupFlash.armedUntil(TrafficSignalControllerMode.ADVANCED,
           t);
       assertTrue(TrafficSignalStartupFlash.isActive(flashEnds, t));

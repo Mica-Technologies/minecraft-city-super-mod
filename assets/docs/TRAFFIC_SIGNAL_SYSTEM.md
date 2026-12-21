@@ -500,12 +500,21 @@ The waiting calls are served from there in turn. A manual mode change or a clear
 "leaving flash" and restarts the ordinary way. None of this is a progression, so the MMU does not
 judge it: the reset clears the previous phase it would compare against.
 
-**Restarting over a live display.** The same start-up flash runs whenever the ADVANCED
-ring engine would otherwise be rebuilt from nothing while the heads show a phase: a controller
-reset on a running ADVANCED controller (any single panel edit, a link or unlink, a timing change)
-and a chunk load, which brings the phase on display back but not the engine. The controller
-flashes for the start-up flash time and comes up on the rest phases. See ADVANCED_MODE_ASC3.md,
-"A restart over a live display goes through the start-up flash". A reset on a running NORMAL
+**Restarting over a live display.** The same start-up flash runs whenever an edit would
+otherwise rebuild the ADVANCED ring engine from nothing while the heads show a phase: a
+controller reset on a running ADVANCED controller (any single panel edit, a link or unlink, a
+timing change, a rebuilt phase cache). The controller flashes for the start-up flash time and
+comes up on the rest phases. See ADVANCED_MODE_ASC3.md, "A restart over a live display goes
+through the start-up flash". A **chunk load** is not an edit and never flashes. It brings the
+phase on display back from NBT but not the engine, so the controller also saves a summary of the
+ring stage (`tcAdvRt`), and the new engine adopts it: the street shows exactly what it showed,
+with every interval timed afresh from the load (a yellow, a red clearance, a walk or a flashing
+don't walk runs in full again, a green restarts its minimum green). When it cannot adopt (an
+older save with no summary, a linked head that shows something other than the phase on display,
+a stage the plan cannot run, or a first output that would not reproduce the display), it clears
+from the display instead: greens and FYA through yellow, all red, then the rest phases, as a
+program write does. See ADVANCED_MODE_ASC3.md, "A chunk load adopts the stage on display, without
+a flash". A reset on a running NORMAL
 controller flashes first too: it used to put its opening all-red up on the next tick, which held
 off any conflicting green but still took a green straight to red with no yellow. A NORMAL chunk
 load needs nothing, since NORMAL's state is saved. A mode change does not count as a restart
