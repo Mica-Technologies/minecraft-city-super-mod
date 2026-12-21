@@ -21,6 +21,12 @@ of the file names by module). Read the doc itself before changing its subsystem.
   line every part follows, why both sides of a one-wide flight share a world-relative slope and
   the blockstate mirrors the south and west edges, posts on every cell so a run needs no end
   state, why it is all OBJ, the stairs without uvlock, and the measured cost (about 21 ns a cell)
+- `assets/docs/ESCALATOR_SYSTEM.md` -- The Escalators & Walkways tab: the planner and its
+  screen, the 1-in-2 escalator and 1-in-5 ramp grid and why not 30 degrees, the landing spacing
+  rules, one cell block for every run (state, tile entity, collision), breaking a run whole and
+  the random-tick check, redstone stop or reverse, the ride handler (motion not position, who
+  moves whom), the baked model and the animated treads timed to the belt, the build packet's
+  checks, and the traps
 - `assets/docs/INTERIOR_FINISHES.md` -- The Interior Finishes tab: window blinds, shades and
   curtains (their own block hung against any window, joining into one blind, click to cycle the
   whole blind, redstone to close it, light taken by state), flooring (overlays on any floor and
