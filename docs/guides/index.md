@@ -286,4 +286,11 @@ How each system works, and how to build with it.
     Working shops players stock and price, and a pawn shop that buys and resells, with SUM
     money or emeralds.
 
+-   :material-bag-suitcase:{ .lg .middle } **[Conveyors and Baggage](conveyors.md)**
+
+    ---
+
+    Belts that really carry items and players: corners, hills, lifts, merges, sorters,
+    accumulation zones, photo-eyes, emergency stops, warning beacons and the bags to ride them.
+
 </div>

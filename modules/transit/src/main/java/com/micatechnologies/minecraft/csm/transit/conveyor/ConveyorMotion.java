@@ -1,0 +1,253 @@
+package com.micatechnologies.minecraft.csm.transit.conveyor;
+
+/**
+ * Moves one item one tick along the cell it is in. Pure: it reads cells through a
+ * {@link ConveyorGrid} and changes only the {@link BeltItem}, so it runs the same on the server,
+ * on the client (which predicts the same motion, so items glide between the server's position
+ * updates) and in the tests.
+ *
+ * <p>An item is described in the cell's own frame: how far along it is toward the exit
+ * ({@code along}, 0 at the entry edge, 1 at the exit edge) and how far off the middle line
+ * ({@code lateral}, positive to the right). Each tick it goes {@link #SPEED} further along; a
+ * one-wide belt also draws it toward the middle by up to the same amount, which is what turns an
+ * item fed in from the side (a corner, a merge) onto the belt's line. At the exit edge it goes
+ * into the next conveyor, into an inventory, waits, or falls off the end.</p>
+ *
+ * @since 2026.12
+ */
+public final class ConveyorMotion {
+
+  /** How far an item goes a tick: a sixteenth of a block, 1.25 blocks a second. */
+  public static final double SPEED = 1.0 / 16.0;
+
+  /** Where along an item waits at a belt's end that it cannot leave. */
+  public static final double HOLD_AT = 1.0 - SPEED / 2;
+
+  /** How far past a cell's exit edge an item handed on is put, to be in the next cell. */
+  static final double EDGE = 1.0E-4;
+
+  /** How far above a belt's surface an item is still caught by it rather than left to fall. */
+  public static final double CAPTURE_ABOVE = 0.3;
+
+  /** How far below a belt's surface an item is left alone (it is under the belt). */
+  public static final double CAPTURE_BELOW = 0.3;
+
+  /** What a step did. */
+  public enum Outcome {
+    /** The item is not this cell's to move (falling onto it, or under it). */
+    IGNORED,
+    /** Moved along, possibly into the next cell. */
+    MOVED,
+    /** Kept where it is: the belt is stopped, or its end is blocked or full. */
+    HELD,
+    /** Off the end of the belt, into the open: the world side lets it fall from here. */
+    DROPPED,
+    /** All of it went into an inventory; the world side removes the item. */
+    CONSUMED
+  }
+
+  private ConveyorMotion() {
+  }
+
+  /**
+   * Steps an item in the cell at {@code (cx, cy, cz)}.
+   *
+   * @param it     the item
+   * @param grid   the cells
+   * @param cell   the cell's description
+   * @param server whether this is the server, which alone routes and inserts
+   *
+   * @return what happened
+   */
+  public static Outcome step(BeltItem it, ConveyorGrid grid, int cx, int cy, int cz,
+      ConveyorCell cell, boolean server) {
+    int exit = cell.exit;
+    if (cell.router != null) {
+      exit = route(it, grid, cx, cy, cz, cell, server);
+    }
+    if (exit == ConveyorDirs.NONE) {
+      return Outcome.HELD;
+    }
+    double fx = it.x - cx;
+    double fz = it.z - cz;
+    double rel = it.y - cy;
+    double along = along(fx, fz, exit);
+    double lateral = lateral(fx, fz, exit);
+    if (cell.isLift()) {
+      return lift(it, grid, cx, cy, cz, cell, exit, along, lateral, rel, server);
+    }
+    double surface = cell.surfaceAt(along);
+    if (rel > surface + CAPTURE_ABOVE || rel < surface - CAPTURE_BELOW) {
+      return Outcome.IGNORED;
+    }
+    if (cell.stopped) {
+      place(it, cx, cy, cz, exit, along, lateral, cy + surface);
+      return Outcome.HELD;
+    }
+    double next = along + SPEED;
+    double nextLateral = cell.centring ? towardZero(lateral, SPEED) : lateral;
+    if (next < 1) {
+      place(it, cx, cy, cz, exit, next, nextLateral, cy + cell.surfaceAt(next));
+      return Outcome.MOVED;
+    }
+    return leave(it, grid, cx, cy, cz, cell, exit, along, next, nextLateral,
+        cy + cell.surfaceAt(1), server);
+  }
+
+  private static Outcome lift(BeltItem it, ConveyorGrid grid, int cx, int cy, int cz,
+      ConveyorCell cell, int exit, double along, double lateral, double rel, boolean server) {
+    double a = towardValue(along, 0.5, SPEED);
+    double l = towardZero(lateral, SPEED);
+    if (cell.stopped) {
+      place(it, cx, cy, cz, exit, along, lateral, it.y);
+      return Outcome.HELD;
+    }
+    boolean up = cell.kind == ConveyorCell.Kind.LIFT_UP;
+    ConveyorCell beyond = grid.cellAt(cx, up ? cy + 1 : cy - 1, cz);
+    boolean continues = beyond != null && beyond.kind == cell.kind;
+    if (continues) {
+      double r = rel + (up ? SPEED : -SPEED);
+      place(it, cx, cy, cz, exit, a, l, cy + r);
+      return Outcome.MOVED;
+    }
+    // the last cell: up or down to belt height, then out forward
+    if (Math.abs(rel - ConveyorCell.BELT) > 1e-9) {
+      double r = up ? Math.min(ConveyorCell.BELT, rel + SPEED)
+          : Math.max(ConveyorCell.BELT, rel - SPEED);
+      if (up && rel > ConveyorCell.BELT) {
+        r = ConveyorCell.BELT;
+      }
+      if (!up && rel < ConveyorCell.BELT) {
+        r = ConveyorCell.BELT;
+      }
+      place(it, cx, cy, cz, exit, a, l, cy + r);
+      return Outcome.MOVED;
+    }
+    double next = along + SPEED;
+    if (next < 1) {
+      place(it, cx, cy, cz, exit, next, l, cy + ConveyorCell.BELT);
+      return Outcome.MOVED;
+    }
+    return leave(it, grid, cx, cy, cz, cell, exit, along, next, l, cy + ConveyorCell.BELT,
+        server);
+  }
+
+  /** At the exit edge: on into the next conveyor, into an inventory, wait, or off the end. */
+  private static Outcome leave(BeltItem it, ConveyorGrid grid, int cx, int cy, int cz,
+      ConveyorCell cell, int exit, double along, double next, double lateral, double exitY,
+      boolean server) {
+    double holdAt = Math.min(Math.max(along, 0), HOLD_AT);
+    if (cell.holds) {
+      place(it, cx, cy, cz, exit, holdAt, lateral, exitY);
+      return Outcome.HELD;
+    }
+    int nx = cx + ConveyorDirs.dx(exit);
+    int nz = cz + ConveyorDirs.dz(exit);
+    int ny0 = (int) Math.floor(exitY + 1e-9);
+    int ny = ny0;
+    ConveyorCell nextCell = grid.cellAt(nx, ny0, nz);
+    if (nextCell == null && exitY - ny0 < 1e-6) {
+      // a surface ending exactly on a block line belongs to the cell below as much as above
+      ny = ny0 - 1;
+      nextCell = grid.cellAt(nx, ny, nz);
+    }
+    if (nextCell != null) {
+      if (nextCell.router == null && !nextCell.isLift()
+          && nextCell.exit == ConveyorDirs.opposite(exit)) {
+        // two belts running into each other: wait
+        place(it, cx, cy, cz, exit, holdAt, lateral, exitY);
+        return Outcome.HELD;
+      }
+      // strictly past the edge: going west or north, along 1 is x or z exactly on the block
+      // line, which floor() still counts as this cell
+      place(it, cx, cy, cz, exit, Math.max(next, 1 + EDGE), lateral,
+          Math.min(Math.max(exitY, ny), ny + 0.9999));
+      if (it.routeCell != BeltItem.NO_ROUTE) {
+        it.routeCell = BeltItem.NO_ROUTE;
+        it.routeExit = ConveyorDirs.NONE;
+        it.routeChanged = true;
+      }
+      return Outcome.MOVED;
+    }
+    ConveyorGrid.Beyond what = grid.beyond(nx, ny0, nz, exit, exitY - ny0);
+    if (what == ConveyorGrid.Beyond.INVENTORY) {
+      if (server && it.count > 0) {
+        int took = grid.insert(nx, ny0, nz, ConveyorDirs.opposite(exit), it, it.count);
+        it.count -= Math.max(0, Math.min(took, it.count));
+        if (it.count <= 0) {
+          return Outcome.CONSUMED;
+        }
+      }
+      place(it, cx, cy, cz, exit, holdAt, lateral, exitY);
+      return Outcome.HELD;
+    }
+    if (what == ConveyorGrid.Beyond.SOLID) {
+      place(it, cx, cy, cz, exit, holdAt, lateral, exitY);
+      return Outcome.HELD;
+    }
+    place(it, cx, cy, cz, exit, Math.max(next, 1 + EDGE), lateral, exitY);
+    return Outcome.DROPPED;
+  }
+
+  /** The exit a routing cell gives an item: the one it chose on entry, or a new choice. */
+  private static int route(BeltItem it, ConveyorGrid grid, int cx, int cy, int cz,
+      ConveyorCell cell, boolean server) {
+    long here = BeltItem.pack(cx, cy, cz);
+    if (it.routeCell == here && ConveyorDirs.valid(it.routeExit)) {
+      return it.routeExit;
+    }
+    if (!server) {
+      return cell.exit;   // the server's choice arrives by packet; straight on until then
+    }
+    if (cell.exit == ConveyorDirs.NONE) {
+      return ConveyorDirs.NONE;
+    }
+    int chosen = cell.router.route(it.key, cell.exit,
+        dir -> leadsSomewhere(grid, cx, cy, cz, dir));
+    it.routeCell = here;
+    it.routeExit = chosen;
+    it.routeChanged = true;
+    return chosen;
+  }
+
+  /** Whether an exit leads to a conveyor (level, or a block up or down) or an inventory. */
+  static boolean leadsSomewhere(ConveyorGrid grid, int cx, int cy, int cz, int dir) {
+    int nx = cx + ConveyorDirs.dx(dir);
+    int nz = cz + ConveyorDirs.dz(dir);
+    for (int dy = 0; dy >= -1; dy--) {
+      ConveyorCell c = grid.cellAt(nx, cy + dy, nz);
+      if (c != null && (c.router != null || c.isLift() || c.exit != ConveyorDirs.opposite(dir))) {
+        return true;
+      }
+    }
+    return grid.beyond(nx, cy, nz, dir, ConveyorCell.BELT) == ConveyorGrid.Beyond.INVENTORY;
+  }
+
+  static double along(double fx, double fz, int dir) {
+    return 0.5 + (fx - 0.5) * ConveyorDirs.dx(dir) + (fz - 0.5) * ConveyorDirs.dz(dir);
+  }
+
+  static double lateral(double fx, double fz, int dir) {
+    int r = ConveyorDirs.right(dir);
+    return (fx - 0.5) * ConveyorDirs.dx(r) + (fz - 0.5) * ConveyorDirs.dz(r);
+  }
+
+  private static void place(BeltItem it, int cx, int cy, int cz, int dir, double along,
+      double lateral, double y) {
+    int r = ConveyorDirs.right(dir);
+    it.x = cx + 0.5 + (along - 0.5) * ConveyorDirs.dx(dir) + lateral * ConveyorDirs.dx(r);
+    it.z = cz + 0.5 + (along - 0.5) * ConveyorDirs.dz(dir) + lateral * ConveyorDirs.dz(r);
+    it.y = y;
+  }
+
+  private static double towardZero(double v, double by) {
+    return towardValue(v, 0, by);
+  }
+
+  private static double towardValue(double v, double target, double by) {
+    if (Math.abs(v - target) <= by) {
+      return target;
+    }
+    return v > target ? v - by : v + by;
+  }
+}

@@ -11,6 +11,12 @@ import com.micatechnologies.minecraft.csm.transit.fare.FareGateOpModeHandler;
 import com.micatechnologies.minecraft.csm.transit.fare.FareGateOpModePacket;
 import com.micatechnologies.minecraft.csm.transit.fare.FareVendingPurchaseHandler;
 import com.micatechnologies.minecraft.csm.transit.fare.FareVendingPurchasePacket;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorFabricatorRules;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorFilterPacket;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorLines;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorRoutePacket;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorWarningPacket;
+import com.micatechnologies.minecraft.csm.transit.conveyor.EntityBaggage;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -105,6 +111,25 @@ public class CsmTransit {
         SplitFlapBoardPacket.Handler.class,
         SplitFlapBoardPacket.class,
         Side.SERVER);
+    NETWORK.registerMessage(
+        ConveyorRoutePacket.Handler.class,
+        ConveyorRoutePacket.class,
+        Side.CLIENT);
+    NETWORK.registerMessage(
+        ConveyorFilterPacket.Handler.class,
+        ConveyorFilterPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        ConveyorWarningPacket.Handler.class,
+        ConveyorWarningPacket.class,
+        Side.SERVER);
+
+    // Conveyor lines: start, stop and reverse, with their warnings
+    MinecraftForge.EVENT_BUS.register(new ConveyorLines.Events());
+    CsmFabricatorCosts.registerRule(ConveyorFabricatorRules.TAB_ID,
+        ConveyorFabricatorRules::price);
+    // Bags ride belts as themselves
+    EntityBaggage.register();
 
     // Canopy and shelter light switches, spread over a few ticks
     MinecraftForge.EVENT_BUS.register(new LightSwitchRipple.Events());

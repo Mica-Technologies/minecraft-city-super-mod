@@ -1,0 +1,139 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "housing": "csm:blocks/transit/conveyor/housing",
+    "grille": "csm:blocks/transit/conveyor/grille",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "lens": "csm:blocks/transit/conveyor/lens_lit",
+    "particle": "csm:blocks/transit/conveyor/housing"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        0.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel",
+          "uv": [
+            6.5,
+            15.5,
+            9.5,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            6.5,
+            15.5,
+            9.5,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#steel",
+          "uv": [
+            6.5,
+            15.5,
+            9.5,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            6.5,
+            15.5,
+            9.5,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0.5,
+        5
+      ],
+      "to": [
+        11,
+        4.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#grille",
+          "uv": [
+            5,
+            11.5,
+            11,
+            15.5
+          ]
+        },
+        "south": {
+          "texture": "#grille",
+          "uv": [
+            5,
+            11.5,
+            11,
+            15.5
+          ]
+        },
+        "east": {
+          "texture": "#grille",
+          "uv": [
+            5,
+            11.5,
+            11,
+            15.5
+          ]
+        },
+        "west": {
+          "texture": "#grille",
+          "uv": [
+            5,
+            11.5,
+            11,
+            15.5
+          ]
+        },
+        "up": {
+          "texture": "#housing",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#housing",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -21,7 +21,9 @@ public enum TransitSounds implements ICsmSound {
   VALIDATOR_DENY("validator_deny"),
   /** The self check-in kiosk printing a boarding pass: the printer's chatter and the cut. */
   KIOSK_PRINT("kiosk_print"),
-  SPLIT_FLAP("split_flap");
+  SPLIT_FLAP("split_flap"),
+  /** A baggage belt's warning buzzer: a harsh square-wave burst, once a second. */
+  CONVEYOR_BUZZER("conveyor_buzzer");
 
   private final String soundName;
 

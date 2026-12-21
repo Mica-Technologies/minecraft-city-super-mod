@@ -185,6 +185,12 @@ of the file names by module). Read the doc itself before changing its subsystem.
   pole fitting, the tray joining rule, Fabricator words from the display name and the
   `MOUNT_NOUNS` trap, the round-face and `model_depth.py` trap, the demo world, Phase 7 in
   progress and what was left out
+- `assets/docs/CONVEYOR_SYSTEM.md` -- Transit's Baggage & Conveyors: items stay entities moved
+  by the block they are on (no per-block ticking), the pure `ConveyorMotion` step the client
+  repeats to predict, ownership by `prevPos`, lines flooded on change and their redstone modes,
+  start-up warning and E-stop override, inventory I/O and why nothing is duplicated or lost,
+  the occupancy index the photo-eyes and accumulation zones read, filters and their packet,
+  the bags as an `EntityItem` subclass, the costs and the tests
 - `assets/docs/TRANSIT_SYSTEM.md` -- The Transit module: the fare gates (ticket, card and exit
   sensing, the gate's states, operator modes), the fare vending machine and its purchases, the
   ticket and stored-trip card, why the move from Technology kept every registry name, GUI id and

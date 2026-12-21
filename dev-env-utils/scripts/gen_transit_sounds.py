@@ -1,6 +1,7 @@
 """Synthesise the Transit module's sounds and write them as OGG Vorbis: the help point's connect
 chime, the ticket validator's accept and refuse tones (which the boarding pass scanner uses too)
-and the self check-in kiosk printing a boarding pass.
+the self check-in kiosk printing a boarding pass, the split-flap board, and the baggage
+conveyor's warning buzzer.
 
 Made here from decaying sines and envelopes, never recorded or taken from a sound library, with
 the helpers of gen_furniture_sounds.py (the door chime's struck bar, the card terminal's piezo)
@@ -84,12 +85,30 @@ def split_flap():
     return fs.place(total, [h for h in hits if h[0] < total - 0.06])
 
 
+def conveyor_buzzer():
+    """A baggage belt's start-up buzzer: a harsh, slightly rough square-ish tone near 400 Hz
+    (odd harmonics, a little 50 Hz flutter), held for most of a second with a quick attack and
+    release, so played once a second it reads as the pulsing klaxon of a belt about to move."""
+    dur = 0.7
+    t = fs.t_of(dur)
+    flutter = 1.0 + 0.012 * np.sin(2 * np.pi * 50 * t)
+    phase = 2 * np.pi * 410 * np.cumsum(flutter) / RATE
+    wave = np.zeros_like(t)
+    for k, a in ((1, 1.0), (3, 0.55), (5, 0.35), (7, 0.22), (9, 0.14), (11, 0.08)):
+        wave += a * np.sin(k * phase)
+    wave *= 0.85 + 0.15 * np.sign(np.sin(2 * np.pi * 25 * t))
+    wave = np.clip(wave / max(1e-9, np.max(np.abs(wave))) * 1.4, -1.0, 1.0)
+    wave *= fs.env_ad(len(t), 0.01, 0.06)
+    return fs.place(0.8, [(0.0, wave, 1.0)])
+
+
 SOUNDS = {
     'help_point_chime': (help_point_chime, 3200),
     'validator_accept': (validator_accept, 2600),
     'validator_deny': (validator_deny, 3000),
     'kiosk_print': (kiosk_print, 2400),
     'split_flap': (split_flap, 2000),
+    'conveyor_buzzer': (conveyor_buzzer, 3000),
 }
 
 

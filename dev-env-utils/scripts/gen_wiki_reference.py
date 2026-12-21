@@ -183,6 +183,12 @@ TABS = {
                    "shelters, bus station departure boards, fare gates, the fare vending "
                    "machine and the tickets and cards they take, station and platform fit-out, "
                    "station entrances and fare lines, and the airport terminal and airside."),
+    "tabtransitconveyors": ("transit-conveyors", "Transit - Baggage & Conveyors",
+                            "Baggage handling and item logistics: belts one and two wide, "
+                            "corners, end rollers, inclines and lifts, merges, splitters, "
+                            "diverters and accumulation zones, the inline screening machine "
+                            "and the carousels, photo-eyes, emergency stops, warning beacons "
+                            "and buzzers, and the bags that ride them."),
     "tabhealthcarepatientcare": ("healthcare-patient-care", "Healthcare - Patient Care",
                                  "Patient rooms and wards: hospital beds, patient headwalls, "
                                  "bedside monitors, IV poles, the room's furniture and TV, "
@@ -329,7 +335,7 @@ PAGE_ORDER = ["tabbuildingmaterials", "tabcommercialoffice", "tabconstructionsit
               "tabhvac", "tabinteriorfinishes", "tablifesafety", "tablighting", "tabmarketstore",
               "tabmaterials",
               "tabnovelties", "tabparks", "tabpowergrid", "tabresidential", "tabroadmarkings", "tabroadsigns", "tabsignage", "tabstairsrailings", "tabstreetscape", "tabstructureframing",
-              "tabtechnology", "tabtechcomputers", "tabtechnetworking", "tabtrafficaccessories", "tabtrafficpoles", "tabtrafficsignals", "tabtransit",
+              "tabtechnology", "tabtechcomputers", "tabtechnetworking", "tabtrafficaccessories", "tabtrafficpoles", "tabtrafficsignals", "tabtransit", "tabtransitconveyors",
               "tabtreesplants", "tabutilities", "tabvenuesseating", "tabvenuesarena",
               "tabvenuesconcourse", "tabvenuesballpark", "tabvenuesfootball", "tabvenuesbowling",
               "tabvenuescourts", "tabvenuesgolf", "tabvenuesskate", "tabworkzone",

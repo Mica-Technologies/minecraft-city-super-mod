@@ -284,7 +284,8 @@ cancelled. With the daylight cycle off, the boards stop too.
   side by side and stacked are a bank: each lists seven flights, continuing from the board to its
   left or above, so a bank of six shows the next 42 flights.
 - **The baggage carousel** joins on all four sides into a loop of any size (two blocks wide is
-  usual). The plates run clockwise round the loop.
+  usual). The plates run clockwise round the loop, and they really carry items and bags: feed it
+  from a belt (see [Conveyors and Baggage](conveyors.md)). Redstone stops it.
 - **Luggage carts**, a **cart rack**, and hanging signs for GATES, ARRIVALS, CHECK-IN, BAGGAGE CLAIM
   and GROUND TRANSPORT.
 

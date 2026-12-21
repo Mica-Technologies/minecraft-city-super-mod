@@ -82,11 +82,27 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (`split_flap()`: a black cell and edge frames; the flaps are the renderer's, and its
   `FLAP_PITCH`, `FLAP_SIZE` and `FLAP_MARGIN` must match `SplitFlapText` and the renderer, since
   the item model draws a one-block board's flaps from them), the baggage carousel (sixteen
-  tops by open sides, the plates animated clockwise), carts and the cart rack, the gate sign
+  tops by open sides, the plates animated clockwise, a still straight top for a stopped
+  carousel; written a second time as the Baggage & Conveyors tab's make-up carousel,
+  `conveyor_makeup_carousel`, with its own belt and skirt), carts and the cart rack, the gate sign
   (letter and number cells, 24 textures for 80 gates) and five hanging wayfinding signs with
   generic pictograms; airlines listed as `FlightSchedule.java` lists them; `--check`,
   `--fragments`. `gen_transit_sounds.py` synthesises the kiosk's printer and the split-flap
   board's clatter
+- `gen_transit_conveyors.py` -- the Baggage & Conveyors tab (Transit; CONVEYOR_SYSTEM.md):
+  every conveyor as a multipart over the four facings, one rule set for the frame, one per side
+  rail (left off by the actual-state `sides`) and the belt surface three times (running,
+  reversed, still, by the `stopped` and `reversed` bits); the belt is a 4-frame animated strip
+  whose slats move a texel a frame, the carrying speed. Belts, guarded and overhead, end stop,
+  feed head, accumulation zone, head and tail rollers (a drum from `pipe_x`, the head's motor
+  cover with its arrow), inclines and declines (`ramp_parts`: planes tilted 22.5 degrees with
+  rescale for the true 26.6, a bend drum across each end; the `_b` pieces in the hidden tab),
+  lifts, the two-wide belt and corners, gravity rollers, the drop chute, merge, splitter and
+  diverter (a label gantry), the screening machine's tunnel, the photo-eye, the E-stop and
+  pull-cord (a `latched` model each), the beacon, buzzer and combination (floor and wall models,
+  lit and unlit, the lit lens an 8-frame sweep with its `_e` companion), and the twelve bags
+  (`facing_state`); the lang for the GUIs and action-bar messages; `--check`, `--fragments`.
+  `gen_transit_sounds.py` synthesises the buzzer (`conveyor_buzzer`)
 - `gen_transit_airside.py` -- the airport airside pieces (Transit; no aircraft of any kind),
   importing the terminal's and the platforms' generators: elevated and inset airfield lights, the
   approach light bar, the beacon (eight lens sides, each an animated strip a frame apart, so the

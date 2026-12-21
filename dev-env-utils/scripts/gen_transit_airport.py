@@ -64,6 +64,7 @@ ASSETS = os.path.join(REPO, "modules", "transit", "src", "main", "resources", "a
 
 C = lc.Catalogue("gen_transit_airport.py", "transit/airport", "transit/airport", assets=ASSETS)
 TAB = "CsmTabTransit"
+CONVEYOR_TAB = "CsmTabTransitConveyors"
 HIDDEN = "CsmTabTransitHidden"
 
 B, win, flip, line = gp.B, gp.win, gp.flip, gp.line
@@ -550,6 +551,21 @@ def carousel_end():
     return img
 
 
+def first_frame(strip):
+    """An animated strip's first frame: the belt standing still."""
+    return strip.crop((0, 0, strip.width, strip.width))
+
+
+def makeup_skirt():
+    """A make-up carousel's side: safety-yellow painted steel over a black kick strip, the
+    baggage hall's look rather than the claim hall's stainless."""
+    img = grain(32, (222, 178, 32), 3, 672)
+    lc.rect(img, 0, 0, 32, 5, RUBBER)
+    lc.rect(img, 0, 5, 32, 6, lc.shade((222, 178, 32), 0.6))
+    lc.rect(img, 0, 27, 32, 32, (40, 40, 42))
+    return img
+
+
 def carousel_skirt():
     """A carousel's side, drawn to be squeezed onto its 7.6 units: a black rubber bumper along
     the top over brushed stainless."""
@@ -785,6 +801,12 @@ def register_textures():
         "body_alarm": lambda: body_screen(2),
         "beam": lambda: grain(16, (58, 60, 64), 2, 658),
         "carousel_belt": lambda: conveyor(32, 8, 8, (40, 42, 46), (84, 86, 92), 659),
+        "carousel_belt_still": lambda: first_frame(
+            conveyor(32, 8, 8, (40, 42, 46), (84, 86, 92), 659)),
+        "makeup_belt": lambda: conveyor(32, 8, 8, (92, 96, 102), (140, 144, 150), 671),
+        "makeup_belt_still": lambda: first_frame(
+            conveyor(32, 8, 8, (92, 96, 102), (140, 144, 150), 671)),
+        "makeup_skirt": makeup_skirt,
         "carousel_corner": carousel_corner, "carousel_end": carousel_end,
         "carousel_skirt": carousel_skirt,
         "carousel_island": lambda: grain(16, STAINLESS, 4, 661),
@@ -817,7 +839,7 @@ def register_textures():
         tex["gate_number_%d" % n] = (lambda n=n: gate_number(n))
     for name, draw in tex.items():
         C.texture(name)(draw)
-    for name, frametime in (("xray_belt", 3), ("carousel_belt", 2)):
+    for name, frametime in (("xray_belt", 3), ("carousel_belt", 2), ("makeup_belt", 2)):
         C.extra["textures/blocks/transit/airport/%s.png.mcmeta" % name] = \
             '{\n  "animation": {\n    "frametime": %d\n  }\n}\n' % frametime
 
@@ -1656,17 +1678,21 @@ SKIRT_H = 7.6
 BELT_TOP = 7.0
 
 
-def carousel():
+def carousel(reg="airport_baggage_carousel", belt="carousel_belt", skirt="carousel_skirt",
+             names=("Baggage Carousel", "Gepäckband", "Cinta de Equipaje", "Bagageband"),
+             tab=TAB):
     """A baggage carousel, one block at a time: pieces side by side join on all four sides
     (north to west, world sides, actual state) into a loop of any size. A side with no carousel
     beyond it gets the stainless skirt and its rubber bumper. The top depends on which sides are
     open: one open side is a straight run of plates moving clockwise round the loop (along the
     open side, seen from above), two open sides that meet are a corner the plates turn on, none
-    is the middle island, and anything else a round end plate."""
-    reg = "airport_baggage_carousel"
-    tex = {"belt": C.T("carousel_belt"), "corner": C.T("carousel_corner"),
+    is the middle island, and anything else a round end plate. Bags ride it the same way
+    (CONVEYOR_SYSTEM.md); stopped (with the belts that feed it) its plates stand still. The
+    make-up carousel is the same block in the baggage hall's yellow and plain steel."""
+    tex = {"belt": C.T(belt), "belt_still": C.T(belt + "_still"),
+           "corner": C.T("carousel_corner"),
            "end": C.T("carousel_end"), "island": C.T("carousel_island"),
-           "skirt": C.T("carousel_skirt"), "lip": C.T("rubber"), "particle": C.T("carousel_skirt")}
+           "skirt": C.T(skirt), "lip": C.T("rubber"), "particle": C.T(skirt)}
     models = {}
     rules = []
 
@@ -1676,6 +1702,7 @@ def carousel():
                                      uv={"up": [0, 0, 16, 16]})])
         return C.M(m)
     straight = top("straight", "belt")
+    still = top("straight_still", "belt_still")
     corner = top("corner", "corner")
     end = top("end", "end")
     island = top("island", "island", 6.6)
@@ -1708,16 +1735,22 @@ def carousel():
             model, y = corner, turn[first]
         else:
             model, y = end, 0
+        when = {s: ("true" if joined[s] else "false") for s in order}
+        if model == straight:
+            for stopped, m in (("false", straight), ("true", still)):
+                apply = {"model": m}
+                if y:
+                    apply["y"] = y
+                rules.append({"when": dict(when, stopped=stopped), "apply": apply})
+            continue
         apply = {"model": model}
         if y:
             apply["y"] = y
-        rules.append({"when": {s: ("true" if joined[s] else "false") for s in order},
-                      "apply": apply})
+        rules.append({"when": when, "apply": apply})
     item = lc.model(tex, models["%s_straight" % reg]["elements"] + models[sm]["elements"])
     item["display"] = gui_display(0.6)
-    C.add(reg, 'new BlockBaggageCarousel("%s")' % reg,
-          names_of("Baggage Carousel", "Gepäckband", "Cinta de Equipaje", "Bagageband"),
-          models, {"multipart": rules}, item=item, tab=TAB)
+    C.add(reg, 'new BlockBaggageCarousel("%s")' % reg, names_of(*names),
+          models, {"multipart": rules}, item=item, tab=tab)
 
 
 # ------------------------------------------------------------------------------------------
@@ -1929,6 +1962,9 @@ boards()
 boards_large()
 split_flap()
 carousel()
+carousel("conveyor_makeup_carousel", "makeup_belt", "makeup_skirt",
+         ("Make-Up Carousel", "Sortierkarussell", "Carrusel de Clasificación",
+          "Sorteringskarusell"), CONVEYOR_TAB)
 gate_sign()
 wayfinding_signs()
 wayfinding_panel()

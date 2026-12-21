@@ -1,0 +1,48 @@
+{
+  "variants": {
+    "facing=up,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_floor"
+    },
+    "facing=down,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_floor",
+      "x": 180
+    },
+    "facing=north,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall"
+    },
+    "facing=east,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall",
+      "y": 270
+    },
+    "facing=up,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_floor_lit"
+    },
+    "facing=down,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_floor_lit",
+      "x": 180
+    },
+    "facing=north,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall_lit"
+    },
+    "facing=east,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall_lit",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall_lit",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "csm:transit/conveyor/conveyor_beacon_wall_lit",
+      "y": 270
+    }
+  }
+}

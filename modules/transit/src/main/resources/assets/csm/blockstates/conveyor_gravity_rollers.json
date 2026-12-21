@@ -1,0 +1,117 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_gravity_rollers_rail_right",
+        "y": 270
+      }
+    }
+  ]
+}
