@@ -99,7 +99,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   rescale for the true 26.6, a bend drum across each end; the `_b` pieces in the hidden tab),
   lifts, the two-wide belt and corners, gravity rollers, the drop chute, merge, splitter and
   diverter (a label gantry), the screening machine's tunnel, the photo-eye, the E-stop and
-  pull-cord (a `latched` model each), the beacon, buzzer and combination (floor and wall models,
+  pull-cord (a `latched` model each), the swing-arm and pop-up diverters and the right-angle
+  transfer (their moving parts are `TileEntityConveyorGateRenderer`'s, so only housings and the
+  clear-ground slot overlays here), the tag printer and reader, the status panel (its
+  `PANEL_SCREEN_*` are the renderer's `SCREEN_*`), the beacon, buzzer and combination (floor and wall models,
   lit and unlit, the lit lens an 8-frame sweep with its `_e` companion), and the twelve bags
   (`facing_state`); the lang for the GUIs and action-bar messages; `--check`, `--fragments`.
   `gen_transit_sounds.py` synthesises the buzzer (`conveyor_buzzer`)

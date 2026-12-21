@@ -39,9 +39,15 @@ cell's motion in its block state.
 | `conveyor_merge` | `MERGE` | Takes from both sides and behind |
 | `conveyor_splitter` | `SPLITTER` | Round robin over ahead, left and right, skipping a blocked exit |
 | `conveyor_diverter` | `DIVERTER` | Filter (item, ore name, mod; up to 9 entries) sends matches left or right, the rest straight |
+| `conveyor_swing_diverter` | `SWING_DIVERTER` | A diverter whose arm swings out of its side housing (animated); fires by filter, or on every item while powered |
+| `conveyor_popup_diverter` | `POPUP_DIVERTER` | The same, angled wheels popping up through the belt |
+| `conveyor_right_angle_transfer` | `TRANSFER` | Items to go off stop in the middle, strips lift them, they leave at a right angle; by filter or redstone |
+| `conveyor_tag_printer` | `TAG_PRINTER` | Prints its destination code on every item it carries (and on a bag in hand) |
+| `conveyor_tag_reader` | `TAG_READER` | Sends items whose destination tag it lists off to its side; every item while powered |
 | `conveyor_screening_machine` | `SCREENING` | A diverter whose filter lists suspect items: a match alarms, sounds and lights its comparator |
 | `conveyor_makeup_carousel` | (`BlockBaggageCarousel`) | The claim carousel's model, run clockwise; items ride round it |
 | `conveyor_photo_eye` | (`BlockConveyorPhotoEye`) | Redstone from what crosses the belt cell in front of it |
+| `conveyor_status_panel` | (`BlockConveyorStatusPanel`) | The line's state, items a minute and total |
 | `conveyor_estop`, `conveyor_pull_cord` | (`BlockConveyorEStop`) | Latching emergency stop |
 | `conveyor_beacon`, `_buzzer`, `_beacon_buzzer` | (`BlockConveyorWarning`) | Start-up and items warnings |
 | `baggage_*` (12) | (`BlockBagProp`) | Bags: a decorative block, and a bag-shaped item on a belt (`EntityBaggage`) |
@@ -80,8 +86,9 @@ device's warning time (4 s default) while it warns. The result is written to eve
 meta (`facing | stopped << 2 | reversed << 3`), so motion survives a restart and costs nothing
 to read.
 
-Pieces that do not vote (`IConveyorBlock.votes`): unpowered pieces (gravity rollers, chute) and
-accumulation zones, whose redstone is their own. Unpowered pieces are also not driven
+Pieces that do not vote (`IConveyorBlock.votes`): unpowered pieces (gravity rollers, chute), and
+those whose redstone is their own (`ConveyorType.ownsRedstone`): accumulation zones, the gates
+(swing-arm, pop-up, transfer) and the tag reader, which fire on it. Unpowered pieces are also not driven
 (`drivenByLine`): their state never changes.
 
 **Static reverse.** Sneak-click with an empty hand turns a piece round (facing flipped; a slope
@@ -158,6 +165,53 @@ model swap and an animated texture with an emissive `_e` companion (listed in
 `emissive/csm_transit.txt`), not a renderer, and nothing is sent each tick. Settings GUI id 84,
 `ConveyorWarningPacket` (C2S, reach-checked, values clamped).
 
+## Gates: swing-arm, pop-up and right-angle transfer
+
+They route as a diverter does (`ConveyorRouter.Diverter`, the filter GUI), and also fire on
+redstone: `BlockConveyor.describe` sets the diverter `forced` while the cell is powered, and a
+forced diverter sends every item off to its side (if that side leads anywhere).
+
+The right-angle transfer's cell has `ConveyorCell.transfer`: an item routed to a side is first
+carried to the middle along the line, waits `ConveyorMotion.TRANSFER_TICKS` (10) there while the
+strips lift it (`BeltItem.dwell`, saved on the entity as `csmConvDwell`, cleared when it leaves),
+and only then leaves at a right angle. Items going straight pass without stopping.
+
+**Animation, and why this way.** The moving part (the arm, the wheels, the strips) is not in the
+baked model: at rest the arm is tucked inside its side housing and the wheels and strips are under
+the belt, so the baked model is the whole picture. `TileEntityConveyorGateRenderer` (bound to
+`TileEntityConveyorGate`, used only by the three gates) draws the moving part while it fires, and
+otherwise returns after one comparison, so an idle gate costs next to nothing a frame. The client
+learns of a firing from the route packet the server already sends for each routed item, so firing
+sends nothing extra. The alternative, a block state for "fired", would rebuild the chunk section
+twice for every diverted item, which costs more on a busy sorter than a few boxes drawn for 16
+ticks.
+
+## Destination tags
+
+`BagTags`: a code of 1 to 8 capitals, digits or dashes. A stack's destination is its NBT tag
+`CsmBagTag`, else a code after a `#` in its custom name (`"Blue case #LAX"`, so an anvil tags a
+bag too). `ConveyorItemKey.destination` carries it to the routers; tooltips show it
+(`BagTagTooltip`).
+
+- **Printer** (`TAG_PRINTER`): a belt that prints its code on every item it carries
+  (`IConveyorBlock.onCarried`, server only, once: it skips an item already tagged with it), and
+  on the stack in the hand of a player who right-clicks it.
+- **Reader** (`TAG_READER`): a diverter whose `destinations` (up to 8) send matching items off.
+- GUI 85 (`GuiConveyorTags`), `ConveyorTagPacket` (C2S): text bounded on the wire, reach and block
+  checked, and only valid codes kept (`BagTags.parseList`).
+
+## Line status panel
+
+`TileEntityConveyorStatusPanel` registers with `ConveyorLines` as a device (it hears of the
+E-stop and the start-up warning when its line is evaluated) and, once a second on the server,
+samples the belt cell under (or beside) it through the occupancy index (`ConveyorLineStatus`,
+pure): the state (E-stop first, then jammed, starting, reversed, running, stopped), the items a
+minute through that cell (twelve five-second buckets) and the total. **Jammed** means the line
+runs, the cell is occupied and no new item has arrived for 10 s: an item that is not moving (a
+steady stream keeps the cell occupied but keeps arriving). It sends an update only when what it
+shows changed, so at most once a second. `TileEntityConveyorStatusPanelRenderer` draws the three
+lines within 24 blocks.
+
 ## Filters
 
 `ConveyorFilter`: up to 9 entries, each an item (id + meta or any meta), an ore name, or a mod id.
@@ -188,4 +242,6 @@ lifts, ends, inventories, the 5000-tick conservation loop, splitter and diverter
 `ConveyorLineLogicTest` (start sequence, redstone demand, filters), `ConveyorLogisticsTest` (a mixed
 line flat, corner, incline, corner, decline into a bin delivering 20 items in order; the hill heights;
 accumulation queueing, hold all and release all; the photo-eye's three modes and jam timing; E-stop
-stopping and restarting through the warning).
+stopping and restarting through the warning; tag codes, the tag reader alone and sorting a line of
+tagged bags; a powered gate firing; the transfer's stop in the middle and its straight pass; the
+status panel's counts, state order and jam rule).

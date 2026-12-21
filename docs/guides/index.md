@@ -290,7 +290,7 @@ How each system works, and how to build with it.
 
     ---
 
-    Belts that really carry items and players: corners, hills, lifts, merges, sorters,
+    Belts that really carry items and players: corners, hills, lifts, merges, sorters, tags,
     accumulation zones, photo-eyes, emergency stops, warning beacons and the bags to ride them.
 
 </div>

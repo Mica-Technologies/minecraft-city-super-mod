@@ -1,5 +1,9 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
@@ -55,13 +59,53 @@ public interface ConveyorRouter {
   }
 
   /**
-   * A diverter or screening machine: an item its filter matches leaves by the divert side (left
-   * or right of straight on), if that exit leads anywhere; everything else goes straight on.
+   * A diverter, screening machine, swing-arm or pop-up diverter, right-angle transfer or tag
+   * reader: an item its filter matches, or whose destination tag it lists, leaves by the divert
+   * side (left or right of straight on), if that exit leads anywhere; so does every item while
+   * it is forced (powered, for the pieces whose redstone fires them). Everything else goes
+   * straight on.
    */
   final class Diverter implements ConveyorRouter {
 
     private final ConveyorFilter filter = new ConveyorFilter();
+    private final Set<String> destinations = new LinkedHashSet<>();
     private boolean divertRight;
+    private boolean forced;
+
+    /** The destination codes it sends off ({@link BagTags}), for a tag reader. */
+    public Set<String> getDestinations() {
+      return Collections.unmodifiableSet(destinations);
+    }
+
+    public void setDestinations(Collection<String> codes) {
+      destinations.clear();
+      for (String c : codes) {
+        String n = BagTags.normalize(c);
+        if (n != null && destinations.size() < BagTags.MAX_CODES) {
+          destinations.add(n);
+        }
+      }
+    }
+
+    public boolean isForced() {
+      return forced;
+    }
+
+    /** Whether every item goes off to the side (its redstone is on). */
+    public void setForced(boolean forced) {
+      this.forced = forced;
+    }
+
+    /** Whether an item is one to send off to the side. */
+    public boolean matches(Supplier<ConveyorItemKey> key) {
+      if (forced) {
+        return true;
+      }
+      if (!destinations.isEmpty() && destinations.contains(key.get().destination)) {
+        return true;
+      }
+      return !filter.isEmpty() && filter.matches(key.get());
+    }
 
     public ConveyorFilter getFilter() {
       return filter;
@@ -82,7 +126,7 @@ public interface ConveyorRouter {
 
     @Override
     public int route(Supplier<ConveyorItemKey> key, int straight, IntPredicate available) {
-      if (!filter.isEmpty() && filter.matches(key.get())) {
+      if (matches(key)) {
         int side = divertDir(straight);
         if (available.test(side)) {
           return side;

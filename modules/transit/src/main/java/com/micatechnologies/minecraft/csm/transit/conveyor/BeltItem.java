@@ -24,6 +24,13 @@ public final class BeltItem {
   public int routeExit = ConveyorDirs.NONE;
   /** Set when the route changed this step, so the world side saves and sends it. */
   public boolean routeChanged;
+  /**
+   * Ticks it has waited in the middle of a right-angle transfer for the strips to lift it (0 when
+   * it is not on one); saved with the route.
+   */
+  public int dwell;
+  /** Set when {@link #dwell} changed this step. */
+  public boolean dwellChanged;
   /** The item's filter key, built only if a filter asks. */
   public Supplier<ConveyorItemKey> key;
   /** The world side's own handle on the item (the entity); the transport never reads it. */

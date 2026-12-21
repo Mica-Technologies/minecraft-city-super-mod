@@ -17,7 +17,9 @@ import net.minecraft.block.Block;
  * sheets and a board. A warning device is an LED module or a sounder driver with its board, the
  * combined unit both. Gravity rollers and the drop chute have no belt: sheet metal and fixings.
  * An accumulation zone is a belt with an optical sensor, as is the photo-eye with its board; an
- * emergency stop is a sheet and a board. A bag is leather and a fastener kit, the box and the
+ * emergency stop is a sheet and a board. The animated diverters and the transfer are two sheets,
+ * the belt and a control board; the tag printer and reader a belt with an optical sensor and a
+ * board; the status panel an LED module and a board. A bag is leather and a fastener kit, the box and the
  * tote bin paper.</p>
  *
  * @since 2026.12
@@ -58,6 +60,10 @@ public final class ConveyorFabricatorRules {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.OPTICAL_SENSOR, 1),
           FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
     }
+    if (block instanceof BlockConveyorStatusPanel) {
+      return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.LED_MODULE, 1),
+          FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
+    }
     if (block instanceof BlockConveyorEStop) {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
           FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
@@ -81,6 +87,17 @@ public final class ConveyorFabricatorRules {
       if (type == ConveyorType.FEED) {
         return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 2),
             FabricatorIngredient.any("minecraft:leather", 1),
+            FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
+      }
+      if (type.isGate()) {
+        return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 2),
+            FabricatorIngredient.any("minecraft:leather", 1),
+            FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
+      }
+      if (type == ConveyorType.TAG_PRINTER || type == ConveyorType.TAG_READER) {
+        return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
+            FabricatorIngredient.any("minecraft:leather", 1),
+            FabricatorIngredient.part(CsmParts.OPTICAL_SENSOR, 1),
             FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
       }
       if (type.isRouter() || type == ConveyorType.MERGE) {

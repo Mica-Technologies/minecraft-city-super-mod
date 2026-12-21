@@ -2,7 +2,7 @@
 
 Baggage handling and item logistics: belts one and two wide, corners, end rollers, inclines and lifts, merges, splitters, diverters and accumulation zones, the inline screening machine and the carousels, photo-eyes, emergency stops, warning beacons and buzzers, and the bags that ride them.
 
-!!! info "44 blocks in this tab"
+!!! info "50 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -13,6 +13,8 @@ Baggage handling and item logistics: belts one and two wide, corners, end roller
 |---|---|---|---|---|---|
 | Accumulation Zone | `csm:conveyor_accumulation_zone` | 2.0 | 8.0 | pickaxe | 1 |
 | Backpack | `csm:baggage_backpack` | 2.0 | 6.0 | pickaxe | 1 |
+| Bag Tag Printer | `csm:conveyor_tag_printer` | 2.0 | 8.0 | pickaxe | 1 |
+| Bag Tag Reader | `csm:conveyor_tag_reader` | 2.0 | 8.0 | pickaxe | 1 |
 | Baggage Drop Chute | `csm:conveyor_drop_chute` | 2.0 | 8.0 | pickaxe | 1 |
 | Baggage Tote Bin | `csm:baggage_tote_bin` | 2.0 | 6.0 | pickaxe | 1 |
 | Cardboard Box | `csm:baggage_box` | 2.0 | 6.0 | pickaxe | 1 |
@@ -29,6 +31,7 @@ Baggage handling and item logistics: belts one and two wide, corners, end roller
 | Conveyor End Stop | `csm:conveyor_end_stop` | 2.0 | 8.0 | pickaxe | 1 |
 | Conveyor Head Roller | `csm:conveyor_head_roller` | 2.0 | 8.0 | pickaxe | 1 |
 | Conveyor Incline | `csm:conveyor_incline` | 2.0 | 8.0 | pickaxe | 1 |
+| Conveyor Line Status Panel | `csm:conveyor_status_panel` | 1.0 | 4.0 | pickaxe | 1 |
 | Conveyor Merge | `csm:conveyor_merge` | 2.0 | 8.0 | pickaxe | 1 |
 | Conveyor Photo-Eye | `csm:conveyor_photo_eye` | 1.0 | 4.0 | pickaxe | 1 |
 | Conveyor Pull-Cord Stop | `csm:conveyor_pull_cord` | 1.0 | 4.0 | pickaxe | 1 |
@@ -46,6 +49,9 @@ Baggage handling and item logistics: belts one and two wide, corners, end roller
 | Large Suitcase (Red) | `csm:baggage_suitcase_large_red` | 2.0 | 6.0 | pickaxe | 1 |
 | Make-Up Carousel | `csm:conveyor_makeup_carousel` | 2.5 | 8.0 | pickaxe | 1 |
 | Overhead Conveyor | `csm:conveyor_belt_overhead` | 2.0 | 8.0 | pickaxe | 1 |
+| Pop-Up Wheel Diverter | `csm:conveyor_popup_diverter` | 2.0 | 8.0 | pickaxe | 1 |
+| Right-Angle Transfer | `csm:conveyor_right_angle_transfer` | 2.0 | 8.0 | pickaxe | 1 |
+| Swing-Arm Diverter | `csm:conveyor_swing_diverter` | 2.0 | 8.0 | pickaxe | 1 |
 | Vertical Conveyor (Down) | `csm:conveyor_lift_down` | 2.0 | 8.0 | pickaxe | 1 |
 | Vertical Conveyor (Up) | `csm:conveyor_lift_up` | 2.0 | 8.0 | pickaxe | 1 |
 | Wide Conveyor Belt | `csm:conveyor_wide_belt` | 2.0 | 8.0 | pickaxe | 1 |

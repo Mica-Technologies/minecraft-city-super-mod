@@ -167,6 +167,25 @@ def gravity_rollers():
     return img
 
 
+def slots():
+    """The slots in a pop-up diverter's or transfer's belt, where the wheels or strips rise
+    through: dark slots on a clear ground, laid just over the belt."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in (3, 7, 11):
+        for x in (3, 7, 11):
+            lc.rect(img, x, y, x + 2, y + 2, (18, 18, 20, 255))
+    return img
+
+
+def strip_slots():
+    """The slots a right-angle transfer's strips rise through, across the belt (the renderer's
+    strips are at z 4, 8 and 12)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in (3, 7, 11):
+        lc.rect(img, 1, y, 15, y + 2, (18, 18, 20, 255))
+    return img
+
+
 def arrow():
     """The direction arrow on a roller's motor cover: a yellow arrow pointing up (north on the
     cover's top face)."""
@@ -296,6 +315,12 @@ def register_textures():
         "label_merge": lambda: label("MERGE"),
         "label_feed": lambda: label("CLAIM"),
         "label_zone": lambda: label("ZONE"),
+        "label_tag": lambda: label("TAG"),
+        "label_read": lambda: label("READ"),
+        "label_xfer": lambda: label("XFER"),
+        "slots": slots,
+        "strip_slots": strip_slots,
+        "panel_screen": lambda: grain((14, 18, 22), 846, 16, 1),
         "screening": screening_side,
         "screening_top": lambda: grain((200, 200, 192), 831),
         "curtain": curtain,
@@ -593,6 +618,7 @@ def routers():
         B((0, 0, 0), (2, 9, 2), "rail", ALL, per={"up": "steel"}),
         B((14, 0, 0), (16, 9, 2), "rail", ALL, per={"up": "steel"})]
     screen = [("frame", {}, body() + tunnel)] + surface_parts(flat_surface(0, 16))
+    gates()
     add_conveyor("conveyor_screening_machine",
                  'new BlockConveyor("conveyor_screening_machine", ConveyorType.SCREENING)',
                  names_of("Inline Baggage Screening Machine", "Inline-Gepäckprüfanlage",
@@ -600,6 +626,88 @@ def routers():
                           "Inbyggd Bagagescanner"), screen,
                  textures({"screening": "screening", "screening_top": "screening_top",
                            "curtain": "curtain"}))
+
+
+def gates():
+    """The animated diverters, the right-angle transfer and the tag pieces. A gate's moving part
+    (the swing arm, the wheels, the strips) is not here: at rest it is tucked away, and
+    TileEntityConveyorGateRenderer draws it only while it fires."""
+    housing = lambda x0, x1: [B((x0, 0, 1), (x1, 12, 15), "guard", ALL,
+                                per={"up": "steel", "down": "steel"}),
+                              B((x0 + 0.5, 12, 13), (x1 - 0.5, 13.5, 15), "steel", ALL)]
+    swing = ([("frame", {}, body(2, 14) + housing(0, 2) + housing(14, 16))]
+             + surface_parts(flat_surface(2, 14)))
+    add_conveyor("conveyor_swing_diverter",
+                 'new BlockConveyor("conveyor_swing_diverter", ConveyorType.SWING_DIVERTER)',
+                 names_of("Swing-Arm Diverter", "Schwenkarm-Weiche", "Desviador de Brazo",
+                          "Svängarmsväxel"), swing, textures({"yellow": "yellow"}))
+
+    bed = lambda: [B((1, BELT_Y + 0.04, 1), (15, BELT_Y + 0.04, 15), "slots", ("up",),
+                     uv={"up": [1, 1, 15, 15]})]
+    popup = ([("frame", {}, body(0, 16) + posts())] + surface_parts(flat_surface(0, 16))
+             + [("bed", {}, bed())])
+    add_conveyor("conveyor_popup_diverter",
+                 'new BlockConveyor("conveyor_popup_diverter", ConveyorType.POPUP_DIVERTER)',
+                 names_of("Pop-Up Wheel Diverter", "Pop-up-Radweiche",
+                          "Desviador de Ruedas Emergentes", "Uppfällbar Hjulväxel"), popup,
+                 textures({"slots": "slots"}))
+
+    xfer = ([("frame", {}, body(0, 16) + posts() + [
+        B((0, 0, 0), (16, 1, 16), "steel", ALL),
+        B((14.5, 9, 7), (15.5, 13, 9), "steel", SIDES),
+        B((14, 13, 6), (16, 15, 10), "label", ("north", "south", "east", "west"),
+          uv={"east": [0, 0, 16, 16], "west": [0, 0, 16, 16]})])]
+        + surface_parts(flat_surface(0, 16)) + [("bed", {}, (bed(), {"slots": C.T("strip_slots")}))])
+    add_conveyor("conveyor_right_angle_transfer",
+                 'new BlockConveyor("conveyor_right_angle_transfer", ConveyorType.TRANSFER)',
+                 names_of("Right-Angle Transfer", "Rechtwinkel-Umsetzer",
+                          "Transferencia en Ángulo Recto", "Vinkelöverföring"), xfer,
+                 textures({"slots": "slots", "label": "label_xfer"}))
+
+    printer = ([("frame", {}, body() + posts() + gantry() + [
+        B((5, 12.5, 6.5), (11, 15, 9.5), "housing", ALL),
+        B((6, 12, 6.8), (10, 12.5, 9.2), "steel", ALL)])]
+        + surface_parts(flat_surface(0, 16)))
+    add_conveyor("conveyor_tag_printer",
+                 'new BlockConveyor("conveyor_tag_printer", ConveyorType.TAG_PRINTER)',
+                 names_of("Bag Tag Printer", "Gepäckanhänger-Drucker",
+                          "Impresora de Etiquetas de Equipaje", "Bagagetaggskrivare"), printer,
+                 textures({"label": "label_tag", "housing": "housing"}))
+
+    reader = ([("frame", {}, body() + posts() + gantry() + [
+        B((1.5, 9, 6), (2.5, 14.5, 10), "eye", ALL, uv={"east": [0, 0, 16, 16]}),
+        B((13.5, 9, 6), (14.5, 14.5, 10), "eye", ALL, uv={"west": [0, 0, 16, 16]})])]
+        + surface_parts(flat_surface(0, 16)))
+    add_conveyor("conveyor_tag_reader",
+                 'new BlockConveyor("conveyor_tag_reader", ConveyorType.TAG_READER)',
+                 names_of("Bag Tag Reader", "Gepäckanhänger-Leser",
+                          "Lector de Etiquetas de Equipaje", "Bagagetaggläsare"), reader,
+                 textures({"label": "label_read", "eye": "eye"}))
+
+
+def status_panel():
+    """The line status panel: a dark screen on a short post (the text is
+    TileEntityConveyorStatusPanelRenderer's; PANEL_SCREEN_* below are its SCREEN_*)."""
+    reg = "conveyor_status_panel"
+    tex = {"housing": C.T("housing"), "screen": C.T("panel_screen"), "steel": C.T("steel"),
+           "particle": C.T("housing")}
+    els = [B((6.5, 0, 11.5), (9.5, 0.5, 14.5), "steel", ALL),
+           B((7.5, 0.5, 12.5), (8.5, 6, 13.5), "steel", SIDES),
+           B(PANEL_SCREEN_FROM, PANEL_SCREEN_TO, "housing", ALL, per={"north": "screen"},
+             uv={"north": [0, 0, 16, 16]})]
+    m = lc.model(tex, els)
+    item = dict(m)
+    item["display"] = gui_display(0.9, 0.0)
+    C.add(reg, 'new BlockConveyorStatusPanel("%s")' % reg,
+          names_of("Conveyor Line Status Panel", "Förderband-Statusanzeige",
+                   "Panel de Estado de la Línea", "Statuspanel för Transportband"),
+          {reg: m}, lc.facing_state(C.M(reg)), item=item, tab=TAB)
+
+
+# the screen, facing north: TileEntityConveyorStatusPanelRenderer's SCREEN_X/Y/Z are its middle
+# and front face (less a hair)
+PANEL_SCREEN_FROM = (1, 6, 11)
+PANEL_SCREEN_TO = (15, 15, 14)
 
 
 def ramp_parts(base, rise, wide):
@@ -973,6 +1081,34 @@ def lang():
                                           "Ingen summer"))
     L("csm.conveyor.warning.seconds", ("Start-up warning: %s s", "Anlaufwarnung: %s s",
                                        "Aviso de arranque: %s s", "Startvarning: %s s"))
+    L("csm.conveyor.tag.none", ("This printer has no destination set: right-click it empty-handed",
+                                "Kein Ziel eingestellt: mit leerer Hand rechtsklicken",
+                                "Sin destino: haz clic derecho con la mano vacía",
+                                "Inget mål inställt: högerklicka med tom hand"))
+    L("csm.conveyor.tag.printed", ("Tagged for %s", "Etikettiert für %s", "Etiquetado para %s",
+                                   "Taggad till %s"))
+    L("csm.conveyor.tag.tooltip", ("Bag tag: %s", "Gepäckanhänger: %s",
+                                   "Etiqueta de equipaje: %s", "Bagagetagg: %s"))
+    L("csm.conveyor.tag.printer.title", ("Bag Tag Printer", "Gepäckanhänger-Drucker",
+                                         "Impresora de Etiquetas", "Taggskrivare"))
+    L("csm.conveyor.tag.printer.hint", ("Destination code (up to 8 letters or digits)",
+                                        "Zielcode (bis 8 Buchstaben oder Ziffern)",
+                                        "Código de destino (hasta 8 letras o cifras)",
+                                        "Destinationskod (upp till 8 tecken)"))
+    L("csm.conveyor.tag.reader.title", ("Bag Tag Reader", "Gepäckanhänger-Leser",
+                                        "Lector de Etiquetas", "Taggläsare"))
+    L("csm.conveyor.tag.reader.hint", ("Codes to send off, by commas (up to 8)",
+                                       "Auszuleitende Codes, mit Kommas (bis 8)",
+                                       "Códigos a desviar, con comas (hasta 8)",
+                                       "Koder att leda av, med komman (upp till 8)"))
+    L("csm.conveyor.status.running", ("RUNNING", "LÄUFT", "EN MARCHA", "I DRIFT"))
+    L("csm.conveyor.status.reversed", ("REVERSED", "RÜCKWÄRTS", "INVERTIDA", "BACKAR"))
+    L("csm.conveyor.status.stopped", ("STOPPED", "GESTOPPT", "PARADA", "STOPPAD"))
+    L("csm.conveyor.status.starting", ("STARTING", "ANLAUF", "ARRANCANDO", "STARTAR"))
+    L("csm.conveyor.status.estop", ("E-STOP", "NOT-HALT", "PARADA EMERG.", "NÖDSTOPP"))
+    L("csm.conveyor.status.jammed", ("JAMMED", "STAU", "ATASCO", "STOCKNING"))
+    L("csm.conveyor.status.rate", ("%s /min", "%s /min", "%s /min", "%s /min"))
+    L("csm.conveyor.status.total", ("Total %s", "Gesamt %s", "Total %s", "Totalt %s"))
     L("csm.conveyor.eye.pulse", ("Photo-eye: a pulse for each item passing",
                                  "Lichtschranke: ein Impuls je durchlaufendem Teil",
                                  "Fotocélula: un pulso por cada objeto que pasa",
@@ -996,6 +1132,7 @@ wide()
 unpowered()
 routers()
 photo_eye()
+status_panel()
 estops()
 warning_devices()
 bags()

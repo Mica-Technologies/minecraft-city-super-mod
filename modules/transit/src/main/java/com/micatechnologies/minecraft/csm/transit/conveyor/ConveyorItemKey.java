@@ -16,6 +16,8 @@ public final class ConveyorItemKey {
   public final int meta;
   public final String modId;
   public final Set<String> oreNames;
+  /** Its destination tag ({@link BagTags}), or empty for none. */
+  public final String destination;
 
   /**
    * An item's key.
@@ -25,6 +27,12 @@ public final class ConveyorItemKey {
    * @param oreNames its ore dictionary names, none for an empty set
    */
   public ConveyorItemKey(String itemId, int meta, Set<String> oreNames) {
+    this(itemId, meta, oreNames, "");
+  }
+
+  /** An item's key with its destination tag (empty for none). */
+  public ConveyorItemKey(String itemId, int meta, Set<String> oreNames, String destination) {
+    this.destination = destination == null ? "" : destination;
     this.itemId = itemId == null ? "" : itemId;
     this.meta = meta;
     int colon = this.itemId.indexOf(':');

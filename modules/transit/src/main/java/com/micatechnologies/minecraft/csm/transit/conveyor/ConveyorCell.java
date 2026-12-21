@@ -50,9 +50,18 @@ public final class ConveyorCell {
   public final boolean carriesLiving;
   @Nullable
   public final ConveyorRouter router;
+  /** A right-angle transfer: an item routed off to a side stops in the middle first. */
+  public final boolean transfer;
 
   public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
       boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router) {
+    this(kind, exit, base, rise, stopped, centring, holds, carriesLiving, router, false);
+  }
+
+  public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
+      boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router,
+      boolean transfer) {
+    this.transfer = transfer;
     this.kind = kind;
     this.exit = exit;
     this.base = base;

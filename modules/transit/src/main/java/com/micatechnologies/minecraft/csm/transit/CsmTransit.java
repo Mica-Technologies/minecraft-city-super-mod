@@ -15,6 +15,7 @@ import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorFabricatorRul
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorFilterPacket;
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorLines;
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorRoutePacket;
+import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorTagPacket;
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorWarningPacket;
 import com.micatechnologies.minecraft.csm.transit.conveyor.EntityBaggage;
 import net.minecraftforge.common.MinecraftForge;
@@ -122,6 +123,10 @@ public class CsmTransit {
     NETWORK.registerMessage(
         ConveyorWarningPacket.Handler.class,
         ConveyorWarningPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        ConveyorTagPacket.Handler.class,
+        ConveyorTagPacket.class,
         Side.SERVER);
 
     // Conveyor lines: start, stop and reverse, with their warnings

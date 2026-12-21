@@ -65,7 +65,24 @@ public enum ConveyorType {
    * A zero-pressure accumulation zone: a belt that holds its item at its end while the cell
    * ahead is occupied ({@link ConveyorAccumulation}).
    */
-  ACCUMULATION(1, false);
+  ACCUMULATION(1, false),
+  /**
+   * A swing-arm diverter: an arm swings out of its side housing across the belt and sweeps the
+   * item off to the side; by its filter, or every item while it is powered.
+   */
+  SWING_DIVERTER(1, false),
+  /** A pop-up wheel diverter: angled wheels rise through the belt and steer the item off. */
+  POPUP_DIVERTER(1, false),
+  /**
+   * A right-angle transfer: an item to go off sideways is carried to the middle, stops, the
+   * transfer strips rise under it ({@link ConveyorMotion#TRANSFER_TICKS}) and it leaves at a
+   * right angle; by filter, or every item while it is powered. Others pass straight through.
+   */
+  TRANSFER(1, false),
+  /** A bag tag printer over the belt: every item carried through gets its destination tag. */
+  TAG_PRINTER(1, false),
+  /** A bag tag reader: items whose destination tag it lists leave by its divert side. */
+  TAG_READER(1, false);
 
   public final int width;
   public final boolean ramp;
@@ -89,7 +106,23 @@ public enum ConveyorType {
   }
 
   public boolean isRouter() {
-    return this == SPLITTER || this == DIVERTER || this == SCREENING;
+    return this == SPLITTER || this == DIVERTER || this == SCREENING || isGate()
+        || this == TAG_READER;
+  }
+
+  /** The animated diverters, whose moving part a renderer draws while they fire. */
+  public boolean isGate() {
+    return this == SWING_DIVERTER || this == POPUP_DIVERTER || this == TRANSFER;
+  }
+
+  /** Whether its redstone is its own (it fires or holds), not a vote in its line's motion. */
+  public boolean ownsRedstone() {
+    return isGate() || this == TAG_READER || this == ACCUMULATION;
+  }
+
+  /** Whether it has a diverter's filter and divert side (and so the filter GUI). */
+  public boolean hasFilter() {
+    return this == DIVERTER || this == SCREENING || isGate();
   }
 
   /** Whether a plain belt of this type turns into a corner when fed from its side. */
@@ -226,6 +259,7 @@ public enum ConveyorType {
       router = null;   // a router run backwards simply carries items back the way they came
     }
     return new ConveyorCell(ConveyorCell.Kind.FLAT, exit, ConveyorCell.BELT, 0, stopped,
-        centring, this == END_STOP && !reversed, true, isRouter() ? router : null);
+        centring, this == END_STOP && !reversed, true, isRouter() ? router : null,
+        this == TRANSFER && !reversed);
   }
 }

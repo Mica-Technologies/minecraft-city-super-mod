@@ -7,6 +7,7 @@ import com.micatechnologies.minecraft.csm.transit.conveyor.BlockBagProp;
 import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyor;
 import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyorEStop;
 import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyorPhotoEye;
+import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyorStatusPanel;
 import com.micatechnologies.minecraft.csm.transit.conveyor.BlockConveyorWarning;
 import com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorType;
 import net.minecraft.block.Block;
@@ -16,9 +17,10 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  * The tab for baggage handling and conveyors: belts one and two wide (straight, turning by
  * themselves where they are fed from the side, guarded and overhead), the end stop, head and
  * tail rollers, accumulation zones, inclines, declines and vertical lifts, gravity rollers and the
- * drop chute, the merge, round-robin splitter and filtered diverter, the inline screening machine,
- * the claim-carousel feed head and the make-up carousel, the photo-eye, the emergency stops, the
- * warning beacons and buzzers, and the bags that ride them. The incline's and decline's second pieces are in
+ * drop chute, the merge, round-robin splitter and filtered diverter, the swing-arm and pop-up
+ * diverters and the right-angle transfer, the bag tag printer and reader, the inline screening
+ * machine, the claim-carousel feed head and the make-up carousel, the photo-eye, the line status
+ * panel, the emergency stops, the warning beacons and buzzers, and the bags that ride them. The incline's and decline's second pieces are in
  * {@link CsmTabTransitHidden}. See {@code assets/docs/CONVEYOR_SYSTEM.md}.
  *
  * @version 1.0
@@ -74,9 +76,15 @@ public class CsmTabTransitConveyors extends CsmTab {
     initTabBlock(new BlockConveyor("conveyor_merge", ConveyorType.MERGE));
     initTabBlock(new BlockConveyor("conveyor_splitter", ConveyorType.SPLITTER));
     initTabBlock(new BlockConveyor("conveyor_diverter", ConveyorType.DIVERTER));
+    initTabBlock(new BlockConveyor("conveyor_swing_diverter", ConveyorType.SWING_DIVERTER));
+    initTabBlock(new BlockConveyor("conveyor_popup_diverter", ConveyorType.POPUP_DIVERTER));
+    initTabBlock(new BlockConveyor("conveyor_right_angle_transfer", ConveyorType.TRANSFER));
+    initTabBlock(new BlockConveyor("conveyor_tag_printer", ConveyorType.TAG_PRINTER));
+    initTabBlock(new BlockConveyor("conveyor_tag_reader", ConveyorType.TAG_READER));
     initTabBlock(new BlockConveyor("conveyor_screening_machine", ConveyorType.SCREENING));
     initTabBlock(new BlockBaggageCarousel("conveyor_makeup_carousel"));
     initTabBlock(new BlockConveyorPhotoEye("conveyor_photo_eye"));
+    initTabBlock(new BlockConveyorStatusPanel("conveyor_status_panel"));
     initTabBlock(new BlockConveyorEStop("conveyor_estop", false));
     initTabBlock(new BlockConveyorEStop("conveyor_pull_cord", true));
     initTabBlock(new BlockConveyorWarning("conveyor_beacon", BlockConveyorWarning.Kind.BEACON));

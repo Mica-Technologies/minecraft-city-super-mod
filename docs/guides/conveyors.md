@@ -57,8 +57,30 @@ One piece in a line decides for the whole line.
 - **Diverter**: right-click to set its filter. Click items in your inventory to add them (up to
   nine); click an entry's letter to match by exact **I**tem, **O**re name or **M**od. Matching
   items leave to the side you choose; everything else goes straight on.
+- **Swing-Arm Diverter** and **Pop-Up Wheel Diverter**: diverters you can watch work. The arm
+  swings out across the belt, or angled wheels pop up through it, and the item goes off to the
+  side. Set the filter as on the diverter; a redstone signal sends *every* item off while it is
+  on (wire a photo-eye or a lever to it).
+- **Right-Angle Transfer**: an item to go off stops in the middle, strips rise under it and it
+  leaves at a right angle. By filter, or every item while powered. Other items pass straight
+  through.
 - **Inline Baggage Screening Machine**: a diverter for bags. Its filter lists *suspect* items:
   those leave to the side with an alarm and a comparator signal; the rest go straight through.
+
+## Destination tags
+
+Bags can carry a **destination tag**: a code of up to eight letters, digits or dashes, such as an
+airport (`LAX`) or a make-up carousel (`MU3`). The tag shows in the item's tooltip.
+
+- **Bag Tag Printer**: right-click it with an empty hand to set its code. Every item it carries
+  gets tagged, and right-clicking it with a bag in your hand tags that bag.
+- Or rename an item in an anvil with the code after a `#`: `Blue suitcase #LAX`.
+- **Bag Tag Reader**: right-click it to list the codes it sends off (up to eight, separated by
+  commas) and the side they leave by. Everything else goes straight on. A redstone signal sends
+  every item off.
+
+A check-in belt with a printer, then a row of readers, each sending its codes to its own chute or
+carousel, is a whole baggage sortation system.
 
 ## Holding and sensing
 
@@ -77,6 +99,13 @@ One piece in a line decides for the whole line.
     time (1 to 30 seconds).
 
   Wire it to a belt to stop or start it, or to a beacon or buzzer.
+
+## Line status panel
+
+Put a **Line Status Panel** on a belt (or beside one). It shows the line's state: **RUNNING**,
+**REVERSED**, **STOPPED**, **STARTING** (during the start-up warning), **E-STOP** or **JAMMED**
+(the line is running but an item has sat still on the belt under the panel for ten seconds), then
+how many items a minute pass under it and the total since it was placed or the world loaded.
 
 ## Emergency stops
 

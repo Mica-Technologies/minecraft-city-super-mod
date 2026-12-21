@@ -189,8 +189,10 @@ of the file names by module). Read the doc itself before changing its subsystem.
   by the block they are on (no per-block ticking), the pure `ConveyorMotion` step the client
   repeats to predict, ownership by `prevPos`, lines flooded on change and their redstone modes,
   start-up warning and E-stop override, inventory I/O and why nothing is duplicated or lost,
-  the occupancy index the photo-eyes and accumulation zones read, filters and their packet,
-  the bags as an `EntityItem` subclass, the costs and the tests
+  the occupancy index the photo-eyes, accumulation zones and status panels read, filters and
+  their packet, the animated gates (why a renderer drawing only while firing beats a block
+  state), the right-angle transfer's dwell, destination tags (printer, reader, packet), the
+  line status panel, the bags as an `EntityItem` subclass, the costs and the tests
 - `assets/docs/TRANSIT_SYSTEM.md` -- The Transit module: the fare gates (ticket, card and exit
   sensing, the gate's states, operator modes), the fare vending machine and its purchases, the
   ticket and stored-trip card, why the move from Technology kept every registry name, GUI id and
