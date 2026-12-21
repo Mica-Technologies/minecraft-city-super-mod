@@ -55,6 +55,66 @@ class TrafficSignalControllerCircuitsTest {
 
   // endregion
 
+  // region: gapped and stray keys
+
+  @Test
+  void gappedKeysLoadAtTheirOwnIndex() {
+    TrafficSignalControllerCircuits source = new TrafficSignalControllerCircuits();
+    for (int i = 0; i < 14; i++) {
+      TrafficSignalControllerCircuit c = new TrafficSignalControllerCircuit();
+      c.linkThroughSignal(new BlockPos(i, 64, 0));
+      source.addCircuit(c);
+    }
+    NBTTagCompound full = source.toNBT();
+    NBTTagCompound gapped = new NBTTagCompound();
+    for (int i : new int[] {0, 1, 2, 3, 4, 5, 12, 13}) {
+      gapped.setTag(String.valueOf(i), full.getCompoundTag(String.valueOf(i)));
+    }
+
+    TrafficSignalControllerCircuits loaded = TrafficSignalControllerCircuits.fromNBT(gapped);
+
+    assertEquals(14, loaded.getCircuitCount());
+    for (int i = 0; i < 14; i++) {
+      if (i >= 6 && i <= 11) {
+        assertEquals(0, loaded.getCircuit(i).getSize(), "circuit " + i + " pads the gap");
+      } else {
+        assertEquals(source.getCircuit(i), loaded.getCircuit(i), "circuit " + i);
+      }
+    }
+
+    // Saved again the keys are contiguous, and the list reads back the same.
+    NBTTagCompound saved = loaded.toNBT();
+    assertEquals(14, saved.getSize());
+    for (int i = 0; i < 14; i++) {
+      assertTrue(saved.hasKey(String.valueOf(i)), "key " + i);
+    }
+    assertEquals(loaded, TrafficSignalControllerCircuits.fromNBT(saved));
+  }
+
+  @Test
+  void keysThatAreNotCircuitIndicesAreSkipped() {
+    TrafficSignalControllerCircuits source = new TrafficSignalControllerCircuits();
+    TrafficSignalControllerCircuit c = new TrafficSignalControllerCircuit();
+    c.linkThroughSignal(new BlockPos(1, 2, 3));
+    source.addCircuit(c);
+    NBTTagCompound nbt = source.toNBT();
+    NBTTagCompound one = nbt.getCompoundTag("0");
+    for (String stray : new String[] {"-1", "abc", "01", "+2", "1.5", "",
+        String.valueOf(TrafficSignalControllerCircuits.MAX_CIRCUIT_INDEX + 1), "99999999999"}) {
+      nbt.setTag(stray, one.copy());
+    }
+    nbt.setTag(String.valueOf(TrafficSignalControllerCircuits.MAX_CIRCUIT_INDEX), one.copy());
+
+    TrafficSignalControllerCircuits loaded = TrafficSignalControllerCircuits.fromNBT(nbt);
+
+    assertEquals(TrafficSignalControllerCircuits.MAX_CIRCUIT_INDEX + 1, loaded.getCircuitCount());
+    assertEquals(c, loaded.getCircuit(0));
+    assertEquals(c, loaded.getCircuit(TrafficSignalControllerCircuits.MAX_CIRCUIT_INDEX));
+    assertEquals(0, loaded.getCircuit(1).getSize());
+  }
+
+  // endregion
+
   // region: fromNBT null throws
 
   @Test

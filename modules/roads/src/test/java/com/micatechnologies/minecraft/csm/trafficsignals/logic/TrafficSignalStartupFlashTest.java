@@ -120,4 +120,34 @@ class TrafficSignalStartupFlashTest {
     }
     assertTrue(sideStreetServed, "the main street's start-up green never gave way");
   }
+
+  @Test
+  void aRestartOfARunningAdvancedEngineFlashesFirst() {
+    TrafficSignalControllerMode adv = TrafficSignalControllerMode.ADVANCED;
+    assertTrue(TrafficSignalStartupFlash.restartsThroughFlash(adv, adv, false, true));
+    // nothing on display: the cold start out of flash, a fault or dark
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(adv, adv, false, false));
+    // a fault keeps its own behaviour
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(adv, adv, true, true));
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(adv,
+        TrafficSignalControllerMode.FORCED_FAULT, true, true));
+    // already flashing, or switched to another mode
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(adv,
+        TrafficSignalControllerMode.FLASH, false, true));
+    // NORMAL too: a reset put its all-red up at once, a green to red with no yellow
+    TrafficSignalControllerMode normal = TrafficSignalControllerMode.NORMAL;
+    assertTrue(TrafficSignalStartupFlash.restartsThroughFlash(normal, normal, false, true));
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(normal, normal, false, false));
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(normal, normal, true, true));
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(normal,
+        TrafficSignalControllerMode.FLASH, false, true));
+    assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(normal, adv, false, true));
+    for (TrafficSignalControllerMode other : TrafficSignalControllerMode.values()) {
+      if (other != adv && other != normal) {
+        assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(other, other, false, true),
+            other + " is left as it was");
+        assertFalse(TrafficSignalStartupFlash.restartsThroughFlash(other, adv, false, true));
+      }
+    }
+  }
 }

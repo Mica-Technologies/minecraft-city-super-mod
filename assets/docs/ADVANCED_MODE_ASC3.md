@@ -505,11 +505,48 @@ timing falls (phase 6 gapping out early can no longer bring 5 up beside 1).
   the green and FYA ones through their yellow (the output clearance, timed by the plan's longest
   yellow), all red holds for the plan's longest red clearance, and the rings then come up on the
   rest phases as out of flash. The conflict monitor checks the whole changeover. A re-read that
-  changes nothing leaves the engine alone, and a chunk load (no engine yet) cold-starts on its
-  first tick as before. A write that also sets `tcOm` to something other than ADVANCED (a full
+  changes nothing leaves the engine alone. A write that also sets `tcOm` to something other than ADVANCED (a full
   write with `tcOm:0`) was already a mode change: the next tick leaves FLASH for ADVANCED and the
   engine restarts there. Pedestrian heads showing WALK or FDW go straight to don't walk at the
-  changeover, as at preempt entry. Single panel edits still reset the engine the old way.
+  changeover, as at preempt entry.
+
+- **A restart over a live display goes through the start-up flash** (issue #445) — the ring
+  engine is not saved, and a new `RingBarrierState` knows nothing of what the heads show: it
+  comes up on the first barrier's first called phases at once. Two things used to start one over
+  a live display. A controller reset (`resetController`: every single panel edit, a link or
+  unlink, a timing change, a rebuilt phase cache) dropped the engine and forgot the phase on
+  display, and a chunk load restored the phase on display from `tcCp` but not the engine. Either
+  way the next tick took whatever was green, and every overlap with it, straight to red and
+  brought the first phases up in the same tick: on the reported junction phase 6's bike overlap
+  green to red with no yellow while phase 5's bus crossing went green. The conflict monitor saw
+  nothing, because the reset had cleared the phase it compares against and a new engine's first
+  phase was exempt. Now the controller restarts as a real cabinet does when its program is
+  touched: `TrafficSignalStartupFlash.restartsThroughFlash` (configured and operating in
+  ADVANCED, not faulted, a phase on display) arms the start-up flash, from `resetController`
+  when an engine is running and at the top of `onTick` when a phase is on display with no
+  engine. The controller flashes for `DURATION_TICKS` in its configured flash and then comes up
+  on the rest phases, exactly as when its power returns. So **every panel edit on a running
+  ADVANCED controller flashes the junction for the start-up flash time**; a batch of edits made
+  during the flash does not extend it. A mode change, a fault and a power loss keep their own
+  behaviour, and a program rewritten by NBT or imported whole still takes over through the
+  changeover clearance above without flashing. A new engine therefore only ever starts with
+  nothing on display, and its first phase is no longer exempt from the conflict monitor.
+  NORMAL resets go through the same flash (its reset put the all-red up at once, a green to red
+  with no yellow); see TRAFFIC_SIGNAL_SYSTEM.md, "Restarting over a live display".
+  `OverlapClearanceReplayTest` replays the junction's program: the engine started bare over the
+  display shows the reported fault at 360 of 700 start points, and the restart through flash
+  keeps every rule from all 700.
+
+- **Circuit keys load at their own index** — `tcCrc` holds one compound per circuit under its
+  index, "0", "1", and so on. The loader used to count the keys and read "0" to count-1, so a
+  write with a gap (0 to 5, then 12 and 13) loaded as eight circuits with the last two empty,
+  and whatever named circuit 12 drove nothing. `TrafficSignalControllerCircuits.fromNBT` now
+  reads every key: each circuit loads at its own index and a gap is padded with empty circuits
+  (that write loads as 14). A key that is not a whole number from 0, or is past
+  `MAX_CIRCUIT_INDEX` (255), is skipped with a warning in the log. The list saves with
+  contiguous keys. The pruning of empty circuits at the end of the list
+  (`pruneTrailingEmptyCircuits`) stops, in ADVANCED, at the highest circuit a programmed overlap
+  names, so an overlap whose circuit has no heads yet is not left pointing past the end.
 
 - **Phase next (call commitment)** — when a phase begins terminating (green → yellow), every
   called, unserved phase that conflicts with it is latched in `committedCalls`
@@ -967,8 +1004,8 @@ says nothing about a phase of one running beside an overlap of the other. `updat
 
 So the bus phase and the right-turn overlap are never both out of red, in either direction, and a
 head that changes hands between its overlap and a phase of its own gets its yellow from whichever
-had it. A cold start (first tick, reload, a panel edit, which restarts the controller) has nothing
-showing and takes the pattern's omits as they are.
+had it. A cold start (first tick, or out of the flash a reload or a panel edit restarts through)
+has nothing showing and takes the pattern's omits as they are.
 
 `findOmitAdvisory` logs, each time a pattern is taken up, a pattern that omits every enabled phase
 (the junction shows red while it runs, which is a legitimate way to close one) or that omits a

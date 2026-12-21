@@ -500,6 +500,17 @@ The waiting calls are served from there in turn. A manual mode change or a clear
 "leaving flash" and restarts the ordinary way. None of this is a progression, so the MMU does not
 judge it: the reset clears the previous phase it would compare against.
 
+**Restarting over a live display.** The same start-up flash runs whenever the ADVANCED
+ring engine would otherwise be rebuilt from nothing while the heads show a phase: a controller
+reset on a running ADVANCED controller (any single panel edit, a link or unlink, a timing change)
+and a chunk load, which brings the phase on display back but not the engine. The controller
+flashes for the start-up flash time and comes up on the rest phases. See ADVANCED_MODE_ASC3.md,
+"A restart over a live display goes through the start-up flash". A reset on a running NORMAL
+controller flashes first too: it used to put its opening all-red up on the next tick, which held
+off any conflicting green but still took a green straight to red with no yellow. A NORMAL chunk
+load needs nothing, since NORMAL's state is saved. A mode change does not count as a restart
+(`setOperatingMode` sets `changingOperatingMode` around its reset).
+
 ## Timing Parameters
 
 All times in ticks (20 ticks = 1 second):
@@ -606,6 +617,9 @@ There is **no link range and no device limit**, at any level (issue #286):
   first link), and nothing caps either. ADVANCED mode still has eight NEMA phases, each mapped to
   one circuit and movement, plus overlaps; more circuits than phases are useful for heads that
   only follow an overlap or for detection.
+- **Circuit keys.** `tcCrc` holds one compound per circuit under its index ("0", "1", ...). Each
+  loads at its own index, a gap in the numbering is padded with empty circuits, and a key that is
+  not a whole number from 0 to 255 is skipped with a warning in the log.
 - **Saved size.** A circuit's NBT (`tcCrc`) grows by one position per device. Three to four
   thousand characters for ~90 devices is far inside what a tile entity or its update packet
   carries, so a relay or sub-panel block is not needed.
@@ -1768,8 +1782,8 @@ countdown.
 
 **Invariant:** in `NORMAL` and `ADVANCED` modes no vehicle signal ever goes from GREEN or FYA
 straight to RED — a yellow interval always sits in between. (Ramp-meter modes are exempt by
-design; a mode change, controller reset, power loss or an ADVANCED runtime cold start is not a
-phase progression and is not subject to it.)
+design; a mode change, a fault, a power loss and the entry to the start-up flash are not phase
+progressions and are not subject to it: the heads go to flash or dark at once.)
 
 The controller enforces this like a real malfunction management unit:
 `TileEntityTrafficSignalController.onTick` runs
@@ -1846,14 +1860,15 @@ Rules the phase builders follow so the monitor never trips:
 - **ADVANCED runtime cold start**: `TileEntityTrafficSignalController.advancedRuntime` (the
   `RingBarrierState`) is `transient` — it is not written to NBT — while `currentPhase` (the last
   *displayed* phase) is. So every chunk unload/reload or server restart rebuilds the ring engine
-  from scratch, and it always cold-starts at the plan's first barrier
+  from scratch, and a new engine starts at the plan's first barrier
   (`RingBarrierState.firstBarrier`), independent of whichever circuit was actually green when the
-  world was saved. Comparing that cold-start phase against the persisted `currentPhase` would
-  false-positive on `findSkippedClearance` almost every reload for any circuit not on the first
-  barrier — so `onTick` tracks `advancedRuntimeColdStart` and skips the conflict-monitor check for
-  the one phase produced right after `advancedRuntime` is (re)constructed, the same as a reset.
-  This still lets that first post-reload phase visually snap heads straight to red without a
-  yellow (pre-existing behavior, unchanged) — only the false fault is suppressed. A plan
+  world was saved. Started over that display it snapped heads straight from green to red and
+  brought a conflicting movement up in the same tick (issue #445), and so did the engine rebuilt
+  by a controller reset. So the controller never starts a new engine over a live display: a
+  reload, and a reset on a running ADVANCED controller, go through the start-up flash first
+  (`TrafficSignalStartupFlash.restartsThroughFlash`) and come up on the rest phases. The former
+  `advancedRuntimeColdStart` exemption from the conflict monitor is gone: a new engine has
+  nothing on display to be judged against, and one that had would be a real fault. A plan
   rewritten into a *running* controller's NBT (`/blockdata`) is not a cold start: the engine is
   restarted through an entry clearance from the phase on display, under the conflict monitor
   (`RingBarrierState.beginAfter`; see ADVANCED_MODE_ASC3.md, "Rewriting the plan of a running

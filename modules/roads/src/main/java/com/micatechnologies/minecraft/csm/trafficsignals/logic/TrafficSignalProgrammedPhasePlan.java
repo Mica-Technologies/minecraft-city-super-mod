@@ -410,6 +410,21 @@ public class TrafficSignalProgrammedPhasePlan {
   }
 
   /**
+   * @return the highest circuit index any programmed overlap drives, or -1 with none. The
+   *     controller keeps its circuit list at least this long, so an overlap never points past
+   *     its end.
+   *
+   * @since 2026.12
+   */
+  public int getHighestOverlapCircuitIndex() {
+    int highest = -1;
+    for (TrafficSignalProgrammedOverlap overlap : vehicleOverlaps) {
+      highest = Math.max(highest, overlap.getOutputCircuitIndex());
+    }
+    return Math.min(highest, TrafficSignalControllerCircuits.MAX_CIRCUIT_INDEX);
+  }
+
+  /**
    * @return {@code true} if at least one phase is enabled and assigned to a circuit (i.e. the plan
    *     can actually run).
    */
