@@ -108,27 +108,43 @@ public final class RadioClient {
       this.sent = sent;
       this.atMs = System.currentTimeMillis();
       this.durationMs = morse ? RadioMorse.durationMs(text) : 0;
+      if (morse) {
+        StringBuilder keyed = new StringBuilder();
+        List<Long> ends = new ArrayList<>();
+        long at = 0;
+        for (RadioMorse.Element e : RadioMorse.key(text)) {
+          at += e.units;
+          if (e.completes != 0) {
+            keyed.append(e.completes);
+            ends.add(at);
+          }
+        }
+        this.keyed = keyed.toString();
+        this.keyedEnds = new long[ends.size()];
+        for (int i = 0; i < keyedEnds.length; i++) {
+          keyedEnds[i] = ends.get(i);
+        }
+      } else {
+        this.keyed = text;
+        this.keyedEnds = new long[0];
+      }
     }
+
+    /** The characters a Morse message completes, and the unit each one is finished at. */
+    private final String keyed;
+    private final long[] keyedEnds;
 
     /** How much of a Morse message has been keyed so far: the characters finished. */
     String keyedSoFar() {
       if (!morse) {
         return text;
       }
-      long elapsed = System.currentTimeMillis() - atMs;
-      long units = elapsed / RadioMorse.UNIT_MS;
-      StringBuilder out = new StringBuilder();
-      long at = 0;
-      for (RadioMorse.Element e : RadioMorse.key(text)) {
-        at += e.units;
-        if (at > units) {
-          break;
-        }
-        if (e.completes != 0) {
-          out.append(e.completes);
-        }
+      long units = (System.currentTimeMillis() - atMs) / RadioMorse.UNIT_MS;
+      int done = 0;
+      while (done < keyedEnds.length && keyedEnds[done] <= units) {
+        done++;
       }
-      return out.toString();
+      return done == keyed.length() ? keyed : keyed.substring(0, done);
     }
   }
 

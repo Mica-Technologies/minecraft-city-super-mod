@@ -222,6 +222,10 @@ channel: anyone else on the same channel within range hears you.
   letter on every radio that hears it.
 - To hear how you sound, an op can turn on the **echo test** with `/csm radio echo`: what you
   say comes back on your own radio a second after you let go.
+- Your microphone is levelled automatically, as a real radio's is, so a quiet headset mic is
+  still heard clearly.
+- The radios use your computer's default microphone and speakers. With **LDIC** installed you can
+  choose others on the **Music & Sounds** screen.
 
 ### Repeaters
 
@@ -242,8 +246,8 @@ is heard only where its antenna reaches.
 ### Settings
 
 `config/csm_technology.cfg`: a server can turn off voice or messages, change the time-out and
-each make's range; a player can turn off the microphone, boost it, change the radios' volume, and
-turn off the display or the read-out messages.
+each make's range; a player can turn off the microphone, boost it or turn off its automatic
+level, change the radios' volume, and turn off the display or the read-out messages.
 
 ## Survival
 

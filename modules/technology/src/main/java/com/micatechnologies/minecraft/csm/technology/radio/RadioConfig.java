@@ -24,6 +24,7 @@ public final class RadioConfig {
 
   private static boolean microphone = true;
   private static float micGain = 1.0F;
+  private static boolean automaticGain = true;
   private static float volume = 1.0F;
   private static boolean speakMessages = true;
   private static boolean showHud = true;
@@ -54,7 +55,11 @@ public final class RadioConfig {
         "Use the microphone for push to talk. Off, the talk key does nothing and the "
             + "microphone is never opened.");
     micGain = (float) config.getFloat("microphoneGain", CLIENT, 1.0F, 0.1F, 8.0F,
-        "How much to boost the microphone before it is sent.");
+        "How much to boost the microphone before it is sent, ahead of the automatic gain.");
+    automaticGain = config.getBoolean("microphoneAutomaticGain", CLIENT, true,
+        "Bring the microphone to a steady speaking level, as a real radio's mic amplifier "
+            + "does, so you are heard at the same loudness whatever your microphone's level. "
+            + "Off, only microphoneGain is applied.");
     volume = (float) config.getFloat("volume", CLIENT, 1.0F, 0.0F, 2.0F,
         "How loud the radios play, on top of each radio's own volume and the game's "
             + "Master and Voice/Speech sliders.");
@@ -93,6 +98,10 @@ public final class RadioConfig {
 
   public static float getMicGain() {
     return micGain;
+  }
+
+  public static boolean isAutomaticGain() {
+    return automaticGain;
   }
 
   public static float getVolume() {

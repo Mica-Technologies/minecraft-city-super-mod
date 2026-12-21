@@ -114,6 +114,7 @@ public final class RadioHud {
       lines.add(new Line("RX " + heard.reception.label + unit, RX_COLOR,
           heard.reception.signal));
     }
+    int width = maxWidth(mc);
     for (RadioClient.Message m : messages) {
       String body = m.morse ? m.keyedSoFar() : m.text;
       if (m.morse && body.length() < m.text.length()) {
@@ -123,11 +124,11 @@ public final class RadioHud {
       // A message wraps, up to four lines (a full 100 characters), rather than being cut
       // at the panel's edge.
       List<String> parts = mc.fontRenderer.listFormattedStringToWidth(head + body,
-          maxWidth(mc) - 6);
+          width - 6);
       for (int i = 0; i < parts.size() && i < MESSAGE_LINES; i++) {
         String part = parts.get(i);
         if (i == MESSAGE_LINES - 1 && parts.size() > MESSAGE_LINES) {
-          part = mc.fontRenderer.trimStringToWidth(part, maxWidth(mc) - 18) + "...";
+          part = mc.fontRenderer.trimStringToWidth(part, width - 18) + "...";
         }
         lines.add(new Line((i == 0 ? "" : "  ") + part, m.sent ? DIM_COLOR : TEXT_COLOR, -1));
       }
