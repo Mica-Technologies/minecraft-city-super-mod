@@ -163,7 +163,9 @@ public final class AnnunciatorStatus {
     }
     s.appliances = panel.getConnectedAppliances().size();
     s.initiating = panel.getLinkedInitiatingDevices().size();
-    List<BlockPos> ma = panel.getMissingAppliances();
+    // A missing NAC booster is shown with the missing appliances: everything on it is silent
+    List<BlockPos> ma = new java.util.ArrayList<>(panel.getMissingAppliances());
+    ma.addAll(panel.getMissingBoosters());
     List<BlockPos> mi = panel.getMissingInitiatingDevices();
     s.missingApplianceCount = ma.size();
     s.missingInitiatingCount = mi.size();

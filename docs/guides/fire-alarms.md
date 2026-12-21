@@ -10,6 +10,7 @@ what to do, and notification appliances sound together across the building.
 | **Control panel** | The brain. Right-click for its front panel screen. Two makes: the Simplex 4100 style **Fire Alarm Control Panel**, and the **Edwards iO** panel in red or white |
 | **Initiating devices** | Pull stations, smoke and heat detectors, sprinkler flow switches |
 | **Notification appliances** | Horns, horn/strobes, bells, speakers, speaker/strobes, and beacons |
+| **NAC booster** | A red wall cabinet that sounds a far part of a big building for its panel (see [Big buildings](#big-buildings)) |
 
 ## Wiring it up
 
@@ -50,10 +51,63 @@ many of each it linked.
 the air to forget a half-made box, and again to forget the panel. Sneak-clicking a panel prunes its
 missing devices, as the plain linker does.
 
-A box can hold at most 128 × 128 × 128 blocks in all (a tall tower fits easily). Only loaded chunks are linked, so stand near the
-building. Operators can do the same from a command block with
+A box can hold at most 128 × 128 × 128 blocks in all (a tall tower fits easily). The linker loads
+the part of the world the box covers before it links, so you need not stand near every wing of a
+big building. Operators can do the same from a command block with
 [`/csmfirealarm link`](../getting-started/commands.md#csmfirealarm), which also offers `status`
 to list a panel's devices and the missing ones.
+
+## Big buildings
+
+A player hears an appliance only within a set distance of it: **32 blocks** for a horn, bell or
+strobe and **48 blocks** for a speaker, unless the server has changed them (see
+[Hearing range](#hearing-range)). The panel itself does the sending, so it has to be loaded for
+anything to sound. Three things keep a large building working when nobody is near the panel:
+
+- **A panel in alarm keeps itself loaded.** From the moment it goes into alarm (or starts the storm
+  warning) until it is reset, the panel holds its own chunk loaded, so the far end of the
+  building goes on sounding with nobody near the panel. It survives a server restart.
+- **A pull station reaches its panel anywhere.** Pulling a station, or a detector going into alarm,
+  wakes a panel that is out of range and puts it in alarm. "Lost connection" now means the panel
+  is really gone or the device is not linked.
+- **NAC boosters** sound a far wing from the wing itself.
+
+### NAC boosters
+
+A **NAC Booster Power Supply** is a red wall cabinet, like the Simplex 4009 or an Edwards booster
+in a real building, that drives the horns, strobes and speakers of one area for its panel. It
+follows its panel: in alarm, silenced, reset, zones and the storm warning all come from the panel,
+and it plays the same voice message. Use one for each wing that is a long way from the panel.
+
+To wire one:
+
+1. Place the booster in the wing it serves.
+2. With the **linker**, click the **panel**, then the **booster**. The booster is now linked to the
+   panel, and the linker has the booster selected.
+3. Click each **appliance** in the wing. It is linked to the booster, in the linker's zone. An
+   appliance you had already linked to the panel moves to the booster.
+4. Pull stations and detectors still link to the **panel**: select the panel again for them.
+
+The **Area Linker** works the same way: click the panel, then the booster, then two corners of the
+wing. Right-click a booster with an empty hand to see which panel it follows and what it is doing.
+
+A booster with no panel, or whose panel has been broken, is in trouble. If a booster is broken,
+its panel shows it as a missing device (`MISSING 1/1 BOOSTER ...`) until you put it back or unlink
+it. A booster only sounds while its area is loaded, which it is whenever a player is near enough
+to hear it.
+
+!!! tip "When to use a booster"
+    A panel that is in alarm keeps itself loaded, so most buildings need no booster. Use one when
+    the server has turned that off, when a building has more panels in alarm at once than the
+    server allows to stay loaded, or to keep a large building's wiring in parts you can find.
+
+### Hearing range
+
+How far the alarms carry is a server setting: `hornHearingRange` (32) and
+`voiceEvacHearingRange` (48) in the `fireAlarms` section of `csm.cfg`, and
+`keepAlarmingPanelsLoaded` for the panel keeping itself loaded. See
+[Configuration](../getting-started/configuration.md#firealarms). Players in another dimension
+never hear a building's alarm.
 
 ### Unlinking
 

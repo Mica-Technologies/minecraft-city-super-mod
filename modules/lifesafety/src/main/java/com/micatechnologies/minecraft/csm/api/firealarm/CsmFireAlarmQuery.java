@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.api.firealarm;
 
+import com.micatechnologies.minecraft.csm.lifesafety.FireAlarmRanges;
 import com.micatechnologies.minecraft.csm.lifesafety.TileEntityFireAlarmControlPanel;
+import com.micatechnologies.minecraft.csm.lifesafety.TileEntityFireAlarmNacBooster;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -25,14 +27,40 @@ import net.minecraft.world.World;
 public class CsmFireAlarmQuery {
 
   /**
-   * Maximum hearing range in blocks (voice evac volume 3.0 * 16 = 48 blocks).
+   * The default voice evac and storm hearing range in blocks. The range in force is set in the
+   * server config ({@code fireAlarms.voiceEvacHearingRange}); read it with
+   * {@link #getMaxHearingRange()}.
    */
   public static final double MAX_HEARING_RANGE = 48.0;
 
   /**
-   * Horn hearing range in blocks (sounder volume 2.0 * 16 = 32 blocks).
+   * The default horn hearing range in blocks. The range in force is set in the server config
+   * ({@code fireAlarms.hornHearingRange}); read it with {@link #getHornHearingRange()}.
    */
   public static final double HORN_HEARING_RANGE = 32.0;
+
+  /**
+   * The horn hearing range in force, from the server config.
+   *
+   * @return the range in blocks
+   *
+   * @since 2026.12
+   */
+  public static double getHornHearingRange() {
+    return FireAlarmRanges.horn();
+  }
+
+  /**
+   * The furthest any fire alarm sound carries, from the server config: the larger of the horn
+   * and the voice evac range. What {@link #isFireAlarmActiveNear} measures against.
+   *
+   * @return the range in blocks
+   *
+   * @since 2026.12
+   */
+  public static double getMaxHearingRange() {
+    return FireAlarmRanges.max();
+  }
 
   /**
    * Checks whether any fire alarm sounder is active within hearing range of the given position.
@@ -78,6 +106,8 @@ public class CsmFireAlarmQuery {
   /**
    * Returns the connected sounder/appliance positions for a fire alarm panel at the given
    * position. Returns an empty list if the position does not contain a fire alarm panel.
+   * Appliances on the panel's NAC boosters are not included; see
+   * {@link #getBoosterSounderPositions}.
    */
   public static List<BlockPos> getSounderPositions(World world, BlockPos panelPos) {
     if (!world.isBlockLoaded(panelPos)) {
@@ -90,34 +120,80 @@ public class CsmFireAlarmQuery {
     return Collections.emptyList();
   }
 
+  /**
+   * Returns the appliance positions of every loaded NAC booster that follows the fire alarm panel
+   * at the given position: the appliances that sound for the panel but are not on its own list.
+   *
+   * @param world    the world
+   * @param panelPos the panel
+   *
+   * @return the positions, empty if there is no loaded panel or it has no boosters
+   *
+   * @since 2026.12
+   */
+  public static List<BlockPos> getBoosterSounderPositions(World world, BlockPos panelPos) {
+    if (!world.isBlockLoaded(panelPos)) {
+      return Collections.emptyList();
+    }
+    TileEntity te = world.getTileEntity(panelPos);
+    if (!(te instanceof TileEntityFireAlarmControlPanel)) {
+      return Collections.emptyList();
+    }
+    List<BlockPos> out = new java.util.ArrayList<>();
+    for (BlockPos boosterPos : ((TileEntityFireAlarmControlPanel) te).getLinkedBoosters()) {
+      if (world.isBlockLoaded(boosterPos)) {
+        TileEntity bte = world.getTileEntity(boosterPos);
+        if (bte instanceof TileEntityFireAlarmNacBooster) {
+          out.addAll(((TileEntityFireAlarmNacBooster) bte).getConnectedAppliances());
+        }
+      }
+    }
+    return out;
+  }
+
   private static boolean isAlarmActiveNear(World world, BlockPos pos, Set<BlockPos> panelPositions) {
     if (panelPositions.isEmpty()) {
       return false;
     }
 
-    double maxRangeSq = MAX_HEARING_RANGE * MAX_HEARING_RANGE;
-    // Quick reject: skip panels whose own position is very far away (panel + max appliance
-    // distance + hearing range). Use a generous cutoff to avoid false negatives.
-    double panelSkipDistSq = (MAX_HEARING_RANGE + 200.0) * (MAX_HEARING_RANGE + 200.0);
+    double range = FireAlarmRanges.max();
+    double maxRangeSq = range * range;
+    // Quick reject: skip a panel, or a NAC booster, whose own position is very far away (its
+    // furthest appliance plus the hearing range). A generous cutoff, to avoid false negatives.
+    double skipDistSq = (range + 200.0) * (range + 200.0);
 
     for (BlockPos panelPos : panelPositions) {
-      if (pos.distanceSq(panelPos) > panelSkipDistSq) {
-        continue;
-      }
       if (!world.isBlockLoaded(panelPos)) {
         continue;
       }
-
       TileEntity te = world.getTileEntity(panelPos);
       if (!(te instanceof TileEntityFireAlarmControlPanel)) {
         continue;
       }
-
-      List<BlockPos> appliances = ((TileEntityFireAlarmControlPanel) te).getConnectedAppliances();
-      for (BlockPos appliance : appliances) {
-        if (pos.distanceSq(appliance) <= maxRangeSq) {
+      TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) te;
+      if (pos.distanceSq(panelPos) <= skipDistSq
+          && anyWithin(pos, panel.getConnectedAppliances(), maxRangeSq)) {
+        return true;
+      }
+      // A booster sounds its appliances for the panel from wherever the booster is
+      for (BlockPos boosterPos : panel.getLinkedBoosters()) {
+        if (pos.distanceSq(boosterPos) > skipDistSq || !world.isBlockLoaded(boosterPos)) {
+          continue;
+        }
+        TileEntity bte = world.getTileEntity(boosterPos);
+        if (bte instanceof TileEntityFireAlarmNacBooster && anyWithin(pos,
+            ((TileEntityFireAlarmNacBooster) bte).getConnectedAppliances(), maxRangeSq)) {
           return true;
         }
+      }
+    }
+    return false;
+  }
+
+  private static boolean anyWithin(BlockPos pos, List<BlockPos> appliances, double rangeSq) {
+    for (BlockPos appliance : appliances) {
+      if (pos.distanceSq(appliance) <= rangeSq) {
+        return true;
       }
     }
     return false;

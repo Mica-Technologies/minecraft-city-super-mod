@@ -2,7 +2,7 @@
 
 Fire alarm panels, pull stations, horns, strobes, speakers and detectors.
 
-!!! info "153 blocks in this tab"
+!!! info "154 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -58,6 +58,7 @@ Fire alarm panels, pull stations, horns, strobes, speakers and detectors.
 | KAC Call Point | `csm:firealarmkaccallpoint` | 2 | 10 | pickaxe | 1 |
 | KAC Sounder Red (Horn) | `csm:firealarmkacsounderred` | 2 | 10 | pickaxe | 1 |
 | Kidde Smoke Alarm | `csm:kiddesmoke` | 2 | 10 | pickaxe | 1 |
+| NAC Booster Power Supply | `csm:fire_alarm_nac_booster` | 2.0 | 6.0 | pickaxe | 0 |
 | Nest Protect 2nd Generation | `csm:nestprotect` | 2 | 10 | pickaxe | 1 |
 | Old Local Fire Alarm Pull Station | `csm:firealarmoldlocalpull` | 2 | 10 | pickaxe | 1 |
 | Photoelectric Smoke Detector | `csm:smoke_detector_photoelectric` | 2 | 10 | pickaxe | 1 |

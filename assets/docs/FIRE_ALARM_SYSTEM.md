@@ -9,7 +9,15 @@ strobes, speakers, speaker strobes) connected to a central control panel. When a
 system plays spatially-aware audio that follows the player with distance-based volume
 attenuation, using Minecraft's `MovingSound` API via a custom channel-based packet system.
 
-All fire alarm code lives in `src/main/java/com/micatechnologies/minecraft/csm/lifesafety/`.
+All fire alarm code lives in `modules/lifesafety/src/main/java/com/micatechnologies/minecraft/csm/lifesafety/`.
+
+**Who hears an alarm is decided on the server.** The panel's tile entity sends each player the
+sounds of the appliances within hearing range of them, so an alarm sounds only while the panel's
+chunk is loaded. A building larger than the server's view distance (the City of Alto's is about
+150 blocks to the nearest player) used to go quiet at its far end. Three parts fix that, below:
+a sounding panel keeps its own chunk loaded ("Keeping a sounding panel loaded"), a device in alarm
+loads its panel's chunk to report ("Waking the panel"), and NAC boosters sound a far wing's
+appliances from where the booster is ("NAC booster power supplies").
 
 ## Architecture
 
@@ -301,9 +309,21 @@ The sound system uses named "channels" to manage multiple concurrent sounds:
 
 | Channel Name | Purpose | Hearing Range |
 |---|---|---|
-| `"voiceevac"` | Voice evacuation speakers | 48 blocks (3.0 volume * 16) |
-| `"storm"` | Storm/tornado alarm speakers | 48 blocks (3.0 volume * 16) |
-| `"csm:<sound_id>"` | Each unique horn sound | 32 blocks (2.0 volume * 16) |
+| `"voiceevac"` | Voice evacuation speakers | `fireAlarms.voiceEvacHearingRange`, 48 blocks by default |
+| `"storm"` | Storm/tornado alarm speakers | the same as voice evac |
+| `"csm:<sound_id>"` | Each unique horn sound | `fireAlarms.hornHearingRange`, 32 blocks by default |
+| `"strobeonly"` | Strobes with no sound of their own | the horn range |
+
+The ranges are server config (`CsmConfig`, category `fireAlarms`, 8 to 256 blocks), read through
+`FireAlarmRanges`. The start packet carries the range (`hearingRange`), and the client's falloff
+(`FireAlarmVoiceEvacSound.calculateVolume`) is computed from it, so a client needs no setting of
+its own. `CsmFireAlarmQuery.MAX_HEARING_RANGE` and `HORN_HEARING_RANGE` are the defaults;
+`getMaxHearingRange()` and `getHornHearingRange()` are the ranges in force.
+
+**Only players in the source's dimension hear it.** A position in the Nether at the same
+coordinates as a speaker in the Overworld used to be sent the alarm. `FireAlarmNacChannels.hears`
+checks the dimension first; every online player is still walked, so one who has changed dimension
+is sent the stop.
 
 Multiple channels play simultaneously. For example, a building with SpectrAlert horns and
 TrueAlert horns running simultaneously would have channels `"csm:spectralert"` and
@@ -312,7 +332,7 @@ each player's client.
 
 **Channels are per panel on the wire.** The names above are what the panel keeps internally;
 every start and stop packet carries the name with the panel's position appended
-(`"voiceevac@12_64_-30"`, `TileEntityFireAlarmControlPanel.scoped`; the buzzer's channel already
+(`"voiceevac@12_64_-30"`, `FireAlarmNacChannels.scoped`; the buzzer's channel already
 carries it). With shared names, two panels a player could hear would replace each other's
 positions on the client -- one panel's strobes flashing, the other's dark -- and one panel's stop
 would silence the other. For the same reason a panel stopping everything sends a stop per channel
@@ -391,30 +411,128 @@ playing sound's positions without restarting the sound.
 3. Broadcasts chat message: "The fire alarm at [x,y,z] has been activated!"
 
 ### Per-Tick Processing (every 20 ticks)
-1. **Group appliances**: Iterates `connectedAppliances` list, separates voice evac speakers
-   from horns. Horns are grouped into `Map<String, List<BlockPos>>` by their
-   `getSoundResourceName()` return value.
-2. **Voice evac channel**: If speakers exist, calls `manageSoundForPlayers()` with channel
-   `"voiceevac"` and the selected voice evac sound name.
-3. **Horn channels**: For each unique horn sound group, calls `manageSoundForPlayers()` with
-   the sound resource name as channel.
-4. **Stale channel cleanup**: Compares current active channels to `lastActiveChannels`. Any
-   channel that was active last tick but not this tick gets a stop packet sent (handles horn
-   removal or sound property changes mid-alarm).
 
-### Player Range Management (`manageSoundForPlayers()`)
-- For each player, checks if they're within hearing range of any position in the channel's
-  position list.
+The sorting and the sounding are shared by the panel and the NAC booster, so a booster sounds its
+appliances exactly as a panel does:
+
+1. **Sort the appliances** (`FireAlarmApplianceSort.of`, cached and rebuilt when the zones in
+   alarm or the loaded count change, or every `CACHE_REFRESH_TICKS`): voice evac speakers apart,
+   horns grouped by `getSoundResourceName()`, strobes with no sound of their own, every strobe,
+   every speaker. An appliance in a zone not in alarm is left out.
+2. **Sound them** (`FireAlarmNacChannels.soundAlarm`, one instance per panel or booster): the
+   voice evac channel with the selected message, a channel per horn sound, the strobe-only
+   channel; silenced, only the strobes. A channel that ran last tick and not this one is stopped.
+   The storm warning is `soundStorm` on the speakers.
+
+### Player Range Management (`FireAlarmNacChannels.manage`)
+- For each online player, checks (`hears`) that they are in the source's dimension and within
+  hearing range of a position in the channel's list.
 - **Player enters range**: Sends `FireAlarmSoundPacket.start(channel, sound, range, positions)`
 - **Player leaves range**: Sends `FireAlarmSoundPacket.stop(channel)`
-- **Player disconnects**: Cleaned up via `removeIf` on the UUID set
+- **Positions change** (an appliance added mid-alarm): sends an update to those already hearing
+- **Player disconnects**: Cleaned up on the next pass
 
 ### Alarm Deactivation
 1. Player presses RESET on the panel GUI (or uses the config tool in RESET_PANEL mode)
 2. Sets `alarm = false`, clearing audible silence, acknowledgement and the drill flag
-3. Sends `FireAlarmSoundPacket.stopAll()` to all players with active sounds
-4. Clears all channel tracking
+3. `FireAlarmNacChannels.stopAll` sends a stop for each channel it runs to the players hearing it
+   (never the stop-all packet; see "Channels are per panel on the wire")
+4. Releases the panel's chunk ticket, unless the storm warning still runs
 5. Broadcasts chat: "The fire alarm at [x,y,z] has been reset."
+
+A NAC booster sees the reset within a second, when its panel leaves `FireAlarmPanelRegistry`, and
+stops its own channels.
+
+## Keeping a sounding panel loaded (`FireAlarmChunkKeeper`)
+
+While a panel sounds (fire alarm, silenced or not, or the storm warning:
+`TileEntityFireAlarmControlPanel.wantsChunkLoaded`), it holds a Forge chunk ticket
+(`ForgeChunkManager`, `Type.NORMAL`, one chunk) on its own chunk, so it goes on ticking and sending
+the alarm with no player near it.
+
+- **Ownership.** One ticket per panel, owned by the Life Safety mod (`CsmLifeSafety.instance`),
+  its panel's position in the ticket's mod data (`panel`, a long). `FireAlarmChunkKeeper` keeps a
+  book of them by dimension and position, so a panel never holds two.
+- **Taken** when the panel goes into alarm or the storm warning (`applyAlarmState`,
+  `setAlarmStormState`, and on load in `registerActiveAlarms`), and re-asserted each tick while it
+  wants it.
+- **Released** when it no longer sounds (reset, storm ended), when the panel is broken
+  (`invalidate`), and by a sweep every 100 ticks that drops a ticket whose panel is gone, replaced
+  or quiet. Chunk unload does not release it: a forced chunk unloads only with its world, and
+  Forge saves the tickets then.
+- **After a restart** Forge hands back the saved tickets (`Callback`, an `OrderedLoadingCallback`
+  registered in `CsmLifeSafety.preInit`). The ordered step keeps one per panel position and no
+  more than the mod's limit; the plain step re-forces and books them without reading the world,
+  which is still loading. A panel still latched in alarm loads with its chunk and carries on; the
+  sweep releases any ticket whose panel no longer wants it.
+- **Limits.** Forge's per-mod ticket limit (`config/forgeChunkLoading.cfg`, 200 by default) caps
+  how many panels sound unattended at once. Past it `requestTicket` returns null: the panel sounds
+  as before, only while a player is near, `hold` stops asking for a minute in that dimension, and
+  the refusal is logged once per dimension.
+- **Off switch:** `fireAlarms.keepAlarmingPanelsLoaded=false`.
+- **Letting chunks go.** In 1.12 a chunk loaded on demand (`World.getTileEntity` on an unloaded
+  position) or let go by a ticket is unloaded only once a player has watched it and walked away;
+  otherwise it stays loaded until the server stops. So everything here that loads a far chunk (a
+  device waking its panel, a released ticket, the area linker's box, `/csmfirealarm` and the
+  linker reaching a far panel) hands it to `FireAlarmChunkKeeper.releaseLater`, which at the end
+  of the tick queues it for unload unless a player is watching it or a ticket holds it (a woken
+  panel that went into alarm has taken its ticket in the same tick).
+
+A held chunk keeps the panel and whatever else is in that one chunk ticking; nothing else is
+loaded. The appliances need not be: the panel reads their positions from its own list, and a
+client draws a strobe it has been sent whether or not the server has the chunk loaded.
+
+## Waking the panel
+
+A device that reports an alarm (a pull, a detection, a residential alarm tripping,
+`/csmfirealarm trigger`) calls `AbstractBlockFireAlarmActivator.activateLinkedPanel`. On the
+server that now loads the panel's chunk if it is not loaded (`World.getTileEntity`, synchronous,
+one chunk, and only a chunk that has been generated), puts the panel in alarm, and the panel then
+keeps itself loaded. Before, a pull station more than the view distance from every player said
+"lost connection" and nothing sounded. Every caller is an alarm, never a routine look: the
+detectors' 25-second scans read the world near the detector and call it only when they detect.
+A device that is not linked, or whose panel position holds no panel, still fails with the "lost
+connection" message.
+
+## NAC booster power supplies (`fire_alarm_nac_booster`)
+
+A NAC booster (the Simplex 4009 NAC extender, the Edwards BPS) is a red wall cabinet that sounds a
+far part of a building for its panel. In the game its point is where the sound is sent from: the
+booster's tile entity sends its appliances' sounds to the players near it, so a wing two hundred
+blocks from the panel sounds from its own booster.
+
+- **Classes.** `BlockFireAlarmNacBooster` (a `BlockFireProtectionProp` wall cabinet, written by
+  `gen_fire_protection.py`), `TileEntityFireAlarmNacBooster` (ticks every 20 ticks), and
+  `NacBoosterState`, the pure rule for what it does.
+- **Following.** Each second the booster asks `FireAlarmPanelRegistry` whether its panel is in
+  fire alarm or the storm warning. If the panel's tile entity is loaded (and a sounding panel is,
+  by the keep-alive) it reads the zones in alarm, silence, the voice message and the glitch flag
+  from it; both must agree, so a panel that has just been reset stops its boosters at once. If the
+  panel cannot be read the booster sounds every zone with the first message.
+- **Sounding.** The same `FireAlarmApplianceSort` and `FireAlarmNacChannels` as the panel, with
+  the booster's own channel scope (`voiceevac@<booster pos>`), so a panel and its boosters never
+  stop each other's sounds. Zones work as on the panel: each appliance on a booster has a zone.
+- **Not loaded.** A booster with no player near it does nothing, and needs nothing: its
+  appliances are heard only by players near them, and those players keep it loaded. Its channels
+  are stopped when it unloads or is broken.
+- **Trouble.** A booster with no panel, or whose panel position holds no panel, is in trouble
+  (its status line says so). The panel keeps an index of its boosters (`nacB`), and a booster
+  that is missing from its position is the panel's trouble, shown as `MISSING ... BOOSTER` on the
+  screen, counted with the missing appliances on an annunciator, and pruned like any missing
+  device.
+- **Linking.** With the linker, click the panel, then the booster: it is linked to the panel and
+  becomes the selection, and the appliances clicked next are linked to the booster. An appliance
+  also on the panel's own list is taken off it, so it sounds once, from the booster.
+  Sneak-click an appliance to take it off the booster; sneak-click the booster with its panel
+  selected to unlink it from the panel, or with nothing (or another panel) selected to unlink its
+  missing appliances. Initiating devices and followers always report to the panel.
+  The area linker does the same with a box: click a booster (after its panel), then two corners.
+  `/csmfirealarm link|unlink|status|prune` take a booster's position in place of a panel's.
+  A box linked to a panel links any booster in it to the panel, and leaves alone an appliance
+  already on one of that panel's boosters.
+- **NBT.** `lp` the panel, `apps` the appliances (flat IntArray), `apZ` the zones other than 0.
+- **Queries.** `CsmFireAlarmQuery.isFireAlarmActiveNear` counts a booster's appliances, measured
+  from the booster; `getBoosterSounderPositions` lists them.
 
 ## Connecting Appliances to a Control Panel
 
@@ -450,7 +568,8 @@ click on it would:
 - **`/csmfirealarm`** (permission level 2): `link|unlink <panel x y z> <x1 y1 z1> <x2 y2 z2> [zone]`
   (with a residential alarm's position in place of the panel's, it interconnects every smoke and
   CO alarm in the box with that alarm's home system),
-  `status <panel x y z>` (counts, missing devices, how many are unloaded) and
+  `status <panel x y z>` (counts, missing devices, how many are unloaded, the NAC boosters and
+  the appliances on them) and
   `prune <panel x y z>` (unlinks the missing ones, as a sneak-click on the panel does).
   `alarm|drill|ack|silence|resound|reset <panel x y z>` (`alarm` takes an optional zone) call the same panel methods the
   config packet handler does (`setAlarmState`, `startDrill`, `acknowledge`, `setAudibleSilence`),
@@ -461,8 +580,11 @@ click on it would:
   `apps` when the panel reads it and is never written back. `apps` itself is a newline-separated
   string, which chat cannot type, so `/blockdata` could add only one appliance at a time.
 
-A box is capped at 128 x 128 x 128 blocks (every cell is read in one tick). Cells in unloaded
-chunks are skipped and counted, so the report says when part of a building was not reached.
+A box is capped at 128 x 128 x 128 blocks (every cell is read in one tick). The chunks the box
+covers are loaded first (`FireAlarmAreaLink.loadChunks`, synchronous, at most 9 x 9 chunks, and
+only chunks that have been generated), so a building larger than the view distance links in one
+pass. Cells in chunks never generated are skipped and counted, so the report still says when part
+of a box was not reached.
 An appliance linked to another panel is not taken off it, as with a click: appliances keep no
 back-reference to find that panel by.
 
@@ -476,8 +598,11 @@ panel's lists. Once a second the device asks `FireAlarmPanelRegistry` whether
 its panel is in alarm (`isFireAlarmActive`, a membership test: the snapshot
 `getActiveFireAlarmPanels` hands out is a copy, which other modules' followers, the fare gates
 every 5 ticks through Core's `CsmFireAlarmLink`, made afresh each time during an alarm), and keeps the answer as its `alarm` block state, in metadata, so the model
-and redstone read it without a tile entity lookup. Through the registry a panel in an unloaded
-chunk still answers. An unlinked device follows any fire alarm sounding near it
+and redstone read it without a tile entity lookup. A panel is in the registry only while its
+chunk is loaded: it joins in `onLoad` and leaves in `onChunkUnload` and `invalidate`. A sounding
+panel keeps its chunk loaded (see "Keeping a sounding panel loaded"), so a follower far from it
+still sees the alarm; with the keep-alive switched off or refused, a follower whose panel has
+unloaded sees no alarm. An unlinked device follows any fire alarm sounding near it
 (`CsmFireAlarmQuery.isFireAlarmActiveNear`).
 
 **A door holder holds the door with redstone.** It gives weak power on every side until its

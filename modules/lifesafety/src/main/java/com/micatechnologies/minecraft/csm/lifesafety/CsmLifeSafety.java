@@ -7,6 +7,7 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
 import com.micatechnologies.minecraft.csm.lifesafety.stations.BlockFirePole;
 import com.micatechnologies.minecraft.csm.materials.CsmFabricatorCosts;
+import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -78,6 +79,10 @@ public class CsmLifeSafety {
     MinecraftForge.EVENT_BUS.register(new ResidentialInterconnect.Events());
     // Kidde and Nest alarms placed before 2026-12 turn to the standard facing (see the class).
     MinecraftForge.EVENT_BUS.register(new ResidentialAlarmFacingFix.Events());
+    // A sounding panel keeps its own chunk loaded with a Forge ticket, so a building larger than
+    // the server's view distance still sounds at its far end (see FireAlarmChunkKeeper)
+    ForgeChunkManager.setForcedChunkLoadingCallback(this, new FireAlarmChunkKeeper.Callback());
+    MinecraftForge.EVENT_BUS.register(new FireAlarmChunkKeeper.Events());
     // Other modules' blocks that follow a panel (fare gates, station gates) ask through Core,
     // every few ticks during an alarm: a membership test, never a copy of the set.
     com.micatechnologies.minecraft.csm.api.CsmFireAlarmLink.setPanelQuery(

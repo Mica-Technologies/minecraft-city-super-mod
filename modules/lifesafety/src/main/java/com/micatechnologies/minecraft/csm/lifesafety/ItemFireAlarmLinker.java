@@ -150,6 +150,11 @@ public class ItemFireAlarmLinker extends AbstractItem {
     IBlockState state = worldIn.getBlockState(pos);
     ItemStack heldStack = player.getHeldItem(hand);
     BlockPos alarmPanelPos = getSelectedPanel(heldStack);
+    if (!worldIn.isRemote && alarmPanelPos != null && !worldIn.isBlockLoaded(alarmPanelPos)) {
+      // A far panel is loaded to record the link; let it go again at the end of the tick
+      FireAlarmChunkKeeper.releaseLater(worldIn,
+          new net.minecraft.util.math.ChunkPos(alarmPanelPos));
+    }
 
     // Sneak-click unlinks: on a fire alarm panel it drops every device of that panel's that has
     // gone missing (they cannot be clicked, being gone); on a device it leaves the selected panel
@@ -184,6 +189,48 @@ public class ItemFireAlarmLinker extends AbstractItem {
                     : "That is not something the " + where + " drives"));
       }
       return EnumActionResult.SUCCESS;
+    }
+
+    // A NAC booster: clicked, it becomes the selection, and is linked to the panel that was
+    // selected; with a booster selected, appliances clicked are linked to it
+    if (state.getBlock() instanceof BlockFireAlarmNacBooster) {
+      if (!worldIn.isRemote) {
+        linkBooster(worldIn, player, heldStack, pos, alarmPanelPos);
+      }
+      return EnumActionResult.SUCCESS;
+    }
+    if (alarmPanelPos != null
+        && worldIn.getTileEntity(alarmPanelPos) instanceof TileEntityFireAlarmNacBooster
+        && !(state.getBlock() instanceof BlockFireAlarmControlPanel)) {
+      TileEntityFireAlarmNacBooster booster =
+          (TileEntityFireAlarmNacBooster) worldIn.getTileEntity(alarmPanelPos);
+      String where = "NAC booster at " + describe(alarmPanelPos);
+      if (state.getBlock() instanceof AbstractBlockFireAlarmSounder) {
+        int zone = getZone(heldStack);
+        int wasZone = booster.getApplianceZone(pos);
+        TileEntityFireAlarmNacBooster.LinkResult result = booster.linkAppliance(pos, zone);
+        if (!worldIn.isRemote) {
+          String to = where + ", " + FireAlarmZones.describeZone(zone);
+          player.sendMessage(new TextComponentString(
+              result == TileEntityFireAlarmNacBooster.LinkResult.LINKED
+                  ? "Successfully linked to the " + to
+                  : result == TileEntityFireAlarmNacBooster.LinkResult.MOVED_FROM_PANEL
+                      ? "Moved from the panel's own circuit to the " + to
+                      : result == TileEntityFireAlarmNacBooster.LinkResult.REZONED
+                          ? "Moved from " + FireAlarmZones.describeZone(wasZone) + " to the " + to
+                          : "Already linked to the " + to));
+        }
+        return EnumActionResult.SUCCESS;
+      }
+      if (state.getBlock() instanceof AbstractBlockFireAlarmActivator
+          || state.getBlock() instanceof IFireAlarmPanelFollower
+          || state.getBlock() instanceof CsmFireAlarmLink.Follower) {
+        if (!worldIn.isRemote) {
+          player.sendMessage(new TextComponentString("The " + where + " drives horns, strobes "
+              + "and speakers only; select the fire alarm control panel to link this"));
+        }
+        return EnumActionResult.SUCCESS;
+      }
     }
 
     // A residential alarm with no panel selected starts, or joins, a home system of its own
@@ -255,6 +302,15 @@ public class ItemFireAlarmLinker extends AbstractItem {
         int wasZone = fireAlarmControlPanel.getApplianceZone(pos);
         if (fireAlarmControlPanel.addLinkedAlarm(pos, zone)) {
           fireAlarmControlPanel.afterBulkLink();
+        }
+        // An appliance moves back from one of this panel's NAC boosters, so it sounds once
+        for (BlockPos boosterPos : fireAlarmControlPanel.getLinkedBoosters()) {
+          if (worldIn.isBlockLoaded(boosterPos)) {
+            TileEntity boosterTe = worldIn.getTileEntity(boosterPos);
+            if (boosterTe instanceof TileEntityFireAlarmNacBooster) {
+              ((TileEntityFireAlarmNacBooster) boosterTe).removeLinkedAlarm(pos);
+            }
+          }
         }
         if (!worldIn.isRemote) {
           String circuit = state.getBlock() instanceof AbstractBlockFireAlarmSounderVoiceEvac
@@ -384,6 +440,36 @@ public class ItemFireAlarmLinker extends AbstractItem {
   }
 
   /**
+   * A linker click on a NAC booster: with a fire alarm panel selected, the booster is linked to
+   * it; either way the booster becomes the selection, so the appliances clicked next are linked
+   * to it.
+   */
+  static void linkBooster(World world, EntityPlayer player, ItemStack stack, BlockPos pos,
+      BlockPos selectedPos) {
+    TileEntity te = world.getTileEntity(pos);
+    if (!(te instanceof TileEntityFireAlarmNacBooster)) {
+      return;
+    }
+    TileEntityFireAlarmNacBooster booster = (TileEntityFireAlarmNacBooster) te;
+    TileEntity selected = selectedPos == null ? null : world.getTileEntity(selectedPos);
+    String text;
+    if (selected instanceof TileEntityFireAlarmControlPanel) {
+      TileEntityFireAlarmSensor.LinkResult result =
+          booster.linkToPanel((TileEntityFireAlarmControlPanel) selected);
+      text = (result == TileEntityFireAlarmSensor.LinkResult.ALREADY_LINKED ? "Already linked"
+          : result == TileEntityFireAlarmSensor.LinkResult.RELINKED ? "Moved" : "Linked")
+          + " the NAC booster to the " + describePanel(selectedPos) + ". ";
+    } else {
+      BlockPos follows = booster.getLinkedPanelPos();
+      text = follows == null ? "This NAC booster has no panel: select one, then click it. "
+          : "This NAC booster follows the " + describePanel(follows) + ". ";
+    }
+    setSelectedPanel(stack, pos);
+    player.sendMessage(new TextComponentString(text + "Linking appliances to the NAC booster at "
+        + describe(pos) + "."));
+  }
+
+  /**
    * Sneaking and right-clicking the air forgets the selected panel.
    * <p>
    * Needed because the selection now persists. It used to live on the item instance, which is to say
@@ -407,6 +493,39 @@ public class ItemFireAlarmLinker extends AbstractItem {
       if (!world.isRemote) {
         player.sendMessage(new TextComponentString(
             "Disconnected this alarm from the other alarms in the home"));
+      }
+      return true;
+    }
+    // A NAC booster: off the selected panel if it follows it, else its missing appliances go
+    if (clicked instanceof TileEntityFireAlarmNacBooster) {
+      TileEntityFireAlarmNacBooster booster = (TileEntityFireAlarmNacBooster) clicked;
+      String text;
+      if (panelPos != null && panelPos.equals(booster.getLinkedPanelPos())) {
+        booster.clearLinkedPanel();
+        TileEntity panelTe = world.getTileEntity(panelPos);
+        if (panelTe instanceof TileEntityFireAlarmControlPanel) {
+          ((TileEntityFireAlarmControlPanel) panelTe).removeLinkedBooster(pos);
+        }
+        text = "Unlinked the NAC booster from the " + describePanel(panelPos);
+      } else {
+        int removed = booster.removeMissingAppliances();
+        text = removed == 0 ? "No missing appliances on this NAC booster"
+            : "Unlinked " + removed + " missing appliance" + (removed == 1 ? "" : "s")
+                + " from this NAC booster";
+      }
+      if (!world.isRemote) {
+        player.sendMessage(new TextComponentString(text));
+      }
+      return true;
+    }
+    // With a NAC booster selected, an appliance leaves it
+    if (panelPos != null && !(state.getBlock() instanceof BlockFireAlarmControlPanel)
+        && world.getTileEntity(panelPos) instanceof TileEntityFireAlarmNacBooster) {
+      boolean removed = ((TileEntityFireAlarmNacBooster) world.getTileEntity(panelPos))
+          .removeLinkedAlarm(pos);
+      if (!world.isRemote) {
+        player.sendMessage(new TextComponentString((removed ? "Unlinked from the "
+            : "Not linked to the ") + "NAC booster at " + describe(panelPos)));
       }
       return true;
     }
@@ -494,6 +613,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
     list.add("Sneak-click a panel to unlink its missing devices");
     list.add("Right-click the air to change the zone");
     list.add("Click a smoke or CO alarm, then the others, to interconnect a home");
+    list.add("Click a NAC booster after its panel, then the appliances it drives");
     list.add("Zone: " + FireAlarmZones.describeZone(getZone(itemstack)));
     BlockPos selected = getSelectedPanel(itemstack);
     list.add(selected == null

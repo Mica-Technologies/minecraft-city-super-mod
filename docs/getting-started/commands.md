@@ -227,7 +227,8 @@ The panel coordinates must point at a fire alarm control panel.
   join the panel's list. Initiating devices (pull stations, detectors) and followers (door
   holders, annunciators) are pointed at the panel. A device that was linked to another panel is
   moved to this one. A box may hold at most 128 × 128 × 128 blocks in all (its volume, not each
-  side), and only loaded chunks are checked. **`zone`** (0 to 8, default 0, the general zone) puts
+  side). The chunks the box covers are loaded for the link, so the whole box is checked wherever
+  you stand. **`zone`** (0 to 8, default 0, the general zone) puts
   every device it links in that [zone](../guides/fire-alarms.md#zones).
 - **With a home smoke or CO alarm's position in place of the panel's**, `link` interconnects every
   such alarm in the box with that alarm's home system, and `unlink` disconnects them (see
@@ -235,7 +236,8 @@ The panel coordinates must point at a fire alarm control panel.
 - **`unlink`** does the reverse for every device in the box that is linked to this panel.
 - **`status`** counts the panel's appliances, voice evac speakers and initiating devices. It also
   lists any that are **missing**, meaning the panel still has them linked but the block is gone,
-  and how many sit in unloaded chunks and so went unchecked.
+  and how many sit in unloaded chunks and so went unchecked, and the panel's NAC boosters with the
+  appliances on them.
 - **`prune`** unlinks the missing devices that `status` reports.
 - **`alarm`**, **`drill`**, **`ack`**, **`silence`**, **`resound`** and **`reset`** press the
   panel's buttons: they do what the panel's screen and the Signal Configuration Tool do. `alarm`
@@ -244,7 +246,10 @@ The panel coordinates must point at a fire alarm control panel.
   leaves the strobes flashing; `reset` ends the alarm and resets the sprinklers.
 - **`trigger`** takes the coordinates of a pull station or detector, not a panel. The device
   reports to the panel it is linked to, as if someone had pulled it, and the panel names it as
-  where the alarm started.
+  where the alarm started. A panel out of range of every player is loaded to take the alarm.
+- **With a NAC booster's position in place of the panel's**, `link`, `unlink`, `status` and
+  `prune` work on the booster's appliances (see
+  [NAC boosters](../guides/fire-alarms.md#nac-boosters)).
 - `status` also prints the panel's state on one line (`state: Alarm Active; alarm=true,
   drill=false, acknowledged=false, silenced=false, trouble=false, origin=…`, with the zones in
   alarm as `zones=none`, `all` or `1,3`), so a script can check each step of a test.

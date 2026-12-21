@@ -32,7 +32,9 @@ import net.minecraft.world.World;
  *   screen and the Signal Configuration Tool do, so a system can be tested by script with no
  *   player's hands on it (#330).</li>
  *   <li>{@code trigger <device x y z>} -- an initiating device reports to its panel, as a pull
- *   or a detection does.</li>
+ *   or a detection does. A panel whose chunk is not loaded is loaded and put in alarm.</li>
+ *   <li>With a NAC booster's position in place of the panel's, {@code link}, {@code unlink},
+ *   {@code status} and {@code prune} work on the booster's appliances.</li>
  * </ul>
  *
  * @author Mica Technologies
@@ -73,11 +75,20 @@ public class CommandFireAlarm extends CommandBase {
       return;
     }
     BlockPos panelPos = parseBlockPos(sender, args, 1, false);
+    if (!world.isRemote && !world.isBlockLoaded(panelPos)) {
+      // Loaded for the command: let it go again at the end of the tick unless the command put
+      // the panel into alarm (it then holds its chunk) or a player is watching it
+      FireAlarmChunkKeeper.releaseLater(world, new net.minecraft.util.math.ChunkPos(panelPos));
+    }
     TileEntity te = world.getTileEntity(panelPos);
     if (("link".equals(args[0]) || "unlink".equals(args[0]))
         && world.getBlockState(panelPos).getBlock() instanceof BlockResidentialAlarm
         && te instanceof TileEntityFireAlarmSensor) {
       interconnect(sender, world, args, (TileEntityFireAlarmSensor) te);
+      return;
+    }
+    if (te instanceof TileEntityFireAlarmNacBooster) {
+      booster(sender, world, args, (TileEntityFireAlarmNacBooster) te);
       return;
     }
     if (!(te instanceof TileEntityFireAlarmControlPanel)) {
@@ -185,6 +196,9 @@ public class CommandFireAlarm extends CommandBase {
    */
   private static void trigger(ICommandSender sender, World world, BlockPos devicePos)
       throws CommandException {
+    if (!world.isRemote && !world.isBlockLoaded(devicePos)) {
+      FireAlarmChunkKeeper.releaseLater(world, new net.minecraft.util.math.ChunkPos(devicePos));
+    }
     Block block = world.getBlockState(devicePos).getBlock();
     if (!(block instanceof AbstractBlockFireAlarmActivator)) {
       throw new CommandException("No pull station or detector at " + describe(devicePos) + ".");
@@ -205,7 +219,7 @@ public class CommandFireAlarm extends CommandBase {
     if (!((AbstractBlockFireAlarmActivator) block).activateLinkedPanel(world, devicePos, null)) {
       throw new CommandException("The device at " + describe(devicePos) + " reached no panel: "
           + (panelPos == null ? "it is not linked to one."
-          : "its panel at " + describe(panelPos) + " is gone or not loaded."));
+          : "there is no fire alarm control panel at " + describe(panelPos) + "."));
     }
     say(sender, "Triggered the device at " + describe(devicePos) + "; the panel at "
         + describe(panelPos) + " is in alarm.");
@@ -248,17 +262,96 @@ public class CommandFireAlarm extends CommandBase {
     say(sender, "  " + count(appliances.size(), "appliance") + " ("
         + count(voiceEvac, "voice evac speaker") + "), "
         + count(initiating.size(), "initiating device"));
+    // NAC boosters: their appliances are counted where the booster is loaded to be read
+    List<BlockPos> boosters = panel.getLinkedBoosters();
+    List<BlockPos> missingBoosters = panel.getMissingBoosters();
+    if (!boosters.isEmpty()) {
+      int boosterAppliances = 0;
+      int boosterMissing = 0;
+      int boostersUnloaded = 0;
+      for (BlockPos bp : boosters) {
+        TileEntity bte = world.isBlockLoaded(bp) ? world.getTileEntity(bp) : null;
+        if (bte instanceof TileEntityFireAlarmNacBooster) {
+          TileEntityFireAlarmNacBooster nac = (TileEntityFireAlarmNacBooster) bte;
+          boosterAppliances += nac.getConnectedAppliances().size();
+          boosterMissing += nac.getMissingAppliances().size();
+        } else if (!world.isBlockLoaded(bp)) {
+          boostersUnloaded++;
+        }
+      }
+      say(sender, "  " + count(boosters.size(), "NAC booster") + " ("
+          + count(boosterAppliances, "appliance") + " on them"
+          + (boosterMissing > 0 ? ", " + boosterMissing + " missing" : "")
+          + (boostersUnloaded > 0 ? "; " + boostersUnloaded + " not loaded, so not counted" : "")
+          + ")");
+    }
     say(sender, "  " + count(missingAppliances.size(), "missing appliance") + ", "
         + count(missingInitiating.size(), "missing initiating device")
+        + (missingBoosters.isEmpty() ? "" : ", " + count(missingBoosters.size(),
+        "missing NAC booster"))
         + (unloaded > 0 ? "; " + unloaded + " not loaded, so not checked" : ""));
     List<BlockPos> missing = new ArrayList<>(missingAppliances);
     missing.addAll(missingInitiating);
+    missing.addAll(missingBoosters);
     for (int i = 0; i < Math.min(LIST_LIMIT, missing.size()); i++) {
       say(sender, "  missing: " + describe(missing.get(i)));
     }
     if (missing.size() > LIST_LIMIT) {
       say(sender, "  and " + (missing.size() - LIST_LIMIT) + " more; /csmfirealarm prune "
           + "unlinks them all");
+    }
+  }
+
+  /** {@code link}, {@code unlink}, {@code status} and {@code prune} on a NAC booster. */
+  private static void booster(ICommandSender sender, World world, String[] args,
+      TileEntityFireAlarmNacBooster booster) throws CommandException {
+    BlockPos at = booster.getPos();
+    switch (args[0]) {
+      case "link":
+      case "unlink": {
+        if (args.length < 10) {
+          throw new WrongUsageException("/csmfirealarm " + args[0]
+              + " <booster x y z> <x1 y1 z1> <x2 y2 z2>");
+        }
+        BlockPos a = parseBlockPos(sender, args, 4, false);
+        BlockPos b = parseBlockPos(sender, args, 7, false);
+        int zone = args.length > 10 ? parseInt(args[10], 0, FireAlarmZones.MAX_ZONE)
+            : FireAlarmZones.GENERAL;
+        try {
+          say(sender, ("link".equals(args[0])
+              ? FireAlarmAreaLink.describeBoosterLink(
+              FireAlarmAreaLink.link(world, booster, a, b, zone)) + " in "
+              + FireAlarmZones.describeZone(zone)
+              : FireAlarmAreaLink.unlink(world, booster, a, b).describeUnlink())
+              + " for the NAC booster at " + describe(at) + ".");
+        } catch (IllegalArgumentException tooBig) {
+          throw new CommandException(tooBig.getMessage());
+        }
+        break;
+      }
+      case "status": {
+        say(sender, booster.describeStatus());
+        List<BlockPos> missing = booster.getMissingAppliances();
+        for (int i = 0; i < Math.min(LIST_LIMIT, missing.size()); i++) {
+          say(sender, "  missing: " + describe(missing.get(i)));
+        }
+        if (missing.size() > LIST_LIMIT) {
+          say(sender, "  and " + (missing.size() - LIST_LIMIT) + " more; /csmfirealarm prune "
+              + "unlinks them all");
+        }
+        break;
+      }
+      case "prune": {
+        int removed = booster.removeMissingAppliances();
+        say(sender, removed == 0 ? "No missing appliances on the NAC booster at " + describe(at)
+            + "." : "Unlinked " + count(removed, "missing appliance") + " from the NAC booster at "
+            + describe(at) + ".");
+        break;
+      }
+      default:
+        throw new CommandException("A NAC booster takes link, unlink, status and prune; "
+            + "operate its panel at " + (booster.getLinkedPanelPos() == null ? "(none)"
+            : describe(booster.getLinkedPanelPos())) + " instead.");
     }
   }
 

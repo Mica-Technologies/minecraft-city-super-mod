@@ -384,3 +384,6 @@ tile.smoke_detector_photoelectric.black.name=Optisk rökdetektor (svart)
 tile.eyewash_station_wall.name=Ögondusch (väggmonterad)
 tile.eyewash_station_deck.name=Ögondusch (bänkmonterad, nedfällbar)
 tile.home_fire_alarm_keypad.name=Manöverpanel för hemmets brand- och inbrottslarm
+csm.fire_alarm_nac_booster.note=Driver brandlarmsdon långt från centralen
+csm.fire_alarm_nac_booster.howto=Länkverktyg: välj centralen, klicka aggregatet, sedan dess don
+tile.fire_alarm_nac_booster.name=NAC-förstärkaraggregat

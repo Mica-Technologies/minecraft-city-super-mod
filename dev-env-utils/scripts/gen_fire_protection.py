@@ -1274,5 +1274,55 @@ C.add("home_fire_alarm_keypad",
       facing_state(M("home_fire_alarm_keypad")),
       tab=FA)
 
+# The NAC booster power supply (2026-12): a red wall cabinet after the Simplex 4009 NAC extender
+# and the Edwards BPS, which sounds a far wing's appliances for its panel. 10 x 14 px on the wall,
+# 3 deep: a 4009's 14 x 19 x 4 in cabinet at about 0.7 px an inch. A plain facing blockstate; the
+# cabinet looks the same in alarm and out of it, as the real one does with its door shut.
+BOOSTER_FROM = (3, 1, 13)
+BOOSTER_TO = (13, 15, 16)
+
+
+@C.texture("nac_booster_face")
+def _nac_booster_face():
+    img = fill(RED, size=32, grain=3, seed=161)
+    x0, y0, x1, y1 = north_region(BOOSTER_FROM, BOOSTER_TO, 32)
+    bevel(img, x0, y0, x1, y1, RED)
+    # the door's inset panel
+    frame(img, x0 + 1, y0 + 1, x1 - 1, y1 - 1, RED_DARK)
+    draw_text_centred(img, "FIRE", (x0 + x1) / 2.0, y0 + 3, WHITE)
+    draw_text_centred(img, "ALARM", (x0 + x1) / 2.0, y0 + 9, WHITE)
+    # the window over the status LEDs: AC power (lit green), trouble and alarm (dark)
+    rect(img, x0 + 4, y0 + 16, x1 - 4, y0 + 20, BLACK)
+    disc(img, x0 + 6.5, y0 + 18, 1.0, (60, 220, 90))
+    disc(img, (x0 + x1) / 2.0, y0 + 18, 1.0, (120, 100, 30))
+    disc(img, x1 - 6.5, y0 + 18, 1.0, (110, 30, 30))
+    draw_text_centred(img, "NAC", (x0 + x1) / 2.0 - 2, y0 + 21, OFFWHITE)
+    # the key lock at the bottom right
+    disc(img, x1 - 4, y1 - 3, 1.0, CHROME)
+    return img
+
+
+C.add("fire_alarm_nac_booster",
+      'new BlockFireAlarmNacBooster("fire_alarm_nac_booster", %s)' % B(*(BOOSTER_FROM
+                                                                        + BOOSTER_TO)),
+      ("NAC Booster Power Supply", "NAC-Erweiterungsnetzteil", "Fuente de alimentación de "
+       "refuerzo NAC", "NAC-förstärkaraggregat"),
+      {"fire_alarm_nac_booster": model({"face": T("nac_booster_face"), "red": T("red"),
+                                        "particle": T("red")},
+                                       [box(list(BOOSTER_FROM), list(BOOSTER_TO), "red",
+                                            per={"north": "face"})])},
+      facing_state(M("fire_alarm_nac_booster")),
+      tab=FA)
+C.add_lang("csm.fire_alarm_nac_booster.note",
+           ("Drives fire alarm appliances far from their panel",
+            "Steuert Brandmelde-Signalgeber fern ihrer Zentrale",
+            "Acciona dispositivos de alarma lejos de su panel",
+            "Driver brandlarmsdon långt från centralen"))
+C.add_lang("csm.fire_alarm_nac_booster.howto",
+           ("Linker: select the panel, click the booster, then its appliances",
+            "Verknüpfer: Zentrale wählen, Netzteil klicken, dann seine Signalgeber",
+            "Enlazador: elige el panel, pulsa la fuente y luego sus dispositivos",
+            "Länkverktyg: välj centralen, klicka aggregatet, sedan dess don"))
+
 if __name__ == "__main__":
     sys.exit(C.main())

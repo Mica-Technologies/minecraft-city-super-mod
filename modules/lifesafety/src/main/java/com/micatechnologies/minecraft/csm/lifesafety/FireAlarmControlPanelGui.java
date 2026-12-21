@@ -238,25 +238,37 @@ public class FireAlarmControlPanelGui extends GuiScreen {
 
   private boolean hasTrouble() {
     return deviceMissing > 0 || deviceTotal == 0 || panel.getTrouble()
-        || !panel.getMissingInitiatingDevices().isEmpty();
+        || !panel.getMissingInitiatingDevices().isEmpty()
+        || !panel.getMissingBoosters().isEmpty();
   }
 
   /**
    * The missing device to show this moment, cycling every two seconds: its number in the list,
-   * whether it was an appliance or an initiating device, and where it was. {@code null} when
-   * nothing is missing.
+   * whether it was an appliance, an initiating device or a NAC booster, and where it was.
+   * {@code null} when nothing is missing.
    */
   private String missingDeviceLine() {
     List<BlockPos> appliances = panel.getMissingAppliances();
     List<BlockPos> initiating = panel.getMissingInitiatingDevices();
-    int total = appliances.size() + initiating.size();
+    List<BlockPos> boosters = panel.getMissingBoosters();
+    int total = appliances.size() + initiating.size() + boosters.size();
     if (total == 0) {
       return null;
     }
     int index = (ticks / 40) % total;
-    boolean isAppliance = index < appliances.size();
-    BlockPos pos = isAppliance ? appliances.get(index) : initiating.get(index - appliances.size());
-    return "MISSING " + (index + 1) + "/" + total + (isAppliance ? " APPLIANCE " : " INITIATING ")
+    String kind;
+    BlockPos pos;
+    if (index < appliances.size()) {
+      kind = " APPLIANCE ";
+      pos = appliances.get(index);
+    } else if (index < appliances.size() + initiating.size()) {
+      kind = " INITIATING ";
+      pos = initiating.get(index - appliances.size());
+    } else {
+      kind = " BOOSTER ";
+      pos = boosters.get(index - appliances.size() - initiating.size());
+    }
+    return "MISSING " + (index + 1) + "/" + total + kind
         + pos.getX() + "," + pos.getY() + "," + pos.getZ();
   }
 

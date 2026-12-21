@@ -21,7 +21,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Healthcare - Patient Care](healthcare-patient-care.md) | 54 | Patient rooms and wards: hospital beds, patient headwalls, bedside monitors, IV poles, the room's furniture and TV, cubicle curtains on their ceiling track, the nurse call devices and corridor dome lights, and the corridor rails. |
 | [HVAC](hvac.md) | 71 | Heating and cooling that actually simulates room temperature. |
 | [Interior Finishes](interior-finishes.md) | 128 | The surfaces that go on last: ceiling finishes, and the floor and wall finishes that join them. |
-| [Fire Alarm & Detection](life-safety.md) | 153 | Fire alarm panels, pull stations, horns, strobes, speakers and detectors. |
+| [Fire Alarm & Detection](life-safety.md) | 154 | Fire alarm panels, pull stations, horns, strobes, speakers and detectors. |
 | [Lighting](lighting.md) | 247 | Street lights, floodlights, pendants and sconces, all switchable. |
 | [Market & Store](market-store.md) | 157 | Grocery stores and shops: stocked refrigerated displays, gondola shelving, produce, the checkout lane and its registers and card terminals, carts, aisle signs and the shop floor's fixtures. |
 | [Materials](materials.md) | 1 | The CSM Fabricator, which turns vanilla ingots into CSM blocks. |
@@ -55,7 +55,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Sports & Venues - Skate Park](venues-skate.md) | 6 | Skate park basics in smooth concrete: quarter pipes of 1 m and 2 m, a bowl corner that turns two quarter pipes round an inside corner, a kicker, a bank and a box top for a funbox, a grind rail and a ledge that join into runs. The curves are drawn true; the collision is a staircase under them that a player can walk up. |
 | [Work Zone & Roadside Safety](work-zone.md) | 59 | Work zone channelizing devices, barricades and arrow boards, and roadside safety: guardrails with their ends and transitions, box beam, cable barrier and crash cushions, with the Guardrail Tool. |
 | [Unlisted](unlisted.md) | 632 | Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves. |
-| **Total** | **6139** | |
+| **Total** | **6140** | |
 
 ## How to read the table
 
