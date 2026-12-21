@@ -60,7 +60,19 @@ public final class RadioHud {
       return;
     }
     List<Line> lines = new ArrayList<>();
-    RadioCarried.Radio main = RadioCarried.transmitter(player);
+    // The display leads with the radio in hand (a BF-5 on FM, which cannot transmit,
+    // included), then the off hand, then the one the talk key would use.
+    RadioCarried.Radio main = null;
+    for (int want : new int[]{player.inventory.currentItem, RadioCarried.OFF_HAND_SLOT}) {
+      for (RadioCarried.Radio radio : on) {
+        if (main == null && radio.slot == want) {
+          main = radio;
+        }
+      }
+    }
+    if (main == null) {
+      main = RadioCarried.transmitter(player);
+    }
     if (main == null && !on.isEmpty()) {
       main = on.get(0);
     }

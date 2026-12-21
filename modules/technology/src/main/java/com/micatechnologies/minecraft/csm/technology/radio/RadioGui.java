@@ -312,6 +312,11 @@ public class RadioGui extends GuiScreen {
 
   @Override
   public void updateScreen() {
+    if (model.hasVfo() && mc.player != null) {
+      // Keep LDEncore's list of stations in reach current, so seek (CH +/- on FM) has an
+      // answer the moment it is pressed: the list is fetched while it is being asked for.
+      RadioFm.receivable(mc.player.posX, mc.player.posY, mc.player.posZ);
+    }
     if (unitIdField != null) {
       unitIdField.updateCursorCounter();
     }
@@ -411,8 +416,18 @@ public class RadioGui extends GuiScreen {
     // The preset's name at twice the size, as the one thing a radio's display is for.
     String name = tuning.getLabel();
     if (tuning.isBroadcast() && hand != null && mc.player != null) {
-      String[] playing = RadioFm.nowPlaying(RadioClient.ownKey(hand == EnumHand.MAIN_HAND
-          ? mc.player.inventory.currentItem : RadioCarried.OFF_HAND_SLOT));
+      // Only once the radio in hand is really on this frequency: until the screen's settings
+      // reach it, LDEncore still answers for the station it was on.
+      int slot = hand == EnumHand.MAIN_HAND ? mc.player.inventory.currentItem
+          : RadioCarried.OFF_HAND_SLOT;
+      boolean tunedHere = false;
+      for (RadioCarried.Radio radio : RadioCarried.onRadios(mc.player)) {
+        if (radio.slot == slot && radio.tuning.getFrequencyHz() == tuning.getFrequencyHz()) {
+          tunedHere = true;
+        }
+      }
+      String key = RadioClient.ownKey(slot);
+      String[] playing = tunedHere && RadioFm.signal(key) > 0 ? RadioFm.nowPlaying(key) : null;
       if (playing != null && playing.length > 0 && !playing[0].isEmpty()) {
         name = playing[0];
       }
