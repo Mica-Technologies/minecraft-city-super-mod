@@ -115,6 +115,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    */
   private boolean resumeOnPrimaryGreen = false;
 
+  /** Set while {@link #setOperatingMode} resets the controller, which is not a restart. */
+  private transient boolean changingOperatingMode = false;
+
   /**
    * The list of circuits for the traffic signal controller.
    *
@@ -763,6 +766,17 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     // Place the entire tick event in a try/catch block to catch any exceptions and enter fault
     // state
     try {
+      // A chunk load brings the phase on display back from NBT but not the ADVANCED engine,
+      // which is not saved. A new engine must not start over that display (see
+      // armRestartFlash): flash first. Before anything below can reset the controller and
+      // forget what is showing.
+      if (advancedRuntime == null && !resumeOnPrimaryGreen
+          && operatingMode == TrafficSignalControllerMode.ADVANCED
+          && TrafficSignalStartupFlash.restartsThroughFlash(mode, operatingMode,
+          isInFaultState(), currentPhase != null)) {
+        armRestartFlash();
+      }
+
       // Verify integrity of cached phases and reset controller if necessary. A cache built under
       // older phase rules is rebuilt the same way, once.
       if (!cachedPhases.verifyPhaseCount()
@@ -827,13 +841,6 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       long timeSinceLastPhaseApplicabilityChange = tickTime - lastPhaseApplicabilityChangeTime;
       TrafficSignalPhase newPhase;
 
-      // Whether this tick constructs a brand-new ADVANCED runtime (see below). The engine's
-      // ring/barrier state is transient and is not saved to NBT, so it always cold-starts at
-      // the plan's first barrier on world/chunk reload -- regardless of what circuit was
-      // actually displayed green in the persisted currentPhase. That first phase is a controller
-      // restart, not a live progression, and must not be judged against the persisted display.
-      boolean advancedRuntimeColdStart = false;
-
       // WWVDS and overheight modes are handled directly because they require mutable tracking state
       if (operatingMode == TrafficSignalControllerMode.WRONG_WAY_DETECTION) {
         newPhase = TrafficSignalControllerTicker.wrongWayDetectionModeTick(
@@ -863,8 +870,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           return;
         }
         if (advancedRuntime == null) {
+          // A new engine only ever starts with nothing on display: out of flash, out of a
+          // fault, after a mode change or from dark. A restart over a live display went
+          // through the start-up flash first (armRestartFlash), and a rewritten program takes
+          // over from the display (restartAdvancedRuntime). Its ring state is not saved, so it
+          // starts at the plan's first barrier, or on the rest phases out of flash.
           advancedRuntime = new RingBarrierState();
-          advancedRuntimeColdStart = true;
           if (resumeOnPrimaryGreen) {
             // Out of flash: come up on the main street, whatever happens to be calling.
             advancedRuntime.beginOnRestPhases();
@@ -920,11 +931,11 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         // Conflict monitor (MMU): an automatic NORMAL / ADVANCED progression must never take a
         // vehicle signal from GREEN or FYA straight to RED. If one would, fault into flash with
         // the offending head named instead of displaying it — exactly what a real MMU does on a
-        // skipped yellow clearance. Manual mode changes, resets, power loss and an ADVANCED
-        // runtime cold start (see advancedRuntimeColdStart above) are not progressions and are
-        // not checked.
+        // skipped yellow clearance. Manual mode changes, resets and power loss forget the phase
+        // on display, so there is nothing to compare and they are not checked. A new ADVANCED
+        // engine is checked like any other tick: it starts with nothing on display, and one
+        // that ever started over a live display would be exactly the fault this is here for.
         if (!isInFaultState()
-            && !advancedRuntimeColdStart
             && (operatingMode == TrafficSignalControllerMode.NORMAL
                 || operatingMode == TrafficSignalControllerMode.ADVANCED)) {
           String skipped = TrafficSignalControllerTickerUtilities.findSkippedClearance(
@@ -2820,7 +2831,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       boolean primaryGreen = TrafficSignalStartupFlash.resumesOnPrimaryGreen(operatingMode,
           newOperatingMode, allRedFlash);
       operatingMode = newOperatingMode;
-      resetController(false, false);
+      changingOperatingMode = true;
+      try {
+        resetController(false, false);
+      } finally {
+        changingOperatingMode = false;
+      }
       // After the reset, which clears it: this holds for every way out of flash, the start-up
       // flash, the nightly flash and the power-loss flash alike.
       resumeOnPrimaryGreen = primaryGreen;
@@ -3030,9 +3046,52 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         || tickTime - lastConfigValidationTick >= CONFIG_VALIDATION_REVALIDATE_INTERVAL_TICKS;
   }
 
+  /**
+   * Starts the start-up flash because the ADVANCED engine is about to be rebuilt from nothing
+   * while the heads show a phase. A new engine knows nothing of what is showing and comes up on
+   * its own first phases at once: started over a green it took that green, and every overlap
+   * with it, straight to red and brought the conflicting movement up in the same tick, with
+   * the conflict monitor seeing nothing because the phase on display had been forgotten. So the
+   * controller restarts as a real one does after its program is touched: it flashes, as when
+   * its power returns ({@link #onPowerRestored()}), and comes up on the rest phases.
+   *
+   * @see TrafficSignalStartupFlash#restartsThroughFlash
+   * @since 2026.12
+   */
+  private void armRestartFlash() {
+    if (getWorld() != null) {
+      startupFlashUntilTick =
+          TrafficSignalStartupFlash.armedUntil(mode, getWorld().getTotalWorldTime());
+    }
+  }
+
+  /**
+   * Removes the empty circuits at the end of the list. In ADVANCED it stops at the last circuit
+   * a programmed overlap names: an overlap written before its circuit has any heads, or whose
+   * heads were all unlinked, would otherwise point past the end of the list.
+   */
+  private void pruneTrailingEmptyCircuits() {
+    int keep = mode == TrafficSignalControllerMode.ADVANCED && programmedPhasePlan != null
+        ? programmedPhasePlan.getHighestOverlapCircuitIndex() + 1 : 0;
+    while (circuits.getCircuits().size() > keep
+        && circuits.getCircuit(circuits.getCircuits().size() - 1).getSize() == 0) {
+      circuits.removeCircuit(circuits.getCircuit(circuits.getCircuits().size() - 1));
+    }
+  }
+
   private void resetController(boolean regeneratePhaseCache, boolean forceTick) {
     invalidateTickRateCache();
     invalidateConfigValidation();
+    // A reset that leaves a running NORMAL or ADVANCED controller in that operation while it is
+    // showing a phase (a panel edit, a link or unlink, a retiming, a rebuilt phase cache)
+    // restarts through flash. Not a mode change: the phase on display then belongs to the mode
+    // being left (setOperatingMode).
+    if (!changingOperatingMode
+        && (operatingMode != TrafficSignalControllerMode.ADVANCED || advancedRuntime != null)
+        && TrafficSignalStartupFlash.restartsThroughFlash(mode, operatingMode, isInFaultState(),
+        currentPhase != null)) {
+      armRestartFlash();
+    }
     lastPhaseChangeTime = -1;
     currentPhase = null;
     staleSignals.clear();
@@ -3045,10 +3104,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     // Rebuild the ADVANCED state machine on any reset (mode change, device link/unlink, retiming).
     advancedRuntime = null;
     // Prune trailing empty circuits before regenerating phases
-    while (circuits.getCircuits().size() > 0
-        && circuits.getCircuit(circuits.getCircuits().size() - 1).getSize() == 0) {
-      circuits.removeCircuit(circuits.getCircuit(circuits.getCircuits().size() - 1));
-    }
+    pruneTrailingEmptyCircuits();
     if (regeneratePhaseCache) {
       cachedPhases = new TrafficSignalPhases(getWorld(), circuits, programmedPhasePlan);
     }
@@ -3461,15 +3517,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         overlaps.removeOverlaps(devicePos);
       }
       // Prune trailing empty circuits
-      while (circuits.getCircuits().size() > 0) {
-        TrafficSignalControllerCircuit lastCircuit =
-            circuits.getCircuit(circuits.getCircuits().size() - 1);
-        if (lastCircuit.getSize() == 0) {
-          circuits.removeCircuit(lastCircuit);
-        } else {
-          break;
-        }
-      }
+      pruneTrailingEmptyCircuits();
       resetController(true, true);
     }
   }
@@ -3493,15 +3541,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     // Prune all trailing empty circuits (can't remove from the middle without
     // shifting circuit numbering, but trailing empties serve no purpose and
     // cause allSensored checks to fail)
-    while (circuits.getCircuits().size() > 0) {
-      TrafficSignalControllerCircuit lastCircuit =
-          circuits.getCircuit(circuits.getCircuits().size() - 1);
-      if (lastCircuit.getSize() == 0) {
-        circuits.removeCircuit(lastCircuit);
-      } else {
-        break;
-      }
-    }
+    pruneTrailingEmptyCircuits();
 
     if (unlinked) {
       resetController(true, true);

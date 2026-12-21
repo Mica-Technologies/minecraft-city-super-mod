@@ -73,6 +73,38 @@ public final class TrafficSignalStartupFlash {
   }
 
   /**
+   * Whether a restart of a running NORMAL or ADVANCED controller has to go through the start-up
+   * flash: the controller is, and stays, in that operation and its heads show a phase. A reset
+   * forgets the phase on display. In ADVANCED the ring engine is not saved and a new one starts
+   * on its own first phases whatever is showing, so a restart over a live display (a controller
+   * reset from a panel edit, a link or unlink, a retiming or a rebuilt phase cache, and a chunk
+   * load) took heads from green straight to red and brought the conflicting movement up in the
+   * same tick. NORMAL put its all-red up on the next tick: nothing conflicting came up, but a
+   * green still went to red with no yellow. Flashing first, as when the power returns, and then
+   * coming up on the main street never shows either.
+   *
+   * <p>A mode change, a fault and a power loss are not restarts of a running controller and
+   * keep their own behaviour: the operating mode is a different one, or the controller is
+   * faulted, by the time they reset it. A controller with nothing on display (dark, or just out
+   * of flash) starts as before.</p>
+   *
+   * @param configured   the configured mode
+   * @param operating    the operating mode, as it will be after the restart
+   * @param faulted      whether the controller is in a fault state
+   * @param showingPhase whether a phase is on display
+   *
+   * @return whether the controller flashes before the new engine starts
+   *
+   * @since 2026.12
+   */
+  public static boolean restartsThroughFlash(TrafficSignalControllerMode configured,
+      TrafficSignalControllerMode operating, boolean faulted, boolean showingPhase) {
+    return (configured == TrafficSignalControllerMode.ADVANCED
+        || configured == TrafficSignalControllerMode.NORMAL)
+        && operating == configured && !faulted && showingPhase;
+  }
+
+  /**
    * Whether a start-up flash is still running.
    *
    * @param until what {@link #armedUntil} returned, 0 for none

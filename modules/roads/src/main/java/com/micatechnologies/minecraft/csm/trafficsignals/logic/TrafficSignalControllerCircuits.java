@@ -19,6 +19,17 @@ import net.minecraft.world.World;
 public class TrafficSignalControllerCircuits {
   // region: Static/Constant Fields
 
+  private static final org.apache.logging.log4j.Logger LOGGER =
+      org.apache.logging.log4j.LogManager.getLogger(TrafficSignalControllerCircuits.class);
+
+  /**
+   * The highest circuit index {@link #fromNBT(NBTTagCompound)} loads. A stray large key would
+   * otherwise pad the list with that many empty circuits.
+   *
+   * @since 2026.12
+   */
+  public static final int MAX_CIRCUIT_INDEX = 255;
+
   // endregion
 
   // region: Instance Fields
@@ -56,13 +67,36 @@ public class TrafficSignalControllerCircuits {
     // Create the circuits object
     TrafficSignalControllerCircuits nbtCircuits = new TrafficSignalControllerCircuits();
 
-    // Get the list of circuits
-    for (int i = 0; i < nbt.getSize(); i++) {
-      // Get the circuit
-      NBTTagCompound circuitNBT = nbt.getCompoundTag(String.valueOf(i));
-
-      // Add the circuit to the list
-      nbtCircuits.addCircuit(TrafficSignalControllerCircuit.fromNBT(circuitNBT));
+    // Each circuit is stored under its index. Read the keys themselves rather than counting
+    // them: a compound with a gap in its numbering (0 to 5, then 12 and 13) used to load as
+    // circuits 0 to 7, the last two empty, and the circuits past the count were dropped without
+    // a word, so whatever named circuit 12 drove nothing. Every circuit loads at its own index
+    // and a gap is filled with empty circuits.
+    java.util.TreeMap<Integer, NBTTagCompound> byIndex = new java.util.TreeMap<>();
+    for (String key : nbt.getKeySet()) {
+      int index;
+      try {
+        index = Integer.parseInt(key);
+      } catch (NumberFormatException e) {
+        index = -1;
+      }
+      if (index < 0 || !String.valueOf(index).equals(key)) {
+        LOGGER.warn("Traffic signal controller circuits: ignoring key \"" + key
+            + "\", which is not a circuit index (a whole number from 0).");
+        continue;
+      }
+      if (index > MAX_CIRCUIT_INDEX) {
+        LOGGER.warn("Traffic signal controller circuits: ignoring circuit " + key
+            + ", past the highest index loaded (" + MAX_CIRCUIT_INDEX + ").");
+        continue;
+      }
+      byIndex.put(index, nbt.getCompoundTag(key));
+    }
+    int count = byIndex.isEmpty() ? 0 : byIndex.lastKey() + 1;
+    for (int i = 0; i < count; i++) {
+      NBTTagCompound circuitNBT = byIndex.get(i);
+      nbtCircuits.addCircuit(circuitNBT == null ? new TrafficSignalControllerCircuit()
+          : TrafficSignalControllerCircuit.fromNBT(circuitNBT));
     }
 
     // Return the circuits object
