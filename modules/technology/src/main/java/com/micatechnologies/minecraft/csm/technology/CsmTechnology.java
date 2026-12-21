@@ -10,6 +10,7 @@ import com.micatechnologies.minecraft.csm.technology.radio.RadioCommand;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsHandler;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsPacket;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioTextDownPacket;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioTextUpPacket;
@@ -142,5 +143,10 @@ public class CsmTechnology {
   @Mod.EventHandler
   public void init(FMLInitializationEvent event) {
     proxy.init(event);
+  }
+
+  @Mod.EventHandler
+  public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
+    RadioServer.clearAll();
   }
 }

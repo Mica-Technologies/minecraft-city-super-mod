@@ -126,6 +126,18 @@ public final class RadioServer {
   private RadioServer() {
   }
 
+  /**
+   * Forgets every transmission, echo and message timer, as the server stops: they hold players
+   * and so their worlds, and in single player the next world's server would otherwise keep them
+   * until its first tick.
+   */
+  public static void clearAll() {
+    SESSIONS.clear();
+    PLAYBACKS.clear();
+    LAST_TEXT.clear();
+    ECHO.clear();
+  }
+
   /** Whether a player is transmitting now. */
   static boolean isTransmitting(EntityPlayer player) {
     Session session = SESSIONS.get(player.getUniqueID());
@@ -192,6 +204,10 @@ public final class RadioServer {
       session.audienceTick = tick;
     }
     for (Map.Entry<EntityPlayerMP, RadioReception> e : session.audience.entrySet()) {
+      if (e.getKey().connection == null) {
+        // Logged out since the audience was worked out (it is refreshed every few ticks).
+        continue;
+      }
       CsmTechnology.NETWORK.sendTo(new RadioVoiceDownPacket(player.getEntityId(), false,
           e.getValue(), session.unitId, packet.getData()), e.getKey());
     }
@@ -436,6 +452,12 @@ public final class RadioServer {
           end(session);
         }
       }
+    }
+
+    /** On both sides: a world's standing radios go with it (see {@link RadioRegistry}). */
+    @SubscribeEvent
+    public void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+      RadioRegistry.clear(event.getWorld());
     }
 
     @SubscribeEvent

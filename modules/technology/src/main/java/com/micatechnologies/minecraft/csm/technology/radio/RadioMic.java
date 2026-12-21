@@ -31,6 +31,8 @@ final class RadioMic {
   /** Set when no microphone could be opened, until the next try. */
   private static volatile boolean unavailable;
   private static boolean warned;
+  /** Kept from one press to the next, so it starts at the level this microphone needed. */
+  private static final RadioAgc AGC = new RadioAgc();
 
   private RadioMic() {
   }
@@ -67,14 +69,16 @@ final class RadioMic {
   private static void capture(Object mine) {
     TargetDataLine line = null;
     float rate = 0F;
+    // The device LDIC's voice input names, asked on each press so a change applies at once.
+    javax.sound.sampled.Mixer.Info chosen = RadioDevices.captureMixer();
     for (float r : RATES) {
       AudioFormat format = new AudioFormat(r, 16, 1, true, false);
       DataLine.Info info = new DataLine.Info(TargetDataLine.class, format);
-      if (!AudioSystem.isLineSupported(info)) {
+      if (chosen == null && !AudioSystem.isLineSupported(info)) {
         continue;
       }
       try {
-        line = (TargetDataLine) AudioSystem.getLine(info);
+        line = (TargetDataLine) RadioDevices.open(chosen, info);
         line.open(format, (int) (r / 5) * 2);
         rate = r;
         break;
@@ -112,11 +116,24 @@ final class RadioMic {
         if (token != mine) {
           break;
         }
+        if (read == 0) {
+          // The device gave nothing: wait for it rather than spin and send empty frames.
+          try {
+            Thread.sleep(10L);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            break;
+          }
+          continue;
+        }
         int count = read / 2;
         float gain = RadioConfig.getMicGain();
         for (int i = 0; i < count; i++) {
           int s = (short) ((raw[i * 2] & 0xFF) | (raw[i * 2 + 1] << 8));
           samples[i] = (short) Math.max(-32768, Math.min(32767, Math.round(s * gain)));
+        }
+        if (RadioConfig.isAutomaticGain()) {
+          AGC.process(samples, count);
         }
         short[] down = RadioVoiceCodec.resampleTo8k(samples, count, (int) rate);
         FRAMES.add(RadioVoiceCodec.encode(down, down.length));

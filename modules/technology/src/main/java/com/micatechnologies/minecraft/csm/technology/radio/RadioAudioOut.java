@@ -96,9 +96,17 @@ public final class RadioAudioOut {
             }
           }
         }
+        if (line != null && RadioDevices.changed) {
+          // LDIC's voice output changed: move to the new device.
+          line.close();
+          line = null;
+        }
         if (line == null) {
+          RadioDevices.changed = false;
           AudioFormat format = new AudioFormat(OUT_RATE, 16, 2, true, false);
-          line = AudioSystem.getSourceDataLine(format);
+          javax.sound.sampled.Mixer.Info chosen = RadioDevices.playbackMixer();
+          line = (SourceDataLine) RadioDevices.open(chosen,
+              new javax.sound.sampled.DataLine.Info(SourceDataLine.class, format));
           line.open(format, BLOCK * 4 * 8);
           line.start();
         }
@@ -186,6 +194,8 @@ public final class RadioAudioOut {
 
     /** Frames buffered before playing starts: covers a network tick's jitter. */
     private static final int START_FRAMES = 2;
+    /** The most frames it holds: 0.4 s of speech. */
+    private static final int MAX_FRAMES = 8;
     /** Starved this long with no end, the transmission is taken as lost, in output frames. */
     private static final int STARVE_LIMIT = OUT_RATE * 2 / 5;
     private static final int TAIL_FRAMES = OUT_RATE * 3 / 20;
@@ -210,6 +220,10 @@ public final class RadioAudioOut {
     void offer(byte[] data) {
       if (data.length > 0) {
         frames.add(RadioVoiceCodec.decodeToFloat(data));
+        while (frames.size() > MAX_FRAMES) {
+          // Not being played (no output line), or far behind after a burst: stay current.
+          frames.poll();
+        }
       }
     }
 

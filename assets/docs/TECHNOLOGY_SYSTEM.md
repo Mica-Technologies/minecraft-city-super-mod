@@ -567,8 +567,21 @@ blocks of the player), and plays each station once from the nearest key. `nowPla
 `signal` feed the display, `receivable` the seek. A call that throws turns the bridge off for the
 session.
 
+**Sound devices (LDIC, optional).** The radio captures and plays through Java Sound, not the
+game's OpenAL, so it does not share the game's output device. Minecraft offers no device choice;
+LDIC does (Music & Sounds screen), and `RadioDevices` asks it by reflection: when `ldic` is
+loaded and `LdicApi.API_VERSION >= 4`, `LdicApi.audio()` returns the public interface
+`AudioDevices`, whose `voiceCaptureMixer()` is read on every push to talk and
+`voicePlaybackMixer()` whenever the output line opens, and `addListener` makes the output thread
+reopen its line on a change (`gameOutputDevice()` is LDIC's too, unused here). A null mixer, a mixer that refuses the line, or no LDIC means the Java Sound default
+(Windows' default recording and playback devices). LDIC lists only mixers that support the
+radio's formats: mono 16-bit at 8, 16, 48 or 44.1 kHz in, stereo 16-bit at 16 kHz out. Names
+agreed with the LDIC session, 2026-12-21; a rename on either side fails silently to the defaults.
+
 **Config** (`config/csm_technology.cfg`, `RadioConfig`): server `voice`, `messages`,
-`maxTransmitSeconds`, `range_<make>`; client `microphone`, `microphoneGain`, `volume`,
+`maxTransmitSeconds`, `range_<make>`; client `microphone`, `microphoneGain`,
+`microphoneAutomaticGain` (`RadioAgc`: speech to about -16 dBFS RMS, up to +24 dB, gated below
+-50 dBFS, peak-limited; a typical headset mic peaks near -24 dB without it), `volume`,
 `speakMessages`, `showHud`.
 
 ### Left for later
