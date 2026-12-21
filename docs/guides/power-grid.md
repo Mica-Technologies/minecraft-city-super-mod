@@ -36,15 +36,27 @@ eras you would actually see on one street:
 
 ## Forge Energy
 
-The functional blocks speak **Forge Energy**, Minecraft's standard energy capability. That means:
+The functional blocks speak **Forge Energy** (FE), the standard energy capability most tech mods
+use, so other mods' generators, cables and machines work with them. Two blocks in the tab carry
+it:
 
-- Other mods' generators and machines interoperate with CSM's grid.
-- CSM's own [HVAC equipment](hvac.md) draws from it.
+| Block | What it does |
+|---|---|
+| **IE/IF Producer** | An endless power source. While it has a **redstone** signal, it pushes up to 10,000 FE into every FE block touching one of its faces. **Sneak + right-click** to change how often: every 1, 10, 20 ... up to 200 ticks, then back to 1. Chat says the new rate |
+| **IE/IF to Redstone Converter** | Takes FE from whatever touches it, uses 6 FE every 2 seconds, and gives off a full **redstone** signal while it has the power to. When the power stops, so does the signal |
+
+**Wiring them.** Energy moves only between blocks that **touch**: the poles, arms and insulators are
+structural and carry nothing. Put a producer, or another mod's generator or cable, against the
+block that needs power. To run redstone things (lights, signals, a controller cabinet) from another
+mod's power, end the cable at a converter and run redstone from the converter.
+
+CSM's [HVAC heaters and coolers](hvac.md) take Forge Energy directly: put a producer or a cable
+against the unit.
 
 ## What is in the tab
 
-46 blocks — poles, arms, insulators, wire mounts and the safety equipment that goes with them.
-Listed in the [Power Grid reference](../reference/power-grid.md).
+Poles, arms, insulators, wire mounts and the safety equipment that goes with them, listed in the
+[Power Grid reference](../reference/power-grid.md).
 
 !!! note "Overhead signal wiring is a different system"
 

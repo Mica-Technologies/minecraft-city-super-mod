@@ -94,6 +94,39 @@ breaking, so you take out one block at a time).
     them five blocks apart, all facing the same way, and the boxes join into one long clipped hedge
     on bare trunks, the European street style.
 
+### Planting many trees: `/csmtree`
+
+Operators can plant a whole street's trees from one command, keeping their crowns out of the road
+and off the sidewalk without filling those spaces with barrier blocks first:
+
+```
+/csmtree plant <preset> <x,y,z[,heading][,seed]>;... [options]
+/csmtree plantjson {...}
+/csmtree presets
+```
+
+- **`presets`** lists the tree ids to use as `<preset>`.
+- **Spots** are separated by `;`. A spot may be the ground block or the cell above it. Trees are
+  planted in order, so a row's canopies join just as when planting by hand.
+- **heading** is a compass point (`north`, ...), a yaw in degrees, or `@x:z` to lean toward a
+  point. With none, it is drawn from the tree's seed.
+
+| Option | What it does |
+|---|---|
+| `clear=pattern:height,...` | Keeps that many blocks clear above any block whose registry name matches, for example `clear=somemod:road*:12,somemod:sidewalk*:6`. The trunk's own column is never kept clear |
+| `skip=pattern,...` | Full blocks to look through when finding the surface below a cell, such as a kerb |
+| `seed=n` | A seed for the call, mixed with each trunk's position, so a re-run grows the same trees |
+| `heading=h` | A heading for every spot that has none of its own |
+| `best=n` | Tries n seeds (1 to 32) at each spot and keeps the least-trimmed tree |
+| `trunkclear=h` | A clean, straight stem with no limbs or leaves below h blocks (0 to 24): a street tree with headroom over a walk |
+| `avoid=pattern:length[:both],...` | Keeps sightlines clear in front of matching blocks; `avoid=sightlines` keeps every signal head, crosswalk head, push button and road sign clear |
+| `dry` | Plans the trees without placing a block |
+| `cells` | Adds every block of every tree to the report |
+
+The last line of the reply is `CSMTREE` and a JSON report for scripts: what was planted, trimmed
+or had no room, and for each tree a `spot` that plants that same tree again. At most 256 trees a
+call. Chunks a tree reaches into are loaded for the call; chunks never generated are not.
+
 ## Around street trees
 
 - **Tree grates** (square and round) and the **mulched tree pit** replace the ground block under a
@@ -112,6 +145,26 @@ breaking, so you take out one block at a time).
   you lay on the ground.
 - **Planters** in concrete, cedar and corten steel. **Raised beds** join into one bed of any shape,
   walled only round the outside.
+
+### Planting in planters
+
+Planters, raised beds, troughs and the large and round flower pots each take a plant. **Right-click
+one with a plant** (a CSM shrub, flower, grass or cactus, a nursery-potted plant, or a vanilla
+flower, sapling, fern or mushroom) and it grows out of the soil. Right-click with an empty hand,
+or sneak-click, to take it out again. A raised bed or trough takes one plant a block. Breaking a
+planter drops its plant, except in creative.
+
+To plant a whole plaza at once, operators can use:
+
+```
+/csmparks planter fill <x1 y1 z1> <x2 y2 z2> <plant|mix> [seed]
+/csmparks planter clear <x1 y1 z1> <x2 y2 z2>
+```
+
+`fill` plants every planter in the box, replacing what was there. The plant is a block name such
+as `csm:shrub_lavender` or `minecraft:red_flower:3`, or **`mix`** for a mixed bed. The same box and
+seed always give the same mix. `clear` empties them. Nothing is dropped either way. A box may hold
+at most 64 × 64 × 64 blocks, and planters in unloaded chunks are skipped.
 
 ## The Parks tab
 
@@ -144,6 +197,60 @@ breaking, so you take out one block at a time).
   from it past **Pop-Up Sprinklers**: each one rises and sweeps a jet of water while the line
   beside it is powered. A **Backflow Preventer** finishes the job.
 
+## Ziplines
+
+A rideable cable between two anchors, for parks, adventure courses and atriums. Both anchors are
+in the Parks tab.
+
+### Stringing a line
+
+1. Set a **Zipline Anchor (Launch)** (green collar) where riders start, on a post, a wall top or a
+   platform edge.
+2. Set a **Zipline Anchor (Landing)** (red collar) where they get off, lower down, with a floor
+   to land on.
+3. With the **Zipline Linker**, click the launch anchor, then the landing anchor. Chat says how
+   long the line is and how far it drops.
+
+**Sneak-click either anchor with the linker** to take its line down. Breaking either anchor takes
+it down too.
+
+The linker refuses a line, and says why, when:
+
+| Refusal | Fix |
+|---|---|
+| Longer than the longest allowed (128 blocks unless the server changed [`maxLength`](../getting-started/configuration.md#zipline)) | Add a platform halfway and use two lines |
+| The anchors are too close together | Move them further apart |
+| Blocked: a rider would hit something | Clear the path. A rider hangs about 2.5 blocks under the cable |
+| No landing platform within 4 blocks under the end of the line | Build a floor under the landing anchor |
+
+A line may rise or run level: the trolley pulls itself along.
+
+### Riding
+
+**Right-click the launch anchor with an empty hand.** You hang from a trolley and run down the
+line, faster on a steep line (up to about 14 blocks a second), and brake to a walk before the
+landing, where you are set down on the floor facing on. You can't let go until you are over the
+landing. If someone is ahead of you, wait until they are clear.
+
+Right-clicking a landing anchor tells you where its line comes from.
+
+**Line lights.** Sneak-right-click a launch anchor with an empty hand to string warm lights along
+its cable, or to turn them off again.
+
+### From a command
+
+Operators can string lines from a script or command block:
+
+```
+/csmzipline link <launch x y z> <landing x y z>
+/csmzipline unlink <x y z>
+/csmzipline lights <launch x y z> <on|off>
+/csmzipline info <x y z>
+```
+
+`link` makes the same checks as the linker. Both anchors must be loaded. The longest line and the
+speeds are server settings: see [zipline](../getting-started/configuration.md#zipline).
+
 ## Survival
 
 Everything here is made in the **CSM Fabricator**. It takes what a thing is made of:
@@ -156,4 +263,5 @@ Everything here is made in the **CSM Fabricator**. It takes what a thing is made
 | Wooden furniture | Planks |
 | Metal pieces | Sheet metal and fasteners |
 
-The Tree Planting Tool is crafted from an iron shovel, a sapling and bone meal.
+The Tree Planting Tool is crafted from an iron shovel, a sapling and bone meal. The Zipline Linker
+is crafted from two iron ingots, two leads and a fastener kit.

@@ -320,8 +320,46 @@ climbed.
 **The jet bridge** is a walk-through corridor two blocks wide and two tall: **tunnel** sections
 that join end to end, a **cab** at the aircraft end with a safety bar across the open end, and a
 **rotunda** that a tunnel joins two blocks out. Build it up on **drive legs** and a **rotunda
-column** to the terminal's upper floor. It's level; there are no sloping pieces. Face every piece of
-one bridge the same way, towards where the aircraft would be.
+column** to the terminal's upper floor. Face every piece of one bridge the same way, towards where
+the aircraft would be. A **Sloped Tunnel** takes the bridge up or down: sneak-click it with an empty
+hand to step its grade (down or up, 1 block in 8 or 1 in 4). **Corner**, **Curved Turn** and
+**U-Turn** pieces turn it, and every piece also comes in a **Large** size.
+
+### Helipads
+
+A hospital's rooftop pad, or any other. There is no helicopter.
+
+| Block | What it is |
+|---|---|
+| **Helipad Surface** | The plain deck, and the perimeter stripe, its corner and a dash |
+| **Helipad Marking (Circle)** | The aiming circle round the H |
+| **Helipad Marking (H)**, **(H, Hospital)** | The H; the hospital's sits in a red square |
+| **Helipad Mass and Size Box** | A `4T`, `6T`, `D12` or `D16` box |
+| **Helipad Inset Light (Green)**, **Edge Light (Green)** | Lights round the touchdown area, flush or raised |
+| **Helipad Perimeter Light (Yellow)** | Lights round the wider approach area |
+| **Helipad Floodlight** | A low floodlight at the deck's edge, lens toward you as placed |
+
+**By hand.** The marking is made of pieces. Each one needs a solid deck under it. Placed, a piece
+turns to the way you face; **right-click** it with an empty hand to step to the next piece, and
+**sneak + right-click** to step back. The action bar says which piece it is.
+
+**By command.** An operator can lay a whole pad at once:
+
+```
+/csmtransit helipad <x y z> <size> [plain|hospital] [north|east|south|west] [box] [box]
+```
+
+- **size** is odd, 5 to 15 blocks across, centred on `x z`. `y` is the layer above the deck.
+- The marking fills the middle 5 × 5. From 7 up, the outer ring is the perimeter stripe; the rest is
+  plain deck.
+- **hospital** fills the H's square red. **north** (the default) and the other directions are the
+  approach: the H's legs run along it, and the boxes read from it.
+- From 9 up, add one or two boxes (`4T`, `6T`, `D12`, `D16`) on the near side of the pad.
+- A cell is laid only where the space is free and the deck under it is solid. The reply counts what
+  was skipped.
+
+**The lights** are airfield lights on a circuit of their own, so one click or lever lights the whole
+pad, floodlights included, and a pad near a runway switches separately from it.
 
 ## What isn't included
 
@@ -332,4 +370,4 @@ one bridge the same way, towards where the aircraft would be.
 
 ## What is in the tab
 
-119 blocks, listed in the [Transit reference](../reference/transit.md).
+Every block is listed in the [Transit reference](../reference/transit.md).

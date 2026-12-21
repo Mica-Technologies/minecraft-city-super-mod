@@ -23,15 +23,15 @@ every module requires it. Beyond that, install only the subsystems you actually 
 | **CSM: HVAC** | Thermostats, air handlers, ducting and vents |
 | **CSM: Lighting** | Street and area luminaires, pendants and wall sconces |
 | **CSM: Utilities** | Utility poles, cross arms, insulators, transformers and other electrical infrastructure, and the services a building takes: electric, gas and water meters and the main panel. Formerly CSM: Power Grid, and the same jar: worlds carry on unchanged. **Also requires CSM: Roads & Traffic** |
-| **CSM: Technology** | Computers, servers, televisions, speakers |
+| **CSM: Technology** | Computers, network gear and server racks, televisions, speakers, the school clock, bell and PA set, and working handheld radios |
 | **CSM: Furniture & Novelties** | Indoor and outdoor furniture, arcade cabinets, decorative novelties |
 | **CSM: Building Materials** | Block, stair, slab and fence sets |
 | **CSM: Text to Speech** | The speech engine and the Redstone TTS block. **Also requires CSM: Technology** |
 | **CSM: Signage & Advertising** | Street ad kiosks, wall poster boards and billboards built to size. Road signs are in Roads & Traffic |
 | **CSM: Parks & Greenery** | Street trees built from blocks, the Tree Planting Tool, hedges and plantings, benches, playgrounds, fountains and irrigation |
-| **CSM: Transit** | Working fare gates, a fare vending machine, fare tickets and transit cards, bus stop signs and bus shelters. **Also requires CSM: Roads & Traffic** |
+| **CSM: Transit** | Working fare gates, a fare vending machine, fare tickets and transit cards, bus stops and shelters, departure boards, station and platform fit-out, and an airport terminal, airside and helipads. **Also requires CSM: Roads & Traffic** |
 | **CSM: Healthcare** | Hospital fit-out: hospital beds, patient headwalls, bedside monitors, IV poles, cubicle curtains, a linked nurse call system, wall dispensers and ward carts |
-| **CSM: Sports & Venues** | Arenas, stadiums, ballparks, fields and courts, starting with the seating bowl: stadium seats in ten colours, aisle-end standards with row letters, aisle step lights and handrails, glass guards, wheelchair spaces, and section and portal signs |
+| **CSM: Sports & Venues** | Sports venues at full size: the seating bowl and concourse, an arena's rink and court, a ballpark, football and soccer fields, a bowling centre, tennis, pickleball, basketball and volleyball courts, a running track, a competition pool, golf, mini-golf and a skate park |
 | **CSM: Vehicles** | Fire engines, ambulances, police cars, work trucks and a city bus for Immersive Vehicles, emergency lightbars and sirens for any vehicle, and signal preemption for vehicles running their emergency lights. **Also requires CSM: Roads & Traffic and [Immersive Vehicles](https://www.curseforge.com/minecraft/mc-mods/immersive-vehicles)** |
 | **CSM: Biomes** | City biomes painted onto districts with `/csm biome`: six climates (Tropical, Seasonal, Winter, Desert, Coastal, Northern) across city locations from Downtown and Main Street through the suburbs to Farmland. Each brings its own rain or snow, grass, water and sky colours and, with Dynamic Surroundings, its own soundscape. They never generate on their own. **Also requires [RoughlyEnoughIDs](https://modrinth.com/mod/reid) and [MixinBooter](https://modrinth.com/mod/mixinbooter), even on its own**: its 205 biomes pass 1.12.2's 256 biome IDs. [Dynamic Surroundings](https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings) is optional (client side), for the soundscapes and haze |
 

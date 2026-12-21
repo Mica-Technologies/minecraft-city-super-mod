@@ -180,6 +180,99 @@ station link to the two-block doors too.
 A keypad on a garage door **does not lock it**. It adds a way in, but a click on the door or a
 redstone signal still works it.
 
+## Roll shutters
+
+A **Roll Shutter** is the roll-up door's mechanism over a window or a door, from outside, in six
+colours: white, beige, silver, brown, dark green and anthracite.
+
+The difference from a garage door is where it stands. A garage door fills the opening; a shutter
+stands **in front of it**, against the wall, so the window behind keeps its glass.
+
+1. Stand outside, looking at the wall, and place shutter blocks in the cells **in front of** the
+   window or door. Blocks of the same colour that face the same way join into one shutter, as a
+   garage door's do.
+2. **Sneak while placing** to face them the other way, for a shutter on the inside of a window.
+
+The box goes on the wall over the top, with the guides on the wall either side. It works exactly
+like a roll-up door: **right-click** any block of it, or give one a **redstone** signal, to start,
+stop or reverse it, and link a Garage Door Button, Control Station or Door Keypad to it the same
+way (see [Wall controls](#wall-controls)). A closed or moving shutter keeps the light out.
+
+## Folding grilles
+
+The side-folding grille a mall shop closes with at night. It runs along a track and folds sideways
+into a pocket, rather than rolling up.
+
+| Block | What it is |
+|---|---|
+| **Folding Grille** (aluminium, bronze or white) | The grille itself, placed along the track like a fence |
+| **Folding Grille Pocket** (the same three finishes) | The column at the end that the grille folds into |
+
+**Building one:**
+
+1. Place **Folding Grille** blocks along the shop front like a fence, and stack them to the
+   opening's height. They join the grille blocks beside them, and turn corners in a smooth quarter
+   circle.
+2. Put a column of **Folding Grille Pocket** blocks at one end of the run, and the whole grille
+   folds into it. Put one at **each end** and it parts in the middle, each half folding into its own
+   pocket.
+
+A grille with no pocket says so and does not move.
+
+**Working it:**
+
+- **Right-click a pocket**, or any block of its half, and that half folds away or comes out.
+- **Redstone** on any block of the run, or a linked **Garage Door Button**, **Control Station** or
+  **Door Keypad**, moves both halves together. A grille is never locked by a keypad.
+- As with a garage door, a click on a moving half stops it part-way, and the next click reverses
+  it.
+- Wherever the grille has folded back off a block, people can walk through; the blocks it still
+  stands across stay solid.
+
+## Automatic sliding doors
+
+The glass sliding doors of a supermarket or an office lobby, in clear aluminium, dark bronze, black
+anodised, white, stainless steel and frameless glass.
+
+| Block | What it is |
+|---|---|
+| **Automatic Sliding Door** | A one-block-wide sliding panel, two blocks tall |
+| **Sliding Door Sidelite** | The fixed glass panel a slider slides in front of |
+| **Wide Automatic Sliding Door** | A panel two blocks wide: place two cells side by side |
+| **Telescoping Automatic Sliding Door** | Two or three panels that slide over one another, stacking over one sidelite |
+| **Tall** versions of each, and the **Tall Sliding Door Header** | Three blocks tall |
+
+**Building an entrance.** A slider slides toward its hinge side, into the next block: in front of a
+sidelite, or into the wall. Place two sliders side by side and they pair and part in the middle,
+like any pair of doors. A common entrance is sidelite, slider, slider, sidelite. A single-slide
+door is one slider with a sidelite on its hinge side.
+
+**Opening:**
+
+- **The approach sensor.** A slider and its pair open as you walk up to either face (within
+  2.5 blocks, roughly in line with the door), as a real door's header sensor does. Only players set
+  it off.
+- **Redstone** holds it open while powered, and a **click** opens it by hand. A sidelite never
+  moves, and a click on an open slider does nothing.
+- A linked **Door Keypad**, **Garage Door Button** or **Control Station** works it as on any door.
+
+**Closing.** It shuts **three seconds** after whatever last opened it, but not while redstone holds
+it, or while a player or a friendly creature is in the doorway. Then it looks again a second later.
+
+**Locking.** A keypad lock (see [Keypad locks](#keypad-locks)) stops the sensor opening the door
+for someone outside; someone inside still walks out.
+
+A Door Closer does not fit a sliding door, and the Door Swing Tool does not reverse it.
+
+!!! note "Activation mats"
+    Older worlds may have **Automatic Door Activation Mats** laid in front of their sliding doors.
+    They still work, opening the sliders around them when stepped on, but they are no longer in the
+    creative inventory: the approach sensor replaces them.
+
+A server can turn the sensor off, or change how far it reaches and how often it looks, in the
+[`automaticDoors`](../getting-started/configuration.md#automaticdoors) category of `csm.cfg`. With
+the sensor off, sliders open only for redstone, a click, a linked control or a mat.
+
 ## Turning the animation off
 
 Doors swing when they open and shut. If you would rather the two-block doors and custom doors snap

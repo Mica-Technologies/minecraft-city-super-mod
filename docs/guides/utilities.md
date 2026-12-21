@@ -73,9 +73,9 @@ For treatment, a chemical feed skid and a chlorine cylinder scale.
 - **Small cells**: a canister antenna on top of one of CSM's street poles and a radio on its side;
   both fit the pole they are on.
 - **The antenna array and the small cells are radio repeaters** for the Technology handheld
-  radios: see [Technology: Repeaters](technology.md#repeaters). Right-click one with an empty hand
+  radios: see [Handheld Radios: Repeaters](radios.md#repeaters). Right-click one with an empty hand
   to put an older tower on the air and see its range.
 
 ## What is in the tab
 
-82 blocks. Listed in the [Utilities reference](../reference/utilities.md).
+Every block is listed in the [Utilities reference](../reference/utilities.md).

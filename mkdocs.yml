@@ -123,12 +123,14 @@ nav:
       - Lane Control: guides/lane-control.md
       - Span Wire: guides/span-wire.md
       - Mast Arms: guides/mast-arms.md
+      - Bridge Cables: guides/bridge-cables.md
       - Roadside & Work Zones: guides/roadside-and-work-zones.md
       - Road Signs: guides/road-signs.md
       - Guide & Street Signs: guides/dynamic-signs.md
       - Message & Speed Signs: guides/message-signs.md
       - Road Markings: guides/road-markings.md
       - Streetscape: guides/streetscape.md
+      - Wayfinding Panels: guides/wayfinding.md
       - Fire Alarm Systems: guides/fire-alarms.md
       - Emergency Services & Fire Protection: guides/emergency-services.md
       - Lighting: guides/lighting.md
@@ -140,11 +142,15 @@ nav:
       - Address Plaques: guides/address-plaques.md
       - Construction Site: guides/construction-site.md
       - Technology & Text to Speech: guides/technology.md
+      - Handheld Radios & Repeaters: guides/radios.md
       - Novelties: guides/novelties.md
       - Furniture: guides/furniture.md
+      - Shops & Pawn Shop: guides/shops-and-pawn.md
       - Advertising: guides/advertising.md
       - Parks & Greenery: guides/parks-and-greenery.md
       - Transit: guides/transit.md
+      - Healthcare: guides/healthcare.md
+      - Sports & Venues: guides/venues.md
       - Vehicles & Preemption: guides/vehicles.md
       - City Biomes: guides/biomes.md
   - Block Reference:
@@ -172,6 +178,7 @@ nav:
       - Road Markings: reference/road-markings.md
       - Road Signs: reference/road-signs.md
       - Signage & Advertising: reference/signage.md
+      - Stairs & Railings: reference/stairs-and-railings.md
       - Streetscape: reference/streetscape.md
       - Structure & Framing: reference/structure-framing.md
       - Technology: reference/technology.md
@@ -187,6 +194,11 @@ nav:
       - Sports & Venues - Arena: reference/venues-arena.md
       - Sports & Venues - Concourse: reference/venues-concourse.md
       - Sports & Venues - Ballpark: reference/venues-ballpark.md
+      - Sports & Venues - Football & Soccer: reference/venues-football.md
+      - Sports & Venues - Bowling: reference/venues-bowling.md
+      - Sports & Venues - Courts, Track & Pool: reference/venues-courts.md
+      - Sports & Venues - Golf: reference/venues-golf.md
+      - Sports & Venues - Skate Park: reference/venues-skate.md
       - Work Zone & Roadside Safety: reference/work-zone.md
       - Unlisted: reference/unlisted.md
   - Developer:

@@ -197,6 +197,52 @@ service yet. Right-click it with an empty hand to change its style: the fitted c
 pulled over the whole head, or a bag over each lens. Sneak + right-click changes the fitted
 cover's colour, or what a bag is tied on with: black tape, a red bungee or a yellow strap.
 
+### Programming where a head is seen from
+
+Real optically programmed heads are masked on site so only the drivers in one lane, or on one
+approach, see them lit. The **Signal Visibility Programmer** does that job:
+
+1. Give the head the **Programmable Visibility** visor (or a **Horizontal Louvered** one) with the
+   Signal Head Configuration Tool.
+2. **Right-click the head** with the programmer.
+3. **Right-click the road blocks** that outline the area the head should be seen from, in order
+   round the shape: two points make a rectangle, and you can set up to eight. Every point must be
+   within 96 blocks of the head.
+4. **Right-click the head again** to apply (or sneak + right-click anywhere).
+
+Nothing is written to the head until you apply, so walking away halfway changes nothing.
+**Sneak + right-click the head** to clear its area.
+
+- A **Programmable Visibility** head looks lit only to a player standing in that area, and dark
+  from everywhere else.
+- A **Horizontal Louvered** head tilts its slats to pass the band between the area's nearest and
+  farthest points, so drivers in the area see it and drivers farther back do not.
+
+## Blankout signs
+
+The **Blankout Box** is a sign that is dark until it is needed: a lit legend on a black face, like
+the NO LEFT TURN sign that lights only while pedestrians are crossing.
+
+**Setting it up.** Take the Signal Head Configuration Tool in **Open Config GUI** mode and
+right-click the box. Each row is one setting: **Body Color**, **Visor Color**, **Visor Type**,
+**Mount Type**, **Body Tilt**, **Sign Type** (the legend) and **Signal State**. The tool's other
+modes work on it as on a head, and **Cycle Bulb Type** steps the legend.
+
+| Legend | Lit when linked to a controller |
+|---|---|
+| **Don't Walk** | While its pedestrian signal shows DON'T WALK (flashing during the clearance) |
+| **Do Not Enter** | The same as Don't Walk |
+| **No Left Turn**, **No Right Turn** | While the turn is not allowed: during the pedestrian and protected phases |
+| **No U-Turn** | Steady while an [Advanced mode](advanced-mode-asc3.md) preempt that lights this circuit's signs is running; dark otherwise |
+| **Train** | Flashing while such a preempt is running; dark otherwise |
+
+**Link it** with the Signal Link Tool to the circuit it belongs to, like a head. The No U-Turn and
+Train legends are lit only by preempts: in the controller's preempt screen, turn on the circuit in
+the preempt's **SIGNS** row. In Normal mode, which has no preempts, they stay dark.
+
+**A box that is not linked** is run by hand: set **Signal State** to Green for lit, Yellow for
+flashing, or Red or Off for dark.
+
 ## Where signals can hang
 
 - **Poles and mast arms** — see [Mast Arms](mast-arms.md) for the multi-block curved arms.
