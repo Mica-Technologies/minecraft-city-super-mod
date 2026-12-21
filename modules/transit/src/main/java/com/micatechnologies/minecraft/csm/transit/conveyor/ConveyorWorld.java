@@ -70,7 +70,7 @@ public final class ConveyorWorld implements ConveyorGrid {
       return Beyond.INVENTORY;
     }
     AxisAlignedBB box = state.getCollisionBoundingBox(world, at);
-    if (box != null && box != Block.NULL_AABB && box.maxY > height + 0.05 && box.minY < height + 0.25) {
+    if (box != null && box != Block.NULL_AABB && box.maxY > height + 0.05 && box.minY < height + 0.4) {
       return Beyond.SOLID;
     }
     return Beyond.OPEN;

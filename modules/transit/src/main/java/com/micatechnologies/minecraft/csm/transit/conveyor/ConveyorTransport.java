@@ -91,6 +91,7 @@ public final class ConveyorTransport {
     it.y = item.prevPosY;
     it.z = item.prevPosZ;
     it.count = stack.getCount();
+    it.half = item.width / 2.0;
     it.handle = item;
     it.routeChanged = false;
     it.dwellChanged = false;

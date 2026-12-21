@@ -21,6 +21,9 @@ public final class ConveyorCell {
   /** A flat belt's surface: half a block. */
   public static final double BELT = 0.5;
 
+  /** The highest an item rides in a cell, a hair under the cell above. */
+  static final double TOP = 1 - 1.0E-4;
+
   /** The carousel's plates (7.6 sixteenths, the existing carousel's skirt top). */
   public static final double CAROUSEL = 7.6 / 16.0;
 
@@ -52,6 +55,12 @@ public final class ConveyorCell {
   public final ConveyorRouter router;
   /** A right-angle transfer: an item routed off to a side stops in the middle first. */
   public final boolean transfer;
+  /**
+   * A slope: whether the slope goes on past the cell's entry edge (it is the second piece of
+   * its pair) and past its exit edge (the first), rather than meeting a level belt there.
+   */
+  public final boolean slopeBefore;
+  public final boolean slopeAfter;
 
   public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
       boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router) {
@@ -61,6 +70,15 @@ public final class ConveyorCell {
   public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
       boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router,
       boolean transfer) {
+    this(kind, exit, base, rise, stopped, centring, holds, carriesLiving, router, transfer, false,
+        false);
+  }
+
+  public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
+      boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router,
+      boolean transfer, boolean slopeBefore, boolean slopeAfter) {
+    this.slopeBefore = slopeBefore;
+    this.slopeAfter = slopeAfter;
     this.transfer = transfer;
     this.kind = kind;
     this.exit = exit;
@@ -84,6 +102,29 @@ public final class ConveyorCell {
       return BELT;
     }
     return base + rise * Math.max(0, Math.min(1, along));
+  }
+
+  /**
+   * The height an item {@code half} wide rides at, its middle at {@code along}: the highest the
+   * surface is anywhere under its box. An entity's box is level, so on a slope it rests on the
+   * slope's high side, and over the top of a slope on the level belt beyond: riding any lower
+   * puts its box inside that belt's, and vanilla then pushes it out through the floor (see
+   * {@link ConveyorCollision}). Under the box past the cell's edges the surface goes on as the
+   * slope or the level belt it meets there.
+   */
+  public double rideAt(double along, double half) {
+    if (kind != Kind.FLAT) {
+      return BELT;
+    }
+    if (rise == 0) {
+      return base;
+    }
+    double lo = slopeBefore ? -1 : 0;
+    double hi = slopeAfter ? 2 : 1;
+    double back = base + rise * Math.max(lo, Math.min(hi, along - half));
+    double front = base + rise * Math.max(lo, Math.min(hi, along + half));
+    // never past the top of the cell: the cell an item's feet are in is the one that moves it
+    return Math.min(Math.max(back, front), TOP);
   }
 
   public boolean isLift() {
