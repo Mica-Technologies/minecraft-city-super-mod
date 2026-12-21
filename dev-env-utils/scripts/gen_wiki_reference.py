@@ -129,6 +129,10 @@ TABS = {
     "tabstairsrailings": ("stairs-and-railings", "Stairs & Railings",
                           "Stairs, and the railings, guards and wall handrails that follow a "
                           "flight up and level off across its landings."),
+    "tabescalators": ("escalators-and-walkways", "Escalators & Walkways",
+                      "Escalators and moving walkways for malls, stations and airport "
+                      "concourses, built whole between two landings by the Escalator "
+                      "Planner."),
     "tabmaterials": ("materials", "Materials",
                      "The CSM Fabricator, which turns vanilla ingots into CSM blocks."),
     "tabnovelties": ("novelties", "Novelties",
@@ -320,7 +324,7 @@ TABS = {
 }
 
 PAGE_ORDER = ["tabbuildingmaterials", "tabcommercialoffice", "tabconstructionsite", "tabfurniture", "tabgaming",
-              "tabemergencyservices", "tabexitsemergency", "tabfireprotection",
+              "tabemergencyservices", "tabescalators", "tabexitsemergency", "tabfireprotection",
               "tabhealthcareclinical", "tabhealthcarepatientcare",
               "tabhvac", "tabinteriorfinishes", "tablifesafety", "tablighting", "tabmarketstore",
               "tabmaterials",

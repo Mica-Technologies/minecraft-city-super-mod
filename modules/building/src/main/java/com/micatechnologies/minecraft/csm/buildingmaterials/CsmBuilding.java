@@ -2,6 +2,9 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorBuildPacket;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorFabricatorRules;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorRideHandler;
 import com.micatechnologies.minecraft.csm.buildingmaterials.plaques.AddressPlaquePacket;
 import com.micatechnologies.minecraft.csm.buildingmaterials.stairs.StairsRailingsFabricatorRules;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
@@ -75,6 +78,11 @@ public class CsmBuilding {
     // Safe here: Fabricator costs are first read at post-initialization.
     CsmFabricatorCosts.registerRule(StairsRailingsFabricatorRules.TAB_ID,
         StairsRailingsFabricatorRules::price);
+    CsmFabricatorCosts.registerRule(EscalatorFabricatorRules.TAB_ID,
+        EscalatorFabricatorRules::price);
+    // Escalators and moving walkways carry whoever stands on them. Both sides: a player is
+    // carried by its own client, everything else by the server.
+    EscalatorRideHandler.register();
     // Guardrail collision that a jump would otherwise clear. Both sides, so they agree.
     ScaffoldRailCollision.register();
     // A tower crane's deck, walkways and cab, which its renderer draws but no block backs.
@@ -96,6 +104,8 @@ public class CsmBuilding {
     NETWORK.registerMessage(DoorWorkshopPacketHandler.class, DoorWorkshopPacket.class,
         Side.SERVER);
     NETWORK.registerMessage(AddressPlaquePacket.Handler.class, AddressPlaquePacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(EscalatorBuildPacket.Handler.class, EscalatorBuildPacket.class,
         Side.SERVER);
     proxy.preInit(event);
   }

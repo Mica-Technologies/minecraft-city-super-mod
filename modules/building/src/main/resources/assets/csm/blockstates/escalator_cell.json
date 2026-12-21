@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,motion=forward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=north,motion=backward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=north,motion=stopped": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=north,motion=static": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=east,motion=forward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=east,motion=backward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=east,motion=stopped": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=east,motion=static": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=south,motion=forward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=south,motion=backward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=south,motion=stopped": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=south,motion=static": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=west,motion=forward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=west,motion=backward": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=west,motion=stopped": {
+      "model": "csm:escalators/escalator_cell"
+    },
+    "facing=west,motion=static": {
+      "model": "csm:escalators/escalator_cell"
+    }
+  }
+}

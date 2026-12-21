@@ -1,0 +1,239 @@
+package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
+
+import com.micatechnologies.minecraft.csm.buildingmaterials.CsmBuilding;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Balustrade;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Finish;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Kind;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Trim;
+import java.io.IOException;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+/**
+ * The Escalator Planner's screen: eight choices, a status line that plans and checks the run
+ * against the client's world as the choices change, and Preview (outline the run in the world)
+ * and Build (ask the server, which checks it all again). The choices are remembered for the next
+ * run planned this session.
+ *
+ * @version 1.0
+ * @since 2026.12
+ */
+@SideOnly(Side.CLIENT)
+public class EscalatorPlannerGui extends GuiScreen {
+
+  private static final int BTN_KIND = 0;
+  private static final int BTN_WIDTH = 1;
+  private static final int BTN_LANE = 2;
+  private static final int BTN_DIRECTION = 3;
+  private static final int BTN_REDSTONE = 4;
+  private static final int BTN_BALUSTRADE = 5;
+  private static final int BTN_FINISH = 6;
+  private static final int BTN_TRIM = 7;
+  private static final int BTN_PREVIEW = 8;
+  private static final int BTN_BUILD = 9;
+  private static final int BTN_CANCEL = 10;
+
+  private static final int W = 150;
+  private static final int H = 20;
+  private static final int GAP = 24;
+
+  /** The last choices made, kept for the next run. */
+  private static EscalatorOptions remembered = EscalatorOptions.DEFAULT;
+
+  private final BlockPos first;
+  private final BlockPos second;
+  private EscalatorOptions options;
+  private final GuiButton[] choice = new GuiButton[8];
+  private GuiButton build;
+  private RunPlan plan;
+  private RunPlan.Problem problem;
+
+  public EscalatorPlannerGui(BlockPos first, BlockPos second) {
+    this.first = first;
+    this.second = second;
+    this.options = guess(first, second, remembered);
+  }
+
+  /** Level landings are a walkway; landings at different heights are not. */
+  private static EscalatorOptions guess(BlockPos a, BlockPos b, EscalatorOptions o) {
+    if (a.getY() == b.getY()) {
+      return o.withKind(Kind.WALKWAY);
+    }
+    return o.kind() == Kind.WALKWAY ? o.withKind(Kind.ESCALATOR) : o;
+  }
+
+  @Override
+  public void initGui() {
+    buttonList.clear();
+    int left = width / 2 - W - 4;
+    int right = width / 2 + 4;
+    int y = height / 2 - GAP * 3 - 10;
+    for (int i = 0; i < 8; i++) {
+      choice[i] = new GuiButton(i, i % 2 == 0 ? left : right, y + (i / 2) * GAP, W, H, "");
+      buttonList.add(choice[i]);
+    }
+    int by = y + 4 * GAP + 28;
+    int bw = (2 * W + 8 - 8) / 3;
+    buttonList.add(new GuiButton(BTN_PREVIEW, left, by, bw, H,
+        I18n.format("gui.csm.escalator.preview")));
+    build = new GuiButton(BTN_BUILD, left + bw + 4, by, bw, H,
+        I18n.format("gui.csm.escalator.build"));
+    buttonList.add(build);
+    buttonList.add(new GuiButton(BTN_CANCEL, left + 2 * (bw + 4), by, bw, H,
+        I18n.format("gui.cancel")));
+    refresh();
+  }
+
+  private static String line(String key, String value) {
+    return I18n.format("gui.csm.escalator." + key) + ": "
+        + I18n.format("gui.csm.escalator." + key + "." + value);
+  }
+
+  private void refresh() {
+    boolean level = options.kind() == Kind.WALKWAY;
+    choice[BTN_KIND].displayString = line("type", options.kind().key());
+    choice[BTN_WIDTH].displayString = line("width", options.twoLanes() ? "2" : "1");
+    choice[BTN_LANE].displayString = line("lane", options.laneLeft() ? "left" : "right");
+    choice[BTN_LANE].enabled = options.twoLanes();
+    choice[BTN_DIRECTION].displayString = line("direction",
+        (options.runsDown() ? "down" : "up") + (level ? "_level" : ""));
+    choice[BTN_REDSTONE].displayString = line("redstone",
+        options.redstoneReverses() ? "reverse" : "stop");
+    choice[BTN_BALUSTRADE].displayString = line("balustrade", options.balustrade().key());
+    choice[BTN_FINISH].displayString = line("finish", options.finish().key());
+    choice[BTN_TRIM].displayString = line("trim", options.trim().key());
+    plan = EscalatorPlanner.plan(first, second, options);
+    problem = EscalatorPlanner.check(plan, clientProbe());
+    if (problem == null && !mc.player.capabilities.isCreativeMode) {
+      int need = plan.cells().size();
+      int have = EscalatorRuns.modulesCarried(mc.player);
+      if (have < need) {
+        problem = new RunPlan.Problem("csm.escalator.err.modules", null, need, have);
+      }
+    }
+    build.enabled = problem == null;
+  }
+
+  /** The client's view of the world: what it has loaded, and what the player may edit. */
+  private EscalatorPlanner.Probe clientProbe() {
+    World world = mc.world;
+    EntityPlayer player = mc.player;
+    ItemStack held = heldPlanner();
+    return new EscalatorPlanner.Probe() {
+      @Override
+      public EscalatorPlanner.Space space(BlockPos pos) {
+        return EscalatorRuns.classify(world, pos);
+      }
+
+      @Override
+      public boolean mayEdit(BlockPos pos) {
+        return player.canPlayerEdit(pos, EnumFacing.UP, held);
+      }
+    };
+  }
+
+  private ItemStack heldPlanner() {
+    for (EnumHand hand : EnumHand.values()) {
+      ItemStack s = mc.player.getHeldItem(hand);
+      if (s.getItem() instanceof ItemEscalatorPlanner) {
+        return s;
+      }
+    }
+    return ItemStack.EMPTY;
+  }
+
+  private static <T extends Enum<T>> T next(T value, T[] values) {
+    return values[(value.ordinal() + 1) % values.length];
+  }
+
+  @Override
+  protected void actionPerformed(GuiButton button) throws IOException {
+    switch (button.id) {
+      case BTN_KIND:
+        options = options.withKind(next(options.kind(), Kind.values()));
+        break;
+      case BTN_WIDTH:
+        options = options.withTwoLanes(!options.twoLanes());
+        break;
+      case BTN_LANE:
+        options = options.withLaneLeft(!options.laneLeft());
+        break;
+      case BTN_DIRECTION:
+        options = options.withRunsDown(!options.runsDown());
+        break;
+      case BTN_REDSTONE:
+        options = options.withRedstoneReverses(!options.redstoneReverses());
+        break;
+      case BTN_BALUSTRADE:
+        options = options.withBalustrade(next(options.balustrade(), Balustrade.values()));
+        break;
+      case BTN_FINISH:
+        options = options.withFinish(next(options.finish(), Finish.values()));
+        break;
+      case BTN_TRIM:
+        options = options.withTrim(next(options.trim(), Trim.values()));
+        break;
+      case BTN_PREVIEW:
+        remembered = options;
+        EscalatorPreview.show(plan, problem);
+        mc.displayGuiScreen(null);
+        return;
+      case BTN_BUILD:
+        remembered = options;
+        CsmBuilding.NETWORK.sendToServer(new EscalatorBuildPacket(first, second, options));
+        EscalatorClient.forget();
+        mc.displayGuiScreen(null);
+        return;
+      case BTN_CANCEL:
+        remembered = options;
+        mc.displayGuiScreen(null);
+        return;
+      default:
+        return;
+    }
+    remembered = options;
+    refresh();
+  }
+
+  @Override
+  public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+    drawDefaultBackground();
+    int top = height / 2 - GAP * 3 - 10;
+    drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.title"), width / 2,
+        top - 24, 0xFFFFFF);
+    drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.landings",
+        EscalatorPlanner.fmt(first), EscalatorPlanner.fmt(second)), width / 2, top - 12,
+        0xA0A0A0);
+    String status;
+    int colour;
+    if (problem != null) {
+      status = I18n.format(problem.key, problem.args);
+      colour = 0xFF6060;
+    } else {
+      status = I18n.format("csm.escalator.ready",
+          I18n.format("gui.csm.escalator.type." + options.kind().key()), plan.length() + 1,
+          plan.rise(), plan.cells().size());
+      colour = 0x60FF60;
+    }
+    int sy = top + 4 * GAP + 6;
+    for (String l : fontRenderer.listFormattedStringToWidth(status, 2 * W + 8)) {
+      drawCenteredString(fontRenderer, l, width / 2, sy, colour);
+      sy += 10;
+    }
+    super.drawScreen(mouseX, mouseY, partialTicks);
+  }
+
+  @Override
+  public boolean doesGuiPauseGame() {
+    return false;
+  }
+}
