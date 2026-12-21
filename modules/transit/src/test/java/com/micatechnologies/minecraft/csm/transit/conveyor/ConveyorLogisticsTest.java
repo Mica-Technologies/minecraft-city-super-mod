@@ -129,7 +129,9 @@ class ConveyorLogisticsTest {
     }
     assertEquals(1.5, highest, 1e-9, "over the top of the hump");
     assertEquals(0.5, it.y, 1e-9, "and down again");
-    assertTrue(it.z > -5 && it.z <= -5 + ConveyorMotion.SPEED + 1e-9,
+    // against the wall past the end, its box's reach short of it
+    double reach = BeltItem.ITEM_HALF + ConveyorMotion.END_GAP;
+    assertTrue(it.z > -5 && it.z <= -5 + reach + ConveyorMotion.SPEED + 1e-9,
         "held at the end, at " + it.z);
   }
 
@@ -184,7 +186,9 @@ class ConveyorLogisticsTest {
     for (BeltItem it : items) {
       int x = (int) Math.floor(it.x);
       cells.add(x);
-      assertTrue(it.x >= x + 1 - ConveyorMotion.SPEED - 1e-9, "at the end of zone " + x);
+      // the last zone waits a box's reach short of the wall past it
+      double reach = x == zones - 1 ? BeltItem.ITEM_HALF + ConveyorMotion.END_GAP : 0;
+      assertTrue(it.x >= x + 1 - reach - ConveyorMotion.SPEED - 1e-9, "at the end of zone " + x);
     }
     assertEquals(new HashSet<>(java.util.Arrays.asList(2, 3, 4)), cells);
 
@@ -232,7 +236,10 @@ class ConveyorLogisticsTest {
     assertEquals(0, grid.held(zones, 0, 0));
     for (BeltItem it : items) {
       int x = (int) Math.floor(it.x);
-      assertTrue(it.x >= x + 1 - ConveyorMotion.SPEED - 1e-9, "held at the end of its zone");
+      // the last zone waits a box's reach short of the bin past it
+      double reach = x == zones - 1 ? BeltItem.ITEM_HALF + ConveyorMotion.END_GAP : 0;
+      assertTrue(it.x >= x + 1 - reach - ConveyorMotion.SPEED - 1e-9,
+          "held at the end of its zone");
     }
     // released together: all four reach the bin in the time the last alone would take
     for (int t = 0; t < 80; t++) {

@@ -513,10 +513,10 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     if (t == ConveyorType.BELT_OVERHEAD) {
       return OVERHEAD;
     }
-    if (t.ramp || t.isLift()) {
-      return NULL_AABB;   // addCollisionBoxToList gives the steps and the panel
+    if (t.ramp || t.isLift() || t == ConveyorType.SCREENING) {
+      return NULL_AABB;   // addCollisionBoxToList gives the steps, the panel and the tunnel
     }
-    return getBlockBoundingBox(state, source, pos);
+    return FLAT;
   }
 
   @Override
@@ -524,41 +524,9 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
   public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos,
       AxisAlignedBB entityBox, List<AxisAlignedBB> boxes, @Nullable Entity entity,
       boolean isActualState) {
-    ConveyorType t = getType();
-    EnumFacing facing = state.getValue(FACING);
-    if (t.ramp) {
-      // four steps under the slope, each as high as its lower end (a player steps up them)
-      for (int i = 0; i < 4; i++) {
-        double a0 = i / 4.0;
-        double a1 = (i + 1) / 4.0;
-        double h = Math.min(t.rampBase() + t.rampRise() * a0, t.rampBase() + t.rampRise() * a1);
-        if (h > 0.01) {
-          addCollisionBoxToList(pos, entityBox, boxes,
-              rotate(new AxisAlignedBB(0, 0, 1 - a1, 1, h, 1 - a0), facing));
-        }
-      }
-      return;
-    }
-    if (t.isLift()) {
-      // the belt's panel, down the left side; the way through is open
-      addCollisionBoxToList(pos, entityBox, boxes,
-          rotate(new AxisAlignedBB(0, 0, 0, 0.1875, 1, 1), facing));
-      return;
-    }
-    super.addCollisionBoxToList(state, world, pos, entityBox, boxes, entity, isActualState);
-  }
-
-  /** A box drawn facing north, turned to {@code facing}. */
-  static AxisAlignedBB rotate(AxisAlignedBB b, EnumFacing facing) {
-    switch (facing) {
-      case EAST:
-        return new AxisAlignedBB(1 - b.maxZ, b.minY, b.minX, 1 - b.minZ, b.maxY, b.maxX);
-      case SOUTH:
-        return new AxisAlignedBB(1 - b.maxX, b.minY, 1 - b.maxZ, 1 - b.minX, b.maxY, 1 - b.minZ);
-      case WEST:
-        return new AxisAlignedBB(b.minZ, b.minY, 1 - b.maxX, b.maxZ, b.maxY, 1 - b.minX);
-      default:
-        return b;
+    // ConveyorCollision: none of them may reach into an item the belt carries
+    for (AxisAlignedBB b : ConveyorCollision.boxes(getType(), state.getValue(FACING))) {
+      addCollisionBoxToList(pos, entityBox, boxes, b);
     }
   }
 

@@ -246,13 +246,20 @@ public enum ConveyorType {
       double base = rampBase();
       double rise = rampRise();
       int exit = facing;
+      // the first piece's slope goes on into the second, past its exit; the second's back past
+      // its entry, into the first
+      boolean before = isSecondPiece();
+      boolean after = !before;
       if (reversed) {
         base = base + rise;
         rise = -rise;
         exit = ConveyorDirs.opposite(facing);
+        boolean b = before;
+        before = after;
+        after = b;
       }
       return new ConveyorCell(ConveyorCell.Kind.FLAT, exit, base, rise, stopped, centring, false,
-          true, null);
+          true, null, false, before, after);
     }
     int exit = reversed ? reverseExit : facing;
     if (isRouter() && reversed) {

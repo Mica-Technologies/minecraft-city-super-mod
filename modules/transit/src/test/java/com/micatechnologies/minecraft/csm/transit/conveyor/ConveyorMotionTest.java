@@ -99,9 +99,13 @@ class ConveyorMotionTest {
     return out;
   }
 
-  /** Waiting at the far edge of cell {@code cell} (measured along the way it ran). */
+  /**
+   * Waiting at the far edge of cell {@code cell} (measured along the way it ran): at the edge, or
+   * against a block there, its box's reach short of it.
+   */
   private static void assertHeldAtEnd(int cell, double along) {
-    assertTrue(along >= cell + 1 - ConveyorMotion.SPEED - 1e-9 && along < cell + 1,
+    double from = cell + 1 - BeltItem.ITEM_HALF - ConveyorMotion.END_GAP - ConveyorMotion.SPEED;
+    assertTrue(along >= from - 1e-9 && along < cell + 1,
         "held at the end of cell " + cell + ", not at " + along);
   }
 

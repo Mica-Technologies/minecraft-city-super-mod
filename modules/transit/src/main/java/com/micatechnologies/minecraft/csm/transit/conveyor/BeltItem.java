@@ -15,10 +15,18 @@ public final class BeltItem {
   /** No route: the item has not been routed by the cell it is in. */
   public static final long NO_ROUTE = Long.MIN_VALUE;
 
+  /** Half a dropped item's width (vanilla's 0.25 box). */
+  public static final double ITEM_HALF = 0.125;
+
   public double x;
   public double y;
   public double z;
   public int count;
+  /**
+   * Half its box's width: how far it reaches ahead of where it rides. A belt's end stops it that
+   * far short of a block in the way, never inside it (see {@link ConveyorCollision}).
+   */
+  public double half = ITEM_HALF;
   /** The routing cell that chose {@link #routeExit}, as a packed position, or {@link #NO_ROUTE}. */
   public long routeCell = NO_ROUTE;
   public int routeExit = ConveyorDirs.NONE;
