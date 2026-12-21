@@ -856,6 +856,14 @@ back to the mesh. Its clicking box is then a sliver at the back of its own cell.
 
 ### Telecom
 
+- **The towers are two-way radio repeaters** for Technology's handheld radios (2026.12): the
+  monopole antenna array (`BlockAntennaArray`, 1,500 blocks plus 12 a block above sea level, at
+  most 4,000) and both small-cell blocks (`BlockSmallCell`, `BlockPoleRadio`: 500 plus 4 a block,
+  at most 1,000) implement Core's `ICsmRadioRepeater` (`TelecomRepeaters` holds the shared
+  hooks). Placing one puts it in Core's per-dimension `CsmRadioRepeaters`; breaking it takes it
+  out; **a tower placed before this release is put on the air by clicking it with an empty
+  hand**, which also says its range. A listed repeater whose chunk is loaded and no longer holds
+  one is dropped as it is found. How the radios use them: TECHNOLOGY_SYSTEM.md, "On the air".
 - **The fibre distribution cabinet** (`BlockCabinet`) is a pad-mounted cabinet two cells wide
   whose doors a click opens: `on` (stored, as the lift station's units have it) swings both
   leaves a quarter turn out on their outer hinges, 14 px past the front of the cell, and shows

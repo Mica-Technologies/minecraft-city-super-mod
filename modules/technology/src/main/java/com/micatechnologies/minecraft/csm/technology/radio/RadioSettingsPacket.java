@@ -66,7 +66,10 @@ public class RadioSettingsPacket implements IMessage {
     int privacyCode = buf.readUnsignedByte();
     boolean scan = buf.readBoolean();
     String unitId = CsmPacketUtils.readBoundedString(buf, MAX_UNIT_ID_BYTES);
-    settings = new RadioSettings(on, channel, volume, squelch, privacyCode, scan, unitId);
+    boolean vfo = buf.readBoolean();
+    int frequencyHz = buf.readInt();
+    settings = new RadioSettings(on, channel, volume, squelch, privacyCode, scan, unitId, vfo,
+        frequencyHz);
   }
 
   @Override
@@ -83,6 +86,8 @@ public class RadioSettingsPacket implements IMessage {
     byte[] unitId = settings.getUnitId().getBytes(StandardCharsets.UTF_8);
     buf.writeInt(unitId.length);
     buf.writeBytes(unitId);
+    buf.writeBoolean(settings.isVfo());
+    buf.writeInt(settings.getFrequencyHz());
   }
 
   /** Whether the radio is in a hand rather than standing in the world. */

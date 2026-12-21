@@ -16,21 +16,28 @@ import java.util.List;
  */
 public enum RadioModel {
 
-  /** The cheap dual-band handheld: a list of memories shown as frequencies. */
+  /** The cheap dual-band handheld: memories shown as frequencies, keypad entry and FM radio. */
   BOWFENG_BF5("BOWFENG", "BF-5", dualBandMemories(), true, true, false,
-      0xFF17181A, 0xFF2A2C30, 0xFF2F55E8, 0xFFF4F7FF, 0xFFE8641E),
+      0xFF17181A, 0xFF2A2C30, 0xFF2F55E8, 0xFFF4F7FF, 0xFFE8641E,
+      bands(RadioBand.talk("VHF", 136_000_000, 174_000_000),
+          RadioBand.talk("UHF", 400_000_000, 520_000_000)), 146_520_000, true, 500),
 
-  /** The grey-railed multiband public-safety portable with a colour screen. */
+  /** The grey-railed multiband public-safety portable with a colour screen, front-panel programmable. */
   HARROW_XG100("HARROW", "UNISON XG-100", talkgroups(), false, true, true,
-      0xFF8C9096, 0xFF1A1B1E, 0xFF0C1A3C, 0xFFEFF4FF, 0xFFF0B428),
+      0xFF8C9096, 0xFF1A1B1E, 0xFF0C1A3C, 0xFFEFF4FF, 0xFFF0B428,
+      bands(RadioBand.talk("VHF", 136_000_000, 174_000_000),
+          RadioBand.talk("UHF", 380_000_000, 520_000_000),
+          RadioBand.talk("700/800", 764_000_000, 870_000_000)), 155_475_000, true, 1000),
 
   /** The blister-pack consumer radio: 22 numbered channels and a privacy code. */
   MICAROLLA_EM1000("MICAROLLA", "TALKMATE EM-1000", consumerChannels(), true, false, false,
-      0xFF1B1C1F, 0xFFB9BDC2, 0xFFB7C2AE, 0xFF161A14, 0xFFC8201E),
+      0xFF1B1C1F, 0xFFB9BDC2, 0xFFB7C2AE, 0xFF161A14, 0xFFC8201E,
+      null, 0, false, 250),
 
   /** The rugged police and fire portable, in black or high-visibility yellow-green. */
   MICAROLLA_APEX8000("MICAROLLA", "APEX 8000", talkgroups(), false, true, true,
-      0xFF1A1B1D, 0xFF2B2D30, 0xFFD9E0D2, 0xFF12140F, 0xFFE8641E);
+      0xFF1A1B1D, 0xFF2B2D30, 0xFFD9E0D2, 0xFF12140F, 0xFFE8641E,
+      null, 0, true, 1000);
 
   /** The highest privacy code a radio with codes has; 0 is no code. */
   public static final int MAX_PRIVACY_CODE = 38;
@@ -46,10 +53,16 @@ public enum RadioModel {
   private final int screenColor;
   private final int screenTextColor;
   private final int accentColor;
+  /** The bands free frequency entry tunes across, broadcast FM first; null for no entry. */
+  private final List<RadioBand> bands;
+  private final int defaultVfoHz;
+  private final boolean repeaters;
+  private final int defaultRange;
 
   RadioModel(String brand, String product, List<RadioChannel> channels, boolean privacyCode,
       boolean scan, boolean unitId, int bodyColor, int bezelColor, int screenColor,
-      int screenTextColor, int accentColor) {
+      int screenTextColor, int accentColor, List<RadioBand> bands, int defaultVfoHz,
+      boolean repeaters, int defaultRange) {
     this.brand = brand;
     this.product = product;
     this.channels = Collections.unmodifiableList(channels);
@@ -61,6 +74,66 @@ public enum RadioModel {
     this.screenColor = screenColor;
     this.screenTextColor = screenTextColor;
     this.accentColor = accentColor;
+    this.bands = bands == null ? Collections.<RadioBand>emptyList()
+        : Collections.unmodifiableList(bands);
+    this.defaultVfoHz = defaultVfoHz;
+    this.repeaters = repeaters;
+    this.defaultRange = defaultRange;
+  }
+
+  /** The broadcast FM band followed by a radio's talk bands. */
+  private static List<RadioBand> bands(RadioBand... talk) {
+    List<RadioBand> list = new ArrayList<>();
+    list.add(RadioBand.BROADCAST_FM);
+    Collections.addAll(list, talk);
+    return list;
+  }
+
+  /**
+   * Whether the radio has free frequency entry (a VFO): it can be tuned to any channel of its
+   * {@link #getBands() bands}, the broadcast FM band among them.
+   */
+  public boolean hasVfo() {
+    return !bands.isEmpty();
+  }
+
+  /** The bands the radio's VFO tunes across; empty for a radio with presets only. */
+  public List<RadioBand> getBands() {
+    return bands;
+  }
+
+  /** Where the VFO starts, in hertz: a channel of one of the talk bands. */
+  public int getDefaultVfoHz() {
+    return defaultVfoHz;
+  }
+
+  /**
+   * The band a frequency is in, or null when the radio cannot tune it.
+   *
+   * @param hz a frequency, in hertz
+   *
+   * @return the band
+   */
+  public RadioBand bandOf(long hz) {
+    for (RadioBand band : bands) {
+      if (band.contains(hz)) {
+        return band;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Whether the radio works through repeaters (the talkgroup and amateur radios do; the
+   * licence-free consumer radio talks only radio to radio).
+   */
+  public boolean usesRepeaters() {
+    return repeaters;
+  }
+
+  /** How far the radio reaches radio to radio, in blocks, before the config's say. */
+  public int getDefaultRange() {
+    return defaultRange;
   }
 
   /** The maker's name as the radio carries it. */

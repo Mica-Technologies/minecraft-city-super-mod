@@ -183,6 +183,8 @@ class RadioSettingsTest {
         java.nio.charset.StandardCharsets.UTF_8);
     buf.writeInt(id.length);
     buf.writeBytes(id);
+    buf.writeBoolean(true);
+    buf.writeInt(-5);
     RadioSettingsPacket packet = new RadioSettingsPacket();
     packet.fromBytes(buf);
     RadioSettings s = packet.getSettings();
@@ -192,6 +194,43 @@ class RadioSettingsTest {
     assertEquals(RadioModel.MAX_PRIVACY_CODE, s.getPrivacyCode());
     assertTrue(s.getUnitId().length() <= RadioSettings.MAX_UNIT_ID_LENGTH);
     assertFalse(s.getUnitId().contains("§"));
+    assertEquals(0, s.getFrequencyHz());
+    // A preset-only make never keeps a VFO, whatever the packet said.
+    assertFalse(s.forModel(RadioModel.MICAROLLA_APEX8000).isVfo());
+  }
+
+  @Test
+  void vfoSettingsRoundTripAndNarrow() {
+    RadioSettings in = new RadioSettings(true, 2, 6, 1, 0, false, "", true, 101_100_000);
+    assertEquals(in, RadioSettings.read(in.write(new NBTTagCompound())));
+
+    ByteBuf buf = Unpooled.buffer();
+    new RadioSettingsPacket(EnumHand.MAIN_HAND, in).toBytes(buf);
+    RadioSettingsPacket packet = new RadioSettingsPacket();
+    packet.fromBytes(buf);
+    assertEquals(in, packet.getSettings());
+
+    RadioSettings bf5 = in.forModel(RadioModel.BOWFENG_BF5);
+    assertTrue(bf5.isVfo());
+    assertEquals(101_100_000, bf5.getFrequencyHz());
+    // Off the dial: the make's own default VFO channel.
+    RadioSettings lost = in.withFrequencyHz(30_000_000).forModel(RadioModel.BOWFENG_BF5);
+    assertEquals(RadioModel.BOWFENG_BF5.getDefaultVfoHz(), lost.getFrequencyHz());
+    // A preset-only make: no VFO at all.
+    RadioSettings em = in.forModel(RadioModel.MICAROLLA_EM1000);
+    assertFalse(em.isVfo());
+    assertEquals(0, em.getFrequencyHz());
+  }
+
+  /** A radio saved before the VFO existed reads as on its presets. */
+  @Test
+  void aRadioSavedBeforeTheVfoReadsAsOnItsPresets() {
+    NBTTagCompound old = new NBTTagCompound();
+    old.setBoolean("on", true);
+    old.setByte("ch", (byte) 4);
+    RadioSettings s = RadioSettings.read(old).forModel(RadioModel.HARROW_XG100);
+    assertFalse(s.isVfo());
+    assertEquals(4, s.getChannel());
   }
 
   @Test

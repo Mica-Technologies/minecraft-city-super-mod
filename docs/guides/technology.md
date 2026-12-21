@@ -18,6 +18,7 @@ else just places, faces the way you put it, and looks the part. The full list is
 | **Micaplex clocks** and **Clock/Speaker Panels** | Tell the world's time with moving hands |
 | **Micaplex Bell Schedule Controller**, **School Hallway Bell**, **Bell System Linker** | Ring class periods by the clock |
 | **Redstone TTS Module**, **TTS Speaker Linker** | Speak text on redstone (Text to Speech module) |
+| **Handheld radios**: Bowfeng BF-5, Harrow Unison XG-100, Micarolla TalkMate EM-1000, Micarolla APEX 8000 | Talk with your microphone, send typed messages and Morse code; the BF-5 and XG-100 also play LDEncore FM stations (below) |
 | **Apple Pencil** | Works as a weak shovel |
 | Apple MacBook Air (Closed), Mac Studio, Mac Keyboard, Apple TV, Cable STB, Sat TV Dish, wireless access points, the Spectrum gateway, Micarolla ONT, NEMA Enclosure | Decorative |
 | Phones, the iPad, the Apple Watch, the Rabbit R1 and the TV remotes | Decorative items. Their tooltip says so |
@@ -171,6 +172,78 @@ The Text to Speech module's voice is also used by:
 - the bell controller's **Announce** bells (above);
 - the bus **departure boards** in Transit, which call out departures only when this module is
   installed. See [Transit: Departure boards](transit.md#departure-boards).
+
+## Handheld radios
+
+Four makes of walkie-talkie, all working two-way radios. Carry one, switch it on and pick a
+channel: anyone else on the same channel within range hears you.
+
+| Make | Channels | Range | Extras |
+|---|---|---|---|
+| **Micarolla TalkMate EM-1000** | 22 consumer channels | 250 blocks, radio to radio only | Privacy codes |
+| **Bowfeng BF-5** | 12 memories, two of them weather (listen only) | 500 blocks | Privacy codes, scan, **any frequency**, **FM radio** |
+| **Harrow Unison XG-100** | 10 city talkgroups (Dispatch, TAC 1-3, Fire, EMS, ...) | 1,000 blocks | Scan, unit ID, **any frequency**, **FM radio** |
+| **Micarolla APEX 8000** (black or hi-vis) | The same 10 talkgroups | 1,000 blocks | Scan, unit ID |
+
+### Setting one up
+
+- **Right-click** with a radio to open it: power, channel, volume and squelch, and whatever else
+  that make has. **Sneak and right-click** a surface to stand it on a desk or a shelf; a standing
+  radio works too, and everyone near it hears it.
+- Radios of different makes talk to each other when they are on the **same frequency**: the
+  TalkMate's channel 1 is the BF-5's memory 1, and the XG-100 and APEX share every talkgroup.
+- **Privacy code**: a radio with a code set only hears radios sending that code. A radio with no
+  code hears everyone on the channel.
+- **Squelch** hides weak, crackly signals. Turn it up to hear only nearby radios.
+- **Scan** listens on all of the radio's channels at once; the display says which one came in.
+- **Unit ID** (XG-100, APEX): your call sign, shown on the radio of whoever hears you.
+- **Any frequency** (BF-5, XG-100): press **MEM** to switch to **VFO**, then type a frequency in
+  MHz or step with CH +/-. Two radios on the same typed frequency talk to each other.
+
+### Talking
+
+| Key (change it in Controls, under CSM: Radios) | What it does |
+|---|---|
+| Hold **V** | Push to talk: your microphone goes out on the radio |
+| Press **B** | Type a message. Enter sends it; Tab switches between **text** and **Morse code** |
+| Hold **N** | A Morse key: sends a tone while held. Your own display reads your keying back as letters |
+
+- The radio that talks is the one in your hand, else your off hand, else the first radio in your
+  hotbar that is on. **Every** radio you carry that is on listens, so you can carry two on two
+  channels.
+- The microphone is only opened while you hold the talk key. A radio cuts you off after 60
+  seconds of talking, as a real one does.
+- Your radio plays in your ear. Other players hear a radio you carry, or one standing nearby,
+  from up to 16 blocks away.
+- Near the edge of range the signal gets hissy and drops out. Two people talking at once: you
+  hear the stronger.
+- Typed messages show on the radio display at the right of the screen. With the Text to Speech
+  module installed, your radio reads them out. A message sent as Morse code beeps out letter by
+  letter on every radio that hears it.
+- To hear how you sound, an op can turn on the **echo test** with `/csm radio echo`: what you
+  say comes back on your own radio a second after you let go.
+
+### Repeaters
+
+The BF-5, XG-100 and APEX reach across the whole city through **repeaters**: the **Monopole
+Antenna Array** and the **Small Cell** antenna and radio from CSM: Utilities. Every repeater in
+the world is linked: if you are near one tower and your partner is near another, you hear each
+other. A tower's range grows with its height (up to 4,000 blocks for a tall monopole). A tower
+built before repeaters existed comes on the air when you right-click it with an empty hand. The
+TalkMate never uses repeaters.
+
+### FM radio
+
+With **LDEncore** installed, the BF-5 and the XG-100 tune in to LDEncore's FM stations. Switch to
+VFO and enter the station's frequency (101.1, for example), or step with CH +/-, which seeks to
+the next station that reaches you. The display shows the station and what is playing. The station
+is heard only where its antenna reaches.
+
+### Settings
+
+`config/csm_technology.cfg`: a server can turn off voice or messages, change the time-out and
+each make's range; a player can turn off the microphone, boost it, change the radios' volume, and
+turn off the display or the read-out messages.
 
 ## Survival
 

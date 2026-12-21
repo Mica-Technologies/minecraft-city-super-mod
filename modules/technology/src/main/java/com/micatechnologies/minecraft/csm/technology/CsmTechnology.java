@@ -5,8 +5,17 @@ import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
+import com.micatechnologies.minecraft.csm.CommandCsm;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioCommand;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsHandler;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsPacket;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioTextDownPacket;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioTextUpPacket;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioVoiceDownPacket;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioVoiceUpPacket;
+import net.minecraftforge.common.MinecraftForge;
 import com.micatechnologies.minecraft.csm.technology.school.BellAnnounceHandler;
 import com.micatechnologies.minecraft.csm.technology.school.BellAnnouncePacket;
 import com.micatechnologies.minecraft.csm.technology.school.BellScheduleUpdateHandler;
@@ -73,6 +82,9 @@ public class CsmTechnology {
     logger.info("Pre-initializing " + MOD_NAME + " v" + Tags.VERSION);
 
     CsmGuiRegistry.register(new TechnologyGuiProvider());
+    RadioConfig.load(event.getModConfigurationDirectory());
+    MinecraftForge.EVENT_BUS.register(new RadioServer.Events());
+    CommandCsm.registerSubcommand("radio", new RadioCommand());
 
     // A lambda, not SpeakerAmbientPacketHandler::stopAllSounds: that method is
     // @SideOnly(CLIENT), so it is stripped from the class on a dedicated server and a method
@@ -102,6 +114,22 @@ public class CsmTechnology {
         RadioSettingsHandler.class,
         RadioSettingsPacket.class,
         Side.SERVER);
+    NETWORK.registerMessage(
+        RadioVoiceUpPacket.Handler.class,
+        RadioVoiceUpPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        RadioVoiceDownPacket.Handler.class,
+        RadioVoiceDownPacket.class,
+        Side.CLIENT);
+    NETWORK.registerMessage(
+        RadioTextUpPacket.Handler.class,
+        RadioTextUpPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        RadioTextDownPacket.Handler.class,
+        RadioTextDownPacket.class,
+        Side.CLIENT);
 
     // Hand this module's sound names to Core's registrar. Forge runs every mod's
     // pre-initialization before it fires the sound registry event, so Core sees the complete
