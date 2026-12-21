@@ -24,7 +24,10 @@ public interface ICsmRadioRepeater {
 
   /**
    * Puts the repeater at a position in {@link CsmRadioRepeaters}, at its range. Call from the
-   * block's {@code onBlockAdded} and {@code onBlockActivated}.
+   * block's {@code onBlockAdded} and {@code onBlockActivated}. A position taken off the air
+   * ({@link CsmRadioRepeaters#setOffAir}) is refused.
+   *
+   * @return whether it is in the list now
    */
   default boolean registerRepeater(World world, BlockPos pos) {
     return CsmRadioRepeaters.put(world, pos, getRepeaterRange(world, pos));

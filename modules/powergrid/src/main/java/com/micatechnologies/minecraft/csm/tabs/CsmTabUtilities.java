@@ -187,6 +187,10 @@ public class CsmTabUtilities extends CsmTab {
     initTabBlock(new BlockUtilityFixture("gps_antenna", new double[]{6.1, 2, 8.1, 9.9, 12.71, 16}));
     initTabBlock(new BlockTowerColumn("monopole_section", 6));
     initTabBlock(new BlockAntennaArray("monopole_antenna_array", new double[]{2, 0, 2, 14, 16, 14}));
+    initTabBlock(new BlockAntennaArray("monopole_antenna_array_large", new double[]{2, 0, 2, 14, 16, 14},
+        2000, 15, 5000));
+    initTabBlock(new BlockAntennaArray("monopole_antenna_array_xl", new double[]{2, 0, 2, 14, 16, 14},
+        2500, 18, 6000));
     initTabBlock(new BlockSmallCell("small_cell_antenna", new double[]{3.4, 0, 3.4, 12.6, 16, 12.6}));
     initTabBlock(new BlockPoleRadio("small_cell_radio", new double[]{4.2, 1.8, 6.2, 11.8, 14, 11.4}));
   }

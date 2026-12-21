@@ -52,7 +52,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   signs from one 128 sheet, each a wall plate and a fence plate reaching back to the mesh; the
   fibre cabinet (doors shut or swung out), the cell cabinets on one body, the ice bridge (ends and
   post by neighbour) and its stanchion, the GPS antenna, the monopole section and the antenna
-  array (its three sectors an OBJ of boxes turned 120 degrees), and the small cell's canister over
+  arrays in three sizes (`ArraySize`: standard, large and the macro site's extra large with four
+  panels a sector and a railed platform; each one's three sectors an OBJ of boxes turned 120
+  degrees, and the two bigger ones' pole top an OBJ too, past a JSON element's reach; add a size
+  by adding an `ArraySize` and its icon), and the small cell's canister over
   three collars and its radio over three strap sets. `--check`, `--fragments`, `--report` (OBJ
   quads)
 - `gen_utilities_sidewalk_doors.py` -- the Utilities tab's sidewalk doors (#310,

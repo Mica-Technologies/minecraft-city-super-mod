@@ -69,12 +69,17 @@ For treatment, a chemical feed skid and a chlorine cylinder scale.
   site) hang on a wall or on a chain-link fence.
 - **The fibre distribution cabinet**: right-click to open its doors.
 - **A cell site**: equipment and battery cabinets, an ice bridge on its stanchions, a GPS antenna,
-  and a **monopole** stacked to any height with an **antenna array** placed in the stack.
+  and a **monopole** stacked to any height with an **antenna array** placed in the stack. The
+  array comes in three sizes: the standard one, the **Large** one (wider frame, taller panels)
+  and the **Extra Large** one, a macro site with four panels a sector on a railed platform. A
+  pole can carry several, one above another.
 - **Small cells**: a canister antenna on top of one of CSM's street poles and a radio on its side;
   both fit the pole they are on.
-- **The antenna array and the small cells are radio repeaters** for the Technology handheld
+- **The antenna arrays and the small cells are radio repeaters** for the Technology handheld
   radios: see [Handheld Radios: Repeaters](radios.md#repeaters). Right-click one with an empty hand
-  to put an older tower on the air and see its range.
+  to put an older tower on the air and see its range. **Sneak-right-click one with empty hands**
+  to make it decor only (or put it back on the air): a pole carrying two or three arrays for the
+  look needs only one of them working.
 
 ## What is in the tab
 

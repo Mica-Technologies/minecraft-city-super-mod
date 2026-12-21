@@ -981,6 +981,10 @@ def cost_for(registry, info, ancestors):
             "gps_antenna": ("CONTROL_BOARD",),
             "monopole_section": ("POLE_SECTION",),
             "monopole_antenna_array": ("SHEET_METAL x2", "CONTROL_BOARD x2", "WIRING_HARNESS"),
+            "monopole_antenna_array_large": ("SHEET_METAL x4", "CONTROL_BOARD x3",
+                                             "WIRING_HARNESS x2"),
+            "monopole_antenna_array_xl": ("SHEET_METAL x6", "CONTROL_BOARD x4",
+                                          "WIRING_HARNESS x3", "POLE_SECTION"),
             "small_cell_antenna": ("SHEET_METAL", "CONTROL_BOARD"),
             "small_cell_radio": ("ENCLOSURE_SHELL", "CONTROL_BOARD"),
         }

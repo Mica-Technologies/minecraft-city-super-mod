@@ -784,6 +784,7 @@ antenna array's OBJ quads) into three folders: `utilities/gas`, `utilities/signs
 | GPS Antenna | `gps_antenna` | `services.BlockUtilityFixture` | 4 |
 | Monopole Section | `monopole_section` | `water.BlockTowerColumn` | 4 |
 | Monopole Antenna Array | `monopole_antenna_array` | `BlockAntennaArray` | 8 |
+| Large Monopole Antenna Array, Extra Large Monopole Antenna Array | `monopole_antenna_array_large`, `monopole_antenna_array_xl` | `BlockAntennaArray` (range 2,000 + 15 / 2,500 + 18 a block, ceiling 5,000 / 6,000) | 8 each |
 | Small Cell Canister Antenna | `small_cell_antenna` | `BlockSmallCell` | 3 |
 | Small Cell Radio | `small_cell_radio` | `BlockPoleRadio` | 12 |
 
@@ -864,6 +865,26 @@ back to the mesh. Its clicking box is then a sliver at the back of its own cell.
   out; **a tower placed before this release is put on the air by clicking it with an empty
   hand**, which also says its range. A listed repeater whose chunk is loaded and no longer holds
   one is dropped as it is found. How the radios use them: TECHNOLOGY_SYSTEM.md, "On the air".
+  The large and extra large arrays are the same class with a longer reach: 2,000 plus 15 a
+  block, at most **5,000**, and 2,500 plus 18 a block, at most **6,000**
+  (`BlockAntennaArray(name, box, base, perBlock, cap)`). The base and the climb both rise, not
+  only the ceiling: in a world 256 high a site stands at most 191 above sea level, where the
+  standard array reaches 3,792 and never meets its own 4,000.
+- **Any repeater block can be decor only** (a pole often carries two or three arrays for the
+  look; one working is enough). **A sneak-click with empty hands** switches it between on the
+  air and decor only, and the action bar says which (`csm.radio_repeater.on_air` with its range,
+  or `csm.radio_repeater.off_air`); a plain empty-hand click on a decor-only block says so
+  (`csm.radio_repeater.decor_only`) and does not put it back. The choice is not a block property:
+  it is a per-dimension set of decor-only positions in the same `CsmRadioRepeaters` saved data
+  (NBT list `d`, beside the repeater list `r`), so it outlasts a chunk unload and a restart and
+  costs no states. A position in it is never in the repeater list (`put` refuses it, and a save
+  that lists both loads it decor only), and it is pruned the way the list is: dropped when its
+  loaded chunk no longer holds a repeater, and on `breakBlock`. `onBlockAdded` clears it, so a
+  new placement is on the air; an old save has no set, so everything in it stays on the air.
+  `CsmRadioRepeatersTest` covers the set without a world. All five repeater blocks share the
+  hook through `TelecomRepeaters.activated`; a click with an item in hand still passes, so blocks
+  can be placed against the tower. Forge only routes a sneak-click to the block when **both**
+  hands are empty, so a radio held in the off hand stops the toggle.
 - **The fibre distribution cabinet** (`BlockCabinet`) is a pad-mounted cabinet two cells wide
   whose doors a click opens: `on` (stored, as the lift station's units have it) swings both
   leaves a quarter turn out on their outer hinges, 14 px past the front of the cell, and shows
@@ -894,6 +915,19 @@ back to the mesh. Its clicking box is then a sliver at the back of its own cell.
   OBJ (192 quads) reaching about a block past the array's cell each way; only the pole collides.
   Where nothing of the pole is above (`top`), the pole's last length rises past the antennas to
   its cap and lightning rod.
+- **The large and extra large arrays** are the same block class and the same stack behaviour
+  (`IColumnJoint`, the pole drawn through, `top`, only the pole collides), with their own OBJs
+  from the same generator (`ArraySize` in `gen_utilities_gas_telecom.py`: the standard array is
+  one of the three sizes, and its OBJ is unchanged). The large array's faces are 1.5 blocks out
+  from the pole (the standard's 0.8), its panels taller and wider (about 2.25 blocks, reaching
+  from a third of a block below the cell to nearly two above it), each with a radio high and low
+  behind it: 246 quads. The extra large one is a macro site: faces 2.3 blocks out, three rows of
+  face pipes, **four panels a sector** (3.25 blocks tall), two radios behind each, and a
+  platform under the frame with its arms and a handrail on posts whose ends meet at the corners:
+  414 quads. Their panels reach past a JSON element's 2-block limit, so **their pole top is an
+  OBJ too** (`monopole_array_large_top`, `monopole_array_xl_top`, 57 quads each: the 16-gon pole
+  to 2.15 / 2.95 blocks, its cap and the rod), applied on `top`. The textures are the standard
+  array's; the item icons are JSON (three taller panels; four on a platform).
 - **The small cell** is a canister antenna on a street pole's top and a radio on its side, for
   the mod's own poles. The canister (`BlockSmallCell`) is an `ICsmPostTopFixture`, so a concrete
   pole under it shows the tenon it shows under a post light, and an `ICsmTrafficPoleIgnored`, so
@@ -932,7 +966,9 @@ board; the odorant tank three sheet metal and a control board; every sign a sign
 cabinet two enclosure shells, a fastener kit and concrete mix; the equipment cabinet two
 enclosure shells, a control board and a wiring harness, the battery cabinet two shells and a
 harness; the GPS antenna a control board; a monopole section a pole section; the array two sheet
-metal, two control boards and a harness; the small cell's canister sheet metal and a control
+metal, two control boards and a harness, the large array four sheet metal, three control boards
+and two harnesses, the extra large array six sheet metal, four control boards, three harnesses
+and a pole section (its platform); the small cell's canister sheet metal and a control
 board, its radio an enclosure shell and a control board. No display name ends in one of Core's
 pole or mounting-hardware nouns (the stanchion is not a "post", the vent stack has no "cap").
 
@@ -954,7 +990,9 @@ with the regulator yard, the cell site and three small cells built):
 - **Telecom** (cabinets, ice bridge and stanchion, GPS, monopole and array, small cell): 67
   states, 1,919 quads built and 384 OBJ quads estimated unbuilt, 0.70 MB. **The antenna array is
   the heaviest block in the family**, 622 quads built (its frame baked for the two facings in the
-  world) and 384 estimated for the other two, 0.46 MB.
+  world) and 384 estimated for the other two, 0.46 MB. (Measured before the large and extra
+  large arrays: their OBJs are 246 and 414 quads, plus 57 for the pole top, against the
+  standard's 192, and each bakes four facings like it; not re-measured.)
 
 The module as a whole went from 109 blocks, 1,478 states and 435 model locations to 133 blocks,
 1,793 states and 480 locations, 15,638 to 19,823 quads built (every module's figure depends on

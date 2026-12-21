@@ -4,7 +4,8 @@ from pieces (the steel skid, the gas pipe, the inlet and outlet ball valves, the
 regulator, the turbine meter, the line heater, the relief vent stack), the odorant tank, the
 yard's warning and notice signs, and on the telecom side the fibre distribution cabinet, a cell
 site's equipment and battery cabinets, the cable ice bridge and its stanchions, the GPS antenna,
-a monopole built to height with its antenna array, and a small cell's canister antenna and radio
+a monopole built to height with its antenna arrays (standard, large and the macro site's extra
+large), and a small cell's canister antenna and radio
 for the mod's street poles.
 
     python dev-env-utils/scripts/gen_utilities_gas_telecom.py
@@ -1034,37 +1035,171 @@ def obox(phi, t0, t1, w0, w1, y0, y1, mat, faces=("t0", "t1", "w0", "w1", "y0", 
     return out
 
 
-SECTOR_D = 0.8          # the frame's face pipes, out from the pole's axis, in blocks
-SECTOR_L = SECTOR_D * math.tan(math.pi / 3)    # half a face's length: the triangle's corners
-ANT_W, ANT_D = 0.3, 0.1
-ANT_Y = (0.05, 1.65)
+TAN60 = math.tan(math.pi / 3)
 
 
-def array_polys():
-    """Three sectors at 0, 120 and 240 degrees: two face pipes and two arms from the pole a
-    sector, and on each face three panel antennas on their mount pipes with a radio behind
-    each."""
+class ArraySize(object):
+    """One size of the monopole's antenna array, in blocks about the cell's centre (y from the
+    cell's floor): the frame's face pipes ``d`` out from the pole's axis (its triangle's corners
+    are ``d * tan 60`` along a face each way), the heights of its rows of face pipes and arms,
+    the panels on a face (their centres as fractions of half a face), their size and height, the
+    mount pipe each hangs on, the radios behind each panel, and on the macro site the platform
+    under the frame and the handrail round it. ``pole_top`` is where the pole ends over the
+    array when nothing of it is above, or None for the standard array's JSON top."""
+
+    def __init__(self, reg, suffix, cap, d, rows, panels, ant_w, ant_d, ant_y, mount_y, radios,
+                 radio_w, radio_d, deck=None, pole_top=None):
+        self.reg, self.suffix, self.cap = reg, suffix, cap
+        self.d, self.rows, self.panels = d, rows, panels
+        self.ant_w, self.ant_d, self.ant_y, self.mount_y = ant_w, ant_d, ant_y, mount_y
+        self.radios, self.radio_w, self.radio_d = radios, radio_w, radio_d
+        self.deck, self.pole_top = deck, pole_top
+
+    @property
+    def half(self):
+        return self.d * TAN60
+
+
+# The standard array (a block or so either way past its cell), the large one about twice its
+# reach, and the macro site's extra large one about three times, on a platform with a handrail
+ARRAY_STANDARD = ArraySize("monopole_antenna_array", "", 4000, 0.8, (0.3, 1.4),
+                           (-0.62, 0, 0.62), 0.3, 0.1, (0.05, 1.65), (0.0, 1.72),
+                           ((0.42, 0.76),), 0.11, 0.12)
+ARRAY_LARGE = ArraySize("monopole_antenna_array_large", "_large", 5000, 1.5, (0.0, 1.65),
+                        (-0.62, 0, 0.62), 0.42, 0.14, (-0.3, 1.95), (-0.4, 2.05),
+                        ((0.05, 0.5), (1.15, 1.6)), 0.15, 0.18, pole_top=2.15)
+ARRAY_XL = ArraySize("monopole_antenna_array_xl", "_xl", 6000, 2.3, (-0.2, 1.15, 2.4),
+                     (-0.72, -0.24, 0.24, 0.72), 0.5, 0.16, (-0.55, 2.7), (-0.65, 2.8),
+                     ((-0.2, 0.35), (1.6, 2.15)), 0.17, 0.2, deck=-0.8, pole_top=2.95)
+ARRAY_SIZES = (ARRAY_STANDARD, ARRAY_LARGE, ARRAY_XL)
+
+
+def array_polys(size=ARRAY_STANDARD):
+    """Three sectors at 0, 120 and 240 degrees: face pipes and arms from the pole a sector, and
+    on each face the panel antennas on their mount pipes with their radios behind; on the macro
+    site the platform under it all and its handrail."""
     polys = []
     side = ("t0", "t1", "w0", "w1")
+    d, half = size.d, size.half
     for k in range(3):
         phi = k * 2 * math.pi / 3
-        for y in (0.3, 1.4):
+        for y in size.rows:
             # each sector's pipes a hair higher than the last, so where two cross at a corner
             # their tops and bottoms are not in one plane
             yk = y + 0.004 * k
-            polys += obox(phi, -SECTOR_L, SECTOR_L, SECTOR_D - 0.04, SECTOR_D + 0.04, yk - 0.04,
+            polys += obox(phi, -half, half, d - 0.04, d + 0.04, yk - 0.04,
                           yk + 0.04, "galv", faces=("w0", "w1", "y0", "y1"))
-            polys += obox(phi, -0.05, 0.05, MONO_R / 16 - 0.02, SECTOR_D - 0.04, y - 0.05,
+            polys += obox(phi, -0.05, 0.05, MONO_R / 16 - 0.02, d - 0.04, y - 0.05,
                           y + 0.05, "galv", faces=("t0", "t1", "y0", "y1"))
-        for j in (-1, 0, 1):
-            c = j * SECTOR_L * 0.62
-            polys += obox(phi, c - 0.03, c + 0.03, SECTOR_D + 0.04, SECTOR_D + 0.1, 0.0, 1.72,
-                          "galv", faces=side)
-            polys += obox(phi, c - ANT_W / 2, c + ANT_W / 2, SECTOR_D + 0.12,
-                          SECTOR_D + 0.12 + ANT_D, ANT_Y[0], ANT_Y[1], "radome")
-            polys += obox(phi, c - 0.11, c + 0.11, SECTOR_D - 0.16, SECTOR_D - 0.04, 0.42, 0.76,
-                          "radio")
+        for j in size.panels:
+            c = j * half
+            polys += obox(phi, c - 0.03, c + 0.03, d + 0.04, d + 0.1, size.mount_y[0],
+                          size.mount_y[1], "galv", faces=side)
+            polys += obox(phi, c - size.ant_w / 2, c + size.ant_w / 2, d + 0.12,
+                          d + 0.12 + size.ant_d, size.ant_y[0], size.ant_y[1], "radome")
+            for r0, r1 in size.radios:
+                polys += obox(phi, c - size.radio_w, c + size.radio_w, d - 0.04 - size.radio_d,
+                              d - 0.04, r0, r1, "radio")
+        if size.deck is not None:
+            polys += _platform(phi, k, size)
     return polys
+
+
+def _platform(phi, k, size):
+    """The macro site's platform in one sector: a deck along the face, a hair higher than the
+    last sector's where two overlap at a corner, its arm from the pole, and a handrail in front
+    on three posts, its ends meeting the next sector's at the corners."""
+    d, y = size.d, size.deck + 0.004 * k
+    w0, w1 = d - 0.6, d + 0.4
+    out = obox(phi, -w1 * TAN60, w1 * TAN60, w0, w1, y - 0.06, y, "galv")
+    out += obox(phi, -0.06, 0.06, MONO_R / 16 - 0.02, w0, y - 0.18, y - 0.06, "galv",
+                faces=("t0", "t1", "y0", "y1"))
+    rail_w = w1 - 0.04
+    rail_y = size.deck + 1.0 + 0.004 * k
+    out += obox(phi, -rail_w * TAN60, rail_w * TAN60, rail_w - 0.04, rail_w + 0.04,
+                rail_y - 0.04, rail_y + 0.04, "galv", faces=("w0", "w1", "y0", "y1"))
+    for j in (-0.7, 0, 0.7):
+        c = j * rail_w * TAN60
+        out += obox(phi, c - 0.03, c + 0.03, rail_w - 0.03, rail_w + 0.03, y, rail_y - 0.04,
+                    "galv", faces=("t0", "t1", "w0", "w1"))
+    return out
+
+
+def _ngon(cx, cz, r, n, y, rot=0.0):
+    """The corners of a regular n-gon of inradius r about (cx, cz), at height y."""
+    rc = r / math.cos(math.pi / n)
+    return [(cx + rc * math.sin(rot + (i + 0.5) * 2 * math.pi / n), y,
+             cz - rc * math.cos(rot + (i + 0.5) * 2 * math.pi / n)) for i in range(n)]
+
+
+def _prism(r, n, y0, y1, mat, top=False, bottom=False):
+    """A vertical n-gon prism about the cell's centre, in blocks: its sides, and its ends where
+    asked. Each face's uv is the whole texture; an end's is its place in a square round it."""
+    lo, hi = _ngon(0.5, 0.5, r, n, y0), _ngon(0.5, 0.5, r, n, y1)
+    rc = r / math.cos(math.pi / n)
+    out = []
+    for i in range(n):
+        a, b = i, (i + 1) % n
+        mid = ((lo[a][0] + lo[b][0]) / 2 - 0.5, 0.0, (lo[a][2] + lo[b][2]) / 2 - 0.5)
+        ln = math.hypot(mid[0], mid[2])
+        normal = (mid[0] / ln, 0.0, mid[2] / ln)
+        out.append(Poly([hi[a], hi[b], lo[b], lo[a]], [(0, 0), (1, 0), (1, 1), (0, 1)],
+                        [normal] * 4, mat, outward=normal))
+
+    def end(pts, normal):
+        uvs = [(0.5 + (p[0] - 0.5) / (2 * rc), 0.5 + (p[2] - 0.5) / (2 * rc)) for p in pts]
+        return Poly(pts, uvs, [normal] * len(pts), mat, outward=normal)
+    if top:
+        out.append(end(hi, (0.0, 1.0, 0.0)))
+    if bottom:
+        out.append(end(lo, (0.0, -1.0, 0.0)))
+    return out
+
+
+def pole_top_polys(y_top):
+    """The pole's last length over a bigger array, where nothing of the pole is above it: the
+    16-gon pole from the cell's top to ``y_top``, its cap and the lightning rod, as the standard
+    array's JSON top draws them but taller than a JSON element can reach."""
+    r = MONO_R / 16
+    polys = _prism(r, 16, 1.0, y_top, "galv")
+    polys += _prism(r + 0.4 / 16, 16, y_top, y_top + 0.05, "galv", top=True, bottom=True)
+    polys += _prism(0.35 / 16, 8, y_top + 0.05, y_top + 0.05 + 3.9 / 16, "galv", top=True)
+    return polys
+
+
+def array_icon(size):
+    """An OBJ is no item model's parent here, so the icon draws the frame in JSON: a sector's
+    face and its antennas in front (the bigger arrays' taller, the macro site's four on its
+    platform)."""
+    if size is ARRAY_STANDARD:
+        icon = octagon("y", 8, 8, 2.6, 0, 16, "galv", True, True)
+        for x, z in ((2.2, 6.0), (6.6, 2.4), (11.0, 6.0)):
+            icon.append(box([x, 1.5, z], [x + 2.8, 15.0, z + 0.9], "radome"))
+            icon.append(box([x + 0.8, 6.0, z + 0.9], [x + 2.0, 9.0, z + 1.8], "dark"))
+        for y in (3.0, 13.0):
+            icon.append(box([1.4, y, 7.0], [14.6, y + 0.7, 7.7], "galv"))
+            icon.append(box([7.6, y, 3.3], [8.4, y + 0.7, 7.0], "galv"))
+        return icon
+    if size is ARRAY_LARGE:
+        icon = octagon("y", 8, 8, 2.6, 0, 16, "galv", True, True)
+        for x, z in ((1.6, 6.0), (6.4, 2.2), (11.2, 6.0)):
+            icon.append(box([x, 0.4, z], [x + 3.2, 15.8, z + 1.0], "radome"))
+            for y in (3.0, 10.4):
+                icon.append(box([x + 0.9, y, z + 1.0], [x + 2.3, y + 3.0, z + 1.9], "dark"))
+        for y in (2.0, 14.0):
+            icon.append(box([0.8, y, 7.0], [15.2, y + 0.7, 7.7], "galv"))
+            icon.append(box([7.6, y, 3.2], [8.4, y + 0.7, 7.0], "galv"))
+        return icon
+    icon = octagon("y", 8, 8, 2.2, 0, 16, "galv", True, True)
+    icon.append(box([0.4, 0.2, 1.0], [15.6, 1.0, 9.0], "galv"))
+    for x, z in ((0.8, 5.0), (4.6, 2.4), (8.6, 2.4), (12.4, 5.0)):
+        icon.append(box([x, 1.6, z], [x + 2.8, 15.8, z + 0.9], "radome"))
+        for y in (3.4, 10.6):
+            icon.append(box([x + 0.7, y, z + 0.9], [x + 2.1, y + 2.6, z + 1.7], "dark"))
+    for y in (4.0, 9.0, 14.0):
+        icon.append(box([0.4, y, 7.0], [15.6, y + 0.6, 7.6], "galv"))
+        icon.append(box([7.7, y, 3.3], [8.3, y + 0.6, 7.0], "galv"))
+    return icon
 
 
 def monopole():
@@ -1094,26 +1229,39 @@ def monopole():
         8, 8, MONO_R + 0.4, 27.2, 28.0, "galv", top=True, bottom=True)
     top += octagon("y", 8, 8, 0.35, 28.0, 31.9, "galv", False, True, shift=UP)
     top = fix(top)
-    frame = write_obj("monopole_array", array_polys())
-    models = {"array_top": model(tex, top)}
-    rules = [rule(K, "monopole_section_shaft")]
-    rules += facing_rules(K, [(frame, {}), ("array_top", {"top": "true"})])
-    # an OBJ is no item model's parent here, so the icon draws the frame in JSON: a sector's
-    # face and its antennas in front
-    icon = octagon("y", 8, 8, 2.6, 0, 16, "galv", True, True)
-    for x, z in ((2.2, 6.0), (6.6, 2.4), (11.0, 6.0)):
-        icon.append(box([x, 1.5, z], [x + 2.8, 15.0, z + 0.9], "radome"))
-        icon.append(box([x + 0.8, 6.0, z + 0.9], [x + 2.0, 9.0, z + 1.8], "dark"))
-    for y in (3.0, 13.0):
-        icon.append(box([1.4, y, 7.0], [14.6, y + 0.7, 7.7], "galv"))
-        icon.append(box([7.6, y, 3.3], [8.4, y + 0.7, 7.0], "galv"))
-    models["monopole_array_icon"] = model(tex, icon, ICON_DISPLAY)
-    K.add("monopole_antenna_array",
-          'new BlockAntennaArray("monopole_antenna_array", new double[]{%s})'
-          % ", ".join(fmt(v) for v in (8 - MONO_R, 0, 8 - MONO_R, 8 + MONO_R, 16, 8 + MONO_R)),
-          names_of("Monopole Antenna Array", "Monopol-Antennenträger",
-                   "Conjunto de Antenas de Monoposte", "Monopolens Antennsystem"),
-          models, multipart(K, rules, inventory="monopole_array_icon"), tab=TAB)
+    pole_box = ", ".join(fmt(v) for v in (8 - MONO_R, 0, 8 - MONO_R, 8 + MONO_R, 16,
+                                          8 + MONO_R))
+    names = {
+        ARRAY_STANDARD: names_of("Monopole Antenna Array", "Monopol-Antennenträger",
+                                 "Conjunto de Antenas de Monoposte", "Monopolens Antennsystem"),
+        ARRAY_LARGE: names_of("Large Monopole Antenna Array", "Großer Monopol-Antennenträger",
+                              "Conjunto Grande de Antenas de Monoposte",
+                              "Monopolens Stora Antennsystem"),
+        ARRAY_XL: names_of("Extra Large Monopole Antenna Array",
+                           "Sehr großer Monopol-Antennenträger",
+                           "Conjunto Extragrande de Antenas de Monoposte",
+                           "Monopolens Extra Stora Antennsystem"),
+    }
+    for size in ARRAY_SIZES:
+        frame = write_obj("monopole_array" + size.suffix, array_polys(size))
+        icon_name = "monopole_array%s_icon" % size.suffix
+        models = {icon_name: model(tex, array_icon(size), ICON_DISPLAY)}
+        if size.pole_top is None:
+            # the standard array's pole top fits a JSON element's reach
+            models["array_top"] = model(tex, top)
+            top_model = "array_top"
+        else:
+            top_model = write_obj("monopole_array%s_top" % size.suffix,
+                                  pole_top_polys(size.pole_top))
+        rules = [rule(K, "monopole_section_shaft")]
+        rules += facing_rules(K, [(frame, {}), (top_model, {"top": "true"})])
+        if size.cap == 4000:
+            java = 'new BlockAntennaArray("%s", new double[]{%s})' % (size.reg, pole_box)
+        else:
+            java = 'new BlockAntennaArray("%s", new double[]{%s}, %d)' % (size.reg, pole_box,
+                                                                          size.cap)
+        K.add(size.reg, java, names[size], models,
+              multipart(K, rules, inventory=icon_name), tab=TAB)
 
 
 # ------------------------------------------------------------------------------------------

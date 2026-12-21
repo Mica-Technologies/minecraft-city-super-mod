@@ -239,6 +239,12 @@ public final class UtilitiesFabricatorRules {
       case "monopole_antenna_array":
         return CsmFabricatorCosts.cost(sheet(2), part(CsmParts.CONTROL_BOARD, 2),
             part(CsmParts.WIRING_HARNESS, 1));
+      case "monopole_antenna_array_large":
+        return CsmFabricatorCosts.cost(sheet(4), part(CsmParts.CONTROL_BOARD, 3),
+            part(CsmParts.WIRING_HARNESS, 2));
+      case "monopole_antenna_array_xl":
+        return CsmFabricatorCosts.cost(sheet(6), part(CsmParts.CONTROL_BOARD, 4),
+            part(CsmParts.WIRING_HARNESS, 3), part(CsmParts.POLE_SECTION, 1));
       case "small_cell_antenna":
         return CsmFabricatorCosts.cost(sheet(1), part(CsmParts.CONTROL_BOARD, 1));
       case "small_cell_radio":
