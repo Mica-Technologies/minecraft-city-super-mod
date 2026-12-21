@@ -1729,6 +1729,11 @@ ends of a one-wide run, a lone block) is a round end plate. An open side gets th
 and its rubber bumper. The carousel stores nothing, so it needs no facing: the plates' direction
 follows from where the loop's edge is.
 
+The carousel is a conveyor (`IConveyorBlock`, CONVEYOR_SYSTEM.md): items and bags on it ride
+round the loop clockwise (`exitFor`, the same rule as the plates), a feed head or belt delivers
+onto it, and redstone stops it (the `stopped` bit, a still top). The make-up carousel in the
+Baggage & Conveyors tab is the same block under another name and belt texture.
+
 ### Carts and wayfinding
 
 - **Luggage cart**: a ribbed bed on four small wheels, a nose stop and a ladder frame up to a red

@@ -2,6 +2,7 @@
   "parent": "block/block",
   "textures": {
     "belt": "csm:blocks/transit/airport/carousel_belt",
+    "belt_still": "csm:blocks/transit/airport/carousel_belt_still",
     "corner": "csm:blocks/transit/airport/carousel_corner",
     "end": "csm:blocks/transit/airport/carousel_end",
     "island": "csm:blocks/transit/airport/carousel_island",

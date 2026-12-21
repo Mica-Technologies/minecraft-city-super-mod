@@ -1,0 +1,40 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "belt": "csm:blocks/transit/conveyor/belt_reverse",
+    "frame": "csm:blocks/transit/conveyor/frame",
+    "rail": "csm:blocks/transit/conveyor/rail",
+    "guard": "csm:blocks/transit/conveyor/guard",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "rubber": "csm:blocks/transit/conveyor/rubber",
+    "drum": "csm:blocks/transit/conveyor/drum",
+    "arrow": "csm:blocks/transit/conveyor/arrow",
+    "particle": "csm:blocks/transit/conveyor/frame",
+    "label": "csm:blocks/transit/conveyor/label_feed"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        7.0,
+        1
+      ],
+      "to": [
+        14.0,
+        8.0,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#belt",
+          "uv": [
+            2.0,
+            1,
+            14.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

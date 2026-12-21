@@ -152,6 +152,7 @@ nav:
       - Transit: guides/transit.md
       - Healthcare: guides/healthcare.md
       - Sports & Venues: guides/venues.md
+      - Conveyors and Baggage: guides/conveyors.md
       - Vehicles & Preemption: guides/vehicles.md
       - City Biomes: guides/biomes.md
   - Block Reference:
@@ -190,6 +191,7 @@ nav:
       - Traffic Poles & Arms: reference/traffic-poles.md
       - Traffic Signals: reference/traffic-signals.md
       - Transit: reference/transit.md
+      - "Transit - Baggage & Conveyors": reference/transit-conveyors.md
       - Trees & Plants: reference/trees-and-plants.md
       - Utilities: reference/utilities.md
       - Sports & Venues - Seating & Venue: reference/venues-seating.md

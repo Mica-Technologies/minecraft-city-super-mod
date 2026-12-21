@@ -1,0 +1,427 @@
+package com.micatechnologies.minecraft.csm.transit.conveyor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Items on belts, worked through {@link ConveyorMotion} against a grid held in a map: they go
+ * the way the belts go, climb inclines, wait at ends, go into inventories only as far as there
+ * is room, and are never made or lost. The loop here owns each item by the cell its position was
+ * in at the start of the tick, as {@code ConveyorTransport} does by {@code prevPos}.
+ */
+class ConveyorMotionTest {
+
+  private static final int S = ConveyorDirs.SOUTH;
+  private static final int W = ConveyorDirs.WEST;
+  private static final int N = ConveyorDirs.NORTH;
+  private static final int E = ConveyorDirs.EAST;
+
+  /** A grid of cells, solid blocks and inventories with a capacity each. */
+  static class MapGrid implements ConveyorGrid {
+
+    final Map<Long, ConveyorCell> cells = new HashMap<>();
+    final Set<Long> solid = new HashSet<>();
+    final Map<Long, int[]> inventories = new HashMap<>();   // {room, held}
+
+    void cell(int x, int y, int z, ConveyorCell c) {
+      cells.put(BeltItem.pack(x, y, z), c);
+    }
+
+    void inventory(int x, int y, int z, int room) {
+      inventories.put(BeltItem.pack(x, y, z), new int[]{room, 0});
+    }
+
+    int held(int x, int y, int z) {
+      return inventories.get(BeltItem.pack(x, y, z))[1];
+    }
+
+    @Override
+    public ConveyorCell cellAt(int x, int y, int z) {
+      return cells.get(BeltItem.pack(x, y, z));
+    }
+
+    @Override
+    public Beyond beyond(int x, int y, int z, int travel, double height) {
+      long k = BeltItem.pack(x, y, z);
+      if (inventories.containsKey(k)) {
+        return Beyond.INVENTORY;
+      }
+      return solid.contains(k) ? Beyond.SOLID : Beyond.OPEN;
+    }
+
+    @Override
+    public int insert(int x, int y, int z, int face, BeltItem item, int count) {
+      int[] inv = inventories.get(BeltItem.pack(x, y, z));
+      int took = Math.min(count, inv[0] - inv[1]);
+      inv[1] += took;
+      return took;
+    }
+  }
+
+  private static Supplier<ConveyorItemKey> key(String id) {
+    ConveyorItemKey k = new ConveyorItemKey(id, 0, Collections.emptySet());
+    return () -> k;
+  }
+
+  private static BeltItem item(double x, double y, double z, int count) {
+    return new BeltItem(x, y, z, count, key("minecraft:stone"));
+  }
+
+  /** One tick for every item: each stepped once, by the cell it starts the tick in. */
+  private static Map<BeltItem, ConveyorMotion.Outcome> tick(MapGrid grid, List<BeltItem> items) {
+    Map<BeltItem, ConveyorMotion.Outcome> out = new HashMap<>();
+    for (BeltItem it : new ArrayList<>(items)) {
+      int cx = (int) Math.floor(it.x);
+      int cy = (int) Math.floor(it.y);
+      int cz = (int) Math.floor(it.z);
+      ConveyorCell cell = grid.cellAt(cx, cy, cz);
+      if (cell == null) {
+        out.put(it, ConveyorMotion.Outcome.IGNORED);
+        continue;
+      }
+      ConveyorMotion.Outcome o = ConveyorMotion.step(it, grid, cx, cy, cz, cell, true);
+      out.put(it, o);
+      if (o == ConveyorMotion.Outcome.CONSUMED) {
+        items.remove(it);
+      }
+    }
+    return out;
+  }
+
+  /** Waiting at the far edge of cell {@code cell} (measured along the way it ran). */
+  private static void assertHeldAtEnd(int cell, double along) {
+    assertTrue(along >= cell + 1 - ConveyorMotion.SPEED - 1e-9 && along < cell + 1,
+        "held at the end of cell " + cell + ", not at " + along);
+  }
+
+  @Test
+  void anItemRidesAStraightBeltToItsEndAndWaitsThere() {
+    MapGrid grid = new MapGrid();
+    for (int x = 0; x < 5; x++) {
+      grid.cell(x, 0, 0, ConveyorCell.belt(E, false));
+    }
+    grid.solid.add(BeltItem.pack(5, 0, 0));
+    BeltItem it = item(0.5, 0.5, 0.5, 3);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 200; t++) {
+      tick(grid, items);
+    }
+    assertHeldAtEnd(4, it.x);
+    assertEquals(0.5, it.z, 1e-9);
+    assertEquals(0.5, it.y, 1e-9);
+    assertEquals(3, it.count);
+  }
+
+  @Test
+  void theBeltMovesASixteenthATick() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(N, false));
+    BeltItem it = item(0.5, 0.5, 0.5, 1);
+    assertEquals(ConveyorMotion.Outcome.MOVED,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true));
+    assertEquals(0.5 - ConveyorMotion.SPEED, it.z, 1e-9);
+  }
+
+  @Test
+  void aStoppedBeltHoldsItsItems() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, true));
+    BeltItem it = item(0.3, 0.5, 0.5, 1);
+    assertEquals(ConveyorMotion.Outcome.HELD,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true));
+    assertEquals(0.3, it.x, 1e-9);
+  }
+
+  @Test
+  void anItemFallingFromHighAboveIsLeftToFall() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    BeltItem it = item(0.5, 0.95, 0.5, 1);
+    assertEquals(ConveyorMotion.Outcome.IGNORED,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true));
+  }
+
+  @Test
+  void aCornerTurnsASideFedItemOntoTheBeltsLine() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));    // feeds east into the corner
+    grid.cell(1, 0, 0, ConveyorCell.belt(N, false));    // the corner: exits north
+    grid.cell(1, 0, -1, ConveyorCell.belt(N, false));
+    grid.solid.add(BeltItem.pack(1, 0, -2));
+    BeltItem it = item(0.5, 0.5, 0.5, 1);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 100; t++) {
+      tick(grid, items);
+    }
+    assertEquals(1.5, it.x, 1e-9);
+    assertHeldAtEnd(0, -it.z);
+  }
+
+  @Test
+  void anItemClimbsAnInclineAPairAtATime() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, ConveyorType.INCLINE_A.describe(E, false, false, W, null));
+    grid.cell(2, 1, 0, ConveyorType.INCLINE_B.describe(E, false, false, W, null));
+    grid.cell(3, 1, 0, ConveyorCell.belt(E, false));
+    grid.solid.add(BeltItem.pack(4, 1, 0));
+    BeltItem it = item(0.5, 0.5, 0.5, 1);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 200; t++) {
+      tick(grid, items);
+    }
+    assertHeldAtEnd(3, it.x);
+    assertEquals(1.5, it.y, 1e-9);
+  }
+
+  @Test
+  void anItemRunsDownADecline() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 1, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 1, 0, ConveyorType.DECLINE_A.describe(E, false, false, W, null));
+    grid.cell(2, 0, 0, ConveyorType.DECLINE_B.describe(E, false, false, W, null));
+    grid.cell(3, 0, 0, ConveyorCell.belt(E, false));
+    grid.solid.add(BeltItem.pack(4, 0, 0));
+    BeltItem it = item(0.5, 1.5, 0.5, 1);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 200; t++) {
+      tick(grid, items);
+    }
+    assertHeldAtEnd(3, it.x);
+    assertEquals(0.5, it.y, 1e-9);
+  }
+
+  @Test
+  void aLiftCarriesAnItemUpAndOutForward() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, ConveyorType.LIFT_UP.describe(E, false, false, W, null));
+    grid.cell(1, 1, 0, ConveyorType.LIFT_UP.describe(E, false, false, W, null));
+    grid.cell(1, 2, 0, ConveyorType.LIFT_UP.describe(E, false, false, W, null));
+    grid.cell(2, 2, 0, ConveyorCell.belt(E, false));
+    grid.solid.add(BeltItem.pack(3, 2, 0));
+    BeltItem it = item(0.5, 0.5, 0.5, 1);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 300; t++) {
+      tick(grid, items);
+    }
+    assertHeldAtEnd(2, it.x);
+    assertEquals(2.5, it.y, 1e-9);
+  }
+
+  @Test
+  void anEndStopHoldsItemsAtItsEnd() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorType.END_STOP.describe(E, false, false, W, null));
+    BeltItem it = item(0.5, 0.5, 0.5, 1);
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 50; t++) {
+      tick(grid, items);
+    }
+    assertHeldAtEnd(0, it.x);
+  }
+
+  @Test
+  void anOpenEndDropsTheItem() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    BeltItem it = item(0.97, 0.5, 0.5, 1);
+    assertEquals(ConveyorMotion.Outcome.DROPPED,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true));
+    assertTrue(it.x > 1);
+  }
+
+  @Test
+  void beltsRunningIntoEachOtherHoldRatherThanSwap() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, ConveyorCell.belt(W, false));
+    BeltItem it = item(0.97, 0.5, 0.5, 1);
+    assertEquals(ConveyorMotion.Outcome.HELD,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true));
+    assertTrue(it.x < 1);
+  }
+
+  @Test
+  void anInventoryTakesOnlyWhatItHasRoomFor() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.inventory(1, 0, 0, 40);
+    BeltItem a = item(0.2, 0.5, 0.5, 32);
+    BeltItem b = item(0.6, 0.5, 0.5, 32);
+    List<BeltItem> items = new ArrayList<>();
+    items.add(a);
+    items.add(b);
+    for (int t = 0; t < 100; t++) {
+      tick(grid, items);
+    }
+    int onBelt = 0;
+    for (BeltItem it : items) {
+      onBelt += it.count;
+    }
+    assertEquals(40, grid.held(1, 0, 0));
+    assertEquals(64, onBelt + grid.held(1, 0, 0), "items are neither made nor lost");
+    assertEquals(1, items.size(), "the first stack went in whole");
+  }
+
+  @Test
+  void theClientNeverInsertsOrRoutes() {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.inventory(1, 0, 0, 64);
+    BeltItem it = item(0.97, 0.5, 0.5, 5);
+    assertEquals(ConveyorMotion.Outcome.HELD,
+        ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), false));
+    assertEquals(5, it.count);
+    assertEquals(0, grid.held(1, 0, 0));
+  }
+
+  @Test
+  void aLoopOfManyItemsKeepsEveryOne() {
+    // a 6 x 6 ring with a splitter feeding a side spur back in, run for a long time
+    MapGrid grid = new MapGrid();
+    for (int i = 0; i < 5; i++) {
+      grid.cell(i, 0, 0, ConveyorCell.belt(E, false));
+      grid.cell(5, 0, i, ConveyorCell.belt(S, false));
+      grid.cell(5 - i, 0, 5, ConveyorCell.belt(W, false));
+      grid.cell(0, 0, 5 - i, ConveyorCell.belt(N, false));
+    }
+    List<BeltItem> items = new ArrayList<>();
+    int total = 0;
+    for (int i = 0; i < 5; i++) {
+      items.add(item(i + 0.5, 0.5, 0.5, i + 1));
+      total += i + 1;
+    }
+    for (int t = 0; t < 5000; t++) {
+      Map<BeltItem, ConveyorMotion.Outcome> o = tick(grid, items);
+      for (ConveyorMotion.Outcome outcome : o.values()) {
+        assertNotEquals(ConveyorMotion.Outcome.DROPPED, outcome);
+        assertNotEquals(ConveyorMotion.Outcome.IGNORED, outcome);
+      }
+    }
+    int sum = 0;
+    for (BeltItem it : items) {
+      sum += it.count;
+      assertTrue(grid.cellAt((int) Math.floor(it.x), 0, (int) Math.floor(it.z)) != null,
+          "every item is still on the ring");
+    }
+    assertEquals(total, sum);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Routing
+  // ---------------------------------------------------------------------------------------------
+
+  private static MapGrid junction(ConveyorRouter router) {
+    MapGrid grid = new MapGrid();
+    grid.cell(0, 0, 0, new ConveyorCell(ConveyorCell.Kind.FLAT, N, ConveyorCell.BELT, 0, false,
+        true, false, true, router));
+    grid.cell(-1, 0, 0, ConveyorCell.belt(W, false));   // left of north is west
+    grid.cell(0, 0, -1, ConveyorCell.belt(N, false));   // straight
+    grid.cell(1, 0, 0, ConveyorCell.belt(E, false));    // right
+    return grid;
+  }
+
+  private static int exitTaken(MapGrid grid, BeltItem it) {
+    List<BeltItem> items = new ArrayList<>(Collections.singletonList(it));
+    for (int t = 0; t < 40; t++) {
+      tick(grid, items);
+    }
+    int cx = (int) Math.floor(it.x);
+    int cz = (int) Math.floor(it.z);
+    if (cx < 0) {
+      return W;
+    }
+    if (cx > 0) {
+      return E;
+    }
+    return cz < 0 ? N : ConveyorDirs.NONE;
+  }
+
+  @Test
+  void theSplitterSendsItemsLeftStraightAndRightInTurn() {
+    ConveyorRouter.Splitter splitter = new ConveyorRouter.Splitter();
+    MapGrid grid = junction(splitter);
+    int[] seen = new int[6];
+    for (int i = 0; i < 6; i++) {
+      seen[i] = exitTaken(grid, item(0.5, 0.5, 0.9, 1));
+    }
+    assertEquals(W, seen[0]);
+    assertEquals(N, seen[1]);
+    assertEquals(E, seen[2]);
+    assertEquals(W, seen[3]);
+    assertEquals(N, seen[4]);
+    assertEquals(E, seen[5]);
+  }
+
+  @Test
+  void theSplitterSkipsAnExitThatLeadsNowhere() {
+    ConveyorRouter.Splitter splitter = new ConveyorRouter.Splitter();
+    MapGrid grid = junction(splitter);
+    grid.cells.remove(BeltItem.pack(-1, 0, 0));
+    for (int i = 0; i < 4; i++) {
+      assertNotEquals(W, exitTaken(grid, item(0.5, 0.5, 0.9, 1)));
+    }
+  }
+
+  @Test
+  void theSplitterPicksUpWhereItLeftOffAfterAReload() {
+    ConveyorRouter.Splitter first = new ConveyorRouter.Splitter();
+    first.route(key("a"), N, d -> true);
+    ConveyorRouter.Splitter reloaded = new ConveyorRouter.Splitter();
+    reloaded.setNext(first.getNext());
+    assertEquals(N, reloaded.route(key("a"), N, d -> true));
+  }
+
+  @Test
+  void anItemKeepsItsRouteThroughAReload() {
+    // routed right, then "saved" and restored into a fresh item mid-cell: it still goes right
+    ConveyorRouter.Splitter splitter = new ConveyorRouter.Splitter();
+    MapGrid grid = junction(splitter);
+    splitter.setNext(2);
+    BeltItem it = item(0.5, 0.5, 0.9, 1);
+    ConveyorMotion.step(it, grid, 0, 0, 0, grid.cellAt(0, 0, 0), true);
+    assertEquals(E, it.routeExit);
+    BeltItem restored = item(it.x, it.y, it.z, 1);
+    restored.routeCell = it.routeCell;
+    restored.routeExit = it.routeExit;
+    assertEquals(E, exitTaken(grid, restored));
+    assertEquals(0, splitter.getNext(), "the router was asked only once");
+  }
+
+  @Test
+  void theDiverterSendsMatchesAsideAndTheRestStraightOn() {
+    ConveyorRouter.Diverter diverter = new ConveyorRouter.Diverter();
+    List<ConveyorFilter.Entry> entries = new ArrayList<>();
+    entries.add(new ConveyorFilter.Entry(ConveyorFilter.Mode.ITEM,
+        new ConveyorItemKey("csm:baggage_duffel", 0, Collections.emptySet())));
+    diverter.getFilter().set(entries);
+    diverter.setDivertRight(true);
+    MapGrid grid = junction(diverter);
+    BeltItem bag = new BeltItem(0.5, 0.5, 0.9, 1, key("csm:baggage_duffel"));
+    BeltItem stone = item(0.5, 0.5, 0.9, 1);
+    assertEquals(E, exitTaken(grid, bag));
+    assertEquals(N, exitTaken(grid, stone));
+  }
+
+  @Test
+  void aDiverterWhoseSideIsBlockedSendsItsMatchStraightOn() {
+    ConveyorRouter.Diverter diverter = new ConveyorRouter.Diverter();
+    diverter.getFilter().set(Collections.singletonList(new ConveyorFilter.Entry(
+        ConveyorFilter.Mode.MOD, new ConveyorItemKey("csm:x", 0, Collections.emptySet()))));
+    MapGrid grid = junction(diverter);
+    grid.cells.remove(BeltItem.pack(-1, 0, 0));
+    assertEquals(N, exitTaken(grid, new BeltItem(0.5, 0.5, 0.9, 1, key("csm:y"))));
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "forge_marker": 1,
+  "defaults": {
+    "model": "csm:transit/conveyor/conveyor_estop"
+  },
+  "variants": {
+    "facing": {
+      "north": {},
+      "east": {
+        "y": 90
+      },
+      "south": {
+        "y": 180
+      },
+      "west": {
+        "y": 270
+      }
+    },
+    "inventory": [
+      {}
+    ],
+    "latched": {
+      "false": {},
+      "true": {
+        "model": "csm:transit/conveyor/conveyor_estop_latched"
+      }
+    }
+  }
+}

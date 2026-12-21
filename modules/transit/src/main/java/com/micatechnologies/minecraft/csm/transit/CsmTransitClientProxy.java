@@ -21,7 +21,10 @@ import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusArrivalDispl
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusArrivalDisplayRenderer;
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusStopFlag;
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusStopFlagRenderer;
+import com.micatechnologies.minecraft.csm.transit.conveyor.EntityBaggage;
+import com.micatechnologies.minecraft.csm.transit.conveyor.RenderBaggage;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -31,7 +34,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 /**
  * The transit module's proxy on the client: the renderers for the bus stop flag's route numbers,
  * the arrival display's text, the platform clock's hands, the flight information boards' screens
- * and the bus departure boards' and bay displays' screens, and the departure boards' spoken announcements (only when Text to Speech is installed).
+ * and the bus departure boards' and bay displays' screens, the bags riding conveyors (drawn at bag size), and the departure boards' spoken announcements (only when Text to Speech is installed).
  * Everything else is drawn from baked models.
  *
  * @since 2026.9
@@ -41,6 +44,7 @@ public class CsmTransitClientProxy extends CsmTransitCommonProxy {
   @Override
   public void preInit(FMLPreInitializationEvent event) {
     super.preInit(event);
+    RenderingRegistry.registerEntityRenderingHandler(EntityBaggage.class, RenderBaggage::new);
     // before the first stitch, which comes between pre-initialization and initialization
     MinecraftForge.EVENT_BUS.register(new TileEntitySplitFlapBoardRenderer.Sprites());
   }

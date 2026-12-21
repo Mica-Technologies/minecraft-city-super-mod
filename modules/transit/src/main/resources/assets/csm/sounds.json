@@ -43,5 +43,14 @@
         "stream": false
       }
     ]
+  },
+  "conveyor_buzzer": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "csm:conveyor_buzzer",
+        "stream": false
+      }
+    ]
   }
 }

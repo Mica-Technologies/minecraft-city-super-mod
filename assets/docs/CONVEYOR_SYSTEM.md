@@ -1,0 +1,191 @@
+# Conveyor System
+
+The Transit module's **Baggage & Conveyors** tab (`tabtransitconveyors`, `CsmTabTransitConveyors`):
+belts that really carry items and living entities, the pieces that route, hold and sense what is
+on them, and the baggage hall built from them. Java in
+`modules/transit/src/main/java/com/micatechnologies/minecraft/csm/transit/conveyor/`; assets from
+`dev-env-utils/scripts/gen_transit_conveyors.py` (the make-up carousel from
+`gen_transit_airport.py`, which owns the carousel models); the buzzer from `gen_transit_sounds.py`.
+Player guide: `docs/guides/conveyors.md`.
+
+Escalators and moving walkways are a separate system, not in this tab.
+
+## Design in one paragraph
+
+An item on a belt stays a vanilla `EntityItem`. Nothing ticks per block: the belt block moves the
+item from `onEntityCollision`, which vanilla calls every tick for an entity inside the block (an
+item's gravity keeps `move()`, and so the collision check, running every tick even at rest). The
+cost of a conveyor line is therefore per item on it, and an empty line costs nothing. The
+movement itself is a pure function, `ConveyorMotion.step(item, grid, cell)`, of a `BeltItem` (a
+position and a count) and a `ConveyorGrid` (what is at a cell), so it is tested without a world
+and run identically on the client, which predicts motion instead of receiving it. Lines (cells
+joined end to end) are found by `ConveyorLines` only when something changes, and they set every
+cell's motion in its block state.
+
+## The pieces
+
+| Registry | `ConveyorType` | What it does |
+|---|---|---|
+| `conveyor_belt`, `_guarded`, `_overhead` | `BELT`, `BELT_GUARDED`, `BELT_OVERHEAD` | Straight, turning by itself into a corner when fed from one side (`ConveyorSides`) |
+| `conveyor_end_stop` | `END_STOP` | Holds items at its end (`ConveyorCell.holds`) |
+| `conveyor_head_roller`, `conveyor_tail_roller` (+ `_wide_`) | `HEAD_ROLLER`, `TAIL_ROLLER`, `WIDE_*` | The ends of a run, the belt wrapping its drum; behave as a belt (the head drops or feeds onward, the tail takes hoppers and belts) |
+| `conveyor_feed_head` | `FEED` | Tall guards for feeding a carousel |
+| `conveyor_accumulation_zone` | `ACCUMULATION` | Zero-pressure zone: holds at its end while the cell ahead is occupied |
+| `conveyor_incline`, `conveyor_decline` (+ `_wide_`) | `*_A` / `*_B` | Half a block of rise a cell; the B piece is hidden and placed by `ItemBlockConveyorRamp` |
+| `conveyor_lift_up`, `conveyor_lift_down` | `LIFT_UP`, `LIFT_DOWN` | Vertical chase: items rise or fall in the middle of the cell, leave forward |
+| `conveyor_wide_belt`, `_inside_corner`, `_outside_corner` | `WIDE_*` | Two-wide lanes: two cells side by side, their rails joining |
+| `conveyor_gravity_rollers` | `GRAVITY_ROLLER` | No motor: runs whatever its line does; never stopped or reversed |
+| `conveyor_drop_chute` | `CHUTE` | No motor: items fall through it and leave forward at the bottom |
+| `conveyor_merge` | `MERGE` | Takes from both sides and behind |
+| `conveyor_splitter` | `SPLITTER` | Round robin over ahead, left and right, skipping a blocked exit |
+| `conveyor_diverter` | `DIVERTER` | Filter (item, ore name, mod; up to 9 entries) sends matches left or right, the rest straight |
+| `conveyor_screening_machine` | `SCREENING` | A diverter whose filter lists suspect items: a match alarms, sounds and lights its comparator |
+| `conveyor_makeup_carousel` | (`BlockBaggageCarousel`) | The claim carousel's model, run clockwise; items ride round it |
+| `conveyor_photo_eye` | (`BlockConveyorPhotoEye`) | Redstone from what crosses the belt cell in front of it |
+| `conveyor_estop`, `conveyor_pull_cord` | (`BlockConveyorEStop`) | Latching emergency stop |
+| `conveyor_beacon`, `_buzzer`, `_beacon_buzzer` | (`BlockConveyorWarning`) | Start-up and items warnings |
+| `baggage_*` (12) | (`BlockBagProp`) | Bags: a decorative block, and a bag-shaped item on a belt (`EntityBaggage`) |
+
+## Geometry
+
+Every model is drawn facing north, items running toward z = 0. A cell's surface is at 0.5 block
+(`ConveyorCell.BELT`). An incline pair rises from 0.5 to 1.5 over two cells (26.6 degrees, one up
+per two along, the same pitch as the escalators). JSON models cannot draw 26.6 degrees, so the
+slope planes are drawn at 22.5 degrees with `rescale` (spanning the whole cell); their ends sit up to
+0.7 texel off the true slope, and a **bend drum** across each end of a slope piece covers the joint
+and reads as the knee where a real belt bends between flat and slope. Items ride the true slope.
+(Owner-accepted; separate knee transition blocks were not built.)
+
+`ConveyorMotion.step` hands an item into the next cell at `1 + EDGE` along, not exactly 1: going
+west or north, an item exactly on the block line is still counted (`floor`) in the old cell and
+would be routed twice.
+
+## Ownership: who moves an item
+
+An item touches up to four blocks' collision boxes. Only the cell at `floor(prevPos)` (where the
+item started the tick) acts on it, so it is moved once a tick. The item's `lifespan` is held back
+while it rides (`lifespan++`), so items do not despawn on a long line; they despawn normally once
+off it.
+
+## Lines and motion
+
+`ConveyorLines` floods a line (cells whose outputs and peers join, at most 4096) on a request: a
+cell placed or broken, a power change at a cell, a mode change, an E-stop toggled. It reads each
+voting cell's redstone mode (`ConveyorRedstoneMode`: STOP, ENABLE, REVERSE; cycled with redstone dust
+in hand) and power, and `ConveyorRedstoneMode.demand` gives the line's motion (any STOP powered
+stops it; ENABLE cells need one powered; any REVERSE powered reverses). A latched E-stop near the
+line overrides that to STOPPED. `ConveyorStartSequence.decide` turns current and demanded motion into
+an action: stopping is immediate; starting from rest with a warning device on the line waits the
+device's warning time (4 s default) while it warns. The result is written to every driven cell's
+meta (`facing | stopped << 2 | reversed << 3`), so motion survives a restart and costs nothing
+to read.
+
+Pieces that do not vote (`IConveyorBlock.votes`): unpowered pieces (gravity rollers, chute) and
+accumulation zones, whose redstone is their own. Unpowered pieces are also not driven
+(`drivenByLine`): their state never changes.
+
+**Static reverse.** Sneak-click with an empty hand turns a piece round (facing flipped; a slope
+piece becomes the matching piece of the opposite slope, so a hill turned piece by piece keeps its
+shape). This is permanent; the redstone REVERSE mode reverses the whole line on top of it.
+
+## Item I/O and conservation
+
+- `TileEntityConveyor` exposes an `IItemHandler` (one empty slot) on its top, back and sides:
+  hoppers, droppers and pipes insert, and the stack is set down on the belt as an item if there is
+  room. Nothing from below, so a hopper under a belt pulls items riding over it, as from any floor.
+- At an exit into a block with an item handler, the item is inserted, and only as much as fits; the
+  rest waits on the belt (`ConveyorGrid.insert` returns what it took).
+- At an open end the item drops off; at a solid block it waits at the end.
+- Only the server inserts or routes. The client predicts motion and receives each router's choice in
+  `ConveyorRoutePacket` (S2C), so a split or a divert is never guessed.
+- Items are entities the whole time, so a chunk unload, a restart or breaking a belt leaves them
+  exactly where they were, as any dropped item: no inventory inside the belt to lose or duplicate.
+  The tests run a closed loop for 5000 ticks and a mixed line of every piece and count every item.
+
+## Living entities
+
+Players and mobs standing on a belt are pushed at belt speed along its direction, and up inclines
+(`ConveyorTransport.pushLiving`); lifts do not carry them. The overhead and screening pieces carry
+items only.
+
+## Occupancy index (`ConveyorSensors`)
+
+Photo-eyes and accumulation zones need to know what is in a cell without an entity search. Every
+item step marks its cell (`mark`), and a step that crosses into a new cell counts an entry
+(`entered`). Living entities mark the cell they stand in, on the server. A cell is occupied if it was
+marked in the last tick. The index is a `HashMap<Long, Cell>` per `World` (client and server each
+their own), pruned every 200 ticks and dropped with the world. Reads are two map lookups.
+
+## Accumulation zones
+
+`ConveyorAccumulation.holds(aheadOccupied, mode, powered)`, evaluated in `BlockConveyor.describe`
+each time an item on the zone steps: a zone holds its item at its end while the cell ahead is
+occupied, so a queue of zones holds one item a zone with gaps, nothing pressing on what is ahead,
+and releases front first, a zone at a time. STOP mode powered holds the zone (hold all); ENABLE
+powered releases it whatever is ahead (release all).
+
+## Photo-eye
+
+`TileEntityConveyorPhotoEye` ticks every 2 ticks on the server and reads the index for the cell in
+front of it. The logic is `PhotoEyeLogic` (pure, tested):
+
+- PULSE: a pulse (4 ticks on, 4 off) for each item that enters the cell, queued (64 at most) when
+  several enter together, so a comparator or counter sees each one.
+- STEADY: on while the beam is blocked.
+- JAM: on once the beam has been blocked without a break for the jam time (1 to 30 s), until it
+  clears.
+
+Sneak-click with an empty hand cycles the mode; a click without sneaking adds a second to the jam
+time (and selects JAM). Output: weak power 15 on every side, with neighbours told only on a change.
+No beam is drawn. Wired to a belt it gives accumulation by redstone; wired to a warning device in an
+items mode it lights or sounds it.
+
+## Emergency stops
+
+`TileEntityConveyorEStop` (not ticking) registers with `ConveyorLines` on load. A click toggles the
+latch (saved), sets `latched` in the block state (the button drawn pushed in, the cord pulled down)
+and asks the lines within a block of it to look again. While latched, every line with a cell within a
+block of it is STOPPED and its warning devices warn continuously; on reset the line restarts
+through its normal start-up warning, not at once.
+
+## Warning beacons and buzzers
+
+`TileEntityConveyorWarning` (ticks every 10 ticks, server only) attaches to the lines it is next to
+(3 x 3 x 3). Modes: off, start-up, items, both; the buzzer can be turned off; start-up warning 1 to 10
+seconds. Items mode warns while items are on the belt cells near it, or while the device is powered
+(a photo-eye wired to it). It changes its block state's `lit` only on a change: the light is a
+model swap and an animated texture with an emissive `_e` companion (listed in
+`emissive/csm_transit.txt`), not a renderer, and nothing is sent each tick. Settings GUI id 84,
+`ConveyorWarningPacket` (C2S, reach-checked, values clamped).
+
+## Filters
+
+`ConveyorFilter`: up to 9 entries, each an item (id + meta or any meta), an ore name, or a mod id.
+GUI id 83 (`GuiConveyorFilter`), `ConveyorFilterPacket` (C2S): the server checks reach, the tile
+entity, the entry count and string lengths, that each item exists, and computes the ore names
+itself.
+
+## Bags
+
+`BlockBagProp` is a decorative block with a facing. Its item, dropped or put on a belt, is replaced by
+an `EntityBaggage` (an `EntityItem` subclass, CSM entity id 2, `csm:baggage`, through Forge's
+`hasCustomEntity` / `createEntity`), which `RenderBaggage` draws as the bag's block model at full size,
+turned to the way it is moving, instead of a small spinning item. It rides belts as any item.
+
+## Cost
+
+Per item on a belt, per tick: one `ConveyorMotion.step` (a few comparisons) and one occupancy-index
+write, on both sides. No packets, except a router's choice (one small packet per routed item). Per
+line change: one flood. Per photo-eye: two map reads every 2 ticks. Per warning device: a small check
+every 10 ticks. Models are multipart (frame, rails by `sides`, belt surface by motion), so a belt's 64
+states share four or five small baked models; the moving belt is an animated texture whose slats move
+a texel a frame, which is the speed items are carried (`ConveyorMotion.SPEED`, a sixteenth a tick).
+
+## Tests
+
+`modules/transit/src/test/java/.../transit/conveyor/`: `ConveyorMotionTest` (motion, corners, ramps,
+lifts, ends, inventories, the 5000-tick conservation loop, splitter and diverter),
+`ConveyorLineLogicTest` (start sequence, redstone demand, filters), `ConveyorLogisticsTest` (a mixed
+line flat, corner, incline, corner, decline into a bin delivering 20 items in order; the hill heights;
+accumulation queueing, hold all and release all; the photo-eye's three modes and jam timing; E-stop
+stopping and restarting through the warning).

@@ -15,6 +15,7 @@ blocks/transit/airside/lens_green_on
 blocks/transit/airside/lens_red_on
 blocks/transit/airside/lens_white_on
 blocks/transit/airside/lens_yellow_on
+blocks/transit/conveyor/lens_lit
 blocks/transit/stations/globe_green
 blocks/transit/stations/globe_red
 blocks/transit/stations/globe_white

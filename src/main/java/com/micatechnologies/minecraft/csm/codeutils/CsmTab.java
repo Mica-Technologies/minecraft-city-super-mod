@@ -68,6 +68,7 @@ import org.apache.logging.log4j.Logger;
  *   Order 25 = CsmTabCommercialOffice
  *   Order 26 = CsmTabMarketStore
  *   Order 27 = CsmTabTransit
+ *   Order 27 = CsmTabTransitConveyors (sub  1: Transit: Baggage &amp; Conveyors)
  *   Order 28 = CsmTabUtilities        (Utilities module, beside its Power Grid tab)
  *   Order 29 = CsmTabHealthcarePatientCare
  *   Order 30 = CsmTabHealthcareClinical

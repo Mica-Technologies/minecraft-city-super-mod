@@ -1,0 +1,197 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "pack": "csm:blocks/transit/conveyor/backpack",
+    "pocket": "csm:blocks/transit/conveyor/backpack_pocket",
+    "handle": "csm:blocks/transit/conveyor/handle",
+    "particle": "csm:blocks/transit/conveyor/backpack"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        0,
+        6.5
+      ],
+      "to": [
+        11.5,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pack",
+          "uv": [
+            4.5,
+            7,
+            11.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#pack",
+          "uv": [
+            4.5,
+            7,
+            11.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#pack",
+          "uv": [
+            6,
+            7,
+            9.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#pack",
+          "uv": [
+            6.5,
+            7,
+            10.0,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#pack",
+          "uv": [
+            4.5,
+            6.5,
+            11.5,
+            10.0
+          ]
+        },
+        "down": {
+          "texture": "#pack",
+          "uv": [
+            4.5,
+            6,
+            11.5,
+            9.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        1,
+        5.8
+      ],
+      "to": [
+        10.5,
+        5,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pocket",
+          "uv": [
+            5.5,
+            11,
+            10.5,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#pocket",
+          "uv": [
+            9.5,
+            11,
+            10.2,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#pocket",
+          "uv": [
+            5.8,
+            11,
+            6.5,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#pocket",
+          "uv": [
+            5.5,
+            5.8,
+            10.5,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#pocket",
+          "uv": [
+            5.5,
+            9.5,
+            10.5,
+            10.2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        9,
+        7.75
+      ],
+      "to": [
+        9,
+        9.8,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            6.2,
+            9,
+            7.0
+          ]
+        },
+        "south": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            6.2,
+            9,
+            7.0
+          ]
+        },
+        "east": {
+          "texture": "#handle",
+          "uv": [
+            7.25,
+            6.2,
+            8.25,
+            7.0
+          ]
+        },
+        "west": {
+          "texture": "#handle",
+          "uv": [
+            7.75,
+            6.2,
+            8.75,
+            7.0
+          ]
+        },
+        "up": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            7.75,
+            9,
+            8.75
+          ]
+        }
+      }
+    }
+  ]
+}

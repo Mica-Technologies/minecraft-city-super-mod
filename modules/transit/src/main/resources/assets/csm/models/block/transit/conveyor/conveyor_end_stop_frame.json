@@ -1,0 +1,126 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "belt": "csm:blocks/transit/conveyor/belt_still",
+    "frame": "csm:blocks/transit/conveyor/frame",
+    "rail": "csm:blocks/transit/conveyor/rail",
+    "guard": "csm:blocks/transit/conveyor/guard",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "rubber": "csm:blocks/transit/conveyor/rubber",
+    "drum": "csm:blocks/transit/conveyor/drum",
+    "arrow": "csm:blocks/transit/conveyor/arrow",
+    "particle": "csm:blocks/transit/conveyor/frame",
+    "bumper": "csm:blocks/transit/conveyor/bumper"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0.0,
+        0
+      ],
+      "to": [
+        14.0,
+        7.0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#frame",
+          "uv": [
+            2.0,
+            9.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#frame",
+          "uv": [
+            2.0,
+            9.0,
+            14.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#frame",
+          "uv": [
+            2.0,
+            0,
+            14.0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        8,
+        0
+      ],
+      "to": [
+        14,
+        11,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bumper",
+          "uv": [
+            2,
+            5,
+            14,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#bumper",
+          "uv": [
+            2,
+            5,
+            14,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#rubber",
+          "uv": [
+            14.5,
+            5,
+            16.0,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            5,
+            1.5,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#rubber",
+          "uv": [
+            2,
+            0,
+            14,
+            1.5
+          ]
+        },
+        "down": {
+          "texture": "#rubber",
+          "uv": [
+            2,
+            14.5,
+            14,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}
