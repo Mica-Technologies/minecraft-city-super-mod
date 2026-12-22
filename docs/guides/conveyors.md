@@ -4,7 +4,8 @@ Belts that really carry things: items, bags, players and mobs. Build a baggage h
 check-in belts, sorters, a screening machine and carousels, or use the same pieces for any
 item logistics. It is the **Baggage & Conveyors** tab of the **CSM: Transit** module.
 
-Escalators and moving walkways are separate pieces in Transit; this guide covers the belts.
+Escalators and moving walkways are in the **CSM: Building Materials** module and have their own
+guide, [Escalators & Moving Walkways](escalators.md); this one covers the belts.
 
 ## Building a line
 
