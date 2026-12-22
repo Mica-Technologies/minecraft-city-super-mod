@@ -16,11 +16,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Draws a swing-arm diverter's arm, a pop-up diverter's wheels or a transfer's strips, and only
- * while they are firing ({@link TileEntityConveyorGate#firingFor}). At rest the arm is tucked in
- * its side housing and the wheels and strips are under the belt, all hidden, so the baked model
- * is the whole picture and this returns at once: an idle gate costs one call and a comparison a
- * frame. Firing, it is one small batch of boxes. (Swapping block states instead would rebuild
+ * Draws a swing-arm diverter's arm, a pop-up diverter's wheels or a transfer's strips. The arm
+ * is always drawn: at rest it lies along the side it swings from (the side away from the one the
+ * diverter is set to send items to), and swings across while it fires
+ * ({@link TileEntityConveyorGate#firingFor}). The wheels and strips are drawn only while they
+ * fire: at rest they are under the belt, so an idle pop-up or transfer costs one call and a
+ * comparison a frame. Each is one small batch of boxes. (Swapping block states instead would rebuild
  * the chunk section twice for every diverted item.)
  *
  * <p>Drawn in the model's frame: facing north, items running toward z = 0, sixteenths.</p>
@@ -53,7 +54,9 @@ public class TileEntityConveyorGateRenderer extends TileEntitySpecialRenderer<Ti
     int length = type == ConveyorType.TRANSFER ? TileEntityConveyorGate.TRANSFER_FIRE_TICKS
         : TileEntityConveyorGate.FIRE_TICKS;
     float t = te.firingFor(now, partialTicks, length);
-    if (t < 0) {
+    // the swing arm is always there, resting along the side it swings from; the wheels and
+    // strips are under the belt until they fire
+    if (t < 0 && type != ConveyorType.SWING_DIVERTER) {
       return;
     }
     EnumFacing facing = state.getValue(BlockConveyor.FACING);
@@ -71,7 +74,8 @@ public class TileEntityConveyorGateRenderer extends TileEntitySpecialRenderer<Ti
     GlStateManager.rotate(-facing.getHorizontalAngle() + 180f, 0f, 1f, 0f);
     GlStateManager.translate(-0.5, 0, -0.5);
     GlStateManager.scale(1 / 16.0, 1 / 16.0, 1 / 16.0);
-    boolean right = te.isFireRight();
+    // firing, the way this item went; at rest, the way the diverter is set to send items
+    boolean right = t < 0 ? te.getDiverter().isDivertRight() : te.isFireRight();
     switch (type) {
       case SWING_DIVERTER:
         drawArm(atlas, t, right);
@@ -101,7 +105,7 @@ public class TileEntityConveyorGateRenderer extends TileEntitySpecialRenderer<Ti
 
   /** The arm: pivoted at the upstream end of the side away from the exit, swung across. */
   private static void drawArm(TextureMap atlas, float t, boolean right) {
-    float a = stroke(t, TileEntityConveyorGate.FIRE_TICKS, 5f);
+    float a = t < 0 ? 0f : stroke(t, TileEntityConveyorGate.FIRE_TICKS, 5f);
     float pivotX = right ? 1.5f : 14.5f;
     GlStateManager.pushMatrix();
     GlStateManager.translate(pivotX, 0, 14f);

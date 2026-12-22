@@ -49,7 +49,7 @@ import net.minecraft.world.World;
  * <p>State: {@code facing} (the way items go), {@code stopped} and {@code reversed} in metadata
  * ({@code facing | stopped << 2 | reversed << 3}), set by its line ({@link ConveyorLines}) and read
  * by the client to predict items; and {@code sides} in actual state, which only the model reads
- * ({@link ConveyorSides}). The blockstates are multipart, so the 64 states share a handful of
+ * ({@link ConveyorSides}). The blockstates are multipart, so the 96 states share a handful of
  * models.</p>
  *
  * <p>Items ride as entities and the block moves them ({@link ConveyorTransport}). Clicking with an
@@ -159,12 +159,26 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     ConveyorType t = getType();
     boolean left;
     boolean right;
-    if (t.turnsCorners() || t == ConveyorType.MERGE) {
+    // drawn from the forward direction only (outputs() ignores reversed), so a turn stays a turn
+    // when its line runs backwards
+    if (t.isLift()) {
+      return state.withProperty(SIDES, ConveyorSides.shaft(
+          sameShaft(world, pos.down(), state), sameShaft(world, pos.up(), state)));
+    }
+    if (t.turnsCorners()) {
+      left = feeds(world, pos.offset(facing.rotateYCCW()), pos);
+      right = feeds(world, pos.offset(facing.rotateY()), pos);
+      if (left != right) {
+        // a turn, or a side feed joining a line that goes on behind
+        return state.withProperty(SIDES, ConveyorSides.of(left, right,
+            feeds(world, pos.offset(facing.getOpposite()), pos)));
+      }
+    } else if (t == ConveyorType.MERGE) {
       left = feeds(world, pos.offset(facing.rotateYCCW()), pos);
       right = feeds(world, pos.offset(facing.rotateY()), pos);
     } else if (t.isWide()) {
-      left = joins(world, pos.offset(facing.rotateYCCW()), facing);
-      right = joins(world, pos.offset(facing.rotateY()), facing);
+      left = joins(world, t, facing, facing.rotateYCCW(), pos);
+      right = joins(world, t, facing, facing.rotateY(), pos);
     } else {
       left = false;
       right = false;
@@ -183,11 +197,22 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     return outs.contains(to);
   }
 
-  private static boolean joins(IBlockAccess world, BlockPos at, EnumFacing facing) {
+  /** Whether the wide piece beside {@code pos}, toward {@code side}, joins it with no rail. */
+  private static boolean joins(IBlockAccess world, ConveyorType type, EnumFacing facing,
+      EnumFacing side, BlockPos pos) {
+    IBlockState other = world.getBlockState(pos.offset(side));
+    if (!(other.getBlock() instanceof BlockConveyor)) {
+      return false;
+    }
+    ConveyorType otherType = ((BlockConveyor) other.getBlock()).getType();
+    return ConveyorSides.joinsLane(type, facing, otherType, other.getValue(FACING), side);
+  }
+
+  /** Whether the block at {@code at} is the same shaft piece, facing the same way. */
+  private static boolean sameShaft(IBlockAccess world, BlockPos at, IBlockState state) {
     IBlockState other = world.getBlockState(at);
-    return other.getBlock() instanceof BlockConveyor
-        && ((BlockConveyor) other.getBlock()).getType().isWide()
-        && other.getValue(FACING) == facing;
+    return other.getBlock() == state.getBlock()
+        && other.getValue(FACING) == state.getValue(FACING);
   }
 
   // ---------------------------------------------------------------------------------------------
