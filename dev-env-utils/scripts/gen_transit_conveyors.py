@@ -770,9 +770,9 @@ def routers():
           uv={"west": [0, 0, 16, 16], "east": [0, 0, 16, 16]}),
         B((14, 8, 6), (16, 16, 16), "screening", ALL, per=top,
           uv={"west": [0, 0, 16, 16], "east": [0, 0, 16, 16]}),
-        B((2, 13, 6), (14, 16, 16), "screening_top", ALL),
-        B((2, 8, 6.4), (14, 13, 6.4), "curtain", ("north", "south")),
-        B((2, 8, 15.6), (14, 13, 15.6), "curtain", ("north", "south"))]
+        B((2, 14, 6), (14, 16, 16), "screening_top", ALL),
+        B((2, 8, 6.4), (14, 14, 6.4), "curtain", ("north", "south")),
+        B((2, 8, 15.6), (14, 14, 15.6), "curtain", ("north", "south"))]
     bed = [R((0, 0, 0), (2, 9, 2)), R((14, 0, 0), (16, 9, 2)),
            B((0, 0, 0), (16, BELT_Y, 16), "frame", ("down",)),
            B((0, 0, 0), (16, BELT_Y, 16), "frame", ("south",)),
