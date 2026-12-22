@@ -284,7 +284,9 @@ drains on its own once the sources are gone.
   `speakerPositions` (list of BlockPos). Registered on `Side.CLIENT`.
 - **`FireAlarmSoundPacketHandler`** -- Client-side handler. Manages
   `Map<String, FireAlarmVoiceEvacSound>` keyed by channel name. Handles start (create new
-  MovingSound), stop (specific channel), and stop-all (empty channel string).
+  MovingSound), stop (specific channel), and stop-all (empty channel string). `isVoiceHeardAt`
+  tells Core's `CsmVoiceAlarms` where a voice or storm message is heard; intercoms are silent
+  there (horns do not count, `FireAlarmNacChannels.isVoice`).
 - **`FireAlarmVoiceEvacSound`** -- Extends Minecraft's `MovingSound`. Follows the player's
   position every tick. Calculates volume based on distance to nearest speaker/horn position
   using linear attenuation. Uses `MIN_VOLUME = 0.05f` (never zero, to prevent MC from

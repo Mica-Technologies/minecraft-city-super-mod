@@ -654,6 +654,9 @@ public class IntercomGui extends GuiScreen {
   }
 
   private String lcdBottom() {
+    if (IntercomClient.isAlarm()) {
+      return I18n.format("csm.intercom.gui.alarm");
+    }
     if (talking) {
       if (talkTicks > chimeTicks() && RadioMic.isUnavailable()) {
         return I18n.format("csm.intercom.gui.no_mic");

@@ -288,3 +288,4 @@ csm.intercom.gui.speak=EN EL AIRE: habla ahora
 csm.intercom.gui.link_first=Usa un vinculador para añadir altavoces
 csm.intercom.gui.mic_off=Micrófono desactivado en csm_technology.cfg
 csm.intercom.gui.ready=Listo
+csm.intercom.gui.alarm=MENSAJE DE ALARMA: intercomunicador en silencio

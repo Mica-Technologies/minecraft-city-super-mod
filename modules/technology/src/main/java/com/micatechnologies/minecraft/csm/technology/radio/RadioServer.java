@@ -416,7 +416,7 @@ public final class RadioServer {
         Double have = pagedSq.get(e.getKey());
         if (e.getKey() != talker && (have == null || d < have)) {
           pagedSq.put(e.getKey(), d);
-          paged.put(e.getKey(), new RadioReception(RadioReception.STANDING, 0, e.getValue(),
+          paged.put(e.getKey(), new RadioReception(RadioReception.STANDING, RadioReception.SPEAKER, e.getValue(),
               (int) Math.ceil(signal * 100), zone.volume, zone.label));
         }
       }

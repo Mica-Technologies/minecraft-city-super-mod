@@ -501,8 +501,9 @@ public final class RadioClient {
           + heard.reception.pos.toLong();
       heard.selected = strongest.get(radio) == heard;
       if (heard.reception.kind == RadioReception.STANDING
-          && IntercomClient.isPaging(heard.reception.pos)) {
-        // A page on these speakers comes first.
+          && heard.reception.entityId == RadioReception.SPEAKER
+          && IntercomClient.isTaken(heard.reception.pos)) {
+        // An intercom's speaker (not a desk radio) that a page or an alarm message comes before.
         heard.voice.gain = 0F;
       } else if (heard.selected || heard.voice.isEnded()) {
         updateGain(heard.voice, heard.reception);

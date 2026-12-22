@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.technology.intercom;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
-import com.micatechnologies.minecraft.csm.technology.TechnologySounds;
 import com.micatechnologies.minecraft.csm.technology.TileEntitySpeaker;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
@@ -19,9 +18,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.network.play.server.SPacketSoundEffect;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -239,14 +236,10 @@ public final class IntercomServer {
     Page page = new Page(kind, data, mask, player);
     PAGES.add(page);
     refreshAudience(page);
-    if (data.getSettings().isChime() && TechnologySounds.SCHOOL_CHIME.getSoundEvent() != null) {
+    if (data.getSettings().isChime()) {
       for (Map.Entry<EntityPlayerMP, List<BlockPos>> e : page.audience.entrySet()) {
         if (!e.getValue().isEmpty()) {
-          BlockPos at = e.getValue().get(0);
-          e.getKey().connection.sendPacket(new SPacketSoundEffect(
-              TechnologySounds.SCHOOL_CHIME.getSoundEvent(), SoundCategory.VOICE,
-              at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5,
-              (float) (SPEAKER_RANGE / 16.0), 1.0F));
+          CsmTechnology.NETWORK.sendTo(IntercomPagePacket.chime(page.id), e.getKey());
         }
       }
     }

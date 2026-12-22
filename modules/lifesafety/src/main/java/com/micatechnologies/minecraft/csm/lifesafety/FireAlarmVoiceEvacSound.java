@@ -162,6 +162,12 @@ public class FireAlarmVoiceEvacSound extends MovingSound {
     }
   }
 
+  /** Whether the sound is on and a place is within hearing of one of its speakers. */
+  boolean isHeardAt(double x, double y, double z) {
+    return !donePlaying
+        && calculateVolume(x, y, z, speakerPositions, hearingRange) > MIN_VOLUME;
+  }
+
   /**
    * Replaces the positions the sound is heard from, as appliances come into or go out of loaded
    * chunks while it plays.

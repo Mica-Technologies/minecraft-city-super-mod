@@ -288,3 +288,4 @@ csm.intercom.gui.speak=AUF SENDUNG: jetzt sprechen
 csm.intercom.gui.link_first=Lautsprecher mit dem Verknüpfer hinzufügen
 csm.intercom.gui.mic_off=Mikrofon in csm_technology.cfg aus
 csm.intercom.gui.ready=Bereit
+csm.intercom.gui.alarm=ALARMDURCHSAGE: Sprechanlage stumm

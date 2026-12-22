@@ -92,6 +92,11 @@ On the **Zones & Music** tab, choose a zone and press **Plays** to step through:
 it ends, the music comes back at the point the station has reached, as if it had been playing all
 along. Other zones carry on.
 
+**A fire alarm's voice message comes before everything.** Wherever you can hear one (or a storm
+warning), the intercom's music, radio channels and pages are silent, and the intercom's display says
+so. They return when the message stops. Alarm horns without a voice message do not mute anything.
+This needs **CSM: Life Safety**.
+
 The station is received **at the intercom**, not at the speakers. An intercom upstairs with good
 reception can play FM in a basement that has none.
 
@@ -114,5 +119,6 @@ Anyone can page and change the settings, until you press **Open to Everyone** to
 | *No microphone could be opened* | See [Which microphone and speakers](radios.md#which-microphone-and-speakers) |
 | *Microphone off in csm_technology.cfg* | Set [`microphone`](../getting-started/configuration.md#csm_technologycfg) to `true` and restart |
 | *Voice paging is turned off on this server* | The server has turned off player voice (`voice` in the same file) |
+| *ALARM MESSAGE: intercom is muted here* | A fire alarm or storm message is playing. Pages work again when it stops |
 | *No station received here* | Nothing on that frequency reaches the intercom. Try **<** and **>** |
 | You hear nothing at all | Turn up **Master** and **Voice/Speech** in the game's sound settings; FM music also follows LDEncore's own slider |
