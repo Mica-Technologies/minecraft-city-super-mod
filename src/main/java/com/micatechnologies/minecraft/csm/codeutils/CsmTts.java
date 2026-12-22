@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.SoundCategory;
@@ -193,6 +194,39 @@ public class CsmTts {
 
     // Ready, or still loading: a loading engine holds the message and speaks it when it is.
     ttsEngine.say(message, voice);
+  }
+
+  /**
+   * Says a message as {@link #say(String, String)} does, at a loudness that may change while it
+   * plays (a loudspeaker the listener walks away from), and says when it is over.
+   *
+   * @param message  the text to speak
+   * @param voice    the id of the voice to speak it in
+   * @param gain     how loud it is, 0 to 1, on top of the player's sliders; read off the client
+   *                 thread. The system narrator cannot honour it
+   * @param finished run once, on any thread, when the message has been spoken or given up on
+   *
+   * @return whether {@code finished} will be (or has been) run; false for the system narrator,
+   *     which never says when it is done
+   *
+   * @since 2026.12
+   */
+  public static boolean say(String message, String voice, DoubleSupplier gain,
+      Runnable finished) {
+    ICsmTtsEngine ttsEngine = engine;
+    if (getVolume() <= 0.0F) {
+      trace("MUTED", message);
+      finished.run();
+      return true;
+    }
+    if (ttsEngine != null) {
+      ttsEngine.startInit();
+      if (ttsEngine.isReady() || ttsEngine.isLoading()) {
+        return ttsEngine.say(message, voice, gain, finished);
+      }
+    }
+    say(message, voice);
+    return false;
   }
 
   /** One line of the speech trace; the engine logs the stages after this under the same logger. */

@@ -220,6 +220,12 @@ How each system works, and how to build with it.
     Walkie-talkies that really talk: push-to-talk voice, typed and Morse messages, city-wide
     repeaters, and LDEncore FM stations.
 
+-   :material-bullhorn:{ .lg .middle } **[Intercom, Paging & Music](intercom.md)**
+
+    ---
+
+    Page by voice or typed text over linked speakers, with FM or radio between pages.
+
 </div>
 
 ## Everything else

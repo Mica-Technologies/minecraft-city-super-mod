@@ -101,6 +101,22 @@ microphone sounds on the air with nobody else around. `repeaters` says how many 
 this dimension has and lists the five nearest with their range. See
 [Handheld Radios & Repeaters](../guides/radios.md).
 
+### `/csm intercom`
+
+```
+/csm intercom link <x y z> <zone 1-4> <x1 y1 z1> <x2 y2 z2>
+/csm intercom unlink <x y z> <x1 y1 z1> <x2 y2 z2>
+/csm intercom status <x y z>
+```
+
+Added by **CSM: Technology**. The first position is always the intercom's; it does not have to be
+loaded. `link` puts every speaker in the box into the zone, moving any that are in another zone of
+the same intercom. Speakers on a different intercom, or more than 1,024 blocks away, are left alone
+and counted. A box covers up to 400 chunks (320 x 320 blocks), at any height; link a larger
+building in parts. `unlink` removes the links in a box. `status` counts the speakers in each zone,
+and how many are loaded, not loaded now, or gone. See
+[Intercom, Paging & Music](../guides/intercom.md#a-large-building).
+
 ### `/csm signal`
 
 ```

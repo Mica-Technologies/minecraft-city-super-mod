@@ -4,8 +4,10 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -18,7 +20,7 @@ import org.apache.logging.log4j.Logger;
  *
  * <p>LDEncore is optional and never named at compile time. Its portable-radio facade
  * ({@code dev.theatricalmod.theatrical.api.radio.PortableRadio}, all static, client thread
- * only) is looked up once by reflection, and only a version this class knows is used. LDEncore
+ * only) is looked up once by reflection; a later version only adds to it. LDEncore
  * owns everything about the sound: the stream, coverage (judged on its server at the position
  * given), the gain from its own sliders, and playing each station once from the nearest of the
  * keys tuned to it. CSM tells it, every tick, each radio tuned to FM that this client can hear:
@@ -34,7 +36,8 @@ public final class RadioFm {
   private static final Logger LOGGER = LogManager.getLogger("CSM-Radio");
   private static final String MOD_ID = "theatrical";
   private static final String FACADE = "dev.theatricalmod.theatrical.api.radio.PortableRadio";
-  private static final int KNOWN_VERSION = 1;
+  /** The first version this class can call; later ones only add to it. */
+  private static final int FIRST_VERSION = 1;
 
   private static boolean looked;
   @Nullable
@@ -43,6 +46,9 @@ public final class RadioFm {
   private static MethodHandle nowPlaying;
   private static MethodHandle signal;
   private static MethodHandle receivable;
+  /** Several speakers on one receiver; null with an LDEncore from before it. */
+  @Nullable
+  private static MethodHandle tuneSpeakers;
 
   private static Set<String> tunedLastTick = new HashSet<>();
   private static Set<String> tunedThisTick = new HashSet<>();
@@ -69,9 +75,9 @@ public final class RadioFm {
       MethodHandles.Lookup lookup = MethodHandles.publicLookup();
       int version = (int) lookup.findStatic(c, "apiVersion", MethodType.methodType(int.class))
           .invokeExact();
-      if (version != KNOWN_VERSION) {
+      if (version < FIRST_VERSION) {
         LOGGER.info("Radio: LDEncore's portable radio API is version {}, not {}; broadcast FM "
-            + "is off", version, KNOWN_VERSION);
+            + "is off", version, FIRST_VERSION);
         return;
       }
       MethodHandle t = lookup.findStatic(c, "tune", MethodType.methodType(void.class,
@@ -83,6 +89,13 @@ public final class RadioFm {
       signal = lookup.findStatic(c, "signal", MethodType.methodType(int.class, String.class));
       receivable = lookup.findStatic(c, "receivable", MethodType.methodType(int[].class,
           double.class, double.class, double.class));
+      try {
+        tuneSpeakers = lookup.findStatic(c, "tuneSpeakers", MethodType.methodType(void.class,
+            String.class, int.class, float.class, double.class, double.class, double.class,
+            double[].class, float.class));
+      } catch (NoSuchMethodException e) {
+        tuneSpeakers = null;
+      }
       tune = t;
       LOGGER.info("Radio: broadcast FM plays LDEncore's stations");
     } catch (Throwable e) {
@@ -111,6 +124,44 @@ public final class RadioFm {
     }
     try {
       tune.invokeExact(key, tenths, volume, x, y, z, listener);
+      tunedThisTick.add(key);
+    } catch (Throwable e) {
+      fail(e);
+    }
+  }
+
+  /**
+   * Tells LDEncore an intercom zone is playing a station: received at the intercom, heard from
+   * its speakers. An LDEncore from before it had speakers plays it from the nearest one, as a
+   * radio standing there.
+   *
+   * @param key      the zone's key, the same every tick
+   * @param tenths   its frequency in tenths of a megahertz
+   * @param volume   0 to 1; 0 holds the station silent, ready to come back
+   * @param receiver where the station is received
+   * @param speakers the zone's speakers near the listener, nearest first
+   * @param range    how far a speaker carries, in blocks
+   */
+  public static void tuneSpeakers(String key, int tenths, float volume, BlockPos receiver,
+      List<BlockPos> speakers, float range) {
+    if (!isAvailable() || speakers.isEmpty()) {
+      return;
+    }
+    if (tuneSpeakers == null) {
+      BlockPos at = speakers.get(0);
+      tune(key, tenths, volume, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, false);
+      return;
+    }
+    double[] xyz = new double[speakers.size() * 3];
+    for (int i = 0; i < speakers.size(); i++) {
+      BlockPos p = speakers.get(i);
+      xyz[i * 3] = p.getX() + 0.5;
+      xyz[i * 3 + 1] = p.getY() + 0.5;
+      xyz[i * 3 + 2] = p.getZ() + 0.5;
+    }
+    try {
+      tuneSpeakers.invokeExact(key, tenths, volume, receiver.getX() + 0.5,
+          receiver.getY() + 0.5, receiver.getZ() + 0.5, xyz, range);
       tunedThisTick.add(key);
     } catch (Throwable e) {
       fail(e);
@@ -155,7 +206,7 @@ public final class RadioFm {
 
   /** {call sign, title, artist} for what a key hears, or null with no signal. */
   @Nullable
-  static String[] nowPlaying(String key) {
+  public static String[] nowPlaying(String key) {
     if (!isAvailable()) {
       return null;
     }
@@ -168,7 +219,7 @@ public final class RadioFm {
   }
 
   /** The signal a key has, 0 to 100. */
-  static int signal(String key) {
+  public static int signal(String key) {
     if (!isAvailable()) {
       return 0;
     }
@@ -181,7 +232,7 @@ public final class RadioFm {
   }
 
   /** The broadcast frequencies (tenths) with a signal at a position: for seek. */
-  static int[] receivable(double x, double y, double z) {
+  public static int[] receivable(double x, double y, double z) {
     if (!isAvailable()) {
       return new int[0];
     }

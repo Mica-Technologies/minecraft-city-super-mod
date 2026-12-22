@@ -2,6 +2,8 @@
 # brightness without OptiFine (CsmEmissiveOverlay). One csm:blocks/... path a line, without
 # the namespace. EmissiveListTest fails the build on an _e texture in this tree that is neither
 # listed here nor left out on purpose there.
+blocks/technology/intercom/desk_console
+blocks/technology/intercom/wall_panel
 blocks/technology/networking/control_hub_front
 blocks/technology/networking/corvane_modem_front
 blocks/technology/networking/gateway_front

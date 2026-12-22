@@ -14,6 +14,9 @@ The maker's name on the dials, the panels and the controller is an invented one,
 The real clocks these follow carry a well-known maker's wordmark under the twelve; ours carries
 Micaplex there instead. Never put a real maker's name or logo on these textures.
 
+The paging intercoms, which page over the same speakers, are separate:
+`TECHNOLOGY_SYSTEM.md`, "Intercoms".
+
 ## What is in the set
 
 | Block | Registry name | Class | What it does |

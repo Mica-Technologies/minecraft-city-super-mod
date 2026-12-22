@@ -2,7 +2,7 @@
 
 Computers, network gear, TV accessories and speakers, and the school clock, bell and PA set.
 
-!!! info "59 blocks in this tab"
+!!! info "61 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -44,8 +44,10 @@ Computers, network gear, TV accessories and speakers, and the school clock, bell
 | Micaplex Classroom Clock | `csm:school_wall_clock` | 2.0 | 6.0 | pickaxe | 1 |
 | Micaplex Clock/Speaker Panel | `csm:school_clock_speaker_panel` | 2.0 | 6.0 | pickaxe | 1 |
 | Micaplex Clock/Speaker Panel (Vertical) | `csm:school_clock_speaker_panel_vertical` | 2.0 | 6.0 | pickaxe | 1 |
+| Micaplex Desk Paging Console | `csm:intercom_desk_console` | 2.0 | 6.0 | pickaxe | 1 |
 | Micaplex Double-Dial Clock (Ceiling) | `csm:school_hanging_clock` | 2.0 | 6.0 | pickaxe | 1 |
 | Micaplex Double-Dial Clock (Wall) | `csm:school_double_clock` | 2.0 | 6.0 | pickaxe | 1 |
+| Micaplex Wall Paging Intercom | `csm:intercom_wall_panel` | 2.0 | 6.0 | pickaxe | 1 |
 | Micarolla APEX 8000 Portable Radio (Black) | `csm:radio_micarolla_apex8000_black` | 0.3 | 2 | pickaxe | 0 |
 | Micarolla APEX 8000 Portable Radio (Hi-Vis) | `csm:radio_micarolla_apex8000_hivis` | 0.3 | 2 | pickaxe | 0 |
 | Micarolla ONT | `csm:micarolla_ont` |  |  |  |  |

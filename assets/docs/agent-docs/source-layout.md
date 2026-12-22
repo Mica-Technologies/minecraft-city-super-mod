@@ -30,7 +30,7 @@ modules/<name>/src/main/java/com/micatechnologies/minecraft/csm/
 │                    amenities/ (the Parks tab)
 ├── technology/       # AV, phones, the iMac family; desk devices (BlockDeskDeviceFactory,
 │                    BlockDeskScreenFactory) for the computers tab, network/ (cable
-│                    trays, Micafi access points and outdoor radios),
+│                    trays, Micafi access points and outdoor radios), intercom/ (paging and speaker music),
 │                    rack/ (racks, units, the baked rack model), school/ (clocks, PA, bells)
 ├── transit/         (modules/transit) fare/ (fare gates, vending machine, tickets, cards),
 │                    stop/, shelter/, platform/ (station and platform fit-out),

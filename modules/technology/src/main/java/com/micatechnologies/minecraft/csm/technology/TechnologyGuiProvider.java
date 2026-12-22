@@ -1,6 +1,9 @@
 package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.codeutils.gui.ICsmGuiProvider;
+import com.micatechnologies.minecraft.csm.technology.intercom.BlockIntercom;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomGui;
+import com.micatechnologies.minecraft.csm.technology.intercom.TileEntityIntercom;
 import com.micatechnologies.minecraft.csm.technology.radio.BlockRadio;
 import com.micatechnologies.minecraft.csm.technology.radio.ItemBlockRadio;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioGui;
@@ -18,8 +21,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * Supplies the technology package's GUI screens: the computer, the bell schedule controller and
- * the handheld radios (held or standing).
+ * Supplies the technology package's GUI screens: the computer, the bell schedule controller, the
+ * intercoms and the handheld radios (held or standing).
  *
  * <p>GUI id 0 — the Redstone TTS Module — is not here. That block ships in the Text to Speech
  * module, which registers its own provider for that id.</p>
@@ -63,6 +66,8 @@ public class TechnologyGuiProvider implements ICsmGuiProvider {
     } else if (id == BlockBellController.GUI_ID
         && tileEntity instanceof TileEntityBellController) {
       returnValue = new BellControllerGui((TileEntityBellController) tileEntity);
+    } else if (id == BlockIntercom.GUI_ID && tileEntity instanceof TileEntityIntercom) {
+      returnValue = new IntercomGui((TileEntityIntercom) tileEntity);
     }
     return returnValue;
   }

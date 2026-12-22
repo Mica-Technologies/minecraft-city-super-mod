@@ -47,7 +47,7 @@ public final class RadioAudioOut {
   }
 
   /** Starts a voice playing. */
-  static void play(Voice voice) {
+  public static void play(Voice voice) {
     if (failed) {
       return;
     }
@@ -116,6 +116,7 @@ public final class RadioAudioOut {
         for (Voice voice : VOICES) {
           if (!voice.mix(left, right, BLOCK)) {
             VOICES.remove(voice);
+            voice.dropped();
           }
           any = true;
         }
@@ -163,7 +164,7 @@ public final class RadioAudioOut {
   // --- voices --------------------------------------------------------------------------------
 
   /** Something playing. Gain and pan are written by the client thread and read by the mixer. */
-  abstract static class Voice {
+  public abstract static class Voice {
 
     volatile float gain = 0F;
     /** -1 (left) to 1 (right). */
@@ -177,8 +178,18 @@ public final class RadioAudioOut {
      */
     abstract boolean mix(float[] left, float[] right, int frames);
 
+    /** Called once the mixer has let the voice go: nothing given to it now is heard. */
+    void dropped() {
+    }
+
     void stop() {
       stopped = true;
+    }
+
+    /** Sets how loud it plays and from which side, on the client thread. */
+    public void setPlace(float newGain, float newPan) {
+      gain = newGain;
+      pan = newPan;
     }
 
     protected final void put(float[] left, float[] right, int i, float sample) {
@@ -190,7 +201,7 @@ public final class RadioAudioOut {
   }
 
   /** A received transmission. */
-  static final class StreamVoice extends Voice {
+  public static final class StreamVoice extends Voice {
 
     /** Frames buffered before playing starts: covers a network tick's jitter. */
     private static final int START_FRAMES = 2;
@@ -216,8 +227,17 @@ public final class RadioAudioOut {
     private boolean half;
     private int starved;
     private int tail = -1;
+    /** Carried by wire, not by radio: no hiss, no drop-outs, no squelch tail. */
+    private boolean wired;
 
-    void offer(byte[] data) {
+    /** A voice carried by wire to a speaker (an intercom page). */
+    public static StreamVoice wired() {
+      StreamVoice voice = new StreamVoice();
+      voice.wired = true;
+      return voice;
+    }
+
+    public void offer(byte[] data) {
       if (data.length > 0) {
         frames.add(RadioVoiceCodec.decodeToFloat(data));
         while (frames.size() > MAX_FRAMES) {
@@ -227,12 +247,18 @@ public final class RadioAudioOut {
       }
     }
 
-    void end() {
+    public void end() {
       ended = true;
     }
 
-    boolean isEnded() {
+    public boolean isEnded() {
       return ended;
+    }
+
+    /** Starved too long: whoever feeds it sees it as ended, and starts another. */
+    @Override
+    void dropped() {
+      ended = true;
     }
 
     @Override
@@ -246,10 +272,10 @@ public final class RadioAudioOut {
         }
         started = true;
       }
-      float noise = RadioVoiceCodec.noiseFor(signal);
+      float noise = wired ? 0F : RadioVoiceCodec.noiseFor(signal);
       for (int i = 0; i < count; i++) {
         if (tail >= 0) {
-          if (tail++ >= TAIL_FRAMES) {
+          if (wired || tail++ >= TAIL_FRAMES) {
             return false;
           }
           float fade = 1F - tail / (float) TAIL_FRAMES;
@@ -291,7 +317,7 @@ public final class RadioAudioOut {
         if (current == null) {
           return Float.NaN;
         }
-        dropping = RadioVoiceCodec.dropsOut(signal, random.nextDouble());
+        dropping = !wired && RadioVoiceCodec.dropsOut(signal, random.nextDouble());
       }
       float s = current[index++];
       return dropping ? 0F : s;

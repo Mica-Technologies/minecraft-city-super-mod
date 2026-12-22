@@ -466,8 +466,10 @@ The file is read at startup and by `/csm reloadconfig`.
 
 ## csm_technology.cfg
 
-Written by CSM: Technology, for the [handheld radios](../guides/radios.md). Restart to apply a
-change.
+Written by CSM: Technology, for the [handheld radios](../guides/radios.md) and the
+[intercoms](../guides/intercom.md). Restart to apply a change. For an intercom, `voice` allows voice
+pages, `messages` typed ones, `maxTransmitSeconds` is the longest voice page, and the microphone
+and `volume` entries work as they do for a radio.
 
 | Entry | Category | Side | Type | Default | Range | What it does |
 |---|---|---|---|---|---|---|

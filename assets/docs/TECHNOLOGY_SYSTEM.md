@@ -588,6 +588,54 @@ agreed with the LDIC session, 2026-12-21; a rename on either side fails silently
 
 - A desk charger or a multi-unit charging rack, a speaker microphone, a belt or vest slot.
 
+## Intercoms (`technology.intercom`)
+
+Two blocks (`intercom_wall_panel`, `intercom_desk_console`, both `BlockIntercom`), one linker, and
+any `TileEntitySpeaker` as the loudspeaker. The player's side is `docs/guides/intercom.md`.
+
+**The data.** `IntercomData` (settings, owner, up to 2,048 links with a zone each, within 1,024
+blocks) is the tile entity's, and the *same object* is in the dimension's `IntercomNetwork` saved
+data. So everything works with the intercom's chunk unloaded: music, two-way channels, pages in
+progress, and linking. Nothing holds or loads a chunk. The two copies are saved apart, so a
+`revision` goes up with each change and `IntercomNetwork.join` keeps the later one when the chunk
+loads. Links are indexed by chunk: finding what a player is under reads at most nine short lists,
+however large the building. Clients get the settings and a count per zone (`writeForClient`), never
+the positions. `settle` shifts the links of a copied intercom by as much as it moved. The sizes come
+from a real airport build: 860 blocks end to end, 1,000 to 1,800 speakers. `IntercomCommand` links a
+box of them, one chunk at a time. Links live only here; a speaker knows nothing about its intercom. `IntercomServer`
+drops intercoms whose block is gone every ten seconds, and links whose loaded chunk has shown no
+speaker there for three minutes (a paste may place the intercom long before its speakers).
+
+**A page** is a `Page` in `IntercomServer`: voice, text, or an echo-test playback. Every half second
+the listeners (players within 16 blocks of a loaded, linked speaker of the zones paged) are worked
+out again, and each is sent `IntercomPagePacket.HEARD` with the speakers they are under when that
+changes. That packet is also what holds the programme. Voice frames are the radios' (mu-law, 8 kHz,
+`RadioMic`, `RadioAudioOut`) through `StreamVoice.wired()`: no hiss, drop-outs or squelch tail. The
+talker is never sent their own voice, and is told whenever the server ends the page. The client plays a page once, from the nearest speaker it was told of, so
+nothing depends on the speakers' or the intercom's chunks being loaded there.
+
+**Typed pages** go through `CsmTts.say(text, voice, gain, finished)`: `gain` is read per audio buffer
+(the voice fades as the listener walks away) and `finished` releases the programme after the last
+word. The system narrator cannot say when it is done, so there the length is estimated.
+
+**Programmes.** A zone plays nothing, broadcast FM or a two-way channel.
+
+- *FM.* The server sends each player the FM zones they are under (`IntercomProgramPacket`, on
+  change only). The client hands each to LDEncore every tick through
+  `PortableRadio.tuneSpeakers(key, tenths, volume, rx, ry, rz, speakers, range)`: one key per zone,
+  received at the intercom, heard from a point that glides between the speakers. **Volume 0 means
+  hold**: the stream runs on silently, which is how a page gives way to the live point. LDEncore
+  releases up to 2026.12.21 lack the method; `RadioFm` then falls back to `tune()` at the nearest speaker.
+  `PortableRadio.apiVersion()` must stay 1: CSM 2026.12.22 turns FM off on any other number (later
+  CSM accepts any version from 1 up).
+- *Two-way.* `RadioServer.audience` asks `IntercomServer.radioListeners` for zones on the frequency.
+  The signal is judged at the intercom with the XG-100's range, repeaters included. It arrives as
+  an ordinary `STANDING` reception at the speaker; the player's own radio wins over it, and the
+  client silences it while that speaker carries a page.
+
+**Settings are sent as they are made**; there is no Save. The server applies them only from a
+player in reach whom the lock lets in, and only the owner or an operator changes the lock itself.
+
 ## Generators
 
 All six share `gen_technology_common.py` (the Life Safety catalogue pointed at the Technology

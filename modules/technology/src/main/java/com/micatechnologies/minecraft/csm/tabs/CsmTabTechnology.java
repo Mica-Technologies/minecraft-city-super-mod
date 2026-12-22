@@ -10,6 +10,8 @@ import com.micatechnologies.minecraft.csm.technology.BlockMacBookPro;
 import com.micatechnologies.minecraft.csm.technology.BlockDeskDeviceFactory;
 import com.micatechnologies.minecraft.csm.technology.BlockSpeakerFactory;
 import com.micatechnologies.minecraft.csm.technology.ItemApplePencil;
+import com.micatechnologies.minecraft.csm.technology.intercom.BlockIntercom;
+import com.micatechnologies.minecraft.csm.technology.intercom.ItemIntercomLinker;
 import com.micatechnologies.minecraft.csm.technology.radio.BlockRadio;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioModel;
 import com.micatechnologies.minecraft.csm.technology.school.BlockBellController;
@@ -156,6 +158,10 @@ public class CsmTabTechnology extends CsmTab {
     initTabBlock(new BlockBellController("school_bell_controller", new double[]{3.0, 2.0, 13.5, 13.0, 14.0, 16.0}));
     initTabBlock(new BlockSchoolBell("school_bell_gong", new double[]{2.2, 1.0, 8.6, 13.8, 13.8, 16.0}));
     initTabItem(ItemBellLinker.class, fmlPreInitializationEvent);
+    // The intercoms and their linker (gen_technology_intercom.py --fragments).
+    initTabBlock(new BlockIntercom("intercom_wall_panel", new double[]{2.0, 1.0, 11.5, 14.0, 15.0, 16.0}));
+    initTabBlock(new BlockIntercom("intercom_desk_console", new double[]{2.0, 0.0, 3.25, 14.0, 11.0, 12.5}));
+    initTabItem(ItemIntercomLinker.class, fmlPreInitializationEvent);
     // The handheld radios: carried as items, stood on a surface as blocks
     // (gen_technology_radios.py --fragments).
     initTabBlock(new BlockRadio("radio_bowfeng_bf5", RadioModel.BOWFENG_BF5, new double[]{6.5, 0.0, 7.0, 9.5, 10.25, 9.0}));
