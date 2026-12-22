@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -45,6 +46,15 @@ public final class EscalatorClient implements EscalatorClientHooks.Client {
     lastFirst = first;
     lastSecond = second;
     Minecraft.getMinecraft().displayGuiScreen(new EscalatorPlannerGui(first, second));
+  }
+
+  @Override
+  public void openSettings(BlockPos cell) {
+    TileEntity te = Minecraft.getMinecraft().world.getTileEntity(cell);
+    if (te instanceof TileEntityEscalatorCell && ((TileEntityEscalatorCell) te).hasRun()) {
+      Minecraft.getMinecraft().displayGuiScreen(
+          new EscalatorPlannerGui(cell, (TileEntityEscalatorCell) te));
+    }
   }
 
   @Override

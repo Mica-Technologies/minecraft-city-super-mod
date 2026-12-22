@@ -19,6 +19,9 @@ public final class EscalatorClientHooks {
     /** Opens the planner screen for a run between two clicked landings. */
     void openPlanner(BlockPos first, BlockPos second);
 
+    /** Opens the screen on the built run the cell at {@code cell} belongs to. */
+    void openSettings(BlockPos cell);
+
     /** Opens the screen again for the last pair of landings, if there is one. */
     boolean reopenPlanner();
 
@@ -39,6 +42,12 @@ public final class EscalatorClientHooks {
   static void openPlanner(BlockPos first, BlockPos second) {
     if (client != null) {
       client.openPlanner(first, second);
+    }
+  }
+
+  static void openSettings(BlockPos cell) {
+    if (client != null) {
+      client.openSettings(cell);
     }
   }
 

@@ -7,13 +7,13 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.Escalator
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Speed;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Trim;
 import java.io.IOException;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -54,6 +54,12 @@ public class EscalatorPlannerGui extends GuiScreen {
   /** The last choices made, kept for the next run. */
   private static EscalatorOptions remembered = EscalatorOptions.DEFAULT;
 
+  /** A cell of the built run whose settings this changes, or null for a run to build. */
+  @Nullable
+  private final BlockPos cell;
+  /** The built run's settings as they were when the screen opened. */
+  @Nullable
+  private final EscalatorOptions before;
   private final BlockPos first;
   private final BlockPos second;
   private EscalatorOptions options;
@@ -62,7 +68,18 @@ public class EscalatorPlannerGui extends GuiScreen {
   private RunPlan plan;
   private RunPlan.Problem problem;
 
+  /** The settings of a built run. */
+  public EscalatorPlannerGui(BlockPos cell, TileEntityEscalatorCell run) {
+    this.cell = cell;
+    this.before = run.options();
+    this.first = run.low();
+    this.second = run.high();
+    this.options = before;
+  }
+
   public EscalatorPlannerGui(BlockPos first, BlockPos second) {
+    this.cell = null;
+    this.before = null;
     this.first = first;
     this.second = second;
     this.options = guess(first, second, remembered).normalised();
@@ -93,6 +110,13 @@ public class EscalatorPlannerGui extends GuiScreen {
     }
     int by = y + ROWS * GAP + 28;
     int bw = (2 * W + 8 - 8) / 3;
+    if (cell != null) {
+      build = new GuiButton(BTN_BUILD, left, by, W, H, I18n.format("gui.csm.escalator.apply"));
+      buttonList.add(build);
+      buttonList.add(new GuiButton(BTN_CANCEL, right, by, W, H, I18n.format("gui.cancel")));
+      refresh();
+      return;
+    }
     buttonList.add(new GuiButton(BTN_PREVIEW, left, by, bw, H,
         I18n.format("gui.csm.escalator.preview")));
     build = new GuiButton(BTN_BUILD, left + bw + 4, by, bw, H,
@@ -124,6 +148,15 @@ public class EscalatorPlannerGui extends GuiScreen {
     choice[BTN_BALUSTRADE].displayString = line("balustrade", options.balustrade().key());
     choice[BTN_FINISH].displayString = line("finish", options.finish().key());
     choice[BTN_TRIM].displayString = line("trim", options.trim().key());
+    if (cell != null) {
+      // where a built run's cells are is fixed
+      choice[BTN_KIND].enabled = false;
+      choice[BTN_SLOPE].enabled = false;
+      choice[BTN_WIDTH].enabled = false;
+      choice[BTN_LANE].enabled = false;
+      build.enabled = !options.equals(before);
+      return;
+    }
     plan = EscalatorPlanner.plan(first, second, options);
     problem = EscalatorPlanner.check(plan, clientProbe());
     if (problem == null && !mc.player.capabilities.isCreativeMode) {
@@ -140,7 +173,7 @@ public class EscalatorPlannerGui extends GuiScreen {
   private EscalatorPlanner.Probe clientProbe() {
     World world = mc.world;
     EntityPlayer player = mc.player;
-    ItemStack held = heldPlanner();
+    ItemStack held = ItemEscalatorPlanner.held(player);
     return new EscalatorPlanner.Probe() {
       @Override
       public EscalatorPlanner.Space space(BlockPos pos) {
@@ -152,16 +185,6 @@ public class EscalatorPlannerGui extends GuiScreen {
         return player.canPlayerEdit(pos, EnumFacing.UP, held);
       }
     };
-  }
-
-  private ItemStack heldPlanner() {
-    for (EnumHand hand : EnumHand.values()) {
-      ItemStack s = mc.player.getHeldItem(hand);
-      if (s.getItem() instanceof ItemEscalatorPlanner) {
-        return s;
-      }
-    }
-    return ItemStack.EMPTY;
   }
 
   /** The next speed on the screen's cycle that this kind of run may have. */
@@ -225,19 +248,28 @@ public class EscalatorPlannerGui extends GuiScreen {
         mc.displayGuiScreen(null);
         return;
       case BTN_BUILD:
+        if (cell != null) {
+          CsmBuilding.NETWORK.sendToServer(new EscalatorChangePacket(cell, options));
+          mc.displayGuiScreen(null);
+          return;
+        }
         remembered = options;
         CsmBuilding.NETWORK.sendToServer(new EscalatorBuildPacket(first, second, options));
         EscalatorClient.forget();
         mc.displayGuiScreen(null);
         return;
       case BTN_CANCEL:
-        remembered = options;
+        if (cell == null) {
+          remembered = options;
+        }
         mc.displayGuiScreen(null);
         return;
       default:
         return;
     }
-    remembered = options;
+    if (cell == null) {
+      remembered = options;   // a built run's settings are its own, not the next run's
+    }
     refresh();
   }
 
@@ -245,14 +277,17 @@ public class EscalatorPlannerGui extends GuiScreen {
   public void drawScreen(int mouseX, int mouseY, float partialTicks) {
     drawDefaultBackground();
     int top = top();
-    drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.title"), width / 2,
+    drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator." + (cell != null ? "settings" : "title")), width / 2,
         top - 24, 0xFFFFFF);
     drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.landings",
         EscalatorPlanner.fmt(first), EscalatorPlanner.fmt(second)), width / 2, top - 12,
         0xA0A0A0);
     String status;
     int colour;
-    if (problem != null) {
+    if (cell != null) {
+      status = I18n.format("gui.csm.escalator.fixed");
+      colour = 0xA0A0A0;
+    } else if (problem != null) {
       status = I18n.format(problem.key, problem.args);
       colour = 0xFF6060;
     } else {

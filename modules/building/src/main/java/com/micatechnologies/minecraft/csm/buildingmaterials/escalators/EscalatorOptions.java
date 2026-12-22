@@ -228,6 +228,15 @@ public final class EscalatorOptions {
         speed.allowedFor(kind) ? speed : Speed.FAST);
   }
 
+  /**
+   * Whether a run with these options has the same cells in the same places as one with
+   * {@code o}: the same type, slope and lanes. What else differs can be changed on a built run.
+   */
+  public boolean sameLayout(EscalatorOptions o) {
+    return kind == o.kind && steep == o.steep && twoLanes == o.twoLanes
+        && laneLeft == o.laneLeft;
+  }
+
   public EscalatorOptions withKind(Kind k) {
     return new EscalatorOptions(k, twoLanes, laneLeft, runsDown, redstoneReverses, balustrade,
         finish, trim, steep, speed);

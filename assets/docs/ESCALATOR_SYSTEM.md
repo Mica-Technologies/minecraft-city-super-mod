@@ -125,6 +125,14 @@ creative cost nothing and drops nothing. A cell in a chunk that was not loaded a
 caught by its own **random tick** (`EscalatorRuns.verify`), which takes it down when it finds
 its run incomplete. Pick-block gives the planner.
 
+**Changing a built run.** The planner used on any cell opens `EscalatorPlannerGui` on that run
+(`EscalatorClientHooks.openSettings`), with the choices that would move cells
+(`EscalatorOptions.sameLayout`: type, slope, lanes) disabled. `EscalatorChangePacket` names a cell
+and the new options; the server checks the planner is held, reach and every cell's edit rights, and
+`EscalatorRuns.change` rewrites the options of every cell in one tick or refuses. It must be all or
+nothing: `sameRun` compares options, so a half-changed run would look broken to `verify` and come
+down. That is why it refuses while any cell is unloaded. An empty hand on a cell shows a hint.
+
 **Redstone.** `getBlockConnectsRedstone` (AbstractBlock's `canConnectRedstone`) is true, so dust points into a cell. A neighbour change on
 any cell schedules one update on the run's first landing (`POWER_DELAY` = 2 ticks; the pending
 tick set dedupes a burst), which plans the run, asks `isBlockPowered` of each loaded cell, and

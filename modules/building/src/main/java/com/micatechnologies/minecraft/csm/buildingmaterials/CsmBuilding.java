@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorBuildPacket;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorChangePacket;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorFabricatorRules;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorRideHandler;
 import com.micatechnologies.minecraft.csm.buildingmaterials.plaques.AddressPlaquePacket;
@@ -106,6 +107,8 @@ public class CsmBuilding {
     NETWORK.registerMessage(AddressPlaquePacket.Handler.class, AddressPlaquePacket.class,
         Side.SERVER);
     NETWORK.registerMessage(EscalatorBuildPacket.Handler.class, EscalatorBuildPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(EscalatorChangePacket.Handler.class, EscalatorChangePacket.class,
         Side.SERVER);
     proxy.preInit(event);
   }
