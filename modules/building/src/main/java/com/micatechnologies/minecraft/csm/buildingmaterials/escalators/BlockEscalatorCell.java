@@ -263,9 +263,11 @@ public class BlockEscalatorCell extends AbstractBlock implements ICsmTileEntityP
       BlockPos fromPos) {
     if (!worldIn.isRemote && blockIn != this) {
       TileEntityEscalatorCell te = cell(worldIn, pos);
-      if (te != null && te.low() != null && worldIn.isBlockLoaded(te.low())) {
-        // one pass for the whole run, however many of its cells were told
-        worldIn.scheduleUpdate(te.low(), this, EscalatorRuns.POWER_DELAY);
+      if (te != null && te.low() != null) {
+        // one pass for the whole run, however many of its cells were told; from here if the first
+        // landing of a long run is not loaded
+        worldIn.scheduleUpdate(worldIn.isBlockLoaded(te.low()) ? te.low() : pos, this,
+            EscalatorRuns.POWER_DELAY);
       }
     }
   }

@@ -65,20 +65,35 @@ the run.
 
 | Type | Climbs | Rise | Landings apart (rise H) |
 |---|---|---|---|
-| Escalator | 1 up for 2 along (about 27 degrees) | 1 to 12 blocks | 2H + 3 to 2H + 9 |
-| Steep escalator | 1 up for 1 along (45 degrees) | 1 to 12 blocks | H + 3 to H + 9 |
-| Inclined walkway | 1 up for 5 along (about 11 degrees) | 1 to 3 blocks | 5H + 3 to 64 |
-| Moving walkway | level | none | 3 to 64 |
+| Escalator | 1 up for 2 along (about 27 degrees) | 1 to 64 blocks | 2H + 3 to 2H + 33 |
+| Steep escalator | 1 up for 1 along (45 degrees) | 1 to 64 blocks | H + 3 to H + 33 |
+| Inclined walkway | 1 up for 5 along (about 11 degrees) | 1 to 50 blocks | 5H + 3 to 256 |
+| Moving walkway | level | none | 3 to 256 |
 
-So an escalator up one storey of four blocks needs its landings 11 to 17 blocks apart. The flat
+So an escalator up one storey of four blocks needs its landings at least 11 blocks apart. The flat
 steps at each end take up the difference, as on a real escalator. Real escalators climb at 30
 degrees; on the block grid that would need steps of seven different heights, so CSM's climb one
 block in two, with steps to scale (8 px deep and 4 px high). The steep option climbs a block for
 every block along, with smaller steps (4 px each way), for when there's no room for the longer
-one: a steep escalator up four blocks needs its landings only 7 to 13 blocks apart.
+one: a steep escalator up four blocks needs its landings only 7 blocks apart or more.
 
 The first step of the incline sits one block above the lower floor, and the last one ends level
 with the upper floor, so the upper floor needs an opening over the escalator.
+
+### Very long runs
+
+A run is built, and its settings changed, only while all of it is loaded, and the game loads only
+so far around you. If the screen says part of the run isn't loaded:
+
+1. Click both landings as usual, then close the screen.
+2. Walk to about the **middle** of the run, close enough to touch where it will go.
+3. Click the **air** with the planner. The screen opens again for the same landings.
+
+A server with a short view distance may not load a 256-block run at all. Build two shorter ones
+end to end there.
+
+A run keeps carrying riders while its far end isn't loaded. An emergency stop works from any loaded
+part, and a stopped run stays stopped until all of it is loaded with the power off.
 
 ## Riding
 

@@ -88,16 +88,15 @@ public class EscalatorBuildPacket implements IMessage {
     if (held == null) {
       return;
     }
-    if (!CsmPacketUtils.canPlayerReach(player, m.first)
-        && !CsmPacketUtils.canPlayerReach(player, m.second)) {
-      say(player, new TextComponentTranslation("csm.escalator.err.reach"));
-      return;
-    }
     EscalatorOptions options = EscalatorOptions.unpack(m.options);
     if (options == null) {
       return;
     }
     RunPlan plan = EscalatorPlanner.plan(m.first, m.second, options);
+    if (plan.ok() && !reaches(player, plan)) {
+      say(player, new TextComponentTranslation("csm.escalator.err.reach"));
+      return;
+    }
     RunPlan.Problem problem = EscalatorPlanner.check(plan,
         EscalatorRuns.probe(player.world, player, held));
     if (problem != null) {
@@ -119,6 +118,16 @@ public class EscalatorBuildPacket implements IMessage {
         plan.length() + 1, plan.rise());
     done.getStyle().setColor(TextFormatting.GREEN);
     player.sendStatusMessage(done, false);
+  }
+
+  /** Anywhere along the run will do: a long one is all loaded only from near its middle. */
+  private static boolean reaches(EntityPlayerMP player, RunPlan plan) {
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (CsmPacketUtils.canPlayerReach(player, cell.pos)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static void say(EntityPlayerMP player, TextComponentTranslation text) {

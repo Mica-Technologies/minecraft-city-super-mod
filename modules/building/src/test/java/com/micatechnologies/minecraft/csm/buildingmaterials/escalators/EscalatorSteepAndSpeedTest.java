@@ -37,7 +37,7 @@ class EscalatorSteepAndSpeedTest {
       int min = EscalatorPlanner.minLength(STEEP, rise);
       int max = EscalatorPlanner.maxLength(STEEP, rise);
       assertEquals(rise + 3, min);
-      assertEquals(rise + 9, max);
+      assertEquals(rise + 1 + EscalatorPlanner.MAX_ESCALATOR_FLATS, max);
       assertEquals("short", error(EscalatorPlanner.plan(LOW, LOW.add(min - 1, rise, 0), STEEP)));
       assertEquals("long", error(EscalatorPlanner.plan(LOW, LOW.add(max + 1, rise, 0), STEEP)));
       for (int len = min; len <= max; len++) {

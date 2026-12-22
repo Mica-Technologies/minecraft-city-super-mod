@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
@@ -16,6 +19,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.lwjgl.opengl.GL11;
 
 /**
  * The planner's in-world preview: an outline round every cell of the planned run (green), round
@@ -75,6 +79,12 @@ public final class EscalatorPreview {
     return false;
   }
 
+  private static void outline(BufferBuilder buffer, AxisAlignedBB b, double cx, double cy,
+      double cz, float red, float green, float blue, float alpha) {
+    RenderGlobal.drawBoundingBox(buffer, b.minX - cx, b.minY - cy, b.minZ - cz, b.maxX - cx,
+        b.maxY - cy, b.maxZ - cz, red, green, blue, alpha);
+  }
+
   @SubscribeEvent
   public void onRenderLast(RenderWorldLastEvent event) {
     if (until == 0) {
@@ -101,12 +111,17 @@ public final class EscalatorPreview {
     GlStateManager.disableTexture2D();
     GlStateManager.depthMask(false);
     GlStateManager.glLineWidth(2.0F);
+    // one draw for all of them: a long run outlines well over a thousand boxes
+    Tessellator tessellator = Tessellator.getInstance();
+    BufferBuilder buffer = tessellator.getBuffer();
+    buffer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
     for (AxisAlignedBB b : HEADROOM) {
-      RenderGlobal.drawSelectionBoundingBox(b.offset(-cx, -cy, -cz), 0.6F, 0.8F, 1.0F, 0.25F);
+      outline(buffer, b, cx, cy, cz, 0.6F, 0.8F, 1.0F, 0.25F);
     }
     for (AxisAlignedBB b : CELLS) {
-      RenderGlobal.drawSelectionBoundingBox(b.offset(-cx, -cy, -cz), 0.2F, 1.0F, 0.3F, 0.9F);
+      outline(buffer, b, cx, cy, cz, 0.2F, 1.0F, 0.3F, 0.9F);
     }
+    tessellator.draw();
     if (blocked != null) {
       GlStateManager.disableDepth();
       RenderGlobal.drawSelectionBoundingBox(blocked.offset(-cx, -cy, -cz), 1.0F, 0.2F, 0.2F,

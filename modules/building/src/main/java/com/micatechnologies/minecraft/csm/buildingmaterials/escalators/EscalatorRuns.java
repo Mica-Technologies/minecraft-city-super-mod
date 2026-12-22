@@ -63,7 +63,7 @@ public final class EscalatorRuns {
 
   /** What the planner finds at a block: never loads its chunk. */
   public static Space classify(World world, BlockPos pos) {
-    if (pos.getY() < 0 || pos.getY() >= world.getHeight() || !world.isBlockLoaded(pos)) {
+    if (world.isOutsideBuildHeight(pos) || !world.isBlockLoaded(pos)) {
       return Space.UNLOADED;
     }
     IBlockState state = world.getBlockState(pos);
@@ -207,30 +207,40 @@ public final class EscalatorRuns {
   // --- redstone -------------------------------------------------------------------------------
 
   /**
-   * Sets every loaded moving cell of the run whose first landing is at {@code low} to the motion
-   * its options and redstone ask for: any cell powered stops (or reverses) the whole run.
+   * Sets every loaded moving cell of the run the cell at {@code pos} belongs to, to the motion its
+   * options and redstone ask for: any cell powered stops (or reverses) the whole run.
+   *
+   * <p>A long run can be partly loaded. Power on a loaded cell counts at once, but no power on the
+   * loaded cells says nothing of the rest, so the run is then left as it is: a stopped run must not
+   * start because its emergency stop is out of sight. {@link #verify} looks again.</p>
    */
-  public static void refreshMotion(World world, BlockPos low) {
-    if (!world.isBlockLoaded(low)) {
+  public static void refreshMotion(World world, BlockPos pos) {
+    if (!world.isBlockLoaded(pos)) {
       return;
     }
-    TileEntity te = world.getTileEntity(low);
+    TileEntity te = world.getTileEntity(pos);
     if (!(te instanceof TileEntityEscalatorCell)) {
       return;
     }
-    TileEntityEscalatorCell origin = (TileEntityEscalatorCell) te;
-    RunPlan plan = origin.plan();
+    TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
+    RunPlan plan = self.plan();
     if (!plan.ok()) {
       return;
     }
     boolean powered = false;
+    boolean whole = true;
     for (RunPlan.Cell cell : plan.cells()) {
-      if (world.isBlockLoaded(cell.pos) && world.isBlockPowered(cell.pos)) {
+      if (!world.isBlockLoaded(cell.pos)) {
+        whole = false;
+      } else if (world.isBlockPowered(cell.pos)) {
         powered = true;
         break;
       }
     }
-    RunMotion want = RunMotion.of(origin.options(), powered);
+    if (!powered && !whole) {
+      return;
+    }
+    RunMotion want = RunMotion.of(self.options(), powered);
     for (RunPlan.Cell cell : plan.cells()) {
       if (!cell.shape.moving() || !world.isBlockLoaded(cell.pos)) {
         continue;
@@ -293,8 +303,10 @@ public final class EscalatorRuns {
   }
 
   /**
-   * Checks the run of the cell at {@code pos} is whole, as far as its loaded cells show, and takes
-   * the cell down with the rest if not (a run broken while part of it was not loaded).
+   * Checks the cells next to the one at {@code pos} are there, and takes it down with the rest of
+   * its run if one is not (a run broken while part of it was not loaded). A cell whose neighbour
+   * moves differently, and now and then the first landing, has the run's redstone looked at again,
+   * for a change that came while part of it was not loaded.
    */
   public static void verify(World world, BlockPos pos) {
     TileEntity te = world.getTileEntity(pos);
@@ -302,20 +314,27 @@ public final class EscalatorRuns {
       return;
     }
     TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
-    RunPlan plan = self.plan();
-    if (!plan.ok()) {
+    if (!self.hasRun()) {
       return;   // a cell placed by hand: nothing to be whole
     }
-    for (RunPlan.Cell cell : plan.cells()) {
-      if (cell.pos.equals(pos) || !world.isBlockLoaded(cell.pos)) {
+    boolean refresh = pos.equals(self.low());
+    RunMotion motion = world.getBlockState(pos).getValue(BlockEscalatorCell.MOTION);
+    for (BlockPos next : EscalatorPlanner.neighbours(self.low(), self.high(), self.options(),
+        pos)) {
+      if (!world.isBlockLoaded(next)) {
         continue;
       }
-      TileEntity other = world.getTileEntity(cell.pos);
+      TileEntity other = world.getTileEntity(next);
       if (!(other instanceof TileEntityEscalatorCell)
           || !((TileEntityEscalatorCell) other).sameRun(self)) {
         tearDown(world, pos, self, true);
         return;
       }
+      RunMotion theirs = world.getBlockState(next).getValue(BlockEscalatorCell.MOTION);
+      refresh |= motion != theirs && motion != RunMotion.STATIC && theirs != RunMotion.STATIC;
+    }
+    if (refresh) {
+      refreshMotion(world, pos);
     }
   }
 }

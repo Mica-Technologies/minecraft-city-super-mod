@@ -25,13 +25,14 @@ import net.minecraft.util.math.BlockPos;
  *
  * <p>An escalator may instead be <b>steep</b>, 1 up in 1 along ({@link #STEEP_RUN}, 45 degrees,
  * steeper than any real one but compact): every incline cell is {@link CellShape#STEEP}, four
- * steps 4 px deep and 4 px high. Its landings are {@code H + 3} to {@code H + 9} apart.</p>
+ * steps 4 px deep and 4 px high.</p>
  *
  * <p>The landings are the two blocks clicked, which become the run's end plates flush with the
  * floor. Between them along the run come {@code flats} flat moving steps (at least
  * {@link #MIN_FLATS}, real escalators have two to four at each end), split between the two ends,
  * and the incline: {@code rise * run} cells, the first a block above the lower floor. So the
- * landings of an escalator rising H must be {@code 2H + 3} to {@code 2H + 9} blocks apart.</p>
+ * landings of an escalator rising H must be at least {@code 2H + 3} blocks apart, or
+ * {@code H + 3} if it is steep, and at most {@link #MAX_ESCALATOR_FLATS} flats more.</p>
  *
  * @version 1.0
  * @since 2026.12
@@ -45,15 +46,18 @@ public final class EscalatorPlanner {
   /** Inclined walkway cells a block of rise (1 in 5). */
   public static final int RAMP_RUN = 5;
   /** The highest escalator, blocks of rise. */
-  public static final int MAX_ESCALATOR_RISE = 12;
-  /** The highest inclined walkway, blocks of rise. */
-  public static final int MAX_RAMP_RISE = 3;
+  public static final int MAX_ESCALATOR_RISE = 64;
   /** The fewest flat moving cells between the landings and the incline (both ends together). */
   public static final int MIN_FLATS = 2;
   /** The most flat steps an escalator may have (both ends together); past that, use a walkway. */
-  public static final int MAX_ESCALATOR_FLATS = 8;
-  /** The longest run, blocks from landing to landing. */
-  public static final int MAX_LENGTH = 64;
+  public static final int MAX_ESCALATOR_FLATS = 32;
+  /**
+   * The longest run, blocks from landing to landing: what a server at the usual view distance of
+   * 10 has loaded around a player at its middle, since a run is built and changed only whole.
+   */
+  public static final int MAX_LENGTH = 256;
+  /** The highest inclined walkway, blocks of rise: what fits in the longest run. */
+  public static final int MAX_RAMP_RISE = (MAX_LENGTH - 1 - MIN_FLATS) / RAMP_RUN;
   /** Blocks above every cell that a rider's head needs clear. */
   public static final int HEADROOM = 2;
 
@@ -172,52 +176,96 @@ public final class EscalatorPlanner {
       return RunPlan.fail(ERR + "long", rise, min, max, length);
     }
 
-    int run = runPerRise(options);
-    int incline = run * rise;
-    int flats = length - 1 - incline;
-    int topFlats = flats / 2;
-    int bottomFlats = flats - topFlats;
     int lanes = options.twoLanes() ? 2 : 1;
-    EnumFacing across = options.laneLeft() ? facing.rotateYCCW() : facing.rotateY();
-
     List<RunPlan.Cell> cells = new ArrayList<>(lanes * (length + 1));
     List<BlockPos> headroom = new ArrayList<>(lanes * (length + 1) * HEADROOM);
     for (int lane = 0; lane < lanes; lane++) {
-      int sides = sides(lanes, lane, options.laneLeft());
-      BlockPos base = low.offset(across, lane);
       for (int i = 0; i <= length; i++) {
-        CellShape shape;
-        int y;
-        if (i == 0) {
-          shape = CellShape.LANDING_LOW;
-          y = low.getY();
-        } else if (i == length) {
-          shape = CellShape.LANDING_HIGH;
-          y = high.getY();
-        } else {
-          int j = i - 1;
-          if (j < bottomFlats) {
-            shape = CellShape.FLAT;
-            y = low.getY();
-          } else if (j < bottomFlats + incline) {
-            int k = j - bottomFlats;
-            shape = kind != Kind.ESCALATOR ? CellShape.ramp(k)
-                : run == STEEP_RUN ? CellShape.STEEP : CellShape.step(k);
-            y = low.getY() + 1 + k / run;
-          } else {
-            shape = CellShape.FLAT;
-            y = high.getY();
-          }
-        }
-        BlockPos at = base.offset(facing, i);
-        at = new BlockPos(at.getX(), y, at.getZ());
-        cells.add(new RunPlan.Cell(at, shape, lane, sides, i));
+        RunPlan.Cell cell = cell(low, high, facing, options, length, lane, i);
+        cells.add(cell);
         for (int h = 1; h <= HEADROOM; h++) {
-          headroom.add(at.up(h));
+          headroom.add(cell.pos.up(h));
         }
       }
     }
     return RunPlan.of(low, high, facing, options, rise, length, cells, headroom);
+  }
+
+  /** The cell {@code i} along a lane of a run, without laying out the rest of it. */
+  private static RunPlan.Cell cell(BlockPos low, BlockPos high, EnumFacing facing,
+      EscalatorOptions options, int length, int lane, int i) {
+    int run = runPerRise(options);
+    int incline = run * (high.getY() - low.getY());
+    int flats = length - 1 - incline;
+    int bottomFlats = flats - flats / 2;
+    CellShape shape;
+    int y;
+    if (i == 0) {
+      shape = CellShape.LANDING_LOW;
+      y = low.getY();
+    } else if (i == length) {
+      shape = CellShape.LANDING_HIGH;
+      y = high.getY();
+    } else {
+      int k = i - 1 - bottomFlats;
+      if (k < 0) {
+        shape = CellShape.FLAT;
+        y = low.getY();
+      } else if (k < incline) {
+        shape = options.kind() != Kind.ESCALATOR ? CellShape.ramp(k)
+            : run == STEEP_RUN ? CellShape.STEEP : CellShape.step(k);
+        y = low.getY() + 1 + k / run;
+      } else {
+        shape = CellShape.FLAT;
+        y = high.getY();
+      }
+    }
+    BlockPos at = low.offset(facing, i).offset(across(facing, options), lane);
+    return new RunPlan.Cell(new BlockPos(at.getX(), y, at.getZ()), shape, lane,
+        sides(options.twoLanes() ? 2 : 1, lane, options.laneLeft()), i);
+  }
+
+  /** Which way the second lane lies from the first. */
+  private static EnumFacing across(EnumFacing facing, EscalatorOptions options) {
+    return options.laneLeft() ? facing.rotateYCCW() : facing.rotateY();
+  }
+
+  /**
+   * The cells next to the one at {@code pos} in a built run: before it, after it and in the other
+   * lane. A run with a cell missing always has a cell that finds its neighbour gone, so looking at
+   * these keeps the check of a run ({@link EscalatorRuns#verify}) the same small cost at any
+   * length. Empty if {@code pos} is not in the run.
+   */
+  public static List<BlockPos> neighbours(BlockPos low, BlockPos high, EscalatorOptions options,
+      BlockPos pos) {
+    List<BlockPos> found = new ArrayList<>(3);
+    int dx = high.getX() - low.getX();
+    int dz = high.getZ() - low.getZ();
+    if ((dx == 0) == (dz == 0)) {
+      return found;
+    }
+    EnumFacing facing = dx > 0 ? EnumFacing.EAST : dx < 0 ? EnumFacing.WEST
+        : dz > 0 ? EnumFacing.SOUTH : EnumFacing.NORTH;
+    int length = Math.abs(dx) + Math.abs(dz);
+    int along = (pos.getX() - low.getX()) * facing.getXOffset()
+        + (pos.getZ() - low.getZ()) * facing.getZOffset();
+    int lane = pos.getX() == low.getX() + facing.getXOffset() * along
+        && pos.getZ() == low.getZ() + facing.getZOffset() * along ? 0 : 1;
+    int lanes = options.twoLanes() ? 2 : 1;
+    if (along < 0 || along > length || lane >= lanes
+        || !cell(low, high, facing, options, length, lane, along).pos.equals(pos)) {
+      return found;
+    }
+    if (along > 0) {
+      found.add(cell(low, high, facing, options, length, lane, along - 1).pos);
+    }
+    if (along < length) {
+      found.add(cell(low, high, facing, options, length, lane, along + 1).pos);
+    }
+    if (lanes == 2) {
+      found.add(cell(low, high, facing, options, length, 1 - lane, along).pos);
+    }
+    return found;
   }
 
   /** The balustrade edges of a lane: both for one lane; the outer edge of each of two. */
