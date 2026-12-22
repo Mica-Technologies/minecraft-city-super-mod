@@ -1,15 +1,17 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Speed;
 import net.minecraft.util.EnumFacing;
 
 /**
  * The belt's arithmetic, world-free: how fast a run carries a rider and what to add to the
  * rider's motion each tick to get there.
  *
- * <p><b>Speed.</b> {@link #SPEED} is 0.025 blocks a tick along the run, 0.5 m/s, the speed of a
- * real escalator and a little under a real moving walk's 0.65. The step texture scrolls a pixel a
- * frame over eight frames held 2 and 3 ticks in turn, 8 px every 20 ticks and so a block every
- * 40: the same speed, so a rider standing still keeps pace with the steps.</p>
+ * <p><b>Speed.</b> A run's {@link Speed}: slow 0.4 m/s, normal ({@link #SPEED}, 0.025 blocks a
+ * tick) 0.5 m/s, the speed of a real escalator, fast 0.65 m/s, a real moving walk's, and express
+ * 0.9 m/s for walkways only. Each speed's step texture scrolls a pixel a frame with its frame
+ * times set to the same speed (normal: eight frames held 2 and 3 ticks in turn, 8 px every 20
+ * ticks), so a rider standing still keeps pace with the steps.</p>
  *
  * <p><b>Why motion, not position.</b> A rider is carried by adding to its motion before it moves
  * ({@code LivingUpdateEvent} runs ahead of {@code travel}), never by moving it: a position change
@@ -29,8 +31,8 @@ import net.minecraft.util.EnumFacing;
  */
 public final class EscalatorMotion {
 
-  /** Belt speed along the run, blocks a tick (0.5 m/s). */
-  public static final double SPEED = 0.025;
+  /** The normal belt speed along the run, blocks a tick (0.5 m/s). */
+  public static final double SPEED = Speed.NORMAL.blocksPerTick();
   /** What the game keeps of an entity's motion a tick, off the ground and on top of slipperiness. */
   public static final double AIR_DRAG = 0.91;
 
@@ -47,11 +49,17 @@ public final class EscalatorMotion {
    * {@code motion}, given the ground friction: zero for a landing or a stopped run.
    */
   public static double[] push(EnumFacing facing, RunMotion motion, double friction) {
+    return push(facing, motion, friction, Speed.NORMAL);
+  }
+
+  /** {@link #push(EnumFacing, RunMotion, double)} for a run at {@code speed}. */
+  public static double[] push(EnumFacing facing, RunMotion motion, double friction,
+      Speed speed) {
     int sign = motion.sign();
     if (sign == 0) {
       return new double[]{0, 0};
     }
-    double v = SPEED * (1 - friction) * sign;
+    double v = speed.blocksPerTick() * (1 - friction) * sign;
     return new double[]{facing.getXOffset() * v, facing.getZOffset() * v};
   }
 
@@ -60,7 +68,12 @@ public final class EscalatorMotion {
    * and does nothing itself: the game's own update (add, move, keep {@code friction}).
    */
   public static double settle(double friction, int ticks) {
-    double add = SPEED * (1 - friction);
+    return settle(friction, ticks, Speed.NORMAL);
+  }
+
+  /** {@link #settle(double, int)} for a run at {@code speed}. */
+  public static double settle(double friction, int ticks, Speed speed) {
+    double add = speed.blocksPerTick() * (1 - friction);
     double motion = 0;
     double moved = 0;
     for (int t = 0; t < ticks; t++) {

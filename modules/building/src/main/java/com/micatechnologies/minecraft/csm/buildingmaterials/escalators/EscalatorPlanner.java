@@ -23,6 +23,10 @@ import net.minecraft.util.math.BlockPos;
  * off). An inclined walkway climbs <b>1 in 5</b> (11.3 degrees, {@link #RAMP_RUN}), inside the
  * 12 degrees the standards allow a moving walk.</p>
  *
+ * <p>An escalator may instead be <b>steep</b>, 1 up in 1 along ({@link #STEEP_RUN}, 45 degrees,
+ * steeper than any real one but compact): every incline cell is {@link CellShape#STEEP}, four
+ * steps 4 px deep and 4 px high. Its landings are {@code H + 3} to {@code H + 9} apart.</p>
+ *
  * <p>The landings are the two blocks clicked, which become the run's end plates flush with the
  * floor. Between them along the run come {@code flats} flat moving steps (at least
  * {@link #MIN_FLATS}, real escalators have two to four at each end), split between the two ends,
@@ -36,6 +40,8 @@ public final class EscalatorPlanner {
 
   /** Escalator incline cells a block of rise (1 in 2). */
   public static final int ESCALATOR_RUN = 2;
+  /** A steep escalator's incline cells a block of rise (1 in 1). */
+  public static final int STEEP_RUN = 1;
   /** Inclined walkway cells a block of rise (1 in 5). */
   public static final int RAMP_RUN = 5;
   /** The highest escalator, blocks of rise. */
@@ -77,7 +83,13 @@ public final class EscalatorPlanner {
   private EscalatorPlanner() {
   }
 
-  /** The incline cells a block of rise for a kind of run, 0 for a level walkway. */
+  /** The incline cells a block of rise for a run, 0 for a level walkway. */
+  public static int runPerRise(EscalatorOptions options) {
+    return options.kind() == Kind.ESCALATOR && options.steep() ? STEEP_RUN
+        : runPerRise(options.kind());
+  }
+
+  /** The incline cells a block of rise for a kind of run at its usual slope. */
   public static int runPerRise(Kind kind) {
     switch (kind) {
       case ESCALATOR:
@@ -91,13 +103,23 @@ public final class EscalatorPlanner {
 
   /** The fewest blocks from landing to landing a run of this kind and rise needs. */
   public static int minLength(Kind kind, int rise) {
-    return runPerRise(kind) * rise + 1 + MIN_FLATS;
+    return minLength(EscalatorOptions.DEFAULT.withKind(kind), rise);
   }
 
   /** The most blocks from landing to landing a run of this kind and rise may have. */
   public static int maxLength(Kind kind, int rise) {
-    if (kind == Kind.ESCALATOR) {
-      return Math.min(MAX_LENGTH, ESCALATOR_RUN * rise + 1 + MAX_ESCALATOR_FLATS);
+    return maxLength(EscalatorOptions.DEFAULT.withKind(kind), rise);
+  }
+
+  /** The fewest blocks from landing to landing a run with these options and rise needs. */
+  public static int minLength(EscalatorOptions options, int rise) {
+    return runPerRise(options) * rise + 1 + MIN_FLATS;
+  }
+
+  /** The most blocks from landing to landing a run with these options and rise may have. */
+  public static int maxLength(EscalatorOptions options, int rise) {
+    if (options.kind() == Kind.ESCALATOR) {
+      return Math.min(MAX_LENGTH, runPerRise(options) * rise + 1 + MAX_ESCALATOR_FLATS);
     }
     return MAX_LENGTH;
   }
@@ -141,8 +163,8 @@ public final class EscalatorPlanner {
     EnumFacing facing = dx > 0 ? EnumFacing.EAST : dx < 0 ? EnumFacing.WEST
         : dz > 0 ? EnumFacing.SOUTH : EnumFacing.NORTH;
     int length = Math.abs(dx) + Math.abs(dz);
-    int min = minLength(kind, rise);
-    int max = maxLength(kind, rise);
+    int min = minLength(options, rise);
+    int max = maxLength(options, rise);
     if (length < min) {
       return RunPlan.fail(ERR + "short", rise, min, max, length);
     }
@@ -150,7 +172,7 @@ public final class EscalatorPlanner {
       return RunPlan.fail(ERR + "long", rise, min, max, length);
     }
 
-    int run = runPerRise(kind);
+    int run = runPerRise(options);
     int incline = run * rise;
     int flats = length - 1 - incline;
     int topFlats = flats / 2;
@@ -179,7 +201,8 @@ public final class EscalatorPlanner {
             y = low.getY();
           } else if (j < bottomFlats + incline) {
             int k = j - bottomFlats;
-            shape = kind == Kind.ESCALATOR ? CellShape.step(k) : CellShape.ramp(k);
+            shape = kind != Kind.ESCALATOR ? CellShape.ramp(k)
+                : run == STEEP_RUN ? CellShape.STEEP : CellShape.step(k);
             y = low.getY() + 1 + k / run;
           } else {
             shape = CellShape.FLAT;

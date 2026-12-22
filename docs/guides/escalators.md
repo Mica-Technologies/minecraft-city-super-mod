@@ -29,9 +29,11 @@ replaces is put back when it comes down.
 | Choice | Options |
 |---|---|
 | **Type** | **Escalator**, **Moving walkway** (level), **Inclined walkway** |
+| **Slope** | escalators only: **1 in 2** (about 27 degrees) or **1 in 1** (45 degrees, steep and compact) |
 | **Width** | **1 person** (one block wide) or **2 people** (two lanes side by side) |
 | **2nd lane** | for two people: to the **right** or the **left** of the landings you clicked, looking from the first to the second |
 | **Runs** | **Up** or **Down** (a level walkway: toward the second landing or the first) |
+| **Speed** | **Slow** (0.4 m/s), **Normal** (0.5 m/s), **Fast** (0.65 m/s), and for walkways **Express** (0.9 m/s) |
 | **Redstone** | power on any part of the run **stops it** (an emergency stop) or **reverses it** |
 | **Balustrade** | **Glass**, **Brushed steel** or **Panelled** (solid) |
 | **Steps** | **Aluminium**, **Yellow edges** (aluminium with yellow safety lines) or **Black** |
@@ -45,23 +47,26 @@ the run.
 | Type | Climbs | Rise | Landings apart (rise H) |
 |---|---|---|---|
 | Escalator | 1 up for 2 along (about 27 degrees) | 1 to 12 blocks | 2H + 3 to 2H + 9 |
+| Steep escalator | 1 up for 1 along (45 degrees) | 1 to 12 blocks | H + 3 to H + 9 |
 | Inclined walkway | 1 up for 5 along (about 11 degrees) | 1 to 3 blocks | 5H + 3 to 64 |
 | Moving walkway | level | none | 3 to 64 |
 
 So an escalator up one storey of four blocks needs its landings 11 to 17 blocks apart. The flat
 steps at each end take up the difference, as on a real escalator. Real escalators climb at 30
 degrees; on the block grid that would need steps of seven different heights, so CSM's climb one
-block in two, with steps to scale (8 px deep and 4 px high).
+block in two, with steps to scale (8 px deep and 4 px high). The steep option climbs a block for
+every block along, with smaller steps (4 px each way), for when there's no room for the longer
+one: a steep escalator up four blocks needs its landings only 7 to 13 blocks apart.
 
 The first step of the incline sits one block above the lower floor, and the last one ends level
 with the upper floor, so the upper floor needs an opening over the escalator.
 
 ## Riding
 
-Stand on the steps or pallets and you're carried at half a metre a second, the speed of a real
-escalator. Walk with it to go faster, against it to go slower, or sneak and still ride. Mobs ride
+Stand on the steps or pallets and you're carried at the speed you picked: half a metre a second
+(the speed of a real escalator) at Normal. Walk with it to go faster, against it to go slower, or sneak and still ride. Mobs ride
 too. Nobody takes fall damage stepping off at the bottom. The steps' grooves scroll at the speed
-you're carried, and stop when the run stops.
+you're carried, whatever the speed, and stop when the run stops.
 
 ## Redstone
 

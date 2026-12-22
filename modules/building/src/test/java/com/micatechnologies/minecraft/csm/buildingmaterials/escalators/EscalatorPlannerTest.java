@@ -308,7 +308,7 @@ class EscalatorPlannerTest {
     }
     assertNull(EscalatorOptions.unpack(3));            // kind 3 does not exist
     assertNull(EscalatorOptions.unpack(3 << 6));       // balustrade 3
-    assertNull(EscalatorOptions.unpack(1 << 12));      // a bit past the layout
+    assertNull(EscalatorOptions.unpack(1 << 15));      // a bit past the layout
     assertNull(EscalatorOptions.unpack(-1));
   }
 }

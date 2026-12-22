@@ -17,9 +17,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * The planner screen's Build: the two landings and the packed options. Fixed size (two longs and
  * an int), so nothing is allocated from what the client claims. The server trusts none of it:
  * the player must hold a planner whose first landing is the one sent, be able to edit blocks and
- * stand within reach of a landing; the options must unpack; the plan is made and checked against
- * the world again (every cell loaded, never loaded to look, and editable by this player); and a
- * survival player must carry the modules. The Building module's channel.
+ * stand within reach of a landing; the options must unpack (every choice a value that exists,
+ * and a slope and speed its kind may have: no steep walkway, no express escalator); the plan is
+ * made and checked against the world again (every cell loaded, never loaded to look, and
+ * editable by this player); and a survival player must carry the modules. The Building module's channel.
  *
  * @version 1.0
  * @since 2026.12

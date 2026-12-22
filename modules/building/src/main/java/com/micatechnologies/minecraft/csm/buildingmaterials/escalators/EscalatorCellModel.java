@@ -4,6 +4,7 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Balustrade;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Finish;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Speed;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Trim;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBakedModelWrappers;
 import java.util.ArrayList;
@@ -42,11 +43,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * floor plate, comb plate and newel. Every part follows the nosing line ({@link CellGeometry}), so
  * neighbouring cells meet. The blockstate's own model is empty but for its particle texture.
  *
- * <p><b>The moving steps.</b> The treads and risers wear an animated texture that scrolls a pixel
- * every two and a half ticks, the belt's own speed ({@link EscalatorMotion#SPEED}); a run going the other
- * way maps it the other way round, and a stopped run wears the still frame. So nothing about a
- * run costs anything a frame: it is chunk geometry like a stair, and the scroll is the atlas's
- * ordinary animated-texture upload, three 16 px sprites for every run in the world together. The
+ * <p><b>The moving steps.</b> The treads and risers wear an animated texture that scrolls at the
+ * run's own belt speed (one sprite a finish and {@link Speed}, its frame times set so the scroll
+ * matches {@link Speed#blocksPerTick}); a run going the other way maps it the other way round,
+ * and a stopped run wears the still frame. So nothing about a run costs anything a frame: it is
+ * chunk geometry like a stair, and the scroll is the atlas's ordinary animated-texture upload,
+ * twelve 16 px sprites for every run in the world together. The
  * geometry stays put and only the steps' grooves and seams travel, which reads as motion from any
  * distance a rider sees it from; moving the step solids themselves would need a special renderer
  * drawing every cell every frame.</p>
@@ -88,7 +90,10 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
         }
         for (Finish f : Finish.values()) {
           event.getMap().registerSprite(new ResourceLocation(TREAD + f.key()));
-          event.getMap().registerSprite(new ResourceLocation(TREAD + f.key() + MOVING));
+          for (Speed s : Speed.values()) {
+            event.getMap().registerSprite(
+                new ResourceLocation(TREAD + f.key() + MOVING + s.spriteSuffix()));
+          }
         }
         CACHE.invalidateAll();
       }
@@ -128,7 +133,7 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
     }
     EnumFacing facing = state.getValue(BlockEscalatorCell.FACING);
     RunMotion motion = state.getValue(BlockEscalatorCell.MOTION);
-    int key = look | facing.getHorizontalIndex() << 12 | motion.ordinal() << 14;
+    int key = look | facing.getHorizontalIndex() << 14 | motion.ordinal() << 16;
     Mesh mesh;
     try {
       mesh = CACHE.get(key, () -> new Mesh(look, facing, motion));
@@ -177,10 +182,11 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
       Balustrade balustrade = Balustrade.values()[Math.min(look >> 6 & 3, 2)];
       Finish finish = Finish.values()[Math.min(look >> 8 & 3, 2)];
       Trim trimColour = Trim.values()[Math.min(look >> 10 & 3, 2)];
+      Speed speed = Speed.values()[look >> 12 & 3];
       this.flow = motion == RunMotion.BACKWARD ? -1 : 1;
       boolean running = motion.sign() != 0;
       this.body = sprite(BODY);
-      this.tread = sprite(TREAD + finish.key() + (running ? MOVING : ""));
+      this.tread = sprite(TREAD + finish.key() + (running ? MOVING + speed.spriteSuffix() : ""));
       this.trim = sprite(TRIM + trimColour.key());
       this.glassPanel = balustrade == Balustrade.GLASS;
       this.panel = sprite(glassPanel ? GLASS : balustrade == Balustrade.STEEL ? STEEL : PANEL);
@@ -227,14 +233,17 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
         return;
       }
       if (shape.stepped()) {
-        float base = shape.nose0();
-        float t0 = base + 4;
-        float t1 = base + 8;
-        prism(0, 16, 0, 16, 0, 0, 0, 0, body, Face.BOTTOM);
-        flowTop(0, 8, t0, t0);
-        flowTop(8, 16, t1, t1);
-        riser(0, base, t0);
-        riser(8, t0, t1);
+        int n = shape.steps();
+        float depth = 16f / n;
+        float rise = (shape.nose1() - shape.nose0()) / n;
+        prism(0, 16, 0, 16, shape.underside(0), shape.underside(16), 0, 0, body, Face.BOTTOM);
+        float below = shape.nose0();
+        for (int i = 0; i < n; i++) {
+          float tread = shape.nose0() + rise * (i + 1);
+          flowTop(i * depth, (i + 1) * depth, tread, tread);
+          riser(i * depth, below, tread);
+          below = tread;
+        }
       } else {
         prism(0, 16, 0, 16, 0, 0, 0, 0, body, Face.BOTTOM);
         flowTop(0, 16, shape.nose0(), shape.nose1());
@@ -284,8 +293,9 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
       // skirt: from the floor (a landing's plate) to SKIRT over the nosing line
       float sw0 = left ? 0 : 16 - CellGeometry.SKIRT_DEPTH;
       float sw1 = sw0 + CellGeometry.SKIRT_DEPTH;
-      float b0 = landing ? 16 : 0;
-      prism(u0, u1, sw0, sw1, b0, b0, n0 + CellGeometry.SKIRT, n1 + CellGeometry.SKIRT, body,
+      float b0 = landing ? 16 : shape.underside(u0);
+      float b1 = landing ? 16 : shape.underside(u1);
+      prism(u0, u1, sw0, sw1, b0, b1, n0 + CellGeometry.SKIRT, n1 + CellGeometry.SKIRT, body,
           faces(left, newel, Face.TOP));
       // panel
       float pw0 = glassPanel ? (left ? 0.25f : 15.25f) : sw0;
@@ -386,11 +396,16 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
       return flat >= 2;
     }
 
-    /** Texture coordinates by position, each range kept inside the sprite. */
-    private static float[][] uvs(float[][] p, Face f) {
+    /**
+     * Texture coordinates by position, each range kept inside the sprite. A side face's v is
+     * taken above the nosing line's climb, so a sheared part (a skirt, a panel, a handrail) keeps
+     * its texture's height all along an incline instead of being squashed at its upper end.
+     */
+    private float[][] uvs(float[][] p, Face f) {
+      boolean side = f == Face.LEFT || f == Face.RIGHT;
       float lo = Float.MAX_VALUE;
       for (float[] v : p) {
-        lo = Math.min(lo, v[1]);
+        lo = Math.min(lo, v[1] - (side ? climb(v[0]) : 0));
       }
       lo = (float) Math.floor(lo / 16) * 16;
       float[][] uv = new float[4][];
@@ -405,7 +420,7 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
             break;
           case LEFT:
           case RIGHT:
-            uv[i] = new float[]{clamp(u), 16 - clamp(y - lo)};
+            uv[i] = new float[]{clamp(u), 16 - clamp(y - climb(u) - lo)};
             break;
           default:
             uv[i] = new float[]{clamp(w), 16 - clamp(y - lo)};
@@ -413,6 +428,11 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
         }
       }
       return uv;
+    }
+
+    /** How far the nosing line has climbed by {@code u}, px (0 on a level cell). */
+    private float climb(float u) {
+      return shape.nose(clamp(u)) - shape.nose0();
     }
 
     private static float clamp(float v) {
