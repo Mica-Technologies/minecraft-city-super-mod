@@ -55,7 +55,8 @@ public class BlockBaggageCarousel extends AbstractBlock implements ICsmTrafficPo
   public static final PropertyBool STOPPED = PropertyBool.create("stopped");
 
   /** The skirt's top, which is what a player stands on or bumps into. */
-  private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 0, 0, 1, 7.6 / 16.0, 1);
+  private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 0, 0, 1,
+      ConveyorCell.CAROUSEL_TOP, 1);
 
   private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
 

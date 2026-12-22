@@ -278,6 +278,29 @@ class ConveyorCollisionTest {
   }
 
   @Test
+  void bagsRideOffAFeedHeadOntoACarousel() {
+    for (int dir = 0; dir < 4; dir++) {
+      for (double[] size : SIZES) {
+        Line line = new Line();
+        int[] end = lay(line, dir, ConveyorType.BELT, ConveyorType.FEED, ConveyorType.BELT);
+        for (int k = 2; k <= 3; k++) {   // the last two pieces are the carousel's
+          int x = k * ConveyorDirs.dx(dir);
+          int z = k * ConveyorDirs.dz(dir);
+          line.cell(x, 0, z, new ConveyorCell(ConveyorCell.Kind.FLAT, dir, ConveyorCell.CAROUSEL,
+              0, false, false, false, false, null));
+          line.world.put(BeltItem.pack(x, 0, z), new AxisAlignedBB[]{
+              new AxisAlignedBB(x, 0, z, x + 1, ConveyorCell.CAROUSEL_TOP, z + 1)});
+        }
+        line.solid.add(BeltItem.pack(end[0], end[1], end[2]));
+        line.block(end[0], end[1], end[2], FULL);
+        BeltItem it = item(0.5, ConveyorCell.BELT, 0.5, size[0]);
+        assertEquals(ConveyorMotion.Outcome.HELD, ride(line, it, size, "onto a carousel going "
+            + EnumFacing.byHorizontalIndex(dir) + ", " + size[0] + " wide"));
+      }
+    }
+  }
+
+  @Test
   void aBagStartsDownAShaftOnlyOnceItIsClearOfTheBeltItCameFrom() {
     for (ConveyorType shaft : new ConveyorType[]{ConveyorType.CHUTE, ConveyorType.LIFT_DOWN}) {
       Line line = new Line();

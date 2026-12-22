@@ -14,6 +14,7 @@ everything stands on y 4. The site, in world blocks:
                                    rollers, a tag reader, swing-arm, pop-up and right-angle gates,
                                    three accumulation zones, a status panel, an E-stop and a
                                    pull-cord, and a splitter into three claim chests
+  carousels  34..42     4..15      a claim carousel filled by a feed head, and a make-up carousel
   loops      0..30      24..40     a closed corner loop that runs forever, a lift up to an overhead
                                    belt and a drop chute back down, a two-wide run with its
                                    slopes, and a two-wide ring
@@ -38,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mcmcp_orchestrator import Orchestrator  # noqa: E402
 
-AREAS = ('hall', 'loops', 'bags', 'arrays', 'alarm', 'escalators')
+AREAS = ('hall', 'carousels', 'loops', 'bags', 'arrays', 'alarm', 'escalators')
 
 ap = argparse.ArgumentParser(description='Build the conveyors release demo world.')
 ap.add_argument('--instance', required=True, help="the dev game's id, e.g. run-f2eb58")
@@ -224,6 +225,23 @@ def hall():
     put(29, Y, z + 2, 'conveyor_beacon', 1)
     put(29, Y, z - 2, 'conveyor_buzzer', 1)
     flush()
+
+
+def carousels():
+    feed = [bag_stack(i, b, 1) for i, b in enumerate(BAGS[:7])]
+    put(34, Y + 2, 13, 'minecraft:chest', 2, chest_items(feed))
+    put(34, Y + 1, 13, 'minecraft:hopper', 0)
+    put(34, Y, 13, 'conveyor_tail_roller', E)
+    run(35, 13, 1, E)
+    put(36, Y, 13, 'conveyor_feed_head', E)
+    fill(37, Y, 13, 42, Y, 14, 'airport_baggage_carousel')
+    sign(39, Y, 16, 8, 'Claim carousel', 'fed by the', 'feed head')
+    fill(37, Y, 5, 42, Y, 7, 'conveyor_makeup_carousel')
+    sign(39, Y, 9, 8, 'Make-up carousel')
+    flush()
+    cmds(['summon minecraft:item %d.5 %d.7 %d.5 {Item:{id:"csm:baggage_%s",Count:1b},'
+          'PickupDelay:32767}' % (x, Y, z, b)
+          for (x, z), b in zip(((38, 5), (41, 5), (40, 7)), BAGS[6:9])], quiet=True)
 
 
 def loops():
