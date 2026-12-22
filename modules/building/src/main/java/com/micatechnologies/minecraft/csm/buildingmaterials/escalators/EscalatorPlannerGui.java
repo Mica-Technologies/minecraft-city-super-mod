@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.CsmBuilding;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Balustrade;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Finish;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Kind;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Speed;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Trim;
 import java.io.IOException;
 import net.minecraft.client.gui.GuiButton;
@@ -19,7 +20,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * The Escalator Planner's screen: eight choices, a status line that plans and checks the run
+ * The Escalator Planner's screen: ten choices (the slope shown for escalators only), a status line that plans and checks the run
  * against the client's world as the choices change, and Preview (outline the run in the world)
  * and Build (ask the server, which checks it all again). The choices are remembered for the next
  * run planned this session.
@@ -31,16 +32,20 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class EscalatorPlannerGui extends GuiScreen {
 
   private static final int BTN_KIND = 0;
-  private static final int BTN_WIDTH = 1;
-  private static final int BTN_LANE = 2;
-  private static final int BTN_DIRECTION = 3;
-  private static final int BTN_REDSTONE = 4;
-  private static final int BTN_BALUSTRADE = 5;
-  private static final int BTN_FINISH = 6;
-  private static final int BTN_TRIM = 7;
-  private static final int BTN_PREVIEW = 8;
-  private static final int BTN_BUILD = 9;
-  private static final int BTN_CANCEL = 10;
+  private static final int BTN_SLOPE = 1;
+  private static final int BTN_WIDTH = 2;
+  private static final int BTN_LANE = 3;
+  private static final int BTN_DIRECTION = 4;
+  private static final int BTN_SPEED = 5;
+  private static final int BTN_REDSTONE = 6;
+  private static final int BTN_BALUSTRADE = 7;
+  private static final int BTN_FINISH = 8;
+  private static final int BTN_TRIM = 9;
+  private static final int CHOICES = 10;
+  private static final int ROWS = CHOICES / 2;
+  private static final int BTN_PREVIEW = 10;
+  private static final int BTN_BUILD = 11;
+  private static final int BTN_CANCEL = 12;
 
   private static final int W = 150;
   private static final int H = 20;
@@ -52,7 +57,7 @@ public class EscalatorPlannerGui extends GuiScreen {
   private final BlockPos first;
   private final BlockPos second;
   private EscalatorOptions options;
-  private final GuiButton[] choice = new GuiButton[8];
+  private final GuiButton[] choice = new GuiButton[CHOICES];
   private GuiButton build;
   private RunPlan plan;
   private RunPlan.Problem problem;
@@ -60,7 +65,12 @@ public class EscalatorPlannerGui extends GuiScreen {
   public EscalatorPlannerGui(BlockPos first, BlockPos second) {
     this.first = first;
     this.second = second;
-    this.options = guess(first, second, remembered);
+    this.options = guess(first, second, remembered).normalised();
+  }
+
+  /** Where the first row of choices starts. */
+  private int top() {
+    return height / 2 - GAP * 3 - 10;
   }
 
   /** Level landings are a walkway; landings at different heights are not. */
@@ -76,12 +86,12 @@ public class EscalatorPlannerGui extends GuiScreen {
     buttonList.clear();
     int left = width / 2 - W - 4;
     int right = width / 2 + 4;
-    int y = height / 2 - GAP * 3 - 10;
-    for (int i = 0; i < 8; i++) {
+    int y = top();
+    for (int i = 0; i < CHOICES; i++) {
       choice[i] = new GuiButton(i, i % 2 == 0 ? left : right, y + (i / 2) * GAP, W, H, "");
       buttonList.add(choice[i]);
     }
-    int by = y + 4 * GAP + 28;
+    int by = y + ROWS * GAP + 28;
     int bw = (2 * W + 8 - 8) / 3;
     buttonList.add(new GuiButton(BTN_PREVIEW, left, by, bw, H,
         I18n.format("gui.csm.escalator.preview")));
@@ -101,6 +111,9 @@ public class EscalatorPlannerGui extends GuiScreen {
   private void refresh() {
     boolean level = options.kind() == Kind.WALKWAY;
     choice[BTN_KIND].displayString = line("type", options.kind().key());
+    choice[BTN_SLOPE].displayString = line("slope", options.steep() ? "steep" : "normal");
+    choice[BTN_SLOPE].visible = options.kind() == Kind.ESCALATOR;
+    choice[BTN_SPEED].displayString = line("speed", options.speed().key());
     choice[BTN_WIDTH].displayString = line("width", options.twoLanes() ? "2" : "1");
     choice[BTN_LANE].displayString = line("lane", options.laneLeft() ? "left" : "right");
     choice[BTN_LANE].enabled = options.twoLanes();
@@ -151,6 +164,24 @@ public class EscalatorPlannerGui extends GuiScreen {
     return ItemStack.EMPTY;
   }
 
+  /** The next speed on the screen's cycle that this kind of run may have. */
+  private static Speed nextSpeed(EscalatorOptions o) {
+    Speed[] order = Speed.ORDER;
+    int at = 0;
+    for (int i = 0; i < order.length; i++) {
+      if (order[i] == o.speed()) {
+        at = i;
+      }
+    }
+    for (int step = 1; step <= order.length; step++) {
+      Speed s = order[(at + step) % order.length];
+      if (s.allowedFor(o.kind())) {
+        return s;
+      }
+    }
+    return Speed.NORMAL;
+  }
+
   private static <T extends Enum<T>> T next(T value, T[] values) {
     return values[(value.ordinal() + 1) % values.length];
   }
@@ -159,7 +190,13 @@ public class EscalatorPlannerGui extends GuiScreen {
   protected void actionPerformed(GuiButton button) throws IOException {
     switch (button.id) {
       case BTN_KIND:
-        options = options.withKind(next(options.kind(), Kind.values()));
+        options = options.withKind(next(options.kind(), Kind.values())).normalised();
+        break;
+      case BTN_SLOPE:
+        options = options.withSteep(!options.steep());
+        break;
+      case BTN_SPEED:
+        options = options.withSpeed(nextSpeed(options));
         break;
       case BTN_WIDTH:
         options = options.withTwoLanes(!options.twoLanes());
@@ -207,7 +244,7 @@ public class EscalatorPlannerGui extends GuiScreen {
   @Override
   public void drawScreen(int mouseX, int mouseY, float partialTicks) {
     drawDefaultBackground();
-    int top = height / 2 - GAP * 3 - 10;
+    int top = top();
     drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.title"), width / 2,
         top - 24, 0xFFFFFF);
     drawCenteredString(fontRenderer, I18n.format("gui.csm.escalator.landings",
@@ -224,7 +261,7 @@ public class EscalatorPlannerGui extends GuiScreen {
           plan.rise(), plan.cells().size());
       colour = 0x60FF60;
     }
-    int sy = top + 4 * GAP + 6;
+    int sy = top + ROWS * GAP + 6;
     for (String l : fontRenderer.listFormattedStringToWidth(status, 2 * W + 8)) {
       drawCenteredString(fontRenderer, l, width / 2, sy, colour);
       sy += 10;

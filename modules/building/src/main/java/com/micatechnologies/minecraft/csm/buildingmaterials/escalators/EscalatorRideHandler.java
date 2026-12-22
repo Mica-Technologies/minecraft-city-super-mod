@@ -1,8 +1,10 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorOptions.Speed;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
@@ -22,7 +24,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  * drops down a descending escalator never add up to fall damage at the bottom.</p>
  *
  * <p>Cost: one block-state read a living entity a tick (two for one a few pixels above a block's
- * floor, as on a ramp), and nothing more for an entity not on a run. Registered on both sides from
+ * floor, as on a ramp), and for a rider on a moving cell one tile-entity lookup for the run's
+ * speed; nothing more for an entity not on a run. Registered on both sides from
  * the Building module's pre-initialisation.</p>
  *
  * @version 1.0
@@ -79,8 +82,12 @@ public final class EscalatorRideHandler {
     }
     double friction = EscalatorMotion.friction(
         state.getBlock().getSlipperiness(state, world, pos, e));
+    // the run's speed is on its tile entity: one map lookup, for a rider on a moving cell only
+    TileEntity te = world.getTileEntity(pos);
+    Speed speed = te instanceof TileEntityEscalatorCell
+        ? ((TileEntityEscalatorCell) te).options().speed() : Speed.NORMAL;
     double[] push = EscalatorMotion.push(state.getValue(BlockEscalatorCell.FACING), motion,
-        friction);
+        friction, speed);
     e.motionX += push[0];
     e.motionZ += push[1];
   }

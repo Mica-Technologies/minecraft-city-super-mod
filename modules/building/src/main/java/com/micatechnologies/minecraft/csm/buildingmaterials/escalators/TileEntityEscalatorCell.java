@@ -118,7 +118,8 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
   }
 
   /**
-   * What the model draws from: shape (4 bits), sides (2), balustrade (2), finish (2), trim (2).
+   * What the model draws from: shape (4 bits), sides (2), balustrade (2), finish (2), trim (2),
+   * speed (2, which moving tread sprite).
    */
   public int look() {
     return look(shape, sides, options);
@@ -129,7 +130,8 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
         | (sides & 3) << 4
         | options.balustrade().ordinal() << 6
         | options.finish().ordinal() << 8
-        | options.trim().ordinal() << 10;
+        | options.trim().ordinal() << 10
+        | options.speed().ordinal() << 12;
   }
 
   @Override

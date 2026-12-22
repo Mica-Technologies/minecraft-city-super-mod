@@ -29,10 +29,14 @@ with Building alone gets them.
 3. The screen picks the **type** (escalator, moving walkway, inclined walkway), the **width**
    (one person, one lane; two people, two lanes, the second to the right or the left), the
    **direction** (up or down; for a level walkway, toward the second landing or the first),
-   **redstone** (stops it, or reverses it), the **balustrade** (glass, brushed steel, panelled),
+   **redstone** (stops it, or reverses it), the **slope** (escalators only: 1 in 2, or the steep
+   1 in 1; the button is hidden for a walkway), the **speed** (slow, normal, fast, and express
+   for walkways only), the **balustrade** (glass, brushed steel, panelled),
    the **steps** (aluminium, aluminium with yellow edges, black) and the **handrail** colour,
    which is also the comb plates' (black, red, blue). Its status line plans and checks the run
-   against the client's world on every change.
+   against the client's world on every change. Changing the type drops a choice the new type
+   cannot have (`EscalatorOptions.normalised`: a steep walkway back to 1 in 2, an express
+   escalator to fast).
 4. **Preview** outlines every cell green, the headroom above it faint blue and the block in the
    way red, for 30 s or until the planner is put away (`EscalatorPreview`, a few hundred lines in
    `RenderWorldLastEvent`, nothing while there is no preview).
@@ -54,18 +58,30 @@ shapes) or a clean ratio. CSM's escalator climbs **1 in 2** (26.6 degrees,
 **1 in 5** (11.3 degrees, `RAMP_RUN`), inside the 12 degrees EN 115 allows a moving walk, as five
 smooth ramp phases `RAMP_0` to `RAMP_4` (3.2 px a cell).
 
+**The steep escalator.** The owner asked for a 1 in 1 option beside the 1 in 2 (45 degrees,
+steeper than the 35 degrees any real one is allowed, but compact). `STEEP_RUN` = 1: every
+incline cell is the one shape `STEEP`, a block of rise over a block along, with **four** steps
+4 px deep and 4 px high. Two 8 px steps would have been the obvious split, but a rider's feet
+sit on collision half way up each tread (below), so an 8 px riser would sink them 4 px into the
+front of a step and float them 4 px over its back; four 4 px steps keep the same 2 px either
+way, and the same 4 px risers, as the approved 1 in 2. Its truss underside runs a block under
+the nosing line (`CellShape.underside`), so it follows the 45 degree line into the empty block
+below each cell rather than stepping down a block at a time; the 1 in 2 shapes keep their
+underside on the block's floor. `STEEP` is the last `CellShape`, so no saved ordinal moved.
+
 **The run.** The two clicked blocks become the landings (`LANDING_LOW`, `LANDING_HIGH`), full
 blocks flush with the floor they replace. Between them along the run: flat moving steps (`FLAT`,
 also full blocks), at least `MIN_FLATS` = 2, split between the ends (the odd one at the foot),
 and the incline, `rise * run` cells, the first one block above the lower floor and the last ending
 flush with the upper floor's top. So an escalator rising H needs its landings
-**2H + 3 to 2H + 9** blocks apart (`MAX_ESCALATOR_FLATS` = 8: past that, use a walkway), an
+**2H + 3 to 2H + 9** blocks apart (`MAX_ESCALATOR_FLATS` = 8: past that, use a walkway), a
+steep escalator **H + 3 to H + 9**, an
 inclined walkway **5H + 3 to 64**, a level walkway **3 to 64**. Rises: escalator 1 to 12, ramp 1
 to 3. The landings must line up along X or Z.
 
 **The nosing line.** Each shape is described by N(u), the line through the step nosings (or a
-pallet's surface), at u = 0 and 16 px: level cells 16, `STEP_0` 0 to 8, `STEP_1` 8 to 16, each
-ramp phase a fifth of a block. Every part follows it: the skirt's top at N + 5 (`SKIRT`, a pixel
+pallet's surface), at u = 0 and 16 px: level cells 16, `STEP_0` 0 to 8, `STEP_1` 8 to 16,
+`STEEP` 0 to 16, each ramp phase a fifth of a block. Every part follows it: the skirt's top at N + 5 (`SKIRT`, a pixel
 over the tallest tread), the balustrade panel to N + 14 and the handrail on top to N + 16 (0.94 m
 over the nosings; codes ask 0.9 to 1.1). `EscalatorPlannerTest` checks N is continuous from
 landing to landing for every rise and length.
@@ -86,13 +102,16 @@ One block, `escalator_cell`, for every cell of every run. **Block state**: `faci
 run climbs, or runs from the first landing to the second) and `motion` (`RunMotion`: `forward`,
 `backward`, `stopped`, and `static` for a landing), both in metadata, so the ride handler and the
 model read no tile entity for them. **Tile entity** (`TileEntityEscalatorCell`): the run's two
-landings (`lo`, `hi`) and packed options (`op`, `EscalatorOptions.pack`, 12 bits), its shape
+landings (`lo`, `hi`) and packed options (`op`, `EscalatorOptions.pack`, 15 bits: the three top bits, steep and speed, were added
+after the first release and read as 1 in 2 at normal speed when clear, so older runs keep their
+layout and pace), its shape
 (`sh`), balustrade sides (`sd`), the replaced block and whether a module was spent on it (`pd`).
 Never ticked; `getBakedModelKey` is the look, so a sync that changes nothing drawn rebuilds
 nothing.
 
 **Collision** (`CellGeometry.localBoxes`): a level cell is a full block. A sloped cell is eight
-columns 2 px long, an incline's at N + 2 (half way between a tread's front and back) rising a
+columns 2 px long (sixteen 1 px long on `STEEP`, `STEEP_COLUMN`, so it too rises a pixel a
+column), an incline's at N + 2 (half way between a tread's front and back) rising a
 pixel a column, a ramp's on its surface, so a rider climbs it a pixel at a time with the game's
 own step-up rather than a quarter-block jolt each tread. Each balustrade edge is a 2 px slab up
 to the handrail's top, leaving a one-lane run a 12 px (0.75 block) lane for a 0.6 wide player.
@@ -123,18 +142,29 @@ descending step):
   side that moves it: a player on its own client (`isUser()`; the server checks the move as for
   any player), everything else on the server. That is vanilla's split for who steers a vehicle.
 
-**Speed** (`SPEED`): 0.025 blocks a tick along the run, 0.5 m/s, a real escalator's speed and a
-little under a real moving walk's 0.65. Ground friction keeps `f = slipperiness x 0.91` a tick, so
-the push is `SPEED x (1 - f)`, which settles at exactly `SPEED` (`EscalatorMotionTest`), reaches
-95% in five ticks, and lets a rider stepping off coast a tick or two. **Why motion and not
+**Speed** (`EscalatorOptions.Speed`, per run): slow 0.4 m/s (0.02 blocks a tick), normal
+0.5 m/s (0.025, `SPEED`, a real escalator's), fast 0.65 m/s (0.0325, a real moving walk's) and
+express 0.9 m/s (0.045) for level and inclined walkways only. `NORMAL` is ordinal 0, so a run
+saved without a speed is normal; `Speed.ORDER` is the screen's order. Ground friction keeps
+`f = slipperiness x 0.91` a tick, so the push is `v x (1 - f)`, which settles at exactly `v`
+(`EscalatorMotionTest`, `EscalatorSteepAndSpeedTest`), reaches 95% in five ticks at every speed, and lets a rider stepping off coast a tick or two. **Why motion and not
 position**: `LivingUpdateEvent` runs before the game takes the previous position for drawing, so
 moving the entity there would show the belt's share as a jump every tick; motion goes through the
 one ordinary move, which interpolates, collides, climbs the incline's pixel steps and adds the
 rider's own walking: with the belt faster, against it slower, sneaking still carried (vanilla's
 sneak edge guard allows a 1 px drop).
 
+**Riding the steep incline.** The push is horizontal on every slope; the climb is the game's own
+step-up against each 1 px column, the descent its ground contact. At the fastest an escalator
+goes (0.52 px a tick) a rider crosses at most one column a tick, so it climbs or drops at most
+a pixel a tick on the incline, well inside the 1.25 px an entity on the ground falls a tick, so
+it never leaves the steps going down; onto the first step and off the last it meets the same
+2.5 px and 1.5 px edges the 1 in 2 has. `EscalatorSteepAndSpeedTest` carries a rider tick by
+tick up and down every kind of run at every speed it may have and checks exactly that.
+
 **Cost**: one block-state read a living entity a tick (two for one a few pixels into a block, as
-on a ramp), nothing more off a run; no tile entity is read.
+on a ramp), nothing more off a run; a rider on a moving cell adds one tile-entity lookup for
+its run's speed (the state's metadata is full: facing and motion).
 
 ## Drawn by a baked model
 
@@ -142,23 +172,27 @@ on a ramp), nothing more off a run; no tile entity is read.
 from the cell's look (`LOOK`, an unlisted property from the tile entity) and its state, with
 `UnpackedBakedQuad`s in the cell's frame turned to the facing (`CellGeometry.point`): treads and
 risers, the body and its stepped underside, skirts, balustrade panels, handrails, a landing's
-floor plate, comb plate and newel. Cached by look, facing and motion (2,048 entries), dropped on
+floor plate, comb plate and newel. Cached by look (shape, sides, finishes, speed), facing and motion (2,048 entries), dropped on
 re-stitch. Glass balustrades draw in the translucent pass, everything else in the solid pass;
 faces flush with the block's sides are listed under that side so a solid neighbour culls them.
 No ambient occlusion: parts reach into the block above, where vanilla's occlusion samples the
 wrong neighbours.
 
-**The moving steps** are an animated texture, not a renderer. `tread_<finish>_moving` is eight
-frames, each the still tread moved a pixel down v, held 2 and 3 ticks in turn: 8 px every 20
-ticks, a block every 40, `SPEED` exactly, so a rider standing still keeps pace with the seams.
+**The moving steps** are an animated texture, not a renderer. `tread_<finish>_moving<speed>` is
+eight frames, each the still tread moved a pixel down v, one sprite a finish and speed
+(suffix `Speed.spriteSuffix`: none for normal, `_slow`, `_fast`, `_express`), the look's speed
+bits picking it. Each `.mcmeta` holds frame i from tick floor(i / v) over the fewest whole 8 px
+periods that end on a whole tick, so every speed loops exactly: normal 2 and 3 ticks in turn
+over 20, slow 25 ticks, fast 13 periods in 200, express 9 in 100. A rider standing still keeps
+pace with the seams at every speed.
 The model maps v along the direction of travel (on a riser, up), the other way round for a run
 going backward, and a stopped run wears the still sprite. **Cost**: nothing a frame; a run is
 chunk geometry like a stair, and the scroll is the atlas's ordinary animated-sprite upload for
-three 16 px sprites, shared by every run in the world. The step solids themselves stay put and
+twelve 16 px sprites, shared by every run in the world. The step solids themselves stay put and
 only the grooves and seams travel, which reads as motion at any distance a rider looks from; a
 special renderer moving real step solids would draw every cell every frame.
 
-**Textures**: 10 new 16 px block sprites (three still treads, three moving, the landing plate,
+**Textures**: 19 new 16 px block sprites (three still treads, twelve moving, the landing plate,
 the steel and panelled balustrades, the module's side) and the planner's icon; glass and the
 skirt reuse Stairs & Railings' `glass` and `stainless`, the handrails vanilla's black, red and
 blue concrete.

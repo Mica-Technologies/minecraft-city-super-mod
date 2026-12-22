@@ -13,8 +13,12 @@ only a particle texture. What is written here is what that model and the tab nee
   steps or pallets, grooves running along the run (texture v), a dark seam every 8 px across it
   (an escalator step is 8 px deep), and for ``safety`` yellow demarcation either side of each
   seam and along both edges. The moving sprite is eight frames, each the still one moved a pixel
-  down v, held 2 and 3 ticks in turn: 8 px every 20 ticks, a block every 40, the belt's 0.025
-  blocks a tick (EscalatorMotion.SPEED). The model maps v along the direction of travel.
+  down v, one copy a belt speed (``_moving`` normal, ``_moving_slow``, ``_moving_fast``,
+  ``_moving_express``: EscalatorOptions.Speed) whose ``.mcmeta`` holds each frame for as long as
+  the belt takes to move a pixel. Frame i starts at tick floor(i / v) for v px a tick, over the
+  fewest whole 8 px periods that end on a whole tick, so the loop is exact: normal (0.4 px a
+  tick) is 2 and 3 ticks in turn over 20 ticks, slow 25 ticks, fast 13 periods in 200, express
+  9 periods in 100. The model maps v along the direction of travel.
 * **The landing plate**, the **brushed steel** and **panelled** balustrades. Glass, the skirt
   (stainless) and the handrail colours are reused: the Stairs & Railings glass and stainless, and
   vanilla's concrete for black, red and blue.
@@ -23,9 +27,11 @@ only a particle texture. What is written here is what that model and the tab nee
 Blockstates and models: the cell's 16 states (facing x motion) all name the one particle-only
 model; the module is a plain cube.
 """
+import math
 import os
 import random
 import sys
+from fractions import Fraction
 
 from PIL import Image
 
@@ -49,8 +55,21 @@ FRAME = (120, 124, 130)
 CRATE = (150, 118, 78)
 
 FINISHES = ("aluminium", "safety", "black")
-FRAMES = 8          # moving tread frames, a pixel each
-FRAME_TICKS = (2, 3)  # held in turn: 20 ticks for the 8 px period
+FRAMES = 8          # moving tread frames, a pixel each: the tread pattern repeats every 8 px
+
+# EscalatorOptions.Speed: sprite suffix and belt speed in blocks a tick (exact fractions)
+SPEEDS = (("", Fraction(1, 40)), ("_slow", Fraction(1, 50)), ("_fast", Fraction(13, 400)),
+          ("_express", Fraction(9, 200)))
+
+
+def frame_times(blocks_per_tick):
+    """The moving sprite's frame list for a belt speed: (index, ticks) pairs."""
+    v = blocks_per_tick * 16                      # px a tick, under 1 so no frame is skipped
+    periods = 1
+    while (FRAMES * periods / v).denominator != 1:
+        periods += 1
+    starts = [math.floor(i / v) for i in range(FRAMES * periods + 1)]
+    return [(i % FRAMES, starts[i + 1] - starts[i]) for i in range(FRAMES * periods)]
 
 
 def tread(finish):
@@ -83,11 +102,13 @@ def moving(finish):
 
 for _f in FINISHES:
     C.textures["tread_" + _f] = (lambda f: (lambda: tread(f)))(_f)
-    C.textures["tread_%s_moving" % _f] = (lambda f: (lambda: moving(f)))(_f)
-    C.extra["textures/blocks/escalators/tread_%s_moving.png.mcmeta" % _f] = (
-        '{\n  "animation": {\n    "frames": [\n' + ",\n".join(
-            '      {"index": %d, "time": %d}' % (k, FRAME_TICKS[k % 2]) for k in range(FRAMES))
-        + '\n    ]\n  }\n}\n')
+    for _suffix, _speed in SPEEDS:
+        _name = "tread_%s_moving%s" % (_f, _suffix)
+        C.textures[_name] = (lambda f: (lambda: moving(f)))(_f)
+        C.extra["textures/blocks/escalators/%s.png.mcmeta" % _name] = (
+            '{\n  "animation": {\n    "frames": [\n' + ",\n".join(
+                '      {"index": %d, "time": %d}' % ft for ft in frame_times(_speed))
+            + '\n    ]\n  }\n}\n')
 
 
 @C.texture("landing_plate")
@@ -347,6 +368,20 @@ LANG = {
     "gui.csm.escalator.trim.black": ("Black", "Schwarz", "Negro", "Svart"),
     "gui.csm.escalator.trim.red": ("Red", "Rot", "Rojo", "Röd"),
     "gui.csm.escalator.trim.blue": ("Blue", "Blau", "Azul", "Blå"),
+    "gui.csm.escalator.slope": ("Slope", "Neigung", "Pendiente", "Lutning"),
+    "gui.csm.escalator.slope.normal": (
+        "1 in 2", "1 zu 2", "1 de cada 2", "1 på 2"),
+    "gui.csm.escalator.slope.steep": (
+        "1 in 1 (steep)", "1 zu 1 (steil)", "1 de cada 1 (empinada)", "1 på 1 (brant)"),
+    "gui.csm.escalator.speed": ("Speed", "Tempo", "Velocidad", "Hastighet"),
+    "gui.csm.escalator.speed.slow": (
+        "Slow (0.4 m/s)", "Langsam (0,4 m/s)", "Lenta (0,4 m/s)", "Långsam (0,4 m/s)"),
+    "gui.csm.escalator.speed.normal": (
+        "Normal (0.5 m/s)", "Normal (0,5 m/s)", "Normal (0,5 m/s)", "Normal (0,5 m/s)"),
+    "gui.csm.escalator.speed.fast": (
+        "Fast (0.65 m/s)", "Schnell (0,65 m/s)", "Rápida (0,65 m/s)", "Snabb (0,65 m/s)"),
+    "gui.csm.escalator.speed.express": (
+        "Express (0.9 m/s)", "Express (0,9 m/s)", "Exprés (0,9 m/s)", "Express (0,9 m/s)"),
     "gui.csm.escalator.preview": ("Preview", "Vorschau", "Vista previa", "Förhandsvisa"),
     "gui.csm.escalator.build": ("Build", "Bauen", "Construir", "Bygg"),
 }

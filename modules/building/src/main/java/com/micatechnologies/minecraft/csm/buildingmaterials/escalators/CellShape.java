@@ -16,6 +16,9 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
  *   <li>An escalator's incline climbs half a block a cell ({@link EscalatorPlanner#ESCALATOR_RUN}
  *   cells a block), so a cell is one of two phases, each holding two steps 8 px deep and 4 px
  *   high.</li>
+ *   <li>A steep escalator's incline climbs a block a cell ({@link EscalatorPlanner#STEEP_RUN}), so
+ *   every cell is {@link #STEEP}: four steps 4 px deep and 4 px high, the same 4 px risers as the
+ *   1 in 2 steps, so its riders ride the same pixel-high collision.</li>
  *   <li>An inclined walkway climbs a fifth of a block a cell ({@link EscalatorPlanner#RAMP_RUN}),
  *   so a cell is one of five phases of a smooth ramp.</li>
  * </ul>
@@ -26,35 +29,40 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 public enum CellShape {
 
   /** The first (lower) landing: a floor plate with the comb plate at its far edge. */
-  LANDING_LOW(16, 16, false, false),
+  LANDING_LOW(16, 16, false, 0),
   /** The second (upper) landing: the comb plate at its near edge. */
-  LANDING_HIGH(16, 16, false, false),
+  LANDING_HIGH(16, 16, false, 0),
   /** A flat moving step or pallet, flush with the floor. */
-  FLAT(16, 16, true, false),
+  FLAT(16, 16, true, 0),
   /** The lower half block of an escalator incline: treads at 4 and 8 px. */
-  STEP_0(0, 8, true, true),
+  STEP_0(0, 8, true, 2),
   /** The upper half block of an escalator incline: treads at 12 and 16 px. */
-  STEP_1(8, 16, true, true),
+  STEP_1(8, 16, true, 2),
   /** An inclined walkway's ramp, phase 0 of 5 (0 to 3.2 px). */
-  RAMP_0(0, 3.2f, true, false),
-  RAMP_1(3.2f, 6.4f, true, false),
-  RAMP_2(6.4f, 9.6f, true, false),
-  RAMP_3(9.6f, 12.8f, true, false),
+  RAMP_0(0, 3.2f, true, 0),
+  RAMP_1(3.2f, 6.4f, true, 0),
+  RAMP_2(6.4f, 9.6f, true, 0),
+  RAMP_3(9.6f, 12.8f, true, 0),
   /** The last phase of a ramp, ending flush with the block's top. */
-  RAMP_4(12.8f, 16, true, false);
+  RAMP_4(12.8f, 16, true, 0),
+  /**
+   * A steep (1 in 1) escalator's incline cell: a whole block of rise, four treads at 4, 8, 12 and
+   * 16 px. Last, so every shape saved before it keeps its ordinal.
+   */
+  STEEP(0, 16, true, 4);
 
   private static final CellShape[] VALUES = values();
 
   private final float nose0;
   private final float nose1;
   private final boolean moving;
-  private final boolean stepped;
+  private final int steps;
 
-  CellShape(float nose0, float nose1, boolean moving, boolean stepped) {
+  CellShape(float nose0, float nose1, boolean moving, int steps) {
     this.nose0 = nose0;
     this.nose1 = nose1;
     this.moving = moving;
-    this.stepped = stepped;
+    this.steps = steps;
   }
 
   /** The nosing line's height at u = 0, px. */
@@ -79,7 +87,26 @@ public enum CellShape {
 
   /** Whether the surface is stepped (an escalator incline) rather than smooth. */
   public boolean stepped() {
-    return stepped;
+    return steps > 0;
+  }
+
+  /** The steps in the cell, 0 for a smooth one; each {@code 16 / steps} px deep. */
+  public int steps() {
+    return steps;
+  }
+
+  /** Whether this is the steep (1 in 1) incline, whose truss underside follows the slope. */
+  public boolean steep() {
+    return this == STEEP;
+  }
+
+  /**
+   * The underside of the cell's body at {@code u}, px: the block's floor, or for the steep incline
+   * a block under its nosing line, so its truss runs at 45 degrees into the empty block below it
+   * (the next cell down starts a block lower) rather than stepping a block at a time.
+   */
+  public float underside(float u) {
+    return steep() ? nose(u) - 16 : 0;
   }
 
   /** Whether the cell climbs: an incline step or a ramp. */
@@ -89,7 +116,9 @@ public enum CellShape {
 
   /** Whether this is the last phase of its climb, ending at the block's top (its far end shows). */
   public boolean endsBlock() {
-    return sloped() && nose1 == 16;
+    // the steep incline's truss runs on down into the block below, so its far end is closed by
+    // the next cell's body and never shows
+    return sloped() && nose1 == 16 && !steep();
   }
 
   /** The escalator incline phase for the {@code k}th incline cell. */

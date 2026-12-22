@@ -17,7 +17,8 @@ import net.minecraft.util.math.AxisAlignedBB;
  * <p><b>Collision.</b> The walking surface is collided as columns 2 px long. An incline's columns
  * follow the nosing line 2 px up, half way between a tread's front and back, rising a pixel a
  * column, so a rider climbs it with the game's own step-up a pixel at a time instead of a
- * quarter-block jolt each tread (and goes down it a pixel at a time). A ramp's columns follow
+ * quarter-block jolt each tread (and goes down it a pixel at a time); the steep incline's columns
+ * are 1 px long ({@link #STEEP_COLUMN}) so it rises a pixel a column too. A ramp's columns follow
  * its surface. A balustrade edge collides as a slab {@link #GUARD} px thick up to the handrail's
  * top, which leaves a one-lane run a 12 px (0.75 block) lane: a player is 0.6 wide.</p>
  *
@@ -44,6 +45,11 @@ public final class CellGeometry {
   public static final float STEP_COLLIDE = 2;
   /** The length of a collision column along the run, px. */
   public static final int COLUMN = 2;
+  /**
+   * The steep incline's column length, px: half the usual, so it too rises a pixel a column (a
+   * 2 px column would make every rise 2 px, a visible hop at the belt's 0.4 px a tick).
+   */
+  public static final int STEEP_COLUMN = 1;
 
   private CellGeometry() {
   }
@@ -57,6 +63,11 @@ public final class CellGeometry {
       return new float[]{0, 16 - NEWEL};
     }
     return new float[]{0, 16};
+  }
+
+  /** The collision column length of a sloped shape, px. */
+  public static int column(CellShape shape) {
+    return shape.steep() ? STEEP_COLUMN : COLUMN;
   }
 
   /** The height of the collided walking surface over a column centred at {@code u}, px. */
@@ -77,8 +88,9 @@ public final class CellGeometry {
     if (!shape.sloped()) {
       out.add(new float[]{0, 0, 0, 16, 16, 16});
     } else {
-      for (int u = 0; u < 16; u += COLUMN) {
-        out.add(new float[]{u, 0, 0, u + COLUMN, surface(shape, u + COLUMN / 2f), 16});
+      int col = column(shape);
+      for (int u = 0; u < 16; u += col) {
+        out.add(new float[]{u, 0, 0, u + col, surface(shape, u + col / 2f), 16});
       }
     }
     float[] span = balustradeSpan(shape);
