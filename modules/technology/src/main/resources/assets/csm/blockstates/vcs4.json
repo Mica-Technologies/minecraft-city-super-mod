@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/valcom_speaker_4",
       "particle": "csm:blocks/technology/valcom_speaker_4",
-      "0": "csm:blocks/technology/valcom_speaker_4"
+      "0": "csm:blocks/technology/valcom_speaker_4",
+      "back": "csm:blocks/technology/valcom_speaker_4_back"
     }
   },
   "variants": {

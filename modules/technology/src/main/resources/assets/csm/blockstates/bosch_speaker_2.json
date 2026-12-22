@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/bosch_speaker_2",
       "particle": "csm:blocks/technology/bosch_speaker_2",
-      "0": "csm:blocks/technology/bosch_speaker_2"
+      "0": "csm:blocks/technology/bosch_speaker_2",
+      "back": "csm:blocks/technology/bosch_speaker_2_back"
     }
   },
   "variants": {

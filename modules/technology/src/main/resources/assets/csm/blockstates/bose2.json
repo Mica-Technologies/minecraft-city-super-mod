@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/bose_speaker_black",
       "particle": "csm:blocks/technology/bose_speaker_black",
-      "0": "csm:blocks/technology/bose_speaker_black"
+      "0": "csm:blocks/technology/bose_speaker_black",
+      "back": "csm:blocks/technology/bose_speaker_black_back"
     }
   },
   "variants": {
