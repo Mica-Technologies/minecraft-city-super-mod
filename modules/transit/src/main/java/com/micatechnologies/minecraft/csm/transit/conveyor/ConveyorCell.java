@@ -24,8 +24,15 @@ public final class ConveyorCell {
   /** The highest an item rides in a cell, a hair under the cell above. */
   static final double TOP = 1 - 1.0E-4;
 
-  /** The carousel's plates (7.6 sixteenths, the existing carousel's skirt top). */
-  public static final double CAROUSEL = 7.6 / 16.0;
+  /**
+   * What rides a carousel rides level with the belt feeding it, a hair over its plates
+   * ({@link #CAROUSEL_TOP}): let down onto them it would still be half over the higher belt, and
+   * inside its collision box.
+   */
+  public static final double CAROUSEL = BELT;
+
+  /** The top of a carousel's collision box, its skirt's. */
+  public static final double CAROUSEL_TOP = 7.6 / 16.0;
 
   /** The ways a cell carries an item. */
   public enum Kind {

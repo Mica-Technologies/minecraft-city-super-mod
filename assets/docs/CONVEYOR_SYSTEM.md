@@ -121,6 +121,7 @@ piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every s
   surface under its whole box (`ConveyorCell.rideAt`), so it is still tipped up as it leaves a slope.
 - An item waits, or goes into an inventory, when its front edge reaches the block ahead.
 - An item going down a shaft crosses to the middle first, then starts down.
+- A carousel carries at belt height, 0.4 px over its plates, so nothing drops as it leaves the feed.
 - The screening machine is solid only at the belt and from 24/16 up, since it sends items out
   through its sides.
 - Someone on foot stands under a slope's upper piece as they reach it, so that piece carries feet
