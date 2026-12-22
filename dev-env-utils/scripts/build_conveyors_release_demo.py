@@ -139,10 +139,10 @@ BAGS = ('suitcase_large_black', 'suitcase_large_red', 'suitcase_large_blue',
 
 # Main feed: tagged bags. CLAIM1 goes off at the tag reader; duffels at the swing arm, backpacks
 # at the pop-up wheels, golf bags at the transfer, a TNT now and then at the screening machine.
-MAIN_FEED = [bag_stack(i, b, 16, code='CLAIM1' if b.startswith('suitcase_large') else None)
+MAIN_FEED = [bag_stack(i, b, 3, code='CLAIM1' if b.startswith('suitcase_large') else None)
              for i, b in enumerate(BAGS)]
 MAIN_FEED.append({'Slot': 12, 'id': 'minecraft:tnt', 'Count': 4, 'Damage': 0})
-CHECKIN_FEED = [bag_stack(i, b, 16) for i, b in enumerate(BAGS[3:9])]
+CHECKIN_FEED = [bag_stack(i, b, 2) for i, b in enumerate(BAGS[3:9])]
 
 
 def refill_button(cx, cy, cz, stacks, bx, bz, facing_meta):
@@ -188,8 +188,8 @@ def hall():
     put(12, Y, z, 'conveyor_screening_machine', E, filt('minecraft:tnt'))
     put(12, Y, z - 1, 'conveyor_belt', N)
     put(12, Y, z - 2, 'minecraft:chest', 2)
-    put(13, Y, z + 1, 'minecraft:unpowered_comparator', S)
-    put(13, Y, z + 2, 'minecraft:redstone_lamp', 0)
+    put(12, Y, z + 1, 'minecraft:unpowered_comparator', N)   # its input is the machine
+    put(12, Y, z + 2, 'minecraft:redstone_lamp', 0)
     run(13, z, 2, E, 'conveyor_gravity_rollers')
     # Tag reader: CLAIM1 right (south) to a claim chest
     put(15, Y, z, 'conveyor_tag_reader', E, {'dc': 'CLAIM1', 'dr': 1})
@@ -263,7 +263,7 @@ def loops():
         put(x2 + 6, Y, z2 + dz, 'conveyor_wide_decline_b', E)
         put(x2 + 7, Y, z2 + dz, 'conveyor_wide_head_roller', E)
     put(x2, Y + 2, z2, 'minecraft:chest', 2, chest_items(
-        [bag_stack(i, b, 16) for i, b in enumerate(BAGS)]))
+        [bag_stack(i, b, 2) for i, b in enumerate(BAGS)]))
     put(x2, Y + 1, z2, 'minecraft:hopper', 0)
     put(x2 + 8, Y, z2, 'minecraft:chest', 2)
     put(x2 + 8, Y, z2 + 1, 'minecraft:chest', 2)

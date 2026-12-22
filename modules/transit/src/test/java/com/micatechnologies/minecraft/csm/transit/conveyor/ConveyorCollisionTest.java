@@ -251,6 +251,62 @@ class ConveyorCollisionTest {
   }
 
   @Test
+  void whatTheScreeningMachineRejectsLeavesThroughItsSide() {
+    for (EnumFacing facing : EnumFacing.HORIZONTALS) {
+      for (AxisAlignedBB b : ConveyorCollision.boxes(ConveyorType.SCREENING, facing)) {
+        // nothing solid from the belt to the top of a bag tipped by the slope behind it
+        assertTrue(b.maxY <= ConveyorCell.BELT || b.minY >= ConveyorCell.BELT + 0.5,
+            facing + ": " + b);
+      }
+    }
+  }
+
+  @Test
+  void bagsRideOffASlopeStraightIntoTheScreeningMachine() {
+    for (int dir = 0; dir < 4; dir++) {
+      for (double[] size : SIZES) {
+        Line line = new Line();
+        int[] end = lay(line, dir, ConveyorType.BELT, ConveyorType.DECLINE_A,
+            ConveyorType.DECLINE_B, ConveyorType.SCREENING);
+        line.solid.add(BeltItem.pack(end[0], end[1], end[2]));
+        line.block(end[0], end[1], end[2], FULL);
+        BeltItem it = item(0.5, ConveyorCell.BELT, 0.5, size[0]);
+        assertEquals(ConveyorMotion.Outcome.HELD, ride(line, it, size, "slope into screening going "
+            + EnumFacing.byHorizontalIndex(dir) + ", " + size[0] + " wide"));
+      }
+    }
+  }
+
+  @Test
+  void aBagStartsDownAShaftOnlyOnceItIsClearOfTheBeltItCameFrom() {
+    for (ConveyorType shaft : new ConveyorType[]{ConveyorType.CHUTE, ConveyorType.LIFT_DOWN}) {
+      Line line = new Line();
+      ConveyorCell cell = shaft.describe(3, false, false, 1, null);   // facing east
+      line.cells.put(BeltItem.pack(1, 1, 0), cell);
+      line.cells.put(BeltItem.pack(1, 0, 0), cell);
+      BeltItem it = item(1.001, 1 + ConveyorCell.BELT, 0.5, 0.45);
+      for (int t = 0; t < 12; t++) {
+        ConveyorMotion.step(it, line, 1, (int) Math.floor(it.y), 0, cell, true);
+        assertTrue(it.y >= 1 + ConveyorCell.BELT || it.x - it.half >= 1,
+            shaft + ": down to " + it.y + " with its box still over the belt at " + it.x);
+      }
+      assertTrue(it.y < 1 + ConveyorCell.BELT, shaft + ": never started down");
+    }
+  }
+
+  @Test
+  void aSlopesUpperPieceCarriesSomeoneStillOnTheLastStepBelowIt() {
+    double lastStep = 0;
+    for (AxisAlignedBB b : ConveyorCollision.boxes(ConveyorType.INCLINE_A, EnumFacing.NORTH)) {
+      lastStep = Math.max(lastStep, b.maxY);
+    }
+    assertTrue(ConveyorTransport.standsOn(lastStep, 1, true), "from a step at " + lastStep);
+    assertFalse(ConveyorTransport.standsOn(lastStep, 1, false), "a flat belt overhead");
+    assertFalse(ConveyorTransport.standsOn(0.5, 1, true), "on the flat before the slope");
+    assertTrue(ConveyorTransport.standsOn(1.5, 1, false), "on a flat belt");
+  }
+
+  @Test
   void theStepsStayUnderTheSlopeByTheClearance() {
     for (ConveyorType t : ConveyorType.values()) {
       if (!t.ramp) {

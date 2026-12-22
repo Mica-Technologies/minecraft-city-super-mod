@@ -183,9 +183,24 @@ public final class ConveyorTransport {
     }
   }
 
+  /**
+   * Whether feet at {@code feetY} stand on a cell at {@code cellY}. A slope's upper piece starts
+   * level with its own floor and its steps lie below the slope
+   * ({@link ConveyorCollision#STEP_CLEARANCE}), so whoever walks onto it stands a little under
+   * its cell, still on the end of the piece before: it must carry them all the same, or they
+   * stop halfway up the hill.
+   */
+  static boolean standsOn(double feetY, int cellY, boolean ramp) {
+    return MathHelper.floor(feetY - 0.01) == cellY
+        || ramp && feetY < cellY + 0.01
+        && feetY >= cellY - 2 * ConveyorCollision.STEP_CLEARANCE - 0.01;
+  }
+
   private static void pushLiving(World world, BlockPos pos, IBlockState state,
       EntityLivingBase living) {
-    if (!world.isRemote && MathHelper.floor(living.posY - 0.01) == pos.getY()) {
+    boolean on = standsOn(living.posY, pos.getY(), state.getBlock() instanceof BlockConveyor
+        && ((BlockConveyor) state.getBlock()).getType().ramp);
+    if (!world.isRemote && on) {
       // anyone standing on the belt is in a photo-eye's beam
       ConveyorSensors.mark(world, BeltItem.pack(pos.getX(), pos.getY(), pos.getZ()));
     }
@@ -200,7 +215,7 @@ public final class ConveyorTransport {
       return;   // mobs move on the server
     }
     if (MathHelper.floor(living.posX) != pos.getX() || MathHelper.floor(living.posZ) != pos.getZ()
-        || MathHelper.floor(living.posY - 0.01) != pos.getY()) {
+        || !on) {
       return;
     }
     ConveyorCell cell = ((IConveyorBlock) state.getBlock()).describe(world, pos, state);

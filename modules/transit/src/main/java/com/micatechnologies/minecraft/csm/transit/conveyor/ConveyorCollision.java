@@ -38,12 +38,13 @@ public final class ConveyorCollision {
   /** How many steps a slope is built of. */
   static final int STEPS = 4;
 
-  /** The screening machine's tunnel walls (north-facing), over the back of the cell. */
-  private static final double TUNNEL_FROM = 6 / 16.0;
-  private static final double TUNNEL_WALL = 2 / 16.0;
-  /** The underside of the tunnel's roof, for collision: clear of the tallest box carried, a
-   *  bag's 0.35 on the belt's 0.5 (the model's roof is drawn at 13/16). */
-  static final double TUNNEL_ROOF = 14 / 16.0;
+  /**
+   * The underside of the screening machine's scanner, over the whole cell, and its top. It stands
+   * on legs with a curtain on every side, so nothing at belt level is solid: what it rejects
+   * leaves through a side. High enough for a box still tipped up by a slope behind it.
+   */
+  static final double SCANNER_FROM = 24 / 16.0;
+  static final double SCANNER_TO = 2.0;
 
   private ConveyorCollision() {
   }
@@ -82,13 +83,7 @@ public final class ConveyorCollision {
     }
     out.add(FLAT);
     if (type == ConveyorType.SCREENING) {
-      // the tunnel: its two walls and its roof, clear of what rides through
-      out.add(rotate(new AxisAlignedBB(0, ConveyorCell.BELT, TUNNEL_FROM, TUNNEL_WALL, 1, 1),
-          facing));
-      out.add(rotate(new AxisAlignedBB(1 - TUNNEL_WALL, ConveyorCell.BELT, TUNNEL_FROM, 1, 1, 1),
-          facing));
-      out.add(rotate(new AxisAlignedBB(TUNNEL_WALL, TUNNEL_ROOF, TUNNEL_FROM, 1 - TUNNEL_WALL, 1,
-          1), facing));
+      out.add(new AxisAlignedBB(0, SCANNER_FROM, 0, 1, SCANNER_TO, 1));
     }
     return out;
   }
