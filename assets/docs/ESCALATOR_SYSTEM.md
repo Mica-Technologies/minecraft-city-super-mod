@@ -140,6 +140,9 @@ its run incomplete. Pick-block gives the planner.
   forgotten. `verify` asks for another look from the first landing, and from any cell moving
   differently from its neighbour, which brings the run in step once it is loaded.
 - The preview outlines every box in one draw.
+- `EscalatorPreview.onHighlight` cancels the selection outline on cells (steps and balustrades
+  alike) unless the player holds the planner or an `ItemTool`: the crosshair rests on a cell for
+  most of a ride. Drawing only; clicks, picking and breaking are untouched.
 
 **Changing a built run.** The planner used on any cell opens `EscalatorPlannerGui` on that run
 (`EscalatorClientHooks.openSettings`), with the choices that would move cells

@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -10,10 +11,15 @@ import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemTool;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.relauncher.Side;
@@ -83,6 +89,34 @@ public final class EscalatorPreview {
       double cz, float red, float green, float blue, float alpha) {
     RenderGlobal.drawBoundingBox(buffer, b.minX - cx, b.minY - cy, b.minZ - cz, b.maxX - cx,
         b.maxY - cy, b.maxZ - cz, red, green, blue, alpha);
+  }
+
+  /**
+   * Leaves the selection outline off a run while the player is only riding or passing: the
+   * crosshair rests on a step nearly the whole way, and the box round it would come and go. With
+   * the planner or a tool in hand they mean to work on it, so it shows. Only the drawing
+   * changes; clicking, picking and breaking do not.
+   */
+  @SubscribeEvent
+  public void onHighlight(DrawBlockHighlightEvent event) {
+    RayTraceResult target = event.getTarget();
+    if (target == null || target.typeOfHit != RayTraceResult.Type.BLOCK) {
+      return;
+    }
+    Block block = event.getPlayer().world.getBlockState(target.getBlockPos()).getBlock();
+    if (block instanceof BlockEscalatorCell && !worksOnRuns(event.getPlayer())) {
+      event.setCanceled(true);
+    }
+  }
+
+  private static boolean worksOnRuns(EntityPlayer player) {
+    for (EnumHand hand : EnumHand.values()) {
+      Item item = player.getHeldItem(hand).getItem();
+      if (item instanceof ItemEscalatorPlanner || item instanceof ItemTool) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @SubscribeEvent

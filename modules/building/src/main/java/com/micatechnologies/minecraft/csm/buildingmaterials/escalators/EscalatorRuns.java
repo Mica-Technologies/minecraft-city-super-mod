@@ -63,7 +63,8 @@ public final class EscalatorRuns {
 
   /** What the planner finds at a block: never loads its chunk. */
   public static Space classify(World world, BlockPos pos) {
-    if (world.isOutsideBuildHeight(pos) || !world.isBlockLoaded(pos)) {
+    // false: a client otherwise calls every chunk loaded, and one it does not have reads as air
+    if (world.isOutsideBuildHeight(pos) || !world.isBlockLoaded(pos, false)) {
       return Space.UNLOADED;
     }
     IBlockState state = world.getBlockState(pos);

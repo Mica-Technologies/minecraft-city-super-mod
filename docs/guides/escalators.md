@@ -97,6 +97,9 @@ part, and a stopped run stays stopped until all of it is loaded with the power o
 
 ## Riding
 
+The black selection outline stays off a run while you ride or walk through it. It shows only while
+you hold the planner or a tool.
+
 Stand on the steps or pallets and you're carried at the speed you picked: half a metre a second
 (the speed of a real escalator) at Normal. Walk with it to go faster, against it to go
 slower, or sneak and still ride. Mobs ride too. Nobody takes fall damage stepping off at the bottom. The steps' grooves scroll at the speed
