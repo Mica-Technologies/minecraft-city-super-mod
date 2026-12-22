@@ -428,4 +428,60 @@ class ConveyorMotionTest {
     grid.cells.remove(BeltItem.pack(-1, 0, 0));
     assertEquals(N, exitTaken(grid, new BeltItem(0.5, 0.5, 0.9, 1, key("csm:y"))));
   }
+
+  /**
+   * Round a turn, both ways, for each facing and a wide turn: from the middle of the side it
+   * comes in at to the middle of the exit edge on a quarter circle about the inner corner, at the
+   * belt's speed, never off the circle and never off the belt.
+   */
+  @Test
+  void anItemGoesRoundATurnOnAQuarterCircleAtBeltSpeed() {
+    ConveyorType[] turns = {ConveyorType.BELT, ConveyorType.WIDE_INSIDE_CORNER,
+        ConveyorType.WIDE_OUTSIDE_CORNER};
+    for (ConveyorType type : turns) {
+      for (int exit = 0; exit < 4; exit++) {
+        for (int feed : new int[]{ConveyorDirs.left(exit), ConveyorDirs.right(exit)}) {
+          String what = type + " exit " + exit + " fed from " + feed;
+          MapGrid grid = new MapGrid();
+          grid.cell(0, 0, 0, type.describe(exit, false, false, ConveyorDirs.opposite(exit), null));
+          // in at the middle of the fed side, heading across the cell
+          BeltItem it = item(0.5 + 0.5 * ConveyorDirs.dx(feed) - 1e-4 * ConveyorDirs.dx(feed),
+              0.5, 0.5 + 0.5 * ConveyorDirs.dz(feed) - 1e-4 * ConveyorDirs.dz(feed), 1);
+          // the inner corner: the fed side's middle line meets the exit edge
+          double ccx = 0.5 + 0.5 * ConveyorDirs.dx(exit) + 0.5 * ConveyorDirs.dx(feed);
+          double ccz = 0.5 + 0.5 * ConveyorDirs.dz(exit) + 0.5 * ConveyorDirs.dz(feed);
+          int ticks = 0;
+          while (true) {
+            double px = it.x;
+            double pz = it.z;
+            ConveyorMotion.Outcome o = ConveyorMotion.step(it, grid, 0, 0, 0,
+                grid.cellAt(0, 0, 0), true);
+            ticks++;
+            double moved = Math.hypot(it.x - px, it.z - pz);
+            assertTrue(moved <= ConveyorMotion.SPEED + 1e-6, what + ": too fast, " + moved);
+            if (o == ConveyorMotion.Outcome.DROPPED) {
+              break;
+            }
+            assertEquals(ConveyorMotion.TURN_RADIUS, Math.hypot(it.x - ccx, it.z - ccz), 1e-3,
+                what + ": off the turn at tick " + ticks);
+            assertTrue(it.x >= 0 && it.x <= 1 && it.z >= 0 && it.z <= 1, what + ": off the belt");
+            assertTrue(ticks < 40, what + ": never got round");
+          }
+          double quarter = Math.PI / 2 * ConveyorMotion.TURN_RADIUS;
+          assertTrue(ticks >= quarter / ConveyorMotion.SPEED - 1, what + ": cut the corner");
+          // out at the middle of the exit edge, going the exit's way
+          double lat = ConveyorMotion.lateral(it.x, it.z, exit);
+          assertEquals(0, lat, 1e-3, what + ": not out in the middle");
+        }
+      }
+    }
+  }
+
+  @Test
+  void anItemJustOffTheMiddleOfAStraightRunIsNotSentRoundATurn() {
+    assertTrue(!ConveyorMotion.onTurn(0.5, 0.01));
+    assertTrue(!ConveyorMotion.onTurn(0.3, 0.5));
+    assertTrue(ConveyorMotion.onTurn(0.5, 0.5));
+    assertTrue(ConveyorMotion.onTurn(0.9, -0.2));
+  }
 }
