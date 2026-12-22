@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/polk_audio_speaker_black",
       "particle": "csm:blocks/technology/polk_audio_speaker_black",
-      "0": "csm:blocks/technology/polk_audio_speaker_black"
+      "0": "csm:blocks/technology/polk_audio_speaker_black",
+      "back": "csm:blocks/technology/polk_audio_speaker_black_back"
     }
   },
   "variants": {

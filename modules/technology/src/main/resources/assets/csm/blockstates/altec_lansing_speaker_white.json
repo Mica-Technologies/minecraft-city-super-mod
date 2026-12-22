@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/altec_lansing_speaker_white",
       "particle": "csm:blocks/technology/altec_lansing_speaker_white",
-      "0": "csm:blocks/technology/altec_lansing_speaker_white"
+      "0": "csm:blocks/technology/altec_lansing_speaker_white",
+      "back": "csm:blocks/technology/altec_lansing_speaker_white_back"
     }
   },
   "variants": {

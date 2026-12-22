@@ -5,7 +5,8 @@
     "textures": {
       "all": "csm:blocks/technology/atlas_speaker_3",
       "particle": "csm:blocks/technology/atlas_speaker_3",
-      "0": "csm:blocks/technology/atlas_speaker_3"
+      "0": "csm:blocks/technology/atlas_speaker_3",
+      "back": "csm:blocks/technology/atlas_speaker_3_back"
     }
   },
   "variants": {
