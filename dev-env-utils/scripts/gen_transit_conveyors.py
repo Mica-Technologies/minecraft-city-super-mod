@@ -539,7 +539,9 @@ def item_from(models, reg, keep):
         els += m["elements"]
         tex.update(m["textures"])
     item = lc.model(tex, els)
-    item["display"] = gui_display(0.55)
+    top = max(el["to"][1] for el in els)
+    scale = 0.55 if top <= 20 else 0.4
+    item["display"] = gui_display(scale, 0.0 if top <= 20 else -(top - 16) / 2.0 * scale)
     return item
 
 
@@ -609,11 +611,12 @@ def belts():
     feed = ([("frame", {}, body() + [
         R((0, 0, 0), (2, 11, 16), "guard"), R((14, 0, 0), (16, 11, 16), "guard"),
         B((2, 7.4, -0.8), (14, 8.2, 0.6), "rubber", ALL),
-        B((5, 11, 13), (11, 14, 14), "label", ("north", "south"),
+        B((0.5, 11, 13), (1.5, OVER, 14), "steel", SIDES),
+        B((14.5, 11, 13), (15.5, OVER, 14), "steel", SIDES),
+        B((0.5, OVER, 13), (15.5, OVER + 1, 14), "steel", ALL),
+        B((4, OVER + 1, 13), (12, OVER + 5, 14), "label", ("north", "south"),
           uv={"north": [0, 0, 16, 16], "south": [0, 0, 16, 16]}),
-        B((5, 11, 13), (11, 14, 14), "steel", ("up", "down", "east", "west")),
-        B((1, 11, 13.2), (5, 12, 13.8), "steel", ALL),
-        B((11, 11, 13.2), (15, 12, 13.8), "steel", ALL)])]
+        B((4, OVER + 1, 13), (12, OVER + 5, 14), "steel", ("up", "east", "west"))])]
         + surface_parts(flat_surface()))
     add_conveyor("conveyor_feed_head",
                  'new BlockConveyor("conveyor_feed_head", ConveyorType.FEED)',
@@ -736,12 +739,20 @@ def open_bed():
         B((0, 0, 2), (16, BELT_Y, 14), "rail", ("east", "west"))]
 
 
-def gantry():
-    return [B((0.5, 9, 7.25), (1.5, 15, 8.75), "steel", SIDES),
-            B((14.5, 9, 7.25), (15.5, 15, 8.75), "steel", SIDES),
-            B((0.5, 15, 7), (15.5, 16, 9), "steel", ALL),
-            B((4, 12, 7.6), (12, 15, 8.4), "label", ("north", "south"),
-              uv={"north": [0, 0, 16, 16], "south": [0, 0, 16, 16]})]
+# what stands over a belt clears the tallest thing that rides it: a large suitcase, 14 on the belt's 8
+OVER = 24
+
+
+def gantry(z=1.0, deep=0.4):
+    """A frame over the belt with the piece's label on it: at the exit end, on the corner posts,
+    so a side a bag leaves or joins by is clear."""
+    return [B((0.5, 9, z - 0.75), (1.5, OVER, z + 0.75), "steel", SIDES),
+            B((14.5, 9, z - 0.75), (15.5, OVER, z + 0.75), "steel", SIDES),
+            B((0.5, OVER, z - 1), (15.5, OVER + 1.5, z + 1), "steel", ALL),
+            B((4, OVER + 1.5, z - deep), (12, OVER + 5.5, z + deep), "label",
+              ("north", "south"), uv={"north": [0, 0, 16, 16], "south": [0, 0, 16, 16]}),
+            B((4, OVER + 1.5, z - deep), (12, OVER + 5.5, z + deep), "steel",
+              ("up", "east", "west"))]
 
 
 def routers():
@@ -753,7 +764,7 @@ def routers():
              ("Conveyor Splitter", "Förderband-Verteiler", "Divisor de Cinta",
               "Transportbandsdelare")),
             ("conveyor_diverter", "DIVERTER", "label_sort",
-             [B((7.25, 8, 2), (8.75, 11, 14), "yellow", ALL)],
+             [B((7.25, 8, 2), (8.75, 8.3, 14), "yellow", SIDES + ("up",))],
              ("Conveyor Diverter", "Förderband-Weiche", "Desviador de Cinta",
               "Transportbandsväxel"))):
         parts = ([("frame", {}, open_bed() + gantry() + extra)]
@@ -763,22 +774,20 @@ def routers():
                       ("rail_right", {"sides": "none|left"}, [R((14, 8, 2), (16, 9, 14))])]
         add_conveyor(reg, 'new BlockConveyor("%s", ConveyorType.%s)' % (reg, t),
                      names_of(*names), parts, textures({"label": lab, "yellow": "yellow"}))
-    # the screening machine: a tunnel over the back of the cell, the diverter's open front
-    top = {"up": "screening_top", "down": "screening_top"}
-    tunnel = [
-        B((0, 8, 6), (2, 16, 16), "screening", ALL, per=top,
-          uv={"west": [0, 0, 16, 16], "east": [0, 0, 16, 16]}),
-        B((14, 8, 6), (16, 16, 16), "screening", ALL, per=top,
-          uv={"west": [0, 0, 16, 16], "east": [0, 0, 16, 16]}),
-        B((2, 14, 6), (14, 16, 16), "screening_top", ALL),
-        B((2, 8, 6.4), (14, 14, 6.4), "curtain", ("north", "south")),
-        B((2, 8, 15.6), (14, 14, 15.6), "curtain", ("north", "south"))]
-    bed = [R((0, 0, 0), (2, 9, 2)), R((14, 0, 0), (16, 9, 2)),
-           B((0, 0, 0), (16, BELT_Y, 16), "frame", ("down",)),
-           B((0, 0, 0), (16, BELT_Y, 16), "frame", ("south",)),
-           B((2, 0, 0), (14, BELT_Y, 16), "frame", ("north",)),
-           B((0, 0, 2), (16, BELT_Y, 16), "rail", ("east", "west"))]
-    screen = [("frame", {}, bed + tunnel)] + surface_parts(flat_surface(0, 16))
+    # the screening machine: a scanner over the whole cell on four legs, a lead curtain on every
+    # side, so what it rejects leaves through one
+    curtain_y = (8.1, OVER)
+    tunnel = [B((0, OVER, 0), (16, 32, 16), "screening", ALL,
+                per={"up": "screening_top", "down": "screening_top"},
+                uv={f: [0, 0, 16, 11.5] for f in SIDES})]
+    for x in (0, 14):
+        for z in (0, 14):
+            tunnel.append(B((x, 9, z), (x + 2, OVER, z + 2), "screening_top", SIDES))
+    tunnel += [B((2, curtain_y[0], z), (14, curtain_y[1], z), "curtain", ("north", "south"),
+                 uv={"north": [2, 0, 14, 16], "south": [2, 0, 14, 16]}) for z in (1, 15)]
+    tunnel += [B((x, curtain_y[0], 2), (x, curtain_y[1], 14), "curtain", ("east", "west"),
+                 uv={"east": [2, 0, 14, 16], "west": [2, 0, 14, 16]}) for x in (1, 15)]
+    screen = [("frame", {}, open_bed() + tunnel)] + surface_parts(flat_surface(0, 16))
     gates()
     add_conveyor("conveyor_screening_machine",
                  'new BlockConveyor("conveyor_screening_machine", ConveyorType.SCREENING)',
@@ -825,9 +834,9 @@ def gates():
                  textures({"slots": "slots", "label": "label_xfer"}))
 
     # these two only pass a bag straight on, so they keep the line's rails
-    printer = ([("frame", {}, body() + gantry() + [
-        B((5, 12.5, 6.5), (11, 15, 9.5), "housing", ALL),
-        B((6, 12, 6.8), (10, 12.5, 9.2), "steel", ALL)])] + rails(NARROW)
+    printer = ([("frame", {}, body() + gantry(8.0, 2.1) + [
+        B((3, OVER + 1.5, 6), (13, OVER + 6.5, 10), "housing", ALL),
+        B((6, OVER - 1, 6.8), (10, OVER, 9.2), "steel", ALL)])] + rails(NARROW)
         + surface_parts(flat_surface()))
     add_conveyor("conveyor_tag_printer",
                  'new BlockConveyor("conveyor_tag_printer", ConveyorType.TAG_PRINTER)',
@@ -836,8 +845,10 @@ def gates():
                  textures({"label": "label_tag", "housing": "housing"}))
 
     reader = ([("frame", {}, open_bed() + gantry() + [
-        B((1.5, 9, 6), (2.5, 14.5, 10), "eye", ALL, uv={"east": [0, 0, 16, 16]}),
-        B((13.5, 9, 6), (14.5, 14.5, 10), "eye", ALL, uv={"west": [0, 0, 16, 16]})])]
+        B((0.5, 9, 14.5), (1.5, 12, 15.5), "steel", SIDES),
+        B((14.5, 9, 14.5), (15.5, 12, 15.5), "steel", SIDES),
+        B((0.5, 12, 12.5), (1.5, 20, 16), "eye", ALL, uv={"east": [0, 0, 16, 16]}),
+        B((14.5, 12, 12.5), (15.5, 20, 16), "eye", ALL, uv={"west": [0, 0, 16, 16]})])]
         + surface_parts(flat_surface(0, 16)))
     add_conveyor("conveyor_tag_reader",
                  'new BlockConveyor("conveyor_tag_reader", ConveyorType.TAG_READER)',

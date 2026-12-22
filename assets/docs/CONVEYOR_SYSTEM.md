@@ -110,6 +110,29 @@ those whose redstone is their own (`ConveyorType.ownsRedstone`): accumulation zo
 piece becomes the matching piece of the opposite slope, so a hill turned piece by piece keeps its
 shape). This is permanent; the redstone REVERSE mode reverses the whole line on top of it.
 
+## Nothing solid may touch what a belt carries
+
+`EntityItem.onUpdate` turns an item whose box is inside any collision box to no-clip and pushes it
+out. From then on vanilla no longer reports it to the belt, so it falls through or climbs onto the
+piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every step
+(`ConveyorMotion`) keeps a bag's 0.45 x 0.35 box clear, on every tick:
+
+- A slope's steps lie `STEP_CLEARANCE` under it, and an item rides at the highest point of the
+  surface under its whole box (`ConveyorCell.rideAt`), so it is still tipped up as it leaves a slope.
+- An item waits, or goes into an inventory, when its front edge reaches the block ahead.
+- An item going down a shaft crosses to the middle first, then starts down.
+- The screening machine is solid only at the belt and from 24/16 up, since it sends items out
+  through its sides.
+- Someone on foot stands under a slope's upper piece as they reach it, so that piece carries feet
+  a little below its own cell (`ConveyorTransport.standsOn`).
+
+`ConveyorCollisionTest` rides both sizes over the real boxes. Add a case there for any new piece
+with something solid above its belt.
+
+A turn is a quarter circle of radius 0.5 about the cell's inner corner at belt speed
+(`TURN_RADIUS`), the middle of the drawn curve. Bags are drawn at their full block size: a large
+suitcase stands 14/16 on the belt, so what spans a belt starts at 24/16 (`OVER` in the generator).
+
 ## Item I/O and conservation
 
 - `TileEntityConveyor` exposes an `IItemHandler` (one empty slot) on its top, back and sides:

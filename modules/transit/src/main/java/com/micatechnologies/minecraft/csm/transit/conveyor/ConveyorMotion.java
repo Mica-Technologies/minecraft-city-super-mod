@@ -144,7 +144,10 @@ public final class ConveyorMotion {
     ConveyorCell beyond = grid.cellAt(cx, up ? cy + 1 : cy - 1, cz);
     boolean continues = beyond != null && beyond.kind == cell.kind;
     if (continues) {
-      double r = rel + (up ? SPEED : -SPEED);
+      // down: to the middle of the shaft first, clear of the belt it came in from (a bag that
+      // starts down while its box is still over that belt is pushed out of the shaft)
+      boolean inside = Math.abs(a - 0.5) < 1e-9 && Math.abs(l) < 1e-9;
+      double r = up ? rel + SPEED : inside ? rel - SPEED : rel;
       place(it, cx, cy, cz, exit, a, l, cy + r);
       return Outcome.MOVED;
     }
