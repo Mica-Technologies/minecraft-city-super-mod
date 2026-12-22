@@ -91,7 +91,8 @@ carousel, is a whole baggage sortation system.
 - **Gravity Rollers** and the **Baggage Drop Chute** have no motor: they keep running even when
   the line is stopped. Items fall through the chute and leave forward at the bottom.
 - **Photo-Eye**: place it beside a belt, facing across it (stand on the other side of the belt to
-  place it). It gives a redstone signal from what crosses the belt in front of it. Sneak-click
+  place it). It gives a redstone signal from what crosses the belt in front of it (to its other
+  sides, never to the belt it watches). Sneak-click
   with an empty hand to choose:
   - a **pulse for each item** (for a comparator or a counter);
   - **steady** while something is in the beam;
