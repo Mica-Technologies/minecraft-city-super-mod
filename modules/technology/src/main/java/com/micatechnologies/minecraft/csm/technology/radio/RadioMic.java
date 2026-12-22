@@ -19,7 +19,7 @@ import org.apache.logging.log4j.Logger;
  * @since 2026.12
  */
 @SideOnly(Side.CLIENT)
-final class RadioMic {
+public final class RadioMic {
 
   private static final Logger LOGGER = LogManager.getLogger("CSM-Radio");
   /** Capture rates to try, the radio's own first; most devices take one of them. */
@@ -38,7 +38,7 @@ final class RadioMic {
   }
 
   /** Opens the microphone and starts capturing, if it is not already. */
-  static synchronized void start() {
+  public static synchronized void start() {
     if (token != null) {
       return;
     }
@@ -52,17 +52,17 @@ final class RadioMic {
   }
 
   /** Stops capturing and closes the microphone. */
-  static synchronized void stop() {
+  public static synchronized void stop() {
     token = null;
   }
 
   /** Whether the last attempt to open the microphone failed. */
-  static boolean isUnavailable() {
+  public static boolean isUnavailable() {
     return unavailable;
   }
 
   /** The next captured frame, or null. */
-  static byte[] poll() {
+  public static byte[] poll() {
     return FRAMES.poll();
   }
 

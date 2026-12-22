@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -62,19 +63,41 @@ public class MaryTtsEngine implements ICsmTtsEngine {
   /** Whether a playback thread is working through {@link #QUEUE}; guarded by the class. */
   private static boolean playing;
   /** What the playback thread is saying; null when it is idle. Guarded by the class. */
-  private static String nowPlaying;
+  private static Queued nowPlaying;
 
   /** One message waiting to be spoken. */
   private static final class Queued {
 
     final String message;
     final String voice;
+    final DoubleSupplier gain;
     final long queuedAt;
+    /** What to run when it is over; more than one if the same words were asked for twice. */
+    private List<Runnable> finished = new ArrayList<>(1);
 
-    Queued(String message, String voice) {
+    Queued(String message, String voice, DoubleSupplier gain, Runnable finished) {
       this.message = message;
       this.voice = voice;
+      this.gain = gain;
+      this.finished.add(finished);
       this.queuedAt = System.currentTimeMillis();
+    }
+
+    /** Also tells someone else when it is over, or at once if it is over already. */
+    synchronized void alsoTell(Runnable other) {
+      if (finished == null) {
+        other.run();
+      } else {
+        finished.add(other);
+      }
+    }
+
+    synchronized void finish() {
+      List<Runnable> all = finished;
+      finished = null;
+      if (all != null) {
+        all.forEach(Runnable::run);
+      }
     }
   }
 
@@ -137,11 +160,14 @@ public class MaryTtsEngine implements ICsmTtsEngine {
       } catch (Throwable e) {
         LOGGER.error("Failed to initialize MaryTTS — TTS will fall back to system narrator", e);
         Queued latest;
+        List<Queued> waiting;
         synchronized (MaryTtsEngine.class) {
           initFailed = true;
           latest = QUEUE.peekLast();
+          waiting = new ArrayList<>(QUEUE);
           QUEUE.clear();
         }
+        waiting.forEach(Queued::finish);
         // The narrator says one thing at a time, so only the newest of what waited.
         if (latest != null) {
           trace("NARRATOR", "engine-failed", latest.message);
@@ -183,33 +209,44 @@ public class MaryTtsEngine implements ICsmTtsEngine {
    */
   @Override
   public void say(String message, String voice) {
+    say(message, voice, () -> 1.0D, () -> { });
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public boolean say(String message, String voice, DoubleSupplier gain, Runnable finished) {
     trace("SAY", "voice=" + voice, message);
     boolean start;
     synchronized (MaryTtsEngine.class) {
       if (initFailed) {
         trace("NARRATOR", "engine-failed", message);
         CsmNarrator.say(message);
-        return;
+        return false;
       }
-      if (message.equals(nowPlaying) || QUEUE.stream().anyMatch(q -> q.message.equals(message))) {
+      Queued same = nowPlaying != null && message.equals(nowPlaying.message) ? nowPlaying
+          : QUEUE.stream().filter(q -> q.message.equals(message)).findFirst().orElse(null);
+      if (same != null) {
         trace("SKIP-DUPLICATE", "", message);
-        return;
+        same.alsoTell(finished);
+        return true;
       }
       if (QUEUE.size() >= MAX_QUEUED) {
         Queued dropped = QUEUE.pollFirst();
         LOGGER.warn("[tts] t={} DROPPED-QUEUE-FULL \"{}\"", System.currentTimeMillis(),
             dropped.message);
+        dropped.finish();
       }
-      QUEUE.addLast(new Queued(message, voice));
+      QUEUE.addLast(new Queued(message, voice, gain, finished));
       // Still loading: it waits with the rest, and the loading thread starts playback when done.
       trace(initialized ? "QUEUE" : "HOLD", "depth=" + QUEUE.size()
-          + (nowPlaying == null ? "" : " behind=\"" + nowPlaying + "\""), message);
+          + (nowPlaying == null ? "" : " behind=\"" + nowPlaying.message + "\""), message);
       start = initialized && !playing;
       playing |= start;
     }
     if (start) {
       startPlayback();
     }
+    return true;
   }
 
   /** Speaks queued messages in order on one thread until the queue is empty. */
@@ -223,7 +260,7 @@ public class MaryTtsEngine implements ICsmTtsEngine {
         Queued next;
         synchronized (MaryTtsEngine.class) {
           next = QUEUE.pollFirst();
-          nowPlaying = next == null ? null : next.message;
+          nowPlaying = next;
           if (next == null) {
             playing = false;
             return;
@@ -233,15 +270,20 @@ public class MaryTtsEngine implements ICsmTtsEngine {
         if (waited > MAX_WAIT_MS) {
           LOGGER.warn("[tts] t={} DROPPED-STALE after {}ms \"{}\"", System.currentTimeMillis(),
               waited, next.message);
+          next.finish();
           continue;
         }
-        speak(next.message, next.voice, waited);
+        try {
+          speak(next.message, next.voice, next.gain, waited);
+        } finally {
+          next.finish();
+        }
       }
     }, "CSM-TTS-Playback").start();
   }
 
   /** Synthesises and plays one message on the calling (playback) thread. */
-  private static void speak(String message, String voice, long waited) {
+  private static void speak(String message, String voice, DoubleSupplier gain, long waited) {
     try {
       AudioInputStream audio;
       long synthStart = System.currentTimeMillis();
@@ -261,7 +303,7 @@ public class MaryTtsEngine implements ICsmTtsEngine {
 
       long playStart = System.currentTimeMillis();
       trace("PLAY-START", "", message);
-      playAudio(audio);
+      playAudio(audio, gain);
       audio.close();
       trace("PLAY-END", "took=" + (System.currentTimeMillis() - playStart) + "ms", message);
     } catch (Exception e) {
@@ -269,7 +311,8 @@ public class MaryTtsEngine implements ICsmTtsEngine {
     }
   }
 
-  private static void playAudio(AudioInputStream audioStream) throws Exception {
+  private static void playAudio(AudioInputStream audioStream, DoubleSupplier gain)
+      throws Exception {
     AudioFormat format = audioStream.getFormat();
     DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
     if (!AudioSystem.isLineSupported(info)) {
@@ -285,7 +328,8 @@ public class MaryTtsEngine implements ICsmTtsEngine {
       while ((bytesRead = audioStream.read(buffer)) != -1) {
         // The line is Java Sound's, not Minecraft's, so the game's volume sliders reach it only
         // through this. Read per buffer, so a slider moved mid-sentence is heard at once.
-        PcmVolume.apply(buffer, bytesRead, format, CsmTts.getVolume());
+        PcmVolume.apply(buffer, bytesRead, format,
+            CsmTts.getVolume() * (float) gain.getAsDouble());
         line.write(buffer, 0, bytesRead);
       }
       line.drain();

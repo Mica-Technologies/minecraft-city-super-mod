@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.List;
+import java.util.function.DoubleSupplier;
 
 /**
  * A speech engine that {@link CsmTts} can speak through. The engine is optional: it lives in the
@@ -67,4 +68,23 @@ public interface ICsmTtsEngine {
    * @since 1.0
    */
   void say(String message, String voice);
+
+  /**
+   * Speaks a message as {@link #say(String, String)} does, at a loudness that may change while it
+   * plays, and says when it is over.
+   *
+   * @param message  the text to speak
+   * @param voice    the id of the voice to speak it in, or empty for the current voice
+   * @param gain     how loud it is, 0 to 1, on top of the player's sliders; read off the client
+   *                 thread, for every buffer played
+   * @param finished run once, on any thread, when the message has been spoken or given up on
+   *
+   * @return whether {@code finished} will be run; an engine that cannot tell returns false
+   *
+   * @since 2026.12
+   */
+  default boolean say(String message, String voice, DoubleSupplier gain, Runnable finished) {
+    say(message, voice);
+    return false;
+  }
 }

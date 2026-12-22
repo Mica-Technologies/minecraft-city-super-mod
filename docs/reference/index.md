@@ -36,7 +36,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Stairs & Railings](stairs-and-railings.md) | 33 | Stairs, and the railings, guards and wall handrails that follow a flight up and level off across its landings. |
 | [Streetscape](streetscape.md) | 112 | Street fixtures between the curb and the building line: fire hydrants, bollards, delineators, manhole covers, utility lids, drainage grates, pad-mount transformers, utility pedestals, news racks, mailboxes and parking meters. |
 | [Structure & Framing](structure-framing.md) | 32 | Steel and wood stud walls, the structure that spans between them, and structural steel. |
-| [Technology](technology.md) | 59 | Computers, network gear, TV accessories and speakers, and the school clock, bell and PA set. |
+| [Technology](technology.md) | 61 | Computers, network gear, TV accessories and speakers, and the school clock, bell and PA set. |
 | [Technology - Computers & Peripherals](technology-computers.md) | 51 | Gaming rigs, workstations, monitors, keyboards of every kind, mice and the rest of what sits on a desk around a computer. |
 | [Technology - Networking & IT](technology-networking.md) | 41 | Micafi network gear: desktop and rack switches, gateways, wireless access points and bridges, server racks and the cabling a building's network runs on. |
 | [Traffic Accessories](traffic-accessories.md) | 203 | Signal hardware: control boxes, backplates, covers and mount kits, span wire and bridge cables, cameras, message and speed signs, beacons and street name signs. |
@@ -57,7 +57,7 @@ Every block the City Super Mod registers, grouped by the creative tab it appears
 | [Sports & Venues - Skate Park](venues-skate.md) | 6 | Skate park basics in smooth concrete: quarter pipes of 1 m and 2 m, a bowl corner that turns two quarter pipes round an inside corner, a kicker, a bank and a box top for a funbox, a grind rail and a ledge that join into runs. The curves are drawn true; the collision is a staircase under them that a player can walk up. |
 | [Work Zone & Roadside Safety](work-zone.md) | 59 | Work zone channelizing devices, barricades and arrow boards, and roadside safety: guardrails with their ends and transitions, box beam, cable barrier and crash cushions, with the Guardrail Tool. |
 | [Unlisted](unlisted.md) | 637 | Blocks that appear in no creative tab: retired ones kept so old worlds still load, and the hidden pieces other blocks place for themselves. |
-| **Total** | **6196** | |
+| **Total** | **6198** | |
 
 ## How to read the table
 

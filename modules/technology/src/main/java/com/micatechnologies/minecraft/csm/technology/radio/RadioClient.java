@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmTts;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomClient;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ import org.lwjgl.input.Keyboard;
 public final class RadioClient {
 
   private static final String CATEGORY = "key.categories.csm_technology";
-  static final KeyBinding TALK = new KeyBinding("key.csm_technology.radio_talk", Keyboard.KEY_V,
+  public static final KeyBinding TALK = new KeyBinding("key.csm_technology.radio_talk", Keyboard.KEY_V,
       CATEGORY);
   static final KeyBinding MESSAGE = new KeyBinding("key.csm_technology.radio_message",
       Keyboard.KEY_B, CATEGORY);
@@ -224,7 +225,7 @@ public final class RadioClient {
     heard.lastMs = System.currentTimeMillis();
     heard.voice.signal = heard.reception.signal / 100.0;
     heard.voice.offer(packet.getData());
-    // How loud is the tick's to say: another call may come before this one.
+    // How loud is the tick's to say: another call or a page may come before this one.
   }
 
   static void onText(RadioTextDownPacket packet) {
@@ -263,7 +264,7 @@ public final class RadioClient {
   // --- gain and pan --------------------------------------------------------------------------
 
   /** The game's Master and Voice/Speech sliders times the config's radio volume. */
-  static float masterGain() {
+  public static float masterGain() {
     return CsmTts.getVolume() * RadioConfig.getVolume();
   }
 
@@ -306,12 +307,18 @@ public final class RadioClient {
         * (at[1] - me.posY - me.getEyeHeight()) + dz * dz);
     float falloff = (float) RadioCoverage.falloff(distance, RadioReception.HEARING_RANGE);
     voice.gain = masterGain() * volume * falloff * falloff;
-    // Which side it is on: the angle between where the player looks and the source.
+    voice.pan = panTo(me, at[0], at[2]);
+  }
+
+  /** Which side of the player something is: the angle between where they look and it. */
+  public static float panTo(EntityPlayerSP me, double x, double z) {
+    double dx = x - me.posX;
+    double dz = z - me.posZ;
     double yaw = Math.toRadians(me.rotationYaw);
     double rightX = -Math.cos(yaw);
     double rightZ = -Math.sin(yaw);
     double length = Math.max(1e-6, Math.sqrt(dx * dx + dz * dz));
-    voice.pan = (float) MathHelper.clamp(-(dx * rightX + dz * rightZ) / length * 0.7, -0.7, 0.7);
+    return (float) MathHelper.clamp(-(dx * rightX + dz * rightZ) / length * 0.7, -0.7, 0.7);
   }
 
   // --- the tick ------------------------------------------------------------------------------
@@ -331,6 +338,7 @@ public final class RadioClient {
       }
       tickTransmit(mc, player);
       tickReceive(mc);
+      IntercomClient.tick(player);
       tickFm(mc, player);
       boolean messageDown = mc.currentScreen == null && isDown(MESSAGE);
       if (messageDown && !messageWasDown) {
@@ -357,6 +365,7 @@ public final class RadioClient {
     HEARD.clear();
     MESSAGES.clear();
     RadioAudioOut.stopAll();
+    IntercomClient.reset();
     RadioFm.releaseAll();
   }
 
@@ -491,7 +500,11 @@ public final class RadioClient {
       String radio = heard.reception.kind + ":" + heard.reception.entityId + ":"
           + heard.reception.pos.toLong();
       heard.selected = strongest.get(radio) == heard;
-      if (heard.selected || heard.voice.isEnded()) {
+      if (heard.reception.kind == RadioReception.STANDING
+          && IntercomClient.isPaging(heard.reception.pos)) {
+        // A page on these speakers comes first.
+        heard.voice.gain = 0F;
+      } else if (heard.selected || heard.voice.isEnded()) {
         updateGain(heard.voice, heard.reception);
       } else {
         heard.voice.gain = 0F;

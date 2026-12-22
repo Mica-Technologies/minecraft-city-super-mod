@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmRadioRepeaters;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomServer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -145,6 +146,11 @@ public final class RadioServer {
     ECHO.clear();
   }
 
+  /** Whether a player has the echo test on. */
+  public static boolean isEcho(EntityPlayer player) {
+    return ECHO.contains(player.getUniqueID());
+  }
+
   /** Whether a player is transmitting now. */
   static boolean isTransmitting(EntityPlayer player) {
     Session session = SESSIONS.get(player.getUniqueID());
@@ -199,7 +205,7 @@ public final class RadioServer {
       session.budgetSecond = second;
       session.budgetBytes = 0;
     }
-    session.budgetBytes += packet.getData().length;
+    session.budgetBytes += voiceCost(packet.getData());
     if (session.budgetBytes > MAX_BYTES_PER_SECOND) {
       return;
     }
@@ -218,6 +224,11 @@ public final class RadioServer {
       CsmTechnology.NETWORK.sendTo(new RadioVoiceDownPacket(player.getEntityId(), false,
           e.getValue(), session.unitId, packet.getData()), e.getKey());
     }
+  }
+
+  /** What some voice counts against a second's budget: tiny packets cost others a packet too. */
+  public static int voiceCost(byte[] data) {
+    return Math.max(data.length, RadioVoiceCodec.FRAME_SAMPLES / 2);
   }
 
   private static void end(Session session) {
@@ -390,6 +401,27 @@ public final class RadioServer {
       }
     }
 
+    // Intercom zones tuned to the channel: received at the intercom, heard from its speakers.
+    Map<EntityPlayerMP, RadioReception> paged = new HashMap<>();
+    Map<EntityPlayerMP, Double> pagedSq = new HashMap<>();
+    for (IntercomServer.Receiver zone : IntercomServer.radioListeners(world, frequency)) {
+      double[] rxPos = {zone.pos.getX() + 0.5, zone.pos.getY() + 0.5, zone.pos.getZ() + 0.5};
+      double signal = RadioCoverage.signal(txPos, txRange, rxPos,
+          RadioConfig.rangeOf(RadioModel.HARROW_XG100), sites, tx.getModel().usesRepeaters());
+      if (signal <= 0) {
+        continue;
+      }
+      for (Map.Entry<EntityPlayerMP, BlockPos> e : zone.listeners.entrySet()) {
+        double d = e.getKey().getDistanceSqToCenter(e.getValue());
+        Double have = pagedSq.get(e.getKey());
+        if (e.getKey() != talker && (have == null || d < have)) {
+          pagedSq.put(e.getKey(), d);
+          paged.put(e.getKey(), new RadioReception(RadioReception.STANDING, 0, e.getValue(),
+              (int) Math.ceil(signal * 100), zone.volume, zone.label));
+        }
+      }
+    }
+
     Map<EntityPlayerMP, RadioReception> out = new HashMap<>();
     Map<EntityPlayerMP, Double> nearest = new HashMap<>();
     double hearingSq = RadioReception.HEARING_RANGE * RadioReception.HEARING_RANGE;
@@ -413,6 +445,13 @@ public final class RadioServer {
           nearest.put((EntityPlayerMP) other, d);
           out.put((EntityPlayerMP) other, receiver.reception.asBystander());
         }
+      }
+    }
+    for (Map.Entry<EntityPlayerMP, RadioReception> e : paged.entrySet()) {
+      // One's own radio wins; otherwise whichever is nearer, a speaker or somebody else's radio.
+      Double have = nearest.get(e.getKey());
+      if (have == null || pagedSq.get(e.getKey()) < have) {
+        out.put(e.getKey(), e.getValue());
       }
     }
     return out;

@@ -6,6 +6,13 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
 import com.micatechnologies.minecraft.csm.CommandCsm;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomPagePacket;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomProgramPacket;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomServer;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomSettingsPacket;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomTalkPacket;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomVoicePacket;
+import com.micatechnologies.minecraft.csm.technology.intercom.IntercomCommand;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioCommand;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
@@ -85,7 +92,9 @@ public class CsmTechnology {
     CsmGuiRegistry.register(new TechnologyGuiProvider());
     RadioConfig.load(event.getModConfigurationDirectory());
     MinecraftForge.EVENT_BUS.register(new RadioServer.Events());
+    MinecraftForge.EVENT_BUS.register(new IntercomServer.Events());
     CommandCsm.registerSubcommand("radio", new RadioCommand());
+    CommandCsm.registerSubcommand("intercom", new IntercomCommand());
 
     // A lambda, not SpeakerAmbientPacketHandler::stopAllSounds: that method is
     // @SideOnly(CLIENT), so it is stripped from the class on a dedicated server and a method
@@ -132,6 +141,27 @@ public class CsmTechnology {
         RadioTextDownPacket.class,
         Side.CLIENT);
 
+    NETWORK.registerMessage(
+        IntercomSettingsPacket.Handler.class,
+        IntercomSettingsPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        IntercomTalkPacket.Handler.class,
+        IntercomTalkPacket.class,
+        Side.SERVER);
+    NETWORK.registerMessage(
+        IntercomPagePacket.Handler.class,
+        IntercomPagePacket.class,
+        Side.CLIENT);
+    NETWORK.registerMessage(
+        IntercomVoicePacket.Handler.class,
+        IntercomVoicePacket.class,
+        Side.CLIENT);
+    NETWORK.registerMessage(
+        IntercomProgramPacket.Handler.class,
+        IntercomProgramPacket.class,
+        Side.CLIENT);
+
     // Hand this module's sound names to Core's registrar. Forge runs every mod's
     // pre-initialization before it fires the sound registry event, so Core sees the complete
     // union when it creates the sound events.
@@ -148,5 +178,6 @@ public class CsmTechnology {
   @Mod.EventHandler
   public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
     RadioServer.clearAll();
+    IntercomServer.clearAll();
   }
 }

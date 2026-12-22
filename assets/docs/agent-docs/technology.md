@@ -58,6 +58,15 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   is the model's extent; the display transforms enlarge a 2.5 px model in the hand and the
   inventory. Also writes the radios' tooltip strings. The presets are not generated: they are
   `RadioModel`'s; `--check`, `--fragments`
+- `gen_technology_intercom.py` -- the intercoms (`technology.intercom.BlockIntercom`): the steel
+  wall paging panel with its hand mic and coiled cord, the desk console with its sloped keypad and
+  gooseneck, and the linker's sprite. One 128 px sheet a block, with an `_e` companion for the
+  display and the lit LED (painted art; it does not follow the intercom's state); `--check`,
+  `--fragments`
+- `gen_speaker_backs.py` -- the backs of the twenty flat ceiling speaker models: a
+  `<texture>_back.png` per speaker, the front's outline in one flat colour taken from its rim, and
+  the models' `#back` face and blockstate keys. A new blockstate on one of those models has to be
+  added to its list; `--check` fails until it is
 - `build_technology_demo.py` -- builds the Technology demo world in a flat creative world named
   "Technology Demo" (refuses any other) through the orchestrator by instance id (default
   `run-f2eb58`), in a dev client with every module: an office of workstations on full-block desks

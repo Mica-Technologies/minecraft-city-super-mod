@@ -14,9 +14,10 @@ else just places, faces the way you put it, and looks the part. The full list is
 | Block or item | What it does |
 |---|---|
 | **Apple iMac**, **iMac Pro**, **MacBook Pro** | Switch on and use a small desktop (below) |
-| **Speakers**: Atlas, Bose, Altec Lansing, Bosch, Boston Acoustics, Polk Audio, FourJay, JBL Control, Valcom, the two School PA Speakers | Link to a Redstone TTS Module or a bell controller; play music on redstone |
+| **Speakers**: Atlas, Bose, Altec Lansing, Bosch, Boston Acoustics, Polk Audio, FourJay, JBL Control, Valcom, the two School PA Speakers | Link to an [intercom](intercom.md), a Redstone TTS Module or a bell controller; play music on redstone |
 | **Micaplex clocks** and **Clock/Speaker Panels** | Tell the world's time with moving hands |
 | **Micaplex Bell Schedule Controller**, **School Hallway Bell**, **Bell System Linker** | Ring class periods by the clock |
+| **Micaplex Wall Paging Intercom**, **Micaplex Desk Paging Console**, **Intercom Linker** | Page by voice or typed text over linked speakers, with FM or radio between pages ([guide](intercom.md)) |
 | **Redstone TTS Module**, **TTS Speaker Linker** | Speak text on redstone (Text to Speech module) |
 | **Handheld radios**: Bowfeng BF-5, Harrow Unison XG-100, Micarolla TalkMate EM-1000, Micarolla APEX 8000 | Talk with your microphone, send typed messages and Morse code; the BF-5 and XG-100 also play LDEncore FM stations (below) |
 | **Apple Pencil** | Works as a weak shovel |
@@ -42,7 +43,8 @@ showing your biome, the sky and the room temperature, **Minesweeper**, **Snake**
 ## Speakers
 
 Every speaker in the tab is a real speaker to the rest of the mod: a Redstone TTS Module can talk
-through it, and a bell controller can ring through it. Unlinked, a speaker costs nothing.
+through it, a bell controller can ring through it, and an [intercom](intercom.md) can page and
+play music through it. Unlinked, a speaker costs nothing.
 
 Each speaker can also play music by itself. **Right-click** it with an empty hand to step through
 its ambient sounds (there is one, the *Mii Channel Remix*, and *off*). It plays while the speaker
