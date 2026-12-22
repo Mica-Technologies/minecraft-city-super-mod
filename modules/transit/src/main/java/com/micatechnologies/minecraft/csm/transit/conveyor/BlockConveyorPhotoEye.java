@@ -92,6 +92,11 @@ public class BlockConveyorPhotoEye extends AbstractBlockRotatableNSEW
   @Override
   @SuppressWarnings("deprecation")
   public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+    // Never into the belt cell it watches: a belt in the default STOP mode would stop on the
+    // eye's own signal, keep the item in the beam, and so stay stopped for good
+    if (side == state.getValue(FACING).getOpposite()) {
+      return 0;
+    }
     TileEntity te = world.getTileEntity(pos);
     return te instanceof TileEntityConveyorPhotoEye && ((TileEntityConveyorPhotoEye) te).isOutput()
         ? 15 : 0;
