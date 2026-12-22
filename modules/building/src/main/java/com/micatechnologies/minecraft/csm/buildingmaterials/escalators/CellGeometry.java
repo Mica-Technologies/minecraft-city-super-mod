@@ -14,13 +14,14 @@ import net.minecraft.util.math.AxisAlignedBB;
  * up to {@link #RAIL_LOW}, the handrail on top of it to {@link #RAIL_TOP} (a handrail 0.94 m over
  * the nosings, inside the 0.9 to 1.1 m the standards ask for).</p>
  *
- * <p><b>Collision.</b> The walking surface is collided as columns 2 px long. An incline's columns
- * follow the nosing line 2 px up, half way between a tread's front and back, rising a pixel a
- * column, so a rider climbs it with the game's own step-up a pixel at a time instead of a
- * quarter-block jolt each tread (and goes down it a pixel at a time); the steep incline's columns
- * are 1 px long ({@link #STEEP_COLUMN}) so it rises a pixel a column too. A ramp's columns follow
- * its surface. A balustrade edge collides as a slab {@link #GUARD} px thick up to the handrail's
- * top, which leaves a one-lane run a 12 px (0.75 block) lane: a player is 0.6 wide.</p>
+ * <p><b>Collision.</b> A sloped cell's walking surface is collided as columns along the nosing
+ * line, each {@link #COLUMN_RISE} px higher than the last: too small a rise to see, so a rider
+ * climbs and descends in a straight line rather than in jerks. The line itself, not one raised to
+ * the middle of the treads: an entity stands on the highest thing under its box, its leading
+ * edge, which lifts a rider about that much already, and on the line the slope meets the flat
+ * steps at both ends with no hop. Only the columns under an entity are made ({@link #boxesNear}).
+ * A balustrade edge collides as a slab {@link #GUARD} px thick up to the handrail's top, which
+ * leaves a one-lane run a 12 px (0.75 block) lane: a player is 0.6 wide.</p>
  *
  * @version 1.0
  * @since 2026.12
@@ -41,15 +42,10 @@ public final class CellGeometry {
   public static final float COMB = 3;
   /** A balustrade edge's collision thickness, px. */
   public static final float GUARD = 2;
-  /** How high above the nosing line an incline's collision columns are, px. */
-  public static final float STEP_COLLIDE = 2;
-  /** The length of a collision column along the run, px. */
-  public static final int COLUMN = 2;
-  /**
-   * The steep incline's column length, px: half the usual, so it too rises a pixel a column (a
-   * 2 px column would make every rise 2 px, a visible hop at the belt's 0.4 px a tick).
-   */
-  public static final int STEEP_COLUMN = 1;
+  /** How much a sloped surface rises from one collision column to the next, px. */
+  public static final float COLUMN_RISE = 0.125f;
+  /** An inclined walkway's column length, px: a rise of 0.1 px each. */
+  private static final float RAMP_COLUMN = 0.5f;
 
   private CellGeometry() {
   }
@@ -65,32 +61,35 @@ public final class CellGeometry {
     return new float[]{0, 16};
   }
 
-  /** The collision column length of a sloped shape, px. */
-  public static int column(CellShape shape) {
-    return shape.steep() ? STEEP_COLUMN : COLUMN;
+  /** The collision column length of a sloped shape, px: always a whole number of them to a cell. */
+  public static float column(CellShape shape) {
+    return shape.stepped() ? COLUMN_RISE * 16 / (shape.nose1() - shape.nose0()) : RAMP_COLUMN;
   }
 
   /** The height of the collided walking surface over a column centred at {@code u}, px. */
   public static float surface(CellShape shape, float u) {
-    if (!shape.sloped()) {
-      return 16;
-    }
-    return shape.nose(u) + (shape.stepped() ? STEP_COLLIDE : 0);
+    return shape.sloped() ? shape.nose(u) : 16;
   }
 
   /**
    * The collision boxes of a cell in its own frame, px: {u0, y0, w0, u1, y1, w1} each. The walking
-   * surface first (one box for a level cell, a column each {@link #COLUMN} px for a sloped one),
-   * then a guard along each balustrade edge in {@code sides}.
+   * surface first (one box for a level cell, columns for a sloped one), then a guard along each
+   * balustrade edge in {@code sides}.
    */
   public static List<float[]> localBoxes(CellShape shape, int sides) {
+    return localBoxes(shape, sides, 0, 16);
+  }
+
+  /** {@link #localBoxes(CellShape, int)} with only the columns touching {@code from..to} px. */
+  static List<float[]> localBoxes(CellShape shape, int sides, double from, double to) {
     List<float[]> out = new ArrayList<>();
     if (!shape.sloped()) {
       out.add(new float[]{0, 0, 0, 16, 16, 16});
     } else {
-      int col = column(shape);
-      for (int u = 0; u < 16; u += col) {
-        out.add(new float[]{u, 0, 0, u + col, surface(shape, u + col / 2f), 16});
+      float col = column(shape);
+      int last = Math.min(Math.round(16 / col), (int) Math.ceil(to / col) + 1);
+      for (int i = Math.max(0, (int) Math.floor(from / col) - 1); i < last; i++) {
+        out.add(new float[]{i * col, 0, 0, (i + 1) * col, surface(shape, (i + 0.5f) * col), 16});
       }
     }
     float[] span = balustradeSpan(shape);
@@ -114,7 +113,26 @@ public final class CellGeometry {
 
   /** A cell's collision boxes in block space (0 to 1, the facing turned in). */
   public static List<AxisAlignedBB> boxes(CellShape shape, int sides, EnumFacing facing) {
-    List<float[]> local = localBoxes(shape, sides);
+    return toBlock(localBoxes(shape, sides), facing);
+  }
+
+  /**
+   * {@link #boxes} without the columns clear of {@code near}, a box in the same block space: a
+   * slope is up to 128 columns, and an entity stands over a few dozen.
+   */
+  public static List<AxisAlignedBB> boxesNear(CellShape shape, int sides, EnumFacing facing,
+      AxisAlignedBB near) {
+    double a = along(near.minX, near.minZ, facing);
+    double b = along(near.maxX, near.maxZ, facing);
+    return toBlock(localBoxes(shape, sides, Math.min(a, b), Math.max(a, b)), facing);
+  }
+
+  /** How far along the run a point in block space is, px. */
+  private static double along(double x, double z, EnumFacing facing) {
+    return 8 + 16 * ((x - 0.5) * facing.getXOffset() + (z - 0.5) * facing.getZOffset());
+  }
+
+  private static List<AxisAlignedBB> toBlock(List<float[]> local, EnumFacing facing) {
     List<AxisAlignedBB> out = new ArrayList<>(local.size());
     for (float[] b : local) {
       out.add(toBlock(b, facing));

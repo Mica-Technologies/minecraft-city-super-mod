@@ -79,7 +79,7 @@ class EscalatorMotionTest {
       List<float[]> boxes = CellGeometry.localBoxes(shape, 0);
       for (int i = 1; i < boxes.size(); i++) {
         double rise = boxes.get(i)[4] - boxes.get(i - 1)[4];
-        assertTrue(rise >= 0 && rise <= 1 + EPS, shape + " column " + i + " rises " + rise);
+        assertTrue(rise >= 0 && rise <= CellGeometry.COLUMN_RISE + EPS, shape + " column " + i + " rises " + rise);
       }
     }
     // from cell to cell along an escalator: flat (top at 16 below), step 0, step 1, step 0 above
@@ -93,6 +93,23 @@ class EscalatorMotionTest {
     for (CellShape ramp : new CellShape[]{CellShape.RAMP_0, CellShape.RAMP_2, CellShape.RAMP_4}) {
       double[] r = surfaceEnds(ramp);
       assertTrue(r[0] >= ramp.nose0() - EPS && r[1] <= ramp.nose1() + EPS, ramp.name());
+    }
+  }
+
+  @Test
+  void anEntityMeetsTheSameSurfaceFromTheColumnsNearIt() {
+    for (CellShape shape : CellShape.values()) {
+      for (EnumFacing facing : EnumFacing.HORIZONTALS) {
+        List<AxisAlignedBB> all = CellGeometry.boxes(shape, RunPlan.LEFT, facing);
+        for (double c = -0.25; c <= 1.25; c += 0.05) {
+          AxisAlignedBB near = new AxisAlignedBB(c - 0.3, 0, c - 0.3, c + 0.3, 2, c + 0.3);
+          List<AxisAlignedBB> some = CellGeometry.boxesNear(shape, RunPlan.LEFT, facing, near);
+          assertTrue(all.containsAll(some), shape + " " + facing);
+          for (AxisAlignedBB b : all) {
+            assertTrue(!b.intersects(near) || some.contains(b), shape + " " + facing + " " + b);
+          }
+        }
+      }
     }
   }
 

@@ -62,7 +62,7 @@ smooth ramp phases `RAMP_0` to `RAMP_4` (3.2 px a cell).
 steeper than the 35 degrees any real one is allowed, but compact). `STEEP_RUN` = 1: every
 incline cell is the one shape `STEEP`, a block of rise over a block along, with **four** steps
 4 px deep and 4 px high. Two 8 px steps would have been the obvious split, but a rider's feet
-sit on collision half way up each tread (below), so an 8 px riser would sink them 4 px into the
+are held about half way up each tread (below), so an 8 px riser would sink them 4 px into the
 front of a step and float them 4 px over its back; four 4 px steps keep the same 2 px either
 way, and the same 4 px risers, as the approved 1 in 2. Its truss underside runs a block under
 the nosing line (`CellShape.underside`), so it follows the 45 degree line into the empty block
@@ -109,12 +109,14 @@ layout and pace), its shape
 Never ticked; `getBakedModelKey` is the look, so a sync that changes nothing drawn rebuilds
 nothing.
 
-**Collision** (`CellGeometry.localBoxes`): a level cell is a full block. A sloped cell is eight
-columns 2 px long (sixteen 1 px long on `STEEP`, `STEEP_COLUMN`, so it too rises a pixel a
-column), an incline's at N + 2 (half way between a tread's front and back) rising a
-pixel a column, a ramp's on its surface, so a rider climbs it a pixel at a time with the game's
-own step-up rather than a quarter-block jolt each tread. Each balustrade edge is a 2 px slab up
-to the handrail's top, leaving a one-lane run a 12 px (0.75 block) lane for a 0.6 wide player.
+**Collision** (`CellGeometry.boxesNear`): a level cell is a full block. A sloped cell is columns
+along the nosing line N, each 1/8 px higher than the last (`COLUMN_RISE`), so a rider climbs and
+descends in a straight line with the game's own step-up. Whole-pixel columns looked fine on paper
+but bobbed the camera several times a second. The columns follow N itself, not the middle of the
+treads: an entity stands on the highest thing under its box, its leading edge, which lifts it about
+to the treads, and the slope then meets the flat steps at both ends without a hop. Only the columns
+near the entity are made. Each balustrade edge is a 2 px slab up to the handrail's top, leaving a
+one-lane run a 12 px (0.75 block) lane for a 0.6 wide player.
 
 **Breaking** any cell takes the whole run down (`EscalatorRuns.tearDown`): every loaded cell of
 the run is replaced by the block it replaced or air, the broken one too when a player broke it
@@ -133,11 +135,15 @@ the section, no neighbour is told, so it cannot loop.
 ## Movement
 
 `EscalatorRideHandler`, on `LivingEvent.LivingUpdateEvent`, both sides. For a living entity whose
-feet are on a cell (the block just below its feet, or within 0.3 below for one a pixel up off a
-descending step):
+feet are on a cell (the block just below its feet, or within `reachDown`: 0.1 plus half its width,
+since on the steep incline what holds it up is that much higher than the cell its middle is over):
 
-- its **fall distance is cleared**, on both sides, so the pixel-high drops down a descending run
+- its **fall distance is cleared**, on both sides, so the small drops down a descending run
   never add up to damage at the bottom;
+- on the ground, it is **held down** (`HOLD_DOWN`) before it moves, so walking down the steep incline
+  follows the slope instead of dropping in small falls; a jump still jumps;
+- a player standing still has the **walking sway** of the view faded out (`onPlayerTick`): the game
+  sways it by ground speed, which a belt has too;
 - if the cell is moving, `EscalatorMotion.push` is **added to its motion** before it moves, on the
   side that moves it: a player on its own client (`isUser()`; the server checks the move as for
   any player), everything else on the server. That is vanilla's split for who steers a vehicle.
@@ -150,17 +156,16 @@ saved without a speed is normal; `Speed.ORDER` is the screen's order. Ground fri
 (`EscalatorMotionTest`, `EscalatorSteepAndSpeedTest`), reaches 95% in five ticks at every speed, and lets a rider stepping off coast a tick or two. **Why motion and not
 position**: `LivingUpdateEvent` runs before the game takes the previous position for drawing, so
 moving the entity there would show the belt's share as a jump every tick; motion goes through the
-one ordinary move, which interpolates, collides, climbs the incline's pixel steps and adds the
+one ordinary move, which interpolates, collides, climbs the incline and adds the
 rider's own walking: with the belt faster, against it slower, sneaking still carried (vanilla's
 sneak edge guard allows a 1 px drop).
 
-**Riding the steep incline.** The push is horizontal on every slope; the climb is the game's own
-step-up against each 1 px column, the descent its ground contact. At the fastest an escalator
-goes (0.52 px a tick) a rider crosses at most one column a tick, so it climbs or drops at most
-a pixel a tick on the incline, well inside the 1.25 px an entity on the ground falls a tick, so
-it never leaves the steps going down; onto the first step and off the last it meets the same
-2.5 px and 1.5 px edges the 1 in 2 has. `EscalatorSteepAndSpeedTest` carries a rider tick by
-tick up and down every kind of run at every speed it may have and checks exactly that.
+**Riding the inclines.** The push is horizontal on every slope; the climb is the game's own step-up
+against the collision columns, the descent its ground contact. `EscalatorSteepAndSpeedTest` carries
+a rider as wide as a player tick by tick up and down every kind of run at every speed it may have:
+each tick moves it by the slope's own rate within one column, ends included, and always leaves the
+cell under it within `reachDown`. A rider modelled as a point passed while real ones stuck at the
+foot of the steep incline.
 
 **Cost**: one block-state read a living entity a tick (two for one a few pixels into a block, as
 on a ramp), nothing more off a run; a rider on a moving cell adds one tile-entity lookup for

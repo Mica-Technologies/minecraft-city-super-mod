@@ -195,7 +195,8 @@ public class BlockEscalatorCell extends AbstractBlock implements ICsmTileEntityP
       addCollisionBoxToList(pos, entityBox, collidingBoxes, FULL_BLOCK_AABB);
       return;
     }
-    for (AxisAlignedBB box : CellGeometry.boxes(te.shape(), te.sides(), state.getValue(FACING))) {
+    for (AxisAlignedBB box : CellGeometry.boxesNear(te.shape(), te.sides(),
+        state.getValue(FACING), entityBox.offset(-pos.getX(), -pos.getY(), -pos.getZ()))) {
       addCollisionBoxToList(pos, entityBox, collidingBoxes, box);
     }
   }
