@@ -56,11 +56,26 @@ cell's motion in its block state.
 
 Every model is drawn facing north, items running toward z = 0. A cell's surface is at 0.5 block
 (`ConveyorCell.BELT`). An incline pair rises from 0.5 to 1.5 over two cells (26.6 degrees, one up
-per two along, the same pitch as the escalators). JSON models cannot draw 26.6 degrees, so the
-slope planes are drawn at 22.5 degrees with `rescale` (spanning the whole cell); their ends sit up to
-0.7 texel off the true slope, and a **bend drum** across each end of a slope piece covers the joint
-and reads as the knee where a real belt bends between flat and slope. Items ride the true slope.
-(Owner-accepted; separate knee transition blocks were not built.)
+per two along).
+
+Straight flat pieces are JSON boxes. Corners, slopes and end rollers are OBJs that
+`conveyor_geometry.py` writes: one cross-section (`Section`: rail width and height, underside, deck)
+swept along a quarter turn or the true slope. The flat boxes use the same numbers, so every piece
+meets the next edge to edge, and the generator fails if an end is off the section (`check_turn`,
+`check_slope`). A slope keeps the flat belts' depth, so its underside slopes as well.
+
+- **One-wide corner** (`sides` = `corner_left` / `corner_right`): the belt turns about the cell's
+  inner corner between a curved inside and outside rail, its middle on a radius of 0.5 block. It
+  is 12 texels long, three slat pitches, so its slats meet the straight belts'.
+- **Side feed into a line that also comes from behind** (`left`, `right`, `both`): the line stays
+  straight; its rail turns out to meet the feeding belt's rails, and a steel plate carries the deck
+  across.
+- **Two-wide corner:** the inside corner is the same turn with a filler plate between its curve and
+  the outer lane; the outside corner turns about its own inner corner, its slats closing to a
+  point there. The lane that feeds the outside corner counts the inside corner as joined, so no rail
+  crosses the turn.
+- **Lifts and chutes** use `sides` for the cell's place in its shaft: `left` the bottom (a bed the
+  feeding belt meets), `right` the top (a ledge, or the chute's open mouth), `both` a shaft of one.
 
 `ConveyorMotion.step` hands an item into the next cell at `1 + EDGE` along, not exactly 1: going
 west or north, an item exactly on the block line is still counted (`floor`) in the old cell and
@@ -143,7 +158,9 @@ front of it. The logic is `PhotoEyeLogic` (pure, tested):
   clears.
 
 Sneak-click with an empty hand cycles the mode; a click without sneaking adds a second to the jam
-time (and selects JAM). Output: weak power 15 on every side, with neighbours told only on a change.
+time (and selects JAM). Output: weak power 15 on every side but the belt cell it watches (a belt in STOP mode would
+stop on its own eye and hold the item in the beam for good), with neighbours told only on a
+change.
 No beam is drawn. Wired to a belt it gives accumulation by redstone; wired to a warning device in an
 items mode it lights or sounds it.
 
@@ -231,8 +248,8 @@ turned to the way it is moving, instead of a small spinning item. It rides belts
 Per item on a belt, per tick: one `ConveyorMotion.step` (a few comparisons) and one occupancy-index
 write, on both sides. No packets, except a router's choice (one small packet per routed item). Per
 line change: one flood. Per photo-eye: two map reads every 2 ticks. Per warning device: a small check
-every 10 ticks. Models are multipart (frame, rails by `sides`, belt surface by motion), so a belt's 64
-states share four or five small baked models; the moving belt is an animated texture whose slats move
+every 10 ticks. Models are multipart (frame, rails by `sides`, belt surface by motion), so a belt's 96
+states share a handful of small baked models; the moving belt is an animated texture whose slats move
 a texel a frame, which is the speed items are carried (`ConveyorMotion.SPEED`, a sixteenth a tick).
 
 ## Tests

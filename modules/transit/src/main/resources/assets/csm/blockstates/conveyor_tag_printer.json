@@ -38,6 +38,84 @@
     {
       "when": {
         "facing": "north",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "none|right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_tag_printer_rail_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
         "stopped": "false",
         "reversed": "false"
       },

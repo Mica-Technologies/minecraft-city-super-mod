@@ -94,9 +94,11 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   rail (left off by the actual-state `sides`) and the belt surface three times (running,
   reversed, still, by the `stopped` and `reversed` bits); the belt is a 4-frame animated strip
   whose slats move a texel a frame, the carrying speed. Belts, guarded and overhead, end stop,
-  feed head, accumulation zone, head and tail rollers (a drum from `pipe_x`, the head's motor
-  cover with its arrow), inclines and declines (`ramp_parts`: planes tilted 22.5 degrees with
-  rescale for the true 26.6, a bend drum across each end; the `_b` pieces in the hidden tab),
+  feed head, accumulation zone, head and tail rollers (the belt itself wraps the drum; the head's
+  drive housing has its arrow), inclines and declines (`ramp_parts`; the `_b` pieces in the hidden
+  tab). Corners, slopes, end rollers and gravity rollers are OBJs from `conveyor_geometry.py`, which
+  sweeps one belt cross-section along the turn or true slope and fails if an end does not meet the
+  flat pieces' section (a multipart cannot pass flip-v, so v runs down the texture). Also the
   lifts, the two-wide belt and corners, gravity rollers, the drop chute, merge, splitter and
   diverter (a label gantry), the screening machine's tunnel, the photo-eye, the E-stop and
   pull-cord (a `latched` model each), the swing-arm and pop-up diverters and the right-angle
@@ -106,6 +108,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   lit and unlit, the lit lens an 8-frame sweep with its `_e` companion), and the twelve bags
   (`facing_state`); the lang for the GUIs and action-bar messages; `--check`, `--fragments`.
   `gen_transit_sounds.py` synthesises the buzzer (`conveyor_buzzer`)
+- `build_conveyors_release_demo.py` -- builds the conveyor, baggage, antenna array, fire alarm and
+  escalator demo world in a running client through `mcmcp_orchestrator.py` (`--create`, `--only`)`gen_transit_sounds.py` synthesises the buzzer (`conveyor_buzzer`)
 - `gen_transit_airside.py` -- the airport airside pieces (Transit; no aircraft of any kind),
   importing the terminal's and the platforms' generators: elevated and inset airfield lights, the
   approach light bar, the beacon (eight lens sides, each an animated strip a frame apart, so the
