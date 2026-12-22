@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorPlanner.Space;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -154,6 +156,52 @@ public final class EscalatorRuns {
       }
     }
     refreshMotion(world, plan.low());
+  }
+
+  // --- changing -------------------------------------------------------------------------------
+
+  /**
+   * Changes the settings of the run the cell at {@code pos} belongs to: speed, direction, what
+   * redstone does and the looks, never where its cells are ({@link EscalatorOptions#sameLayout}).
+   * All of the run changes in the one tick or none of it does, since cells whose options differ
+   * are not one run ({@link #verify}).
+   *
+   * @return why it could not, or {@code null} once it has
+   */
+  @Nullable
+  public static RunPlan.Problem change(World world, BlockPos pos, EscalatorOptions options,
+      EscalatorPlanner.Probe probe) {
+    TileEntity te = world.getTileEntity(pos);
+    if (!(te instanceof TileEntityEscalatorCell)) {
+      return new RunPlan.Problem("csm.escalator.err.gone", null);
+    }
+    TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
+    RunPlan plan = self.plan();
+    if (!plan.ok() || !self.options().sameLayout(options)) {
+      return new RunPlan.Problem("csm.escalator.err.gone", null);
+    }
+    List<TileEntityEscalatorCell> cells = new ArrayList<>();
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (!world.isBlockLoaded(cell.pos)) {
+        return new RunPlan.Problem("csm.escalator.err.unloaded", cell.pos,
+            EscalatorPlanner.fmt(cell.pos));
+      }
+      if (!probe.mayEdit(cell.pos)) {
+        return new RunPlan.Problem("csm.escalator.err.protected", cell.pos,
+            EscalatorPlanner.fmt(cell.pos));
+      }
+      TileEntity other = world.getTileEntity(cell.pos);
+      if (!(other instanceof TileEntityEscalatorCell)
+          || !((TileEntityEscalatorCell) other).sameRun(self)) {
+        return new RunPlan.Problem("csm.escalator.err.gone", null);
+      }
+      cells.add((TileEntityEscalatorCell) other);
+    }
+    for (TileEntityEscalatorCell cell : cells) {
+      cell.changeOptions(options);
+    }
+    refreshMotion(world, plan.low());
+    return null;
   }
 
   // --- redstone -------------------------------------------------------------------------------

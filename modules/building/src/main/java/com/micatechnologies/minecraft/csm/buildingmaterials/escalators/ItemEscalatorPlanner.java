@@ -10,6 +10,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ActionResult;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -56,6 +57,14 @@ public class ItemEscalatorPlanner extends AbstractItem {
       startOver(world, player, stack);
       return EnumActionResult.SUCCESS;
     }
+    TileEntity te = world.getTileEntity(pos);
+    if (te instanceof TileEntityEscalatorCell && ((TileEntityEscalatorCell) te).hasRun()) {
+      // a built run is never a landing for another: open its settings
+      if (world.isRemote) {
+        EscalatorClientHooks.openSettings(pos);
+      }
+      return EnumActionResult.SUCCESS;
+    }
     BlockPos first = first(stack);
     if (first == null) {
       if (!world.isRemote) {
@@ -97,6 +106,17 @@ public class ItemEscalatorPlanner extends AbstractItem {
     player.sendStatusMessage(new TextComponentTranslation("csm.escalator.planner.cleared"), true);
   }
 
+  /** The planner the player holds, in either hand, or an empty stack. */
+  static ItemStack held(EntityPlayer player) {
+    for (EnumHand hand : EnumHand.values()) {
+      ItemStack s = player.getHeldItem(hand);
+      if (s.getItem() instanceof ItemEscalatorPlanner) {
+        return s;
+      }
+    }
+    return ItemStack.EMPTY;
+  }
+
   /** The first landing picked with this stack, or {@code null}. */
   @Nullable
   public static BlockPos first(ItemStack stack) {
@@ -120,6 +140,7 @@ public class ItemEscalatorPlanner extends AbstractItem {
   public void addInformation(@Nonnull ItemStack stack, @Nullable World world,
       @Nonnull List<String> tooltip, @Nonnull ITooltipFlag flag) {
     tooltip.add(I18n.format("csm.escalator.planner.tooltip"));
+    tooltip.add(I18n.format("csm.escalator.planner.tooltip_change"));
     BlockPos first = first(stack);
     if (first != null) {
       tooltip.add(I18n.format("csm.escalator.planner.first", EscalatorPlanner.fmt(first)));

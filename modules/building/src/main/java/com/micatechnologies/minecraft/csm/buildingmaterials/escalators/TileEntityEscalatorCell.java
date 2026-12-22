@@ -63,6 +63,12 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
     markDirty();
   }
 
+  /** Gives the cell its run's changed settings, and tells the clients. */
+  void changeOptions(EscalatorOptions changed) {
+    options = changed;
+    markDirtySync(world, pos, true);
+  }
+
   /** Whether the cell has been filled in (a cell placed by hand has not). */
   public boolean hasRun() {
     return low != null && high != null;
@@ -85,6 +91,11 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
   @Nullable
   public BlockPos low() {
     return low;
+  }
+
+  @Nullable
+  public BlockPos high() {
+    return high;
   }
 
   public EscalatorOptions options() {

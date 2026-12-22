@@ -188,6 +188,28 @@ class EscalatorSteepAndSpeedTest {
   }
 
   @Test
+  void whatCanBeChangedOnABuiltRunLeavesItsCellsWhereTheyAre() {
+    EscalatorOptions o = STEEP.withTwoLanes(true);
+    EscalatorOptions changed = o.withSpeed(Speed.SLOW).withRunsDown(true)
+        .withRedstoneReverses(true).withBalustrade(EscalatorOptions.Balustrade.STEEL)
+        .withFinish(EscalatorOptions.Finish.BLACK).withTrim(EscalatorOptions.Trim.RED);
+    assertTrue(o.sameLayout(changed));
+    List<RunPlan.Cell> a = EscalatorPlanner.plan(LOW, LOW.add(8, 4, 0), o).cells();
+    List<RunPlan.Cell> b = EscalatorPlanner.plan(LOW, LOW.add(8, 4, 0), changed).cells();
+    assertFalse(a.isEmpty());
+    assertEquals(a.size(), b.size());
+    for (int i = 0; i < a.size(); i++) {
+      assertEquals(a.get(i).pos, b.get(i).pos);
+      assertEquals(a.get(i).shape, b.get(i).shape);
+      assertEquals(a.get(i).sides, b.get(i).sides);
+    }
+    assertFalse(o.sameLayout(o.withSteep(false)));
+    assertFalse(o.sameLayout(o.withTwoLanes(false)));
+    assertFalse(o.sameLayout(o.withLaneLeft(true)));
+    assertFalse(o.sameLayout(o.withKind(Kind.RAMP)));
+  }
+
+  @Test
   void expressIsForWalkwaysOnly() {
     EscalatorOptions esc = EscalatorOptions.DEFAULT.withSpeed(Speed.EXPRESS);
     assertFalse(esc.valid());

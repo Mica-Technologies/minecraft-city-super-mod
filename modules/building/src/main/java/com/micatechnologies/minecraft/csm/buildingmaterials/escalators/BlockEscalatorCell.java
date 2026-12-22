@@ -27,10 +27,12 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.property.IExtendedBlockState;
@@ -239,6 +241,21 @@ public class BlockEscalatorCell extends AbstractBlock implements ICsmTileEntityP
   }
 
   // --- the run --------------------------------------------------------------------------------
+
+  /** An empty hand says how to change the run; the planner itself opens its settings. */
+  @Override
+  public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state,
+      EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY,
+      float hitZ) {
+    if (hand != EnumHand.MAIN_HAND || !playerIn.getHeldItemMainhand().isEmpty()
+        || !playerIn.getHeldItemOffhand().isEmpty()) {
+      return false;
+    }
+    if (!worldIn.isRemote) {
+      playerIn.sendStatusMessage(new TextComponentTranslation("csm.escalator.change_hint"), true);
+    }
+    return true;
+  }
 
   @Override
   @SuppressWarnings("deprecation")

@@ -11,7 +11,7 @@ run between two landings.
    on from. For an escalator or an inclined walkway you can click either end first; the lower one
    is always the foot.
 2. Click the **top landing**: the floor block at the other end. The planner's screen opens.
-3. Pick what to build (below). The line under the choices says whether it fits, and if not, why
+3. Pick what to build (below); most of it can be [changed later](#changing-a-run-later). The line under the choices says whether it fits, and if not, why
    and where.
 4. **Preview** closes the screen and outlines the run in the world: green for the run, faint blue
    for the space riders need above it, red for whatever is in the way. Click the air with the
@@ -39,6 +39,25 @@ replaces is put back when it comes down.
 | **Steps** | **Aluminium**, **Yellow edges** (aluminium with yellow safety lines) or **Black** |
 | **Handrail** | **Black**, **Red** or **Blue**, for the handrails and the comb plates |
 
+## Changing a run later
+
+You don't have to rebuild a run to change how it works:
+
+1. Hold the **Escalator Planner** and **right-click any part of the run**: a step, a landing or
+   the side. (No planner to hand? Pick block on the run gives you one in creative.)
+2. The same screen opens as **Escalator Settings**, filled in with the run's own choices.
+3. Change what you like, then **Apply**. The whole run changes at once, riders and all, and it
+   costs nothing.
+
+| You can change | You can't change |
+|---|---|
+| speed, direction, what redstone does, balustrade, steps, handrail | type, slope, width, which side the second lane is on |
+
+What you can't change is greyed out, because it moves the run's blocks: break the run and build it
+again for those. In survival you get the modules back when you do.
+
+Right-clicking a run with an empty hand reminds you of this.
+
 ## How far apart the landings go
 
 The landings must line up along X or Z, and riders need **two clear blocks** above every part of
@@ -64,8 +83,8 @@ with the upper floor, so the upper floor needs an opening over the escalator.
 ## Riding
 
 Stand on the steps or pallets and you're carried at the speed you picked: half a metre a second
-(the speed of a real escalator) at Normal. Walk with it to go faster, against it to go slower, or sneak and still ride. Mobs ride
-too. Nobody takes fall damage stepping off at the bottom. The steps' grooves scroll at the speed
+(the speed of a real escalator) at Normal. Walk with it to go faster, against it to go
+slower, or sneak and still ride. Mobs ride too. Nobody takes fall damage stepping off at the bottom. The steps' grooves scroll at the speed
 you're carried, whatever the speed, and stop when the run stops.
 
 ## Redstone
