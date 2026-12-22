@@ -286,6 +286,19 @@ class RadioOnTheAirTest {
     assertEquals(RadioTextUpPacket.MAX_LENGTH, RadioServer.clean(longText.toString()).length());
   }
 
+  /** It once never was: nobody but the talker heard any voice. */
+  @Test
+  void whoIsListeningIsWorkedOutWithTheFirstVoice() {
+    for (long tick : new long[]{0, 5, 100_000}) {
+      RadioServer.Session session = new RadioServer.Session(null,
+          new RadioTuning(RadioModel.BOWFENG_BF5, on(0)), tick);
+      assertTrue(session.isAudienceDue(tick));
+      session.audienceTick = tick;
+      assertFalse(session.isAudienceDue(tick + 1));
+      assertTrue(session.isAudienceDue(tick + 10));
+    }
+  }
+
   @Test
   void aLongStringIsCutOnACharacterBoundary() {
     ByteBuf buf = Unpooled.buffer();

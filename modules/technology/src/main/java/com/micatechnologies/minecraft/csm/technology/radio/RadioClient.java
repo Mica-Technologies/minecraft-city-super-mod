@@ -224,7 +224,7 @@ public final class RadioClient {
     heard.lastMs = System.currentTimeMillis();
     heard.voice.signal = heard.reception.signal / 100.0;
     heard.voice.offer(packet.getData());
-    updateGain(heard.voice, heard.reception);
+    // How loud is the tick's to say: another call may come before this one.
   }
 
   static void onText(RadioTextDownPacket packet) {

@@ -44,7 +44,7 @@ public final class RadioServer {
   private static final int MAX_BYTES_PER_SECOND = RadioVoiceCodec.SAMPLE_RATE * 2;
 
   /** One player's transmission in progress. */
-  private static final class Session {
+  static final class Session {
 
     final EntityPlayerMP talker;
     final int frequencyHz;
@@ -52,7 +52,8 @@ public final class RadioServer {
     final String unitId;
     final long startTick;
     long lastTick;
-    long audienceTick = Long.MIN_VALUE;
+    /** When the audience was last worked out; at first, long enough ago that it is due. */
+    long audienceTick;
     boolean timedOut;
     Map<EntityPlayerMP, RadioReception> audience = new HashMap<>();
     long budgetSecond;
@@ -68,6 +69,12 @@ public final class RadioServer {
       this.unitId = tuning.getSettings().getUnitId();
       this.startTick = tick;
       this.lastTick = tick;
+      this.audienceTick = tick - AUDIENCE_TICKS;
+    }
+
+    /** Whether to work out again who is listening: at once, and then every half second. */
+    boolean isAudienceDue(long tick) {
+      return tick - audienceTick >= AUDIENCE_TICKS;
     }
   }
 
@@ -199,7 +206,7 @@ public final class RadioServer {
     if (session.recording != null && session.recording.size() < MAX_ECHO_BYTES) {
       session.recording.write(packet.getData(), 0, packet.getData().length);
     }
-    if (tick - session.audienceTick >= AUDIENCE_TICKS) {
+    if (session.isAudienceDue(tick)) {
       session.audience = audience(player, radio);
       session.audienceTick = tick;
     }
