@@ -2,7 +2,8 @@
   "multipart": [
     {
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_frame"
@@ -10,7 +11,8 @@
     },
     {
       "when": {
-        "facing": "east"
+        "facing": "east",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_frame",
@@ -19,7 +21,8 @@
     },
     {
       "when": {
-        "facing": "south"
+        "facing": "south",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_frame",
@@ -28,7 +31,8 @@
     },
     {
       "when": {
-        "facing": "west"
+        "facing": "west",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_frame",
@@ -116,8 +120,87 @@
     {
       "when": {
         "facing": "north",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_open_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
         "stopped": "false",
-        "reversed": "false"
+        "reversed": "false",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_run"
@@ -127,7 +210,8 @@
       "when": {
         "facing": "east",
         "stopped": "false",
-        "reversed": "false"
+        "reversed": "false",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_run",
@@ -138,7 +222,8 @@
       "when": {
         "facing": "south",
         "stopped": "false",
-        "reversed": "false"
+        "reversed": "false",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_run",
@@ -149,7 +234,8 @@
       "when": {
         "facing": "west",
         "stopped": "false",
-        "reversed": "false"
+        "reversed": "false",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_run",
@@ -160,7 +246,8 @@
       "when": {
         "facing": "north",
         "stopped": "false",
-        "reversed": "true"
+        "reversed": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_reverse"
@@ -170,7 +257,8 @@
       "when": {
         "facing": "east",
         "stopped": "false",
-        "reversed": "true"
+        "reversed": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_reverse",
@@ -181,7 +269,8 @@
       "when": {
         "facing": "south",
         "stopped": "false",
-        "reversed": "true"
+        "reversed": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_reverse",
@@ -192,7 +281,8 @@
       "when": {
         "facing": "west",
         "stopped": "false",
-        "reversed": "true"
+        "reversed": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_reverse",
@@ -202,7 +292,8 @@
     {
       "when": {
         "facing": "north",
-        "stopped": "true"
+        "stopped": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_still"
@@ -211,7 +302,8 @@
     {
       "when": {
         "facing": "east",
-        "stopped": "true"
+        "stopped": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_still",
@@ -221,7 +313,8 @@
     {
       "when": {
         "facing": "south",
-        "stopped": "true"
+        "stopped": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_still",
@@ -231,10 +324,363 @@
     {
       "when": {
         "facing": "west",
-        "stopped": "true"
+        "stopped": "true",
+        "sides": "none|left|right|both"
       },
       "apply": {
         "model": "csm:transit/conveyor/conveyor_belt_belt_still",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_frame.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_frame.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_frame.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_frame.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_frame.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_frame.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_frame.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_frame.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_run.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_run.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_run.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_run.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_reverse.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_reverse.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_reverse.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_reverse.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_still.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_still.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_still.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "true",
+        "sides": "corner_left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_left_still.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_run.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_run.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_run.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "false",
+        "reversed": "false",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_run.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_reverse.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_reverse.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_reverse.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "false",
+        "reversed": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_reverse.obj",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stopped": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_still.obj"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stopped": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_still.obj",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stopped": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_still.obj",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stopped": "true",
+        "sides": "corner_right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_belt_corner_right_still.obj",
         "y": 270
       }
     }

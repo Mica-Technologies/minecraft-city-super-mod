@@ -38,6 +38,84 @@
     {
       "when": {
         "facing": "north",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_foot"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_foot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_foot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_foot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_ledge"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_ledge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_ledge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "right"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_lift_up_ledge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
         "stopped": "false",
         "reversed": "false"
       },

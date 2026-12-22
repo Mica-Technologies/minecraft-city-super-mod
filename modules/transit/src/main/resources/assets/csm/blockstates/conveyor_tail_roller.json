@@ -120,7 +120,7 @@
         "reversed": "false"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run"
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run.obj"
       }
     },
     {
@@ -130,7 +130,7 @@
         "reversed": "false"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run.obj",
         "y": 90
       }
     },
@@ -141,7 +141,7 @@
         "reversed": "false"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run.obj",
         "y": 180
       }
     },
@@ -152,7 +152,7 @@
         "reversed": "false"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_run.obj",
         "y": 270
       }
     },
@@ -163,7 +163,7 @@
         "reversed": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse"
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse.obj"
       }
     },
     {
@@ -173,7 +173,7 @@
         "reversed": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse.obj",
         "y": 90
       }
     },
@@ -184,7 +184,7 @@
         "reversed": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse.obj",
         "y": 180
       }
     },
@@ -195,7 +195,7 @@
         "reversed": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_reverse.obj",
         "y": 270
       }
     },
@@ -205,7 +205,7 @@
         "stopped": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still"
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still.obj"
       }
     },
     {
@@ -214,7 +214,7 @@
         "stopped": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still.obj",
         "y": 90
       }
     },
@@ -224,7 +224,7 @@
         "stopped": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still.obj",
         "y": 180
       }
     },
@@ -234,7 +234,7 @@
         "stopped": "true"
       },
       "apply": {
-        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still",
+        "model": "csm:transit/conveyor/conveyor_tail_roller_belt_still.obj",
         "y": 270
       }
     }

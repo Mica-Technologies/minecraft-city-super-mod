@@ -1,0 +1,86 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "belt": "csm:blocks/transit/conveyor/belt_still",
+    "frame": "csm:blocks/transit/conveyor/frame",
+    "rail": "csm:blocks/transit/conveyor/rail",
+    "guard": "csm:blocks/transit/conveyor/guard",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "rubber": "csm:blocks/transit/conveyor/rubber",
+    "drum": "csm:blocks/transit/conveyor/drum",
+    "arrow": "csm:blocks/transit/conveyor/arrow",
+    "particle": "csm:blocks/transit/conveyor/frame",
+    "gravity": "csm:blocks/transit/conveyor/gravity",
+    "chute": "csm:blocks/transit/conveyor/chute"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        14
+      ],
+      "to": [
+        14,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chute",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#chute",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#chute",
+          "uv": [
+            0,
+            0,
+            2,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#chute",
+          "uv": [
+            14,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#chute",
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#chute",
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ]
+        }
+      }
+    }
+  ]
+}

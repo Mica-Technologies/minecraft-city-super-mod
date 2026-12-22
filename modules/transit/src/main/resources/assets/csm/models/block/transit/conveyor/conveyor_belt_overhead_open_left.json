@@ -1,0 +1,193 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "belt": "csm:blocks/transit/conveyor/belt_still",
+    "frame": "csm:blocks/transit/conveyor/frame",
+    "rail": "csm:blocks/transit/conveyor/rail",
+    "guard": "csm:blocks/transit/conveyor/guard",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "rubber": "csm:blocks/transit/conveyor/rubber",
+    "drum": "csm:blocks/transit/conveyor/drum",
+    "arrow": "csm:blocks/transit/conveyor/arrow",
+    "particle": "csm:blocks/transit/conveyor/frame"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        5.0,
+        0
+      ],
+      "to": [
+        2.0,
+        9.0,
+        2.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            14.0,
+            7.0,
+            16.0,
+            11.0
+          ]
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            7.0,
+            2.0,
+            11.0
+          ]
+        },
+        "east": {
+          "texture": "#rail",
+          "uv": [
+            14.0,
+            7.0,
+            16.0,
+            11.0
+          ]
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            7.0,
+            2.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            2.0,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            14.0,
+            2.0,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5.0,
+        14.0
+      ],
+      "to": [
+        2.0,
+        9.0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            14.0,
+            7.0,
+            16.0,
+            11.0
+          ]
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            7.0,
+            2.0,
+            11.0
+          ]
+        },
+        "east": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            7.0,
+            2.0,
+            11.0
+          ]
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            14.0,
+            7.0,
+            16.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            14.0,
+            2.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            2.0,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5.0,
+        2.0
+      ],
+      "to": [
+        2.0,
+        8.0,
+        14.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            2.0,
+            2.0,
+            14.0
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            2.0,
+            2.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            2.0,
+            8.0,
+            14.0,
+            11.0
+          ]
+        }
+      }
+    }
+  ]
+}

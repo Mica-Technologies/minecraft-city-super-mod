@@ -34,6 +34,123 @@
         "model": "csm:transit/conveyor/conveyor_drop_chute_frame",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_back"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_back",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_back",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "none|left"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_back",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_mouth"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_mouth",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_mouth",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "right|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_mouth",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_foot"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_foot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_foot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "sides": "left|both"
+      },
+      "apply": {
+        "model": "csm:transit/conveyor/conveyor_drop_chute_foot",
+        "y": 270
+      }
     }
   ]
 }

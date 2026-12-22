@@ -1,0 +1,143 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "belt": "csm:blocks/transit/conveyor/belt_still",
+    "frame": "csm:blocks/transit/conveyor/frame",
+    "rail": "csm:blocks/transit/conveyor/rail",
+    "guard": "csm:blocks/transit/conveyor/guard",
+    "steel": "csm:blocks/transit/conveyor/steel",
+    "rubber": "csm:blocks/transit/conveyor/rubber",
+    "drum": "csm:blocks/transit/conveyor/drum",
+    "arrow": "csm:blocks/transit/conveyor/arrow",
+    "particle": "csm:blocks/transit/conveyor/frame"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0.0,
+        -0.2
+      ],
+      "to": [
+        1.0,
+        10.0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            15.0,
+            6.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            6.0,
+            1.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            6.0,
+            16,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            6.0,
+            16,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            1.0,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            1.0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -0.3,
+        2.5,
+        10.5
+      ],
+      "to": [
+        0,
+        5.5,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            10.5,
+            0.3,
+            13.5
+          ]
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            15.7,
+            10.5,
+            16.0,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            10.5,
+            10.5,
+            13.5,
+            13.5
+          ]
+        },
+        "up": {
+          "texture": "#steel",
+          "uv": [
+            15.7,
+            10.5,
+            16.0,
+            13.5
+          ]
+        },
+        "down": {
+          "texture": "#steel",
+          "uv": [
+            15.7,
+            2.5,
+            16.0,
+            5.5
+          ]
+        }
+      }
+    }
+  ]
+}
