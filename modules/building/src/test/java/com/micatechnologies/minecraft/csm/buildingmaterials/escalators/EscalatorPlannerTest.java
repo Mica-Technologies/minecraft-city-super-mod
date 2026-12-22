@@ -120,7 +120,7 @@ class EscalatorPlannerTest {
     int min = EscalatorPlanner.minLength(Kind.ESCALATOR, rise);
     int max = EscalatorPlanner.maxLength(Kind.ESCALATOR, rise);
     assertEquals(2 * rise + 3, min);
-    assertEquals(2 * rise + 9, max);
+    assertEquals(min - EscalatorPlanner.MIN_FLATS + EscalatorPlanner.MAX_ESCALATOR_FLATS, max);
     RunPlan shortRun = plan(LOW, LOW.add(min - 1, rise, 0), ESC);
     assertEquals("short", error(shortRun));
     assertEquals(min, shortRun.error().args[1]);
@@ -135,6 +135,47 @@ class EscalatorPlannerTest {
     assertEquals("same", error(plan(LOW, LOW.up(3), ESC)));
     assertEquals("toohigh", error(plan(LOW,
         LOW.add(40, EscalatorPlanner.MAX_ESCALATOR_RISE + 1, 0), ESC)));
+  }
+
+  // --- long runs --------------------------------------------------------------------------------
+
+  @Test
+  void theHighestRunsOfEveryKindCanBePlanned() {
+    for (EscalatorOptions o : new EscalatorOptions[]{ESC, ESC.withSteep(true)}) {
+      int rise = EscalatorPlanner.MAX_ESCALATOR_RISE;
+      RunPlan p = plan(LOW, LOW.add(EscalatorPlanner.minLength(o, rise), rise, 0), o);
+      assertTrue(p.ok(), String.valueOf(p.error()));
+    }
+    int rise = EscalatorPlanner.MAX_RAMP_RISE;
+    assertTrue(plan(LOW, LOW.add(EscalatorPlanner.minLength(RAMP, rise), rise, 0), RAMP).ok());
+    assertTrue(plan(LOW, LOW.add(EscalatorPlanner.MAX_LENGTH, 0, 0), WALK).ok());
+  }
+
+  @Test
+  void aCellsNeighboursAreTheOnesBesideItInThePlan() {
+    BlockPos[] ends = {LOW.add(70, 20, 0), LOW.add(-70, 20, 0), LOW.add(0, 20, 70),
+        LOW.add(0, 20, -70)};
+    for (BlockPos high : ends) {
+      for (EscalatorOptions o : new EscalatorOptions[]{ESC, ESC.withTwoLanes(true),
+          ESC.withTwoLanes(true).withLaneLeft(true)}) {
+        RunPlan p = plan(LOW, high, o);
+        assertTrue(p.ok(), String.valueOf(p.error()));
+        List<RunPlan.Cell> cells = p.cells();
+        for (RunPlan.Cell c : cells) {
+          Set<BlockPos> want = new HashSet<>();
+          for (RunPlan.Cell n : cells) {
+            if (n.lane == c.lane && Math.abs(n.along - c.along) == 1
+                || n.lane != c.lane && n.along == c.along) {
+              want.add(n.pos);
+            }
+          }
+          List<BlockPos> got = EscalatorPlanner.neighbours(p.low(), p.high(), o, c.pos);
+          assertEquals(want.size(), got.size());
+          assertEquals(want, new HashSet<>(got), c.toString());
+        }
+        assertTrue(EscalatorPlanner.neighbours(p.low(), p.high(), o, LOW.up(5)).isEmpty());
+      }
+    }
   }
 
   // --- walkways ---------------------------------------------------------------------------------
@@ -176,7 +217,8 @@ class EscalatorPlannerTest {
     double escalatorAngle = Math.toDegrees(Math.atan(1.0 / EscalatorPlanner.ESCALATOR_RUN));
     assertTrue(rampAngle <= 12, "a moving walk may not pass 12 degrees: " + rampAngle);
     assertTrue(escalatorAngle > 25 && escalatorAngle <= 30, "escalator " + escalatorAngle);
-    assertEquals("toohigh", error(plan(LOW, LOW.add(0, 4, 30), RAMP)));
+    assertEquals("toohigh",
+        error(plan(LOW, LOW.add(0, EscalatorPlanner.MAX_RAMP_RISE + 1, 30), RAMP)));
   }
 
   // --- width ------------------------------------------------------------------------------------

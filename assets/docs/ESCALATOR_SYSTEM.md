@@ -74,10 +74,10 @@ blocks flush with the floor they replace. Between them along the run: flat movin
 also full blocks), at least `MIN_FLATS` = 2, split between the ends (the odd one at the foot),
 and the incline, `rise * run` cells, the first one block above the lower floor and the last ending
 flush with the upper floor's top. So an escalator rising H needs its landings
-**2H + 3 to 2H + 9** blocks apart (`MAX_ESCALATOR_FLATS` = 8: past that, use a walkway), a
-steep escalator **H + 3 to H + 9**, an
-inclined walkway **5H + 3 to 64**, a level walkway **3 to 64**. Rises: escalator 1 to 12, ramp 1
-to 3. The landings must line up along X or Z.
+**2H + 3 to 2H + 33** blocks apart (`MAX_ESCALATOR_FLATS` = 32: past that, use a walkway), a
+steep escalator **H + 3 to H + 33**, an inclined walkway **5H + 3 to 256**, a level walkway
+**3 to 256** (`MAX_LENGTH`). Rises: escalator 1 to 64, ramp 1 to 50 (`MAX_RAMP_RISE`, what fits in
+the longest run). The landings must line up along X or Z.
 
 **The nosing line.** Each shape is described by N(u), the line through the step nosings (or a
 pallet's surface), at u = 0 and 16 px: level cells 16, `STEP_0` 0 to 8, `STEP_1` 8 to 16,
@@ -124,6 +124,22 @@ the run is replaced by the block it replaced or air, the broken one too when a p
 creative cost nothing and drops nothing. A cell in a chunk that was not loaded at the time is
 caught by its own **random tick** (`EscalatorRuns.verify`), which takes it down when it finds
 its run incomplete. Pick-block gives the planner.
+
+**Long runs.** What a run costs must not grow faster than its length:
+
+- A cell's tile entity holds two positions and packed options whatever the length, and it is drawn
+  by the baked model, so a long run costs a client the same a cell as a short one.
+- `EscalatorRuns.verify`, on every cell's random tick, looks only at the cells next to it
+  (`EscalatorPlanner.neighbours`). It used to plan and read the whole run from every cell, which
+  grew with the square of the length. A run with a cell missing always has a cell beside the gap.
+- `MAX_LENGTH` is 256 because a run is built and changed only whole, and a server at view distance 10
+  loads 160 blocks each way. So `EscalatorBuildPacket` takes a player in reach of any cell of the
+  run, not only of a landing, and the planner reopens for the same landings from the middle.
+- **Partly loaded.** `refreshMotion` acts at once on power at a loaded cell. With none, and part of
+  the run not loaded, it leaves the run as it is, so an emergency stop out of sight is never
+  forgotten. `verify` asks for another look from the first landing, and from any cell moving
+  differently from its neighbour, which brings the run in step once it is loaded.
+- The preview outlines every box in one draw.
 
 **Changing a built run.** The planner used on any cell opens `EscalatorPlannerGui` on that run
 (`EscalatorClientHooks.openSettings`), with the choices that would move cells
