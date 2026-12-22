@@ -103,6 +103,15 @@ public final class ConveyorCell {
     return new ConveyorCell(Kind.FLAT, exit, BELT, 0, stopped, true, false, true, null);
   }
 
+  /**
+   * A carousel's piece. It draws items to the middle of its plates as a belt does, and so round
+   * its corners: left where they came on, at the outer edge, the first corner would put them at
+   * the inner one, half over the island.
+   */
+  public static ConveyorCell carousel(int exit, boolean stopped) {
+    return new ConveyorCell(Kind.FLAT, exit, CAROUSEL, 0, stopped, true, false, false, null);
+  }
+
   /** The surface's height at {@code along} (0 where items enter, 1 where they leave). */
   public double surfaceAt(double along) {
     if (kind != Kind.FLAT) {

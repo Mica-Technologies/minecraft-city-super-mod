@@ -2,7 +2,7 @@
 
 Baggage handling and item logistics: belts one and two wide, corners, end rollers, inclines and lifts, merges, splitters, diverters and accumulation zones, the inline screening machine and the carousels, photo-eyes, emergency stops, warning beacons and buzzers, and the bags that ride them.
 
-!!! info "50 blocks in this tab"
+!!! info "52 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -19,6 +19,8 @@ Baggage handling and item logistics: belts one and two wide, corners, end roller
 | Baggage Tote Bin | `csm:baggage_tote_bin` | 2.0 | 6.0 | pickaxe | 1 |
 | Cardboard Box | `csm:baggage_box` | 2.0 | 6.0 | pickaxe | 1 |
 | Carousel Feed Head | `csm:conveyor_feed_head` | 2.0 | 8.0 | pickaxe | 1 |
+| Carousel Feed Head (Make-Up) | `csm:conveyor_feed_head_makeup` | 2.0 | 8.0 | pickaxe | 1 |
+| Carousel Feed Head (No Sign) | `csm:conveyor_feed_head_plain` | 2.0 | 8.0 | pickaxe | 1 |
 | Carry-On Suitcase (Purple) | `csm:baggage_suitcase_carryon_purple` | 2.0 | 6.0 | pickaxe | 1 |
 | Carry-On Suitcase (Silver) | `csm:baggage_suitcase_carryon_silver` | 2.0 | 6.0 | pickaxe | 1 |
 | Carry-On Suitcase (Teal) | `csm:baggage_suitcase_carryon_teal` | 2.0 | 6.0 | pickaxe | 1 |

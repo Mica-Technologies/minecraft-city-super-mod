@@ -38,6 +38,8 @@ public class EntityBaggage extends EntityItem {
   public EntityBaggage(World world, double x, double y, double z, ItemStack stack) {
     super(world, x, y, z, stack);
     setSize(0.45F, 0.35F);
+    // growing keeps the box's corner, not its middle: a tenth of a block into what is beside it
+    setPosition(x, y, z);
   }
 
   /** The way it faces this frame: between last tick's and this tick's, the short way round. */

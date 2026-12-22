@@ -57,6 +57,8 @@ public class CsmTabTransitConveyors extends CsmTab {
     initTabBlock(new BlockConveyor("conveyor_belt_overhead", ConveyorType.BELT_OVERHEAD));
     initTabBlock(new BlockConveyor("conveyor_end_stop", ConveyorType.END_STOP));
     initTabBlock(new BlockConveyor("conveyor_feed_head", ConveyorType.FEED));
+    initTabBlock(new BlockConveyor("conveyor_feed_head_makeup", ConveyorType.FEED));
+    initTabBlock(new BlockConveyor("conveyor_feed_head_plain", ConveyorType.FEED));
     initTabBlock(new BlockConveyor("conveyor_accumulation_zone", ConveyorType.ACCUMULATION));
     initTabBlock(new BlockConveyor("conveyor_head_roller", ConveyorType.HEAD_ROLLER));
     initTabBlock(new BlockConveyor("conveyor_tail_roller", ConveyorType.TAIL_ROLLER));

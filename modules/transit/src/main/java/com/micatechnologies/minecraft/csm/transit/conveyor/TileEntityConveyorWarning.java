@@ -12,12 +12,13 @@ import net.minecraft.util.math.MathHelper;
 /**
  * A conveyor beacon's, buzzer's or combined unit's tile entity: its settings and its warning.
  *
- * <p>It warns two ways, as {@link Mode} allows. <b>Start-up:</b> when a line it stands by (within
+ * <p>By a line it warns two ways, as {@link Mode} allows. <b>Start-up:</b> when a line it stands by (within
  * a block of any of its cells) is told to start, {@link ConveyorLines} holds the line for this
  * device's {@link #getWarnSeconds} (the longest of its devices) and calls {@link #startWarning}:
  * the beacon flashes and the buzzer sounds once a second until the line moves. <b>Items:</b>
  * while items ride a conveyor within {@link #ITEM_REACH} blocks it flashes, and holds for two
- * seconds after the last one; the buzzer sounds once as items arrive.</p>
+ * seconds after the last one; the buzzer sounds once as items arrive. Or, as an alarm or jam
+ * lamp ({@link Mode#POWERED}), it warns while it is powered and at no other time.</p>
  *
  * <p>It ticks every half second on the server only, and does nothing then unless it is warning
  * or watching for items. What the client sees is the block's {@code lit} bit, set only when it
@@ -41,7 +42,9 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
 
   /** When a device warns. */
   public enum Mode {
-    OFF(false, false), STARTUP(true, false), ITEMS(false, true), BOTH(true, true);
+    OFF(false, false), STARTUP(true, false), ITEMS(false, true), BOTH(true, true),
+    /** An alarm or jam lamp: on while it is powered, whatever its line and its belt do. */
+    POWERED(false, false);
 
     public final boolean startup;
     public final boolean items;
@@ -166,7 +169,7 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
       }
     }
     hadItems = items;
-    warning |= estop;
+    warning = mode == Mode.POWERED ? powered : warning || estop;
     if (warning && sound && device.kind.sounds && now >= nextBuzz) {
       buzz();
       nextBuzz = now + BUZZ_EVERY;
