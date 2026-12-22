@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmTts;
+import com.micatechnologies.minecraft.csm.codeutils.CsmVoiceAlarms;
+import com.micatechnologies.minecraft.csm.technology.TechnologySounds;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioAudioOut;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioClient;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
@@ -13,6 +15,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -25,6 +28,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <p>A page plays once, from the nearest of its speakers, as loud as the distance to it allows
  * and panned to its side; the server names the speakers, so none of this needs their chunks or
  * the intercom's to be loaded here.</p>
+ *
+ * <p>An alarm's voice message comes before all of it: where one is heard, pages, music and radio
+ * channels alike are silent ({@link CsmVoiceAlarms}).</p>
  *
  * @since 2026.12
  */
@@ -51,6 +57,8 @@ public final class IntercomClient {
 
   private static final Map<Integer, Heard> PAGES = new HashMap<>();
   private static List<IntercomProgramPacket.Entry> programmes = Collections.emptyList();
+  /** Whether an alarm's voice message is heard where the player is. */
+  private static boolean alarm;
 
   private IntercomClient() {
   }
@@ -61,6 +69,7 @@ public final class IntercomClient {
       page.gain = 0F;
     }
     PAGES.clear();
+    alarm = false;
     programmes = Collections.emptyList();
   }
 
@@ -98,6 +107,15 @@ public final class IntercomClient {
       if (page.voice != null) {
         page.voice.end();
       }
+    } else if (packet.action == IntercomPagePacket.CHIME) {
+      Minecraft mc = Minecraft.getMinecraft();
+      if (!alarm && mc.world != null && !page.speakers.isEmpty()
+          && TechnologySounds.SCHOOL_CHIME.getSoundEvent() != null) {
+        BlockPos at = page.speakers.get(0);
+        mc.world.playSound(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5,
+            TechnologySounds.SCHOOL_CHIME.getSoundEvent(), SoundCategory.VOICE,
+            (float) (IntercomServer.SPEAKER_RANGE / 16.0), 1.0F, false);
+      }
     } else if (packet.action == IntercomPagePacket.TEXT) {
       place(page);
       long now = System.currentTimeMillis();
@@ -129,6 +147,7 @@ public final class IntercomClient {
 
   /** Once a client tick, before the FM bridge's own end of tick. */
   public static void tick(EntityPlayerSP me) {
+    alarm = CsmVoiceAlarms.isHeardAt(me.posX, me.posY, me.posZ);
     long now = System.currentTimeMillis();
     for (Iterator<Heard> it = PAGES.values().iterator(); it.hasNext(); ) {
       Heard page = it.next();
@@ -174,7 +193,7 @@ public final class IntercomClient {
 
   private static void tune(BlockPos intercom, int zone, int tenths, int volume,
       List<BlockPos> speakers) {
-    RadioFm.tuneSpeakers(key(intercom, zone), tenths, isHeld(intercom, zone) ? 0F
+    RadioFm.tuneSpeakers(key(intercom, zone), tenths, alarm || isHeld(intercom, zone) ? 0F
             : Math.min(1F, volume / (float) IntercomZone.MAX_VOLUME * RadioConfig.getVolume()),
         intercom, speakers, (float) IntercomServer.SPEAKER_RANGE);
   }
@@ -194,8 +213,19 @@ public final class IntercomClient {
     return false;
   }
 
-  /** Whether a speaker is carrying a page, which a two-way channel playing on it gives way to. */
-  public static boolean isPaging(BlockPos speaker) {
+  /** Whether an alarm's voice message is silencing the intercoms here. */
+  static boolean isAlarm() {
+    return alarm;
+  }
+
+  /**
+   * Whether a speaker is wanted for something a two-way channel playing on it gives way to: a
+   * page, or an alarm's voice message.
+   */
+  public static boolean isTaken(BlockPos speaker) {
+    if (alarm) {
+      return true;
+    }
     for (Heard page : PAGES.values()) {
       if (page.speakers.contains(speaker)) {
         return true;
@@ -209,7 +239,7 @@ public final class IntercomClient {
     EntityPlayerSP me = Minecraft.getMinecraft().player;
     BlockPos best = null;
     double bestSq = Double.MAX_VALUE;
-    if (me != null) {
+    if (me != null && !alarm) {
       for (BlockPos p : page.speakers) {
         double d = IntercomData.distanceSq(p, me.posX, me.posY + me.getEyeHeight(), me.posZ);
         if (d < bestSq) {

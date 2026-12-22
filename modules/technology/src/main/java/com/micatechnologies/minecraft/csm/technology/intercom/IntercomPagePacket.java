@@ -25,6 +25,7 @@ public class IntercomPagePacket implements IMessage {
   static final int TEXT = 1;
   static final int END = 2;
   static final int REFUSED = 3;
+  static final int CHIME = 4;
   private static final int MAX_KEY = 64;
 
   int action;
@@ -63,6 +64,10 @@ public class IntercomPagePacket implements IMessage {
 
   static IntercomPagePacket end(int page) {
     return new IntercomPagePacket(END, page);
+  }
+
+  static IntercomPagePacket chime(int page) {
+    return new IntercomPagePacket(CHIME, page);
   }
 
   static IntercomPagePacket refused(String key) {

@@ -82,6 +82,17 @@ public class FireAlarmSoundPacketHandler implements
     Minecraft.getMinecraft().getSoundHandler().playSound(sound);
   }
 
+  /** Whether a voice evacuation or storm message (not a horn) is heard at a place now. */
+  @SideOnly(Side.CLIENT)
+  static boolean isVoiceHeardAt(double x, double y, double z) {
+    for (Map.Entry<String, FireAlarmVoiceEvacSound> e : activeSounds.entrySet()) {
+      if (FireAlarmNacChannels.isVoice(e.getKey()) && e.getValue().isHeardAt(x, y, z)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @SideOnly(Side.CLIENT)
   private static void stopChannel(String channel) {
     FireAlarmVoiceEvacSound sound = activeSounds.remove(channel);

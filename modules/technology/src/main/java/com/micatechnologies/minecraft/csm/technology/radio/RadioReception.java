@@ -21,6 +21,8 @@ public final class RadioReception {
   public static final int OWN = 0;
   public static final int CARRIED = 1;
   public static final int STANDING = 2;
+  /** The {@link #entityId} of a {@link #STANDING} one that is an intercom's speaker. */
+  public static final int SPEAKER = -1;
 
   private static final int MAX_LABEL_BYTES = 48;
 

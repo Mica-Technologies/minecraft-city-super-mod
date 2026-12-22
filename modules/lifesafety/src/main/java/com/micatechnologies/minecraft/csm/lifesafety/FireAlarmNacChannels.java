@@ -57,6 +57,13 @@ public final class FireAlarmNacChannels {
     this.dimension = dimension;
   }
 
+  /** Whether a channel, by the name clients know it by, carries a spoken message, not a horn. */
+  static boolean isVoice(String channel) {
+    int at = channel.indexOf('@');
+    String name = at < 0 ? channel : channel.substring(0, at);
+    return name.equals(CHANNEL_VOICE_EVAC) || name.equals(CHANNEL_STORM);
+  }
+
   /** The owner's dimension, which its listeners must be in. */
   public int getDimension() {
     return dimension;

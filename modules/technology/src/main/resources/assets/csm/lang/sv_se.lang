@@ -288,3 +288,4 @@ csm.intercom.gui.speak=I SÄNDNING: tala nu
 csm.intercom.gui.link_first=Lägg till högtalare med en länkare
 csm.intercom.gui.mic_off=Mikrofonen av i csm_technology.cfg
 csm.intercom.gui.ready=Klar
+csm.intercom.gui.alarm=LARMMEDDELANDE: snabbtelefonen är tyst

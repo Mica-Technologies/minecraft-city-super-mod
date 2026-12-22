@@ -288,3 +288,4 @@ csm.intercom.gui.speak=ON AIR: speak now
 csm.intercom.gui.link_first=Use an Intercom Linker to add speakers
 csm.intercom.gui.mic_off=Microphone off in csm_technology.cfg
 csm.intercom.gui.ready=Ready
+csm.intercom.gui.alarm=ALARM MESSAGE: intercom is muted here

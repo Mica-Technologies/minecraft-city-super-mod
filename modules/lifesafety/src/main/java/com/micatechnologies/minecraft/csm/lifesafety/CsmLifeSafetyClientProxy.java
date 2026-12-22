@@ -20,6 +20,9 @@ public class CsmLifeSafetyClientProxy extends CsmLifeSafetyCommonProxy {
 
   @Override
   public void init(FMLInitializationEvent event) {
+    // Intercoms go quiet for a voice message
+    com.micatechnologies.minecraft.csm.codeutils.CsmVoiceAlarms.register(
+        FireAlarmSoundPacketHandler::isVoiceHeardAt);
     // A flashing strobe lights the room the player is in, not just its own lens
     net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new StrobeRoomFlash.Events());
     ClientRegistry.bindTileEntitySpecialRenderer(

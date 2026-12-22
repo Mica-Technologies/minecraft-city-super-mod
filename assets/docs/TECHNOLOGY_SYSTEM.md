@@ -606,6 +606,12 @@ box of them, one chunk at a time. Links live only here; a speaker knows nothing 
 drops intercoms whose block is gone every ten seconds, and links whose loaded chunk has shown no
 speaker there for three minutes (a paste may place the intercom long before its speakers).
 
+**An alarm's voice message silences it.** Core's `CsmVoiceAlarms` asks Life Safety, on the client,
+whether a voice evacuation or storm channel is heard where the player is
+(`FireAlarmSoundPacketHandler.isVoiceHeardAt`; horns do not count). While one is,
+`IntercomClient` holds every zone at volume 0 and mutes pages, chimes and radio traffic from
+intercom speakers. Desk and handheld radios are not muted.
+
 **A page** is a `Page` in `IntercomServer`: voice, text, or an echo-test playback. Every half second
 the listeners (players within 16 blocks of a loaded, linked speaker of the zones paged) are worked
 out again, and each is sent `IntercomPagePacket.HEARD` with the speakers they are under when that
