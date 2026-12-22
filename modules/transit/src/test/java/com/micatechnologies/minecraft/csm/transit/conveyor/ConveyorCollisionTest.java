@@ -63,13 +63,13 @@ class ConveyorCollisionTest {
     AxisAlignedBB inside(AxisAlignedBB item) {
       for (AxisAlignedBB[] boxes : world.values()) {
         for (AxisAlignedBB b : boxes) {
-          if (b.intersects(item)) {
+          if (ConveyorCollision.isInside(b, item)) {
             return b;
           }
         }
       }
       for (AxisAlignedBB b : others) {
-        if (b.intersects(item)) {
+        if (ConveyorCollision.isInside(b, item)) {
           return b;
         }
       }
@@ -286,8 +286,7 @@ class ConveyorCollisionTest {
         for (int k = 2; k <= 3; k++) {   // the last two pieces are the carousel's
           int x = k * ConveyorDirs.dx(dir);
           int z = k * ConveyorDirs.dz(dir);
-          line.cell(x, 0, z, new ConveyorCell(ConveyorCell.Kind.FLAT, dir, ConveyorCell.CAROUSEL,
-              0, false, false, false, false, null));
+          line.cell(x, 0, z, ConveyorCell.carousel(dir, false));
           line.world.put(BeltItem.pack(x, 0, z), new AxisAlignedBB[]{
               new AxisAlignedBB(x, 0, z, x + 1, ConveyorCell.CAROUSEL_TOP, z + 1)});
         }
@@ -298,6 +297,79 @@ class ConveyorCollisionTest {
             + EnumFacing.byHorizontalIndex(dir) + ", " + size[0] + " wide"));
       }
     }
+  }
+
+  @Test
+  void aFullBlockUnderASlopeDoesNotPushItemsOff() {
+    for (int dir = 0; dir < 4; dir++) {
+      for (double[] size : SIZES) {
+        for (boolean up : new boolean[]{true, false}) {
+          Line line = new Line();
+          int[] end = lay(line, dir, ConveyorType.BELT,
+              up ? ConveyorType.INCLINE_A : ConveyorType.DECLINE_A,
+              up ? ConveyorType.INCLINE_B : ConveyorType.DECLINE_B);
+          // the block under the slope's upper piece, beside its lower one
+          int k = up ? 2 : 1;
+          line.block(k * ConveyorDirs.dx(dir), up ? 0 : -1, k * ConveyorDirs.dz(dir), FULL);
+          line.solid.add(BeltItem.pack(end[0], end[1], end[2]));
+          BeltItem it = item(0.5, ConveyorCell.BELT, 0.5, size[0]);
+          assertEquals(ConveyorMotion.Outcome.HELD, ride(line, it, size, (up ? "up" : "down")
+              + " over a full block going " + EnumFacing.byHorizontalIndex(dir) + ", " + size[0]
+              + " wide"));
+        }
+      }
+    }
+  }
+
+  @Test
+  void whatIsPutOnABeltIsClearOfTheBlockThatPutItThereAndOfTheBeltsSteps() {
+    assertTrue(ConveyorCollision.LANDING - ConveyorCollision.WIDEST_HALF > 0.01);
+    for (ConveyorType t : ConveyorType.values()) {
+      if (t.isLift()) {
+        continue;
+      }
+      for (double along : new double[]{ConveyorCollision.LANDING, 0.5}) {
+        double y = ConveyorCollision.landingHeight(t, along);
+        double z = 1 - along;   // north-facing
+        AxisAlignedBB bag = new AxisAlignedBB(0.5 - 0.225, y, z - 0.225, 0.5 + 0.225, y + 0.35,
+            z + 0.225);
+        for (AxisAlignedBB b : ConveyorCollision.boxes(t, EnumFacing.NORTH)) {
+          assertFalse(b.intersects(bag), t + " at " + along + ": " + bag + " in " + b);
+        }
+      }
+    }
+  }
+
+  @Test
+  void bagsGoRoundACarouselInTheMiddleOfItsPlates() {
+    int w = 6;
+    int d = 3;
+    Line line = new Line();
+    for (int x = 0; x < w; x++) {
+      for (int z = 0; z < d; z++) {
+        line.cell(x, 0, z, ConveyorCell.carousel(com.micatechnologies.minecraft.csm.transit.airport
+            .BlockBaggageCarousel.exitFor(z > 0, x < w - 1, z < d - 1, x > 0), false));
+      }
+    }
+    // off a feed head onto the north edge, at the outside of the plates
+    BeltItem it = item(2.5, ConveyorCell.CAROUSEL, 0.001, 0.45);
+    java.util.Set<Long> seen = new java.util.HashSet<>();
+    for (int t = 0; t < 800; t++) {
+      int cx = (int) Math.floor(it.x);
+      int cz = (int) Math.floor(it.z);
+      ConveyorCell cell = line.cellAt(cx, 0, cz);
+      assertNotNull(cell, "off the carousel at " + it.x + ", " + it.z);
+      assertEquals(ConveyorMotion.Outcome.MOVED,
+          ConveyorMotion.step(it, line, cx, 0, cz, cell, true));
+      seen.add(BeltItem.pack(cx, 0, cz));
+      if (t > 40) {
+        // a rectangle through the middle of the outer plates, its corners cut round
+        double out = Math.max(Math.abs(it.x - w / 2.0) - (w / 2.0 - 0.5),
+            Math.abs(it.z - d / 2.0) - (d / 2.0 - 0.5));
+        assertTrue(out < 0.01 && out > -0.2, "at " + it.x + ", " + it.z + " (" + out + ")");
+      }
+    }
+    assertEquals(2 * w + 2 * (d - 2), seen.size(), "all the way round, and never on the island");
   }
 
   @Test

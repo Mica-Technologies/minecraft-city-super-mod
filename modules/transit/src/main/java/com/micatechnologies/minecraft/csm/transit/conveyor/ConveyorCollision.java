@@ -46,7 +46,35 @@ public final class ConveyorCollision {
   static final double SCANNER_FROM = 24 / 16.0;
   static final double SCANNER_TO = 2.0;
 
+  /**
+   * How far a box may reach up past an item's underside and still only be what it lies on. An
+   * item crossing between a slope's two pieces rides a hair under the upper one's cell
+   * ({@link ConveyorCell#TOP}), which is that hair inside a full block under the slope.
+   */
+  static final double TOUCH = 2.0E-4;
+
+  /** How far in from the edge it came over an item put on a belt is set down: a bag clears it. */
+  static final double LANDING = 0.25;
+
+  /** Half the widest item's width, a bag's ({@link EntityBaggage}). */
+  static final double WIDEST_HALF = 0.225;
+
   private ConveyorCollision() {
+  }
+
+  /** Whether an item's box is inside a collision box, rather than lying on it. */
+  static boolean isInside(AxisAlignedBB box, AxisAlignedBB item) {
+    return box.intersects(item) && box.maxY - item.minY > TOUCH;
+  }
+
+  /** How high an item is set down on a piece, so nothing of it is in the steps of a slope. */
+  static double landingHeight(ConveyorType type, double along) {
+    if (!type.ramp) {
+      return ConveyorCell.BELT;
+    }
+    double back = Math.max(0, along - WIDEST_HALF);
+    double front = Math.min(1, along + WIDEST_HALF);
+    return type.rampBase() + type.rampRise() * (type.rampRise() > 0 ? front : back) + 0.01;
   }
 
   /**

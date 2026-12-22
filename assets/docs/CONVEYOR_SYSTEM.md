@@ -29,7 +29,7 @@ cell's motion in its block state.
 | `conveyor_belt`, `_guarded`, `_overhead` | `BELT`, `BELT_GUARDED`, `BELT_OVERHEAD` | Straight, turning by itself into a corner when fed from one side (`ConveyorSides`) |
 | `conveyor_end_stop` | `END_STOP` | Holds items at its end (`ConveyorCell.holds`) |
 | `conveyor_head_roller`, `conveyor_tail_roller` (+ `_wide_`) | `HEAD_ROLLER`, `TAIL_ROLLER`, `WIDE_*` | The ends of a run, the belt wrapping its drum; behave as a belt (the head drops or feeds onward, the tail takes hoppers and belts) |
-| `conveyor_feed_head` | `FEED` | Tall guards for feeding a carousel |
+| `conveyor_feed_head`, `_makeup`, `_plain` | `FEED` | Tall guards for feeding a carousel, under a CLAIM sign, a MAKE-UP sign or none (separate blocks, so no belt pays for a sign property) |
 | `conveyor_accumulation_zone` | `ACCUMULATION` | Zero-pressure zone: holds at its end while the cell ahead is occupied |
 | `conveyor_incline`, `conveyor_decline` (+ `_wide_`) | `*_A` / `*_B` | Half a block of rise a cell; the B piece is hidden and placed by `ItemBlockConveyorRamp` |
 | `conveyor_lift_up`, `conveyor_lift_down` | `LIFT_UP`, `LIFT_DOWN` | Vertical chase: items rise or fall in the middle of the cell, leave forward |
@@ -122,6 +122,13 @@ piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every s
 - An item waits, or goes into an inventory, when its front edge reaches the block ahead.
 - An item going down a shaft crosses to the middle first, then starts down.
 - A carousel carries at belt height, 0.4 px over its plates, so nothing drops as it leaves the feed.
+  It draws items to the middle of its plates and round its corners, as a belt does
+  (`ConveyorCell.carousel`).
+- An item crossing between a slope's pieces must stay in the cell that moves it, so it rides a hair
+  (`ConveyorCell.TOP`) under the cell above, and that hair is inside a full block under the slope.
+  `ConveyorItemCollision` leaves such a block out of what vanilla says the item is inside.
+- What a hopper or dropper puts on a belt is set down `LANDING` in from the edge, clear of the block
+  that put it there, and above a slope's steps (`landingHeight`).
 - The screening machine is solid only at the belt and from 24/16 up, since it sends items out
   through its sides.
 - Someone on foot stands under a slope's upper piece as they reach it, so that piece carries feet
@@ -199,7 +206,8 @@ through its normal start-up warning, not at once.
 ## Warning beacons and buzzers
 
 `TileEntityConveyorWarning` (ticks every 10 ticks, server only) attaches to the lines it is next to
-(3 x 3 x 3). Modes: off, start-up, items, both; the buzzer can be turned off; start-up warning 1 to 10
+(3 x 3 x 3). Modes: off, start-up, items, both, powered
+(redstone alone: not its line's start, its items or an emergency stop); the buzzer can be turned off; start-up warning 1 to 10
 seconds. Items mode warns while items are on the belt cells near it, or while the device is powered
 (a photo-eye wired to it). It changes its block state's `lit` only on a change: the light is a
 model swap and an animated texture with an emissive `_e` companion (listed in

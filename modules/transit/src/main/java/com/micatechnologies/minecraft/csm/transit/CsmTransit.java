@@ -131,6 +131,8 @@ public class CsmTransit {
 
     // Conveyor lines: start, stop and reverse, with their warnings
     MinecraftForge.EVENT_BUS.register(new ConveyorLines.Events());
+    MinecraftForge.EVENT_BUS.register(
+        new com.micatechnologies.minecraft.csm.transit.conveyor.ConveyorItemCollision());
     CsmFabricatorCosts.registerRule(ConveyorFabricatorRules.TAB_ID,
         ConveyorFabricatorRules::price);
     // Bags ride belts as themselves

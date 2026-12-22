@@ -126,11 +126,14 @@ Right-click to set it:
 - **while items ride**: while there are items near it, or while it is powered (a photo-eye wired
   to it);
 - **both**, or **never**;
+- **only while it is powered**: an alarm or jam lamp. It ignores the belt beside it, start-ups and
+  emergency stops, and answers to redstone alone (a jam signal from a photo-eye, say);
 - the buzzer can be turned off and the light left on.
 
 ## Baggage hall pieces
 
-- **Carousel Feed Head**: the tall-sided belt that feeds a claim carousel.
+- **Carousel Feed Head**: the tall-sided belt that feeds a claim carousel, under a CLAIM sign. For
+  the staff side there is one with a **MAKE-UP** sign, and one with **no sign**.
 - **Make-Up Carousel**: the baggage room's carousel, built like the claim carousel; items ride
   round it.
 - **Bags**: large and carry-on suitcases in several colours, a duffel, a backpack, a garment

@@ -134,6 +134,17 @@ def label(text, bg=YELLOW, fg=RUBBER):
     return img
 
 
+def wide_label(text, bg=YELLOW, fg=RUBBER):
+    """A label for a word too long for 32 pixels: drawn twice as wide as tall, as the sign is,
+    then its rows doubled, since the game takes only square textures."""
+    img = Image.new("RGBA", (64, 32))
+    img.paste(grain(bg, 820 + len(text), 32, 2), (0, 0))
+    img.paste(grain(bg, 840 + len(text), 32, 2), (32, 0))
+    lc.frame(img, 0, 0, 64, 32, fg, 1)
+    lc.draw_text_centred(img, text, 32, 11, fg, 2)
+    return img.resize((64, 64), Image.NEAREST)
+
+
 def screening_side():
     """The screening machine's tunnel: pale housing, a dark band and its legend."""
     img = grain((214, 214, 206), 830, 32, 2)
@@ -327,6 +338,7 @@ def register_textures():
         "label_sort": lambda: label("SORT"),
         "label_merge": lambda: label("MERGE"),
         "label_feed": lambda: label("CLAIM"),
+        "label_makeup": lambda: wide_label("MAKE-UP"),
         "label_zone": lambda: label("ZONE"),
         "label_tag": lambda: label("TAG"),
         "label_read": lambda: label("READ"),
@@ -608,9 +620,10 @@ def belts():
                  textures({"bumper": "bumper"}))
 
     # the rubber lip at the exit laps onto the carousel
-    feed = ([("frame", {}, body() + [
+    feed_plain = body() + [
         R((0, 0, 0), (2, 11, 16), "guard"), R((14, 0, 0), (16, 11, 16), "guard"),
-        B((2, 7.4, -0.8), (14, 8.2, 0.6), "rubber", ALL),
+        B((2, 7.4, -0.8), (14, 8.2, 0.6), "rubber", ALL)]
+    feed = ([("frame", {}, feed_plain + [
         B((0.5, 11, 13), (1.5, OVER, 14), "steel", SIDES),
         B((14.5, 11, 13), (15.5, OVER, 14), "steel", SIDES),
         B((0.5, OVER, 13), (15.5, OVER + 1, 14), "steel", ALL),
@@ -623,6 +636,19 @@ def belts():
                  names_of("Carousel Feed Head", "Karussell-Zuführung",
                           "Alimentador de Carrusel", "Karusellmatare"), feed,
                  textures({"label": "label_feed"}))
+    # the same for the staff side: a make-up carousel's sign, or none
+    add_conveyor("conveyor_feed_head_makeup",
+                 'new BlockConveyor("conveyor_feed_head_makeup", ConveyorType.FEED)',
+                 names_of("Carousel Feed Head (Make-Up)", "Karussell-Zuführung (Sortierung)",
+                          "Alimentador de Carrusel (Clasificación)",
+                          "Karusellmatare (Sortering)"), feed,
+                 textures({"label": "label_makeup"}))
+    add_conveyor("conveyor_feed_head_plain",
+                 'new BlockConveyor("conveyor_feed_head_plain", ConveyorType.FEED)',
+                 names_of("Carousel Feed Head (No Sign)", "Karussell-Zuführung (Ohne Schild)",
+                          "Alimentador de Carrusel (Sin Letrero)",
+                          "Karusellmatare (Utan Skylt)"),
+                 [("frame", {}, feed_plain)] + surface_parts(flat_surface()), tex)
 
     zone = ([("frame", {}, body() + [
         B((0.5, 9, 1), (1.5, 12, 2), "steel", SIDES),

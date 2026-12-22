@@ -138,18 +138,20 @@ public class TileEntityConveyor extends AbstractTileEntity {
   private double[] landing(EnumFacing face) {
     IBlockState state = world.getBlockState(pos);
     EnumFacing facing = state.getValue(BlockConveyor.FACING);
-    double along = face == EnumFacing.UP ? 0.5 : 0.2;
+    double along = face == EnumFacing.UP ? 0.5 : ConveyorCollision.LANDING;
     double side = 0;
     if (face.getAxis() != EnumFacing.Axis.Y && face.getAxis() != facing.getAxis()) {
       along = 0.5;
-      side = face == facing.rotateY() ? 0.3 : -0.3;
+      side = 0.5 - ConveyorCollision.LANDING;
+      if (face != facing.rotateY()) {
+        side = -side;
+      }
     }
     EnumFacing right = facing.rotateY();
     double x = pos.getX() + 0.5 + (along - 0.5) * facing.getXOffset() + side * right.getXOffset();
     double z = pos.getZ() + 0.5 + (along - 0.5) * facing.getZOffset() + side * right.getZOffset();
     BlockConveyor block = (BlockConveyor) state.getBlock();
-    double y = pos.getY() + (block.getType().ramp ? block.getType().rampBase() + 0.05
-        : ConveyorCell.BELT);
+    double y = pos.getY() + ConveyorCollision.landingHeight(block.getType(), along);
     return new double[]{x, y, z};
   }
 

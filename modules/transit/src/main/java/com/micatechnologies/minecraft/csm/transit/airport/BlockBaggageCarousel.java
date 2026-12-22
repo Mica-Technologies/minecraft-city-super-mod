@@ -160,8 +160,7 @@ public class BlockBaggageCarousel extends AbstractBlock implements ICsmTrafficPo
   public ConveyorCell describe(IBlockAccess world, BlockPos pos, IBlockState state) {
     int exit = exitFor(joins(world, pos.north()), joins(world, pos.east()),
         joins(world, pos.south()), joins(world, pos.west()));
-    return new ConveyorCell(ConveyorCell.Kind.FLAT, exit, ConveyorCell.CAROUSEL, 0,
-        state.getValue(STOPPED), false, false, false, null);
+    return ConveyorCell.carousel(exit, state.getValue(STOPPED));
   }
 
   @Override
