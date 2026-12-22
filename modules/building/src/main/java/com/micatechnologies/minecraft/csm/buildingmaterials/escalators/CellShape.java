@@ -18,7 +18,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
  *   high.</li>
  *   <li>A steep escalator's incline climbs a block a cell ({@link EscalatorPlanner#STEEP_RUN}), so
  *   every cell is {@link #STEEP}: four steps 4 px deep and 4 px high, the same 4 px risers as the
- *   1 in 2 steps, so its riders ride the same pixel-high collision.</li>
+ *   1 in 2 steps, so its riders feel the same treads.</li>
  *   <li>An inclined walkway climbs a fifth of a block a cell ({@link EscalatorPlanner#RAMP_RUN}),
  *   so a cell is one of five phases of a smooth ramp.</li>
  * </ul>

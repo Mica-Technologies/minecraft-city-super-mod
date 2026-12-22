@@ -26,10 +26,8 @@ class EscalatorSteepAndSpeedTest {
   private static final double EPS = 1e-6;
   /** Half a player's width, px: a rider stands on the highest surface under its footprint. */
   private static final double HALF_WIDTH_PX = 0.3 * 16;
-  /** How far an entity on the ground tries to fall a tick (vanilla's -0.0784 motion), px. */
-  private static final double GRAVITY_PX = 0.0784 * 16;
-  /** A rider's step height, px. */
-  private static final double STEP_HEIGHT_PX = 0.6 * 16;
+  /** Samples of a surface a px: one for the shortest collision column. */
+  private static final int SAMPLES = 8;
 
   // --- the steep planner --------------------------------------------------------------------
 
@@ -89,18 +87,16 @@ class EscalatorSteepAndSpeedTest {
 
   // --- riding -------------------------------------------------------------------------------
 
-  /** A run's walking surface along its first lane, px over the world floor, a value a px. */
+  /** A run's walking surface along its first lane, px over the world floor. */
   private static double[] profile(RunPlan p) {
-    List<RunPlan.Cell> cells = p.cells();
-    double[] h = new double[(p.length() + 1) * 16];
-    for (RunPlan.Cell c : cells) {
+    double[] h = new double[(p.length() + 1) * 16 * SAMPLES];
+    for (RunPlan.Cell c : p.cells()) {
       if (c.lane != 0) {
         continue;
       }
-      List<float[]> boxes = CellGeometry.localBoxes(c.shape, 0);
-      for (float[] b : boxes) {
-        for (int u = (int) b[0]; u < (int) b[3]; u++) {
-          h[c.along * 16 + u] = c.pos.getY() * 16 + b[4];
+      for (float[] b : CellGeometry.localBoxes(c.shape, 0)) {
+        for (int u = Math.round(b[0] * SAMPLES); u < Math.round(b[3] * SAMPLES); u++) {
+          h[c.along * 16 * SAMPLES + u] = c.pos.getY() * 16 + b[4];
         }
       }
     }
@@ -110,8 +106,8 @@ class EscalatorSteepAndSpeedTest {
   /** Where a rider whose centre is at {@code x} px stands: the highest surface under it. */
   private static double standing(double[] h, double x) {
     double top = -Double.MAX_VALUE;
-    int from = (int) Math.max(0, Math.floor(x - HALF_WIDTH_PX));
-    int to = (int) Math.min(h.length - 1, Math.floor(x + HALF_WIDTH_PX));
+    int from = (int) Math.max(0, Math.floor((x - HALF_WIDTH_PX) * SAMPLES));
+    int to = (int) Math.min(h.length - 1, Math.floor((x + HALF_WIDTH_PX) * SAMPLES));
     for (int i = from; i <= to; i++) {
       top = Math.max(top, h[i]);
     }
@@ -119,36 +115,32 @@ class EscalatorSteepAndSpeedTest {
   }
 
   /**
-   * Carries a rider over the whole run at a speed, up and down, a tick at a time, and checks every
-   * tick's change in height: never more than a pixel on the incline itself (no hop, no drop the
-   * ground contact could not follow), and at the two ends no more than the 2.5 px onto the first
-   * step a 1 in 2 escalator already has, well inside a rider's step height.
+   * Carries a rider over the whole run at a speed, up and down, a tick at a time. On every tick,
+   * the ends of the slope included, it rises or falls by no more than the slope's own rate give
+   * or take one collision column, and never the wrong way: no jerk, no hop onto the first step.
+   * And the cell under its middle is within the ride handler's reach, so the run carries it.
    */
-  private static void ride(RunPlan p, Speed speed) {
+  private static void ride(RunPlan p, Speed speed, double slope) {
     double[] h = profile(p);
-    for (int i = 1; i < h.length; i++) {
-      assertTrue(Math.abs(h[i] - h[i - 1]) <= 2.5 + EPS,
-          p.options() + ": the surface breaks at " + i + " px (" + h[i - 1] + " to " + h[i] + ")");
+    double[] cellTop = new double[p.length() + 1];
+    for (RunPlan.Cell c : p.cells()) {
+      cellTop[c.along] = (c.pos.getY() + 1) * 16;
     }
     double step = speed.blocksPerTick() * 16;
+    double end = (p.length() + 1) * 16 - 8;
+    double most = step * slope + CellGeometry.COLUMN_RISE;
     for (int sign : new int[]{1, -1}) {
-      double x = sign > 0 ? 8 : h.length - 8;
+      double x = sign > 0 ? 8 : end;
       double y = standing(h, x);
-      while (sign > 0 ? x + step < h.length - 8 : x - step > 8) {
+      while (sign > 0 ? x + step < end : x - step > 8) {
         x += sign * step;
         double next = standing(h, x);
-        double dy = next - y;
+        double climb = (next - y) * sign;
         String at = p.options() + " " + speed + (sign > 0 ? " up" : " down") + " at " + x;
-        assertTrue(dy <= 2.5 + EPS && dy <= STEP_HEIGHT_PX, at + ": climbs " + dy);
-        assertTrue(-dy <= 2.5 + EPS, at + ": drops " + -dy);
-        int along = (int) (x / 16);
-        boolean incline = along > 0 && along < p.length()
-            && h[along * 16] != h[along * 16 + 15];
-        if (incline) {
-          assertTrue(Math.abs(dy) <= 1 + EPS, at + ": " + dy + " on the incline");
-          // down the incline the ground contact (gravity's 1.25 px a tick) keeps up
-          assertTrue(-dy <= GRAVITY_PX, at + ": leaves the steps");
-        }
+        assertTrue(climb >= -EPS && climb <= most + EPS, at + ": moves " + climb);
+        double over = next - cellTop[(int) (x / 16)];
+        assertTrue(over <= EscalatorRideHandler.reachDown(2 * HALF_WIDTH_PX / 16) * 16, at
+            + ": " + over + " px over the cell that carries it");
         y = next;
       }
     }
@@ -171,7 +163,7 @@ class EscalatorSteepAndSpeedTest {
         }
         RunPlan p = EscalatorPlanner.plan(LOW, LOW.add(len, rise, 0), o);
         assertTrue(p.ok(), o + ": " + p.error());
-        ride(p, speed);
+        ride(p, speed, kind == STEEP ? 1 : kind.kind() == Kind.RAMP ? 0.2 : 0.5);
       }
     }
   }

@@ -17,7 +17,7 @@ import net.minecraft.util.EnumFacing;
  * ({@code LivingUpdateEvent} runs ahead of {@code travel}), never by moving it: a position change
  * made there lands before the game takes the previous position for drawing, so the belt's share
  * would show as a jump every tick. Motion goes through the ordinary move, which interpolates,
- * collides, climbs the incline's pixel-high steps with the rider's own step height, and keeps the
+ * collides, climbs the incline with the rider's own step height, and keeps the
  * rider's own walking on top: walking with the belt is faster, against it slower, and sneaking
  * still rides.</p>
  *
