@@ -45,13 +45,18 @@ public class RenderBaggage extends Render<EntityBaggage> {
     if (state.getPropertyKeys().contains(BlockBagProp.FACING)) {
       state = state.withProperty(BlockBagProp.FACING, EnumFacing.NORTH);
     }
-    float yaw = Float.isNaN(entity.facingYaw) ? entity.rotationYaw : entity.facingYaw;
+    float yaw = entity.facingYaw(partialTicks);
     bindEntityTexture(entity);
     GlStateManager.pushMatrix();
     GlStateManager.translate(x, y, z);
-    // the model faces north (-z); turn it so its front leads the way it moves
-    GlStateManager.rotate(180.0F - yaw, 0, 1, 0);
-    GlStateManager.translate(-0.5, 0, -0.5);
+    // The model faces north (-z); turn it so its front leads the way it moves, centred on the
+    // entity. renderBlockBrightness (BlockModelRenderer.renderModelBrightness) turns the model
+    // itself first, GlStateManager.rotate(90, 0, 1, 0) about the block's corner, which takes the
+    // block's 0..1 to x 0..1, z -1..0 with its front facing west (-x). So: back by (-0.5, 0, 0.5)
+    // to centre that, and turn west to the way it moves (yaw 0 faces south, +z), 90 - yaw.
+    // Leave that rotate out of the sums and the bag is drawn a block ahead, turned 90 degrees.
+    GlStateManager.rotate(90.0F - yaw, 0, 1, 0);
+    GlStateManager.translate(-0.5, 0, 0.5);
     GlStateManager.enableRescaleNormal();
     BlockRendererDispatcher dispatcher = Minecraft.getMinecraft().getBlockRendererDispatcher();
     dispatcher.renderBlockBrightness(state, entity.getBrightness());

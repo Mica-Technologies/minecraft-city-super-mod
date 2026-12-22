@@ -231,7 +231,9 @@ public enum ConveyorType {
    */
   public ConveyorCell describe(int facing, boolean stopped, boolean reversed, int reverseExit,
       ConveyorRouter router) {
-    boolean centring = !isWide() || this == WIDE_INSIDE_CORNER;
+    // a one-wide belt draws items to its middle; so do the turns of a wide one, whose items go
+    // round on the same line as a one-wide turn's
+    boolean centring = !isWide() || this == WIDE_INSIDE_CORNER || this == WIDE_OUTSIDE_CORNER;
     if (isUnpowered()) {
       stopped = false;
       reversed = false;

@@ -25,6 +25,12 @@ public final class ConveyorMotion {
   /** How long an item waits in a right-angle transfer's middle while the strips lift it. */
   public static final int TRANSFER_TICKS = 10;
 
+  /**
+   * The radius an item turns a corner on, about the cell's inner corner: the belt's middle line
+   * through a turn, from the middle of the side it comes in at to the middle of the exit edge.
+   */
+  public static final double TURN_RADIUS = 0.5;
+
   /** How far past a cell's exit edge an item handed on is put, to be in the next cell. */
   static final double EDGE = 1.0E-4;
 
@@ -106,6 +112,18 @@ public final class ConveyorMotion {
     }
     double next = along + SPEED;
     double nextLateral = cell.centring ? towardZero(lateral, SPEED) : lateral;
+    if (cell.centring && onTurn(along, lateral)) {
+      // a turn: round a quarter circle about the cell's inner corner at the belt's speed
+      double side = Math.signum(lateral);
+      double ra = 1 - along;
+      double rl = 0.5 - Math.abs(lateral);
+      double r = Math.sqrt(ra * ra + rl * rl);
+      double theta = Math.atan2(rl, ra);
+      double r2 = towardValue(r, TURN_RADIUS, SPEED / 2);
+      double theta2 = Math.min(Math.PI / 2, theta + SPEED / Math.max(r, SPEED));
+      next = theta2 >= Math.PI / 2 ? 1 : 1 - r2 * Math.cos(theta2);
+      nextLateral = side * (0.5 - r2 * Math.sin(theta2));
+    }
     double exitY = cy + cell.surfaceAt(1);
     if (next < 1 && !reachesBlock(it, grid, cx, cz, exit, next, exitY)) {
       place(it, cx, cy, cz, exit, next, nextLateral, cy + cell.rideAt(next, it.half));
@@ -224,6 +242,22 @@ public final class ConveyorMotion {
   private static void hold(BeltItem it, int cx, int cy, int cz, ConveyorCell cell, int exit,
       double along, double lateral) {
     place(it, cx, cy, cz, exit, along, lateral, cy + cell.rideAt(along, it.half));
+  }
+
+  /**
+   * Whether an item on a centring cell is going round a turn: off the middle line, in the half
+   * toward the exit, and no further from the turn's inner corner (the middle of the side it is
+   * on, at the exit edge) than the turn's radius. An item fed in from the side enters on that
+   * circle, half way along; one further out (fed in early by a merge, or a hair off the middle
+   * of a straight run) is drawn to the middle line instead.
+   */
+  static boolean onTurn(double along, double lateral) {
+    if (Math.abs(lateral) < 1e-9 || along < 0.5 - 1e-9 || along > 1) {
+      return false;
+    }
+    double ra = 1 - along;
+    double rl = 0.5 - Math.abs(lateral);
+    return ra * ra + rl * rl <= (TURN_RADIUS + 1e-6) * (TURN_RADIUS + 1e-6);
   }
 
   /** The level of the conveyor an item leaving at {@code exitY} goes on to, if there is one. */

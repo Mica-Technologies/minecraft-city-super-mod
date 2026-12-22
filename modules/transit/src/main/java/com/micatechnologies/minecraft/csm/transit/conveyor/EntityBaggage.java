@@ -5,6 +5,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 /**
@@ -26,6 +27,8 @@ public class EntityBaggage extends EntityItem {
 
   /** The way it last moved, in degrees, for the renderer (client only, not saved). */
   public float facingYaw = Float.NaN;
+  /** {@link #facingYaw} a tick ago, to turn it smoothly between ticks (client only). */
+  public float prevFacingYaw = Float.NaN;
 
   public EntityBaggage(World world) {
     super(world);
@@ -35,6 +38,15 @@ public class EntityBaggage extends EntityItem {
   public EntityBaggage(World world, double x, double y, double z, ItemStack stack) {
     super(world, x, y, z, stack);
     setSize(0.45F, 0.35F);
+  }
+
+  /** The way it faces this frame: between last tick's and this tick's, the short way round. */
+  public float facingYaw(float partialTicks) {
+    float now = Float.isNaN(facingYaw) ? rotationYaw : facingYaw;
+    if (Float.isNaN(prevFacingYaw)) {
+      return now;
+    }
+    return prevFacingYaw + MathHelper.wrapDegrees(now - prevFacingYaw) * partialTicks;
   }
 
   /** Registers the entity with Core (from Transit's pre-initialization). */
@@ -63,6 +75,7 @@ public class EntityBaggage extends EntityItem {
   public void onUpdate() {
     super.onUpdate();
     if (world.isRemote) {
+      prevFacingYaw = facingYaw;
       double dx = posX - prevPosX;
       double dz = posZ - prevPosZ;
       if (dx * dx + dz * dz > 1.0E-6) {
