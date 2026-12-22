@@ -302,7 +302,8 @@ and on the wall.
   not loaded catches up when it is next refreshed, as a panel does (and is refreshed when it is
   placed).
 - **States.** The room lamps multiply the counter's 16 states (4 facings x its two ends) by 64,
-  to **1,024**, the module's largest; they are plain state objects with no neighbour table, and
+  to 1,024, and its shape at a corner (#428) by three more, to **3,072**, the module's largest;
+  they are plain state objects with no neighbour table, and
   the blockstate is a multipart, baked once for all of them. The plain counter and the corner are
   unchanged (the corner has no monitors).
 
@@ -725,15 +726,15 @@ thermocycler 8 each, the dewar and glassware rack 4), all small JSON models with
 of 16 and 32 px; before that (2026-10-20) the station counter
 with monitors' room lamps added 1,008 states, the operating room set nine blocks and 76
 states, and the two transport stretchers (16 head states each, 32 more on the shared foot) and
-the ultrasound cart (8) three blocks and 72 states, so the module is 162 blocks and **3,332
-states**; both are multiparts or Forge
+the ultrasound cart (8) three blocks and 72 states, which with the research lab's makes the
+module 168 blocks and 3,380 states before the corners below; both are multiparts or Forge
 blockstates of small parts, and the set added seven textures of 16 and 32 px (the atlas stayed at
 95.4%).
 
 **Corners (#428, 2026-12):** the shape property took the station counter from 16 states to 48,
 the counter with monitors from 1,024 to 3,072, each lab bench from 16 to 48 and each beam seating
 colour from 16 to 48; the hand-placed station corner lost its unused ends and went from 16 to 4.
-That is 2,228 states more, with no new textures: 35 new JSON models (the corner pieces, the
+That is 2,228 states more (**5,608** in all), with no new textures: 35 new JSON models (the corner pieces, the
 monitors' turned set, the corner table and its beams), all multipart parts.
 
 **Blocks and models** (`/csm memstats dump`, the module's row, before the above): 150 blocks, **2,176 states**,
