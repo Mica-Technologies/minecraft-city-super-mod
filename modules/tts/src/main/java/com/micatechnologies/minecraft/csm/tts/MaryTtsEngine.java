@@ -45,7 +45,16 @@ public class MaryTtsEngine implements ICsmTtsEngine {
   private static volatile boolean initStarted = false;
   private static volatile boolean initialized = false;
   private static volatile boolean initFailed = false;
+  /**
+   * Held while synthesizing, which takes seconds for a long text, so that choosing the voice and
+   * using it are one step. Never the class lock, which {@link #say} takes on the client thread:
+   * the game would freeze until the synthesis was over.
+   */
+  private static final Object SYNTHESIS = new Object();
+  /** The voice MaryTTS is set to; guarded by {@link #SYNTHESIS} once loaded. */
   private static volatile String currentVoice = "";
+  /** The voice last spoken in, which a message that names none is spoken in. */
+  private static volatile String spokenVoice = "";
   /**
    * Most messages waiting at once. Past this the oldest goes: whatever has been waiting longest
    * is the most out of date.
@@ -144,6 +153,7 @@ public class MaryTtsEngine implements ICsmTtsEngine {
           m.setVoice(first);
           currentVoice = first;
         }
+        spokenVoice = currentVoice;
         boolean startPlaying;
         synchronized (MaryTtsEngine.class) {
           mary = m;
@@ -282,20 +292,51 @@ public class MaryTtsEngine implements ICsmTtsEngine {
     }, "CSM-TTS-Playback").start();
   }
 
+  /** {@inheritDoc} */
+  @Override
+  public AudioInputStream synthesize(String text, String voice) {
+    if (!initialized) {
+      return null;
+    }
+    Thread thread = Thread.currentThread();
+    ClassLoader before = thread.getContextClassLoader();
+    try {
+      // MaryTTS looks its services up through this; another mod's thread may have any
+      thread.setContextClassLoader(MaryTtsEngine.class.getClassLoader());
+      if (!mary.getAvailableVoices().contains(voice)) {
+        LOGGER.warn("No such voice to synthesize in: {}", voice);
+        return null;
+      }
+      AudioInputStream audio = generate(text, voice);
+      return audio == null || audio.getFrameLength() == 0 ? null : audio;
+    } catch (Throwable e) {
+      LOGGER.warn("Could not synthesize: {}", text, e);
+      return null;
+    } finally {
+      thread.setContextClassLoader(before);
+    }
+  }
+
+  /** Synthesizes in a voice MaryTTS has, one text at a time. */
+  private static AudioInputStream generate(String text, String voice) throws Exception {
+    synchronized (SYNTHESIS) {
+      if (!voice.equals(currentVoice)) {
+        mary.setVoice(voice);
+        currentVoice = voice;
+      }
+      return mary.generateAudio(text);
+    }
+  }
+
   /** Synthesises and plays one message on the calling (playback) thread. */
   private static void speak(String message, String voice, DoubleSupplier gain, long waited) {
     try {
-      AudioInputStream audio;
       long synthStart = System.currentTimeMillis();
       trace("SYNTH-START", "waited=" + waited + "ms", message);
-      synchronized (MaryTtsEngine.class) {
-        if (voice != null && !voice.isEmpty() && !voice.equals(currentVoice)
-            && mary.getAvailableVoices().contains(voice)) {
-          mary.setVoice(voice);
-          currentVoice = voice;
-        }
-        audio = mary.generateAudio(message);
+      if (voice != null && !voice.isEmpty() && mary.getAvailableVoices().contains(voice)) {
+        spokenVoice = voice;
       }
+      AudioInputStream audio = generate(message, spokenVoice);
       long audioMs = audio.getFrameLength() <= 0 ? -1L
           : Math.round(audio.getFrameLength() * 1000.0D / audio.getFormat().getFrameRate());
       trace("SYNTH-END", "took=" + (System.currentTimeMillis() - synthStart) + "ms audio="

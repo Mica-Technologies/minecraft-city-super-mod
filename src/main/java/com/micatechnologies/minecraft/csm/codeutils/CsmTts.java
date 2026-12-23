@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.codeutils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
+import javax.sound.sampled.AudioInputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.SoundCategory;
@@ -108,6 +109,44 @@ public class CsmTts {
   public static boolean isReady() {
     ICsmTtsEngine ttsEngine = engine;
     return ttsEngine != null && ttsEngine.isReady();
+  }
+
+  /**
+   * Gets whether a speech engine is loading. One that has been started ({@link #startInit()}) and
+   * is neither ready nor loading has failed.
+   *
+   * @return {@code true} from {@link #startInit()} until the engine is ready or has failed
+   *
+   * @since 2026.12
+   */
+  public static boolean isLoading() {
+    ICsmTtsEngine ttsEngine = engine;
+    return ttsEngine != null && ttsEngine.isLoading();
+  }
+
+  /**
+   * Synthesizes speech and hands it over instead of playing it, for something with a sound
+   * source of its own. Nothing is queued and the player's volume sliders are not applied. Other
+   * mods call this by reflection (LDEncore's radio stations), so its signature is a contract.
+   *
+   * <p>It blocks, for seconds on a long text: call it from a worker thread, never the client's.
+   * It does not start the engine; call {@link #startInit()} and wait for {@link #isReady()}.</p>
+   *
+   * @param text  the text to synthesize
+   * @param voice the id of the voice, or null or empty for {@link #getDefaultVoice()}
+   *
+   * @return the audio, whose format gives its sample rate (it differs between voices), or
+   *     {@code null} if there is none: no engine, not loaded, blank text, an unknown voice or a
+   *     failure. Never throws
+   *
+   * @since 2026.12
+   */
+  public static AudioInputStream synthesize(String text, String voice) {
+    ICsmTtsEngine ttsEngine = engine;
+    if (ttsEngine == null || !ttsEngine.isReady() || text == null || text.trim().isEmpty()) {
+      return null;
+    }
+    return ttsEngine.synthesize(text, voice == null || voice.isEmpty() ? DEFAULT_VOICE : voice);
   }
 
   public static String getDefaultVoice() {

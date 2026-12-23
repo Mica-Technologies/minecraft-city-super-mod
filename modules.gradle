@@ -123,6 +123,8 @@ csmModules.each { m ->
     if (shadowConfig != null) {
         ss.compileClasspath += shadowConfig
         ss.runtimeClasspath += shadowConfig
+        // First, or its tests get Minecraft's stripped ICU4J (the jar relocates its own, below)
+        sourceSets.test.runtimeClasspath = shadowConfig + sourceSets.test.runtimeClasspath
     }
     // A module marked `external: true` compiles against another mod (Vehicles against Immersive
     // Vehicles) from a configuration named after it (vehicles -> vehiclesExternal). That mod is a

@@ -419,6 +419,9 @@ run on `ModelBakeEvent` at the lowest priority, in the order the client proxy re
   objects) of launch. With the part bake cache the walk replaces 250 thousand transforms instead of
   600 thousand and takes 0.6 s. **Rule: never mutate a transform, a model's transform map, a camera transform
   (its `Vector3f`s included) or a registry key's strings** -- they are shared.
+- **MaryTTS synthesizes under its own lock** (`MaryTtsEngine.SYNTHESIS`), never the class lock that
+  `say()` takes on the client thread. A long text takes seconds, and a second announcement used to
+  freeze the game until it was done.
 - **MaryTTS loads on first use** (the TTS module's `MaryTtsEngine`). It was started in post-init on
   every client: 60 MiB and a second and a half of a background thread whether or not anything ever
   spoke. The first `say`, the Redstone TTS screen or an announcing departure board in range now

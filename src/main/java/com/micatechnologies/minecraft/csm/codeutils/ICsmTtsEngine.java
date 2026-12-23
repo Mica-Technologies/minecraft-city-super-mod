@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.List;
 import java.util.function.DoubleSupplier;
+import javax.sound.sampled.AudioInputStream;
 
 /**
  * A speech engine that {@link CsmTts} can speak through. The engine is optional: it lives in the
@@ -86,5 +87,21 @@ public interface ICsmTtsEngine {
   default boolean say(String message, String voice, DoubleSupplier gain, Runnable finished) {
     say(message, voice);
     return false;
+  }
+
+  /**
+   * Synthesizes a message without speaking it. Blocks for as long as that takes, and must not
+   * hold up {@link #say} meanwhile.
+   *
+   * @param text  the text to synthesize
+   * @param voice the id of the voice to synthesize it in
+   *
+   * @return the audio, or {@code null} if there is none: not loaded, no such voice, nothing to
+   *     say, or a failure. Never throws
+   *
+   * @since 2026.12
+   */
+  default AudioInputStream synthesize(String text, String voice) {
+    return null;
   }
 }
