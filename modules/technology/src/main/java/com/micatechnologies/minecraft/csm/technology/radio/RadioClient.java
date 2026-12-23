@@ -413,10 +413,10 @@ public final class RadioClient {
         sidetone.gain = masterGain() * 0.35F;
         RadioAudioOut.play(sidetone);
       }
-      if (radio.tuning.getModel().usesRepeaters() && radio.tuning.getModel().hasUnitId()) {
-        RadioAudioOut.ToneVoice chirp = RadioAudioOut.ToneVoice.talkPermit();
-        chirp.gain = masterGain() * 0.25F;
-        RadioAudioOut.play(chirp);
+      if (radio.tuning.getModel().hasTalkPermit()) {
+        // Ask at once: the microphone may take a moment to give its first frame.
+        permitAsked = true;
+        CsmTechnology.NETWORK.sendToServer(new RadioVoiceUpPacket(false, new byte[0]));
       }
     }
     if (!talkKey && !morse) {
@@ -453,7 +453,25 @@ public final class RadioClient {
     }
   }
 
+  /** The server's answer to the key going down: the talk-permit chirp, or out of range. */
+  static void onPermit(boolean granted) {
+    if (tx == Tx.NONE || !permitAsked) {
+      return;
+    }
+    permitAsked = false;
+    RadioAudioOut.ToneVoice tone = granted ? RadioAudioOut.ToneVoice.talkPermit()
+        : RadioAudioOut.ToneVoice.outOfRange();
+    tone.gain = masterGain() * 0.25F;
+    RadioAudioOut.play(tone);
+    EntityPlayerSP player = Minecraft.getMinecraft().player;
+    if (!granted && player != null) {
+      player.sendStatusMessage(new TextComponentTranslation("csm.radio.out_of_range"), true);
+    }
+  }
+
   private static boolean wasTalkWarned;
+  /** Whether this transmission is still to be answered: once, however often it breaks up. */
+  private static boolean permitAsked;
 
   private static void stopTransmit() {
     if (tx == Tx.VOICE) {

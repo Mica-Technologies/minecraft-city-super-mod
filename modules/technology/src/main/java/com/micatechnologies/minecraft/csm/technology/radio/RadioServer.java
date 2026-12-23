@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
@@ -51,6 +52,7 @@ public final class RadioServer {
     final int frequencyHz;
     final int code;
     final String unitId;
+    final RadioTuning tuning;
     final long startTick;
     long lastTick;
     /** When the audience was last worked out; at first, long enough ago that it is due. */
@@ -61,10 +63,10 @@ public final class RadioServer {
     int budgetBytes;
     /** What an echo-testing player said, to play back to them when they let go. */
     java.io.ByteArrayOutputStream recording;
-    int volume;
 
     Session(EntityPlayerMP talker, RadioTuning tuning, long tick) {
       this.talker = talker;
+      this.tuning = tuning;
       this.frequencyHz = tuning.getFrequencyHz();
       this.code = tuning.getSettings().getPrivacyCode();
       this.unitId = tuning.getSettings().getUnitId();
@@ -112,7 +114,8 @@ public final class RadioServer {
   /**
    * Turns a player's echo test on or off: like an amateur "parrot" repeater, everything they
    * transmit is played back to their own radio a second after they let go, and their typed
-   * messages come back to them, so they can hear how they sound on the air.
+   * messages come back to them, so they can hear how they sound on the air. A radio that uses
+   * repeaters hears it at the signal of the one it reaches best, and nothing where it reaches none.
    *
    * @param player the player
    * @param on     on, off, or null to toggle
@@ -184,11 +187,17 @@ public final class RadioServer {
     }
     if (session == null) {
       session = new Session(player, tuning, tick);
-      session.volume = tuning.getSettings().getVolume();
       if (ECHO.contains(id)) {
         session.recording = new java.io.ByteArrayOutputStream();
       }
       SESSIONS.put(id, session);
+      session.audience = audience(player, radio);
+      session.audienceTick = tick;
+      if (tuning.getModel().hasTalkPermit()) {
+        // Whether anything will carry it: a repeater, or a radio in range of this one.
+        CsmTechnology.NETWORK.sendTo(new RadioPermitPacket(!session.audience.isEmpty()
+            || RadioCoverage.repeaterSignal(ears(player), sites(player.world)) > 0), player);
+      }
     }
     session.lastTick = tick;
     if (session.timedOut) {
@@ -216,6 +225,9 @@ public final class RadioServer {
       session.audience = audience(player, radio);
       session.audienceTick = tick;
     }
+    if (packet.getData().length == 0) {
+      return;   // the key going down, ahead of any voice
+    }
     for (Map.Entry<EntityPlayerMP, RadioReception> e : session.audience.entrySet()) {
       if (e.getKey().connection == null) {
         // Logged out since the audience was worked out (it is refreshed every few ticks).
@@ -237,11 +249,53 @@ public final class RadioServer {
     }
     SESSIONS.remove(session.talker.getUniqueID());
     if (session.recording != null && session.recording.size() > 0 && !session.talker.isDead) {
-      PLAYBACKS.add(new Playback(session.talker, session.recording.toByteArray(),
-          new RadioReception(RadioReception.OWN, session.talker.getEntityId(), BlockPos.ORIGIN,
-              100, Math.max(1, session.volume), "ECHO"), session.unitId,
-          tick + ECHO_DELAY_TICKS));
+      RadioReception echo = echo(session.talker, session.tuning);
+      if (echo != null) {
+        PLAYBACKS.add(new Playback(session.talker, session.recording.toByteArray(), echo,
+            session.unitId, tick + ECHO_DELAY_TICKS));
+      }
     }
+  }
+
+  /**
+   * How a player's radio hears their own echo: at the signal of the repeater that would carry it
+   * here, or in full on a radio that uses none. Null, with the player told why, when they would
+   * hear nothing: out of every repeater's range, or too weak for the radio's squelch.
+   */
+  @Nullable
+  private static RadioReception echo(EntityPlayerMP player, RadioTuning tuning) {
+    int signal = 100;
+    if (tuning.getModel().usesRepeaters()) {
+      double carried = RadioCoverage.repeaterSignal(ears(player), sites(player.world));
+      signal = (int) Math.ceil(carried * 100);
+      if (carried <= 0) {
+        player.sendStatusMessage(new TextComponentTranslation("csm.radio.echo_no_repeater"),
+            true);
+        return null;
+      }
+      if (carried < tuning.squelchThreshold()) {
+        player.sendStatusMessage(new TextComponentTranslation("csm.radio.echo_squelched",
+            signal), true);
+        return null;
+      }
+    }
+    return new RadioReception(RadioReception.OWN, player.getEntityId(), BlockPos.ORIGIN, signal,
+        Math.max(1, tuning.getSettings().getVolume()), "ECHO");
+  }
+
+  /** Where a player's radio is, for coverage. */
+  private static double[] ears(EntityPlayer player) {
+    return new double[]{player.posX, player.posY + player.getEyeHeight(), player.posZ};
+  }
+
+  /** A dimension's repeaters, as coverage needs them. */
+  static List<RadioCoverage.Site> sites(World world) {
+    List<RadioCoverage.Site> sites = new ArrayList<>();
+    for (CsmRadioRepeaters.Repeater r : CsmRadioRepeaters.list(world)) {
+      sites.add(new RadioCoverage.Site(r.pos.getX() + 0.5, r.pos.getY() + 0.5,
+          r.pos.getZ() + 0.5, r.range));
+    }
+    return sites;
   }
 
   private static void tickPlaybacks() {
@@ -306,10 +360,11 @@ public final class RadioServer {
           from, text, packet.isMorse()), e.getKey());
     }
     if (ECHO.contains(player.getUniqueID())) {
-      CsmTechnology.NETWORK.sendTo(new RadioTextDownPacket(player.getEntityId(),
-          new RadioReception(RadioReception.OWN, player.getEntityId(), BlockPos.ORIGIN, 100,
-              Math.max(1, radio.tuning.getSettings().getVolume()), "ECHO"), from, text,
-          packet.isMorse()), player);
+      RadioReception echo = echo(player, radio.tuning);
+      if (echo != null) {
+        CsmTechnology.NETWORK.sendTo(new RadioTextDownPacket(player.getEntityId(), echo, from,
+            text, packet.isMorse()), player);
+      }
     }
   }
 
@@ -360,21 +415,16 @@ public final class RadioServer {
     int frequency = tx.getFrequencyHz();
     int code = tx.getSettings().getPrivacyCode();
     double txRange = RadioConfig.rangeOf(tx.getModel());
-    double[] txPos = {talker.posX, talker.posY + talker.getEyeHeight(), talker.posZ};
-    List<RadioCoverage.Site> sites = new ArrayList<>();
-    if (tx.getModel().usesRepeaters()) {
-      for (CsmRadioRepeaters.Repeater r : CsmRadioRepeaters.list(world)) {
-        sites.add(new RadioCoverage.Site(r.pos.getX() + 0.5, r.pos.getY() + 0.5,
-            r.pos.getZ() + 0.5, r.range));
-      }
-    }
+    double[] txPos = ears(talker);
+    List<RadioCoverage.Site> sites = tx.getModel().usesRepeaters() ? sites(world)
+        : java.util.Collections.emptyList();
 
     List<Receiver> receivers = new ArrayList<>();
     for (EntityPlayer other : world.playerEntities) {
       if (other == talker || !(other instanceof EntityPlayerMP) || isTransmitting(other)) {
         continue;
       }
-      double[] rxPos = {other.posX, other.posY + other.getEyeHeight(), other.posZ};
+      double[] rxPos = ears(other);
       RadioReception best = null;
       for (RadioCarried.Radio rx : RadioCarried.onRadios(other)) {
         RadioReception r = hear(rx.tuning, frequency, code, txPos, txRange, rxPos, sites, tx,

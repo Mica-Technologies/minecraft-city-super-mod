@@ -9,7 +9,7 @@ to be an op. `/csmclient` runs in your own game and anyone can use it.
 | [`/csm`](#csm) (alias `/citysupermod`) | Core | The config file, traffic pole connections, and diagnostics |
 | [`/csm biome`](#csm-biome) | Biomes | Painting city biomes onto a district |
 | [`/csm flag`](#csm-flag) | Signage & Advertising | Setting what a hanging flag shows |
-| [`/csm radio`](#csm-radio) | Technology | The handheld radios' echo test, and listing the repeaters |
+| [`/csm radio`](#csm-radio) | Technology | The handheld radios' echo test, listing the repeaters, and the signal at a place |
 | [`/csm signal`](#csm-signal) | Roads & Traffic | Exporting and importing a signal controller's Advanced plan, and holding a coordination pattern |
 | [`/csmfirealarm`](#csmfirealarm) | Life Safety | Wiring a whole building to a fire alarm panel at once, in a zone, checking a panel, and testing it without touching it |
 | [`/csmhvac`](#csmhvac) | HVAC | Inspecting and testing the room temperature simulation |
@@ -92,12 +92,15 @@ and names, or only those matching `text`. See [Hanging flags](../guides/advertis
 ```
 /csm radio echo [on|off]
 /csm radio repeaters
+/csm radio signal [x y z]
 ```
 
 Added by **CSM: Technology**. `echo` turns on (or off, or with no word toggles) your echo test:
 everything you transmit on a handheld radio is played back to your own radio a second after you
 let go of the talk key, and your typed messages come back to you, so you can hear how your
-microphone sounds on the air with nobody else around. `repeaters` says how many radio repeaters
+microphone sounds on the air with nobody else around, at the signal of the repeater in range.
+`signal` gives the best repeater's position, distance and signal where you stand or at a position
+(the console needs the position). `repeaters` says how many radio repeaters
 this dimension has and lists the five nearest with their range. See
 [Handheld Radios & Repeaters](../guides/radios.md).
 

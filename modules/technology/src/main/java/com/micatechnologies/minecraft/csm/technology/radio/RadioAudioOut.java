@@ -385,6 +385,11 @@ public final class RadioAudioOut {
           false, true});
     }
 
+    /** The low tone those radios give instead when nothing in range can carry them. */
+    static ToneVoice outOfRange() {
+      return new ToneVoice(310, new int[]{450}, new boolean[]{true});
+    }
+
     /** Ends a live tone once its key is up. */
     void release() {
       released = true;

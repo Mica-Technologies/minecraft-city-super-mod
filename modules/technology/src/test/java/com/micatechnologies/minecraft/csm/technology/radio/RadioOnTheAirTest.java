@@ -154,6 +154,18 @@ class RadioOnTheAirTest {
   }
 
   @Test
+  void theBestRepeaterIsTheStrongestNotTheNearest() {
+    List<RadioCoverage.Site> sites = Arrays.asList(new RadioCoverage.Site(100, 64, 0, 120),
+        new RadioCoverage.Site(-400, 64, 0, 2000));
+    double[] here = {0, 64, 0};
+    assertEquals(1, RadioCoverage.best(here, sites));
+    assertEquals(0.8, RadioCoverage.repeaterSignal(here, sites), 1e-9);
+    assertEquals(-1, RadioCoverage.best(new double[]{5000, 64, 0}, sites));
+    assertEquals(0.0, RadioCoverage.repeaterSignal(new double[]{5000, 64, 0}, sites));
+    assertEquals(0.0, RadioCoverage.repeaterSignal(here, Collections.emptyList()));
+  }
+
+  @Test
   void linkedRepeatersCarryAcrossTheCity() {
     double[] west = {-3000, 64, 0};
     double[] east = {3000, 64, 0};

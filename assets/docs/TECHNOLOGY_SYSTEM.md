@@ -530,7 +530,9 @@ a 300 Hz-3 kHz band-pass, hiss and 50 ms drop-outs as the signal fades past its 
 a short noise burst for the squelch tail. The client thread sets each voice's gain (radio volume
 x Master x Voice/Speech x config, then distance squared over 16 blocks for a radio not one's own)
 and stereo pan every tick. Two transmissions reaching one radio at once: the stronger is heard
-(FM capture). The public-safety radios chirp a talk-permit tone on key-up.
+(FM capture). The public-safety radios ask as the key goes
+down (an empty voice frame); `RadioPermitPacket` answers, and they chirp the talk-permit tone, or
+give a low one when no repeater and no radio on the channel is in range.
 
 **Typed messages and Morse.** Key `B` opens `RadioMessageGui`: Enter sends, Tab (or the mode
 button) switches between text and Morse. One message a second, 100 characters, formatting codes
@@ -547,7 +549,9 @@ them as letters (`RadioClient.MorseKeyer`, dots up to two units).
 transmissions on the server (at most 30 s) and plays each back to their own radio, a frame a
 tick, a second after they let go (stream id `-1 - entityId`, label `ECHO`), as an amateur parrot
 repeater does; their messages come back to them too. It is how one client tests the whole voice
-path, and how a player checks their microphone. `/csm radio repeaters` counts the dimension's
+path, and how a player checks their microphone. On a radio that uses repeaters it comes back at
+`RadioCoverage.repeaterSignal` where they stand, or not at all, with a message.
+`/csm radio signal [x y z]` prints that signal for any place. `/csm radio repeaters` counts the dimension's
 repeaters and lists the nearest five.
 
 **The display.** `RadioHud`, right of the screen above the hotbar, while a radio is on: the
