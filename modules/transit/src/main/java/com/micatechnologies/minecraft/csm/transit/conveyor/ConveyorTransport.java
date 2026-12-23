@@ -76,6 +76,7 @@ public final class ConveyorTransport {
     int cz = pos.getZ();
     if (MathHelper.floor(item.prevPosX) != cx || MathHelper.floor(item.prevPosY) != cy
         || MathHelper.floor(item.prevPosZ) != cz) {
+      tipOff(world, pos, state, item);
       return;   // another cell's item (its box reaches over the seam)
     }
     ConveyorCell cell = ((IConveyorBlock) state.getBlock()).describe(world, pos, state);
@@ -168,6 +169,24 @@ public final class ConveyorTransport {
             new NetworkRegistry.TargetPoint(world.provider.getDimension(), item.posX, item.posY,
                 item.posZ, 64));
       }
+    }
+  }
+
+  /** Keeps an item that has left this belt's end, but still rests on it, going until it falls. */
+  private static void tipOff(World world, BlockPos pos, IBlockState state, EntityItem item) {
+    if (world.getBlockState(new BlockPos(item.prevPosX, item.prevPosY, item.prevPosZ)).getBlock()
+        instanceof IConveyorBlock) {
+      return;   // the next conveyor's item
+    }
+    ConveyorCell cell = ((IConveyorBlock) state.getBlock()).describe(world, pos, state);
+    if (cell == null) {
+      return;
+    }
+    int dir = ConveyorMotion.overhang(cell, item.prevPosX - pos.getX(),
+        item.prevPosY - pos.getY(), item.prevPosZ - pos.getZ(), item.width / 2.0);
+    if (dir != ConveyorDirs.NONE) {
+      item.motionX = ConveyorDirs.dx(dir) * ConveyorMotion.SPEED;
+      item.motionZ = ConveyorDirs.dz(dir) * ConveyorMotion.SPEED;
     }
   }
 

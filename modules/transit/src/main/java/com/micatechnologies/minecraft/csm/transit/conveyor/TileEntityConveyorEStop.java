@@ -25,6 +25,8 @@ public class TileEntityConveyorEStop extends AbstractTileEntity {
   public boolean toggle() {
     latched = !latched;
     markDirtySync(world, pos, true);
+    // whatever became of its place in the list, a press must stop the line
+    ConveyorLines.addEStop(world, pos);
     ConveyorLines.requestNear(world, pos);
     return latched;
   }
@@ -48,7 +50,7 @@ public class TileEntityConveyorEStop extends AbstractTileEntity {
     if (world != null && !world.isRemote) {
       BlockPos at = pos;
       CsmServerThread.runOnUnloadByPos(this, () -> {
-        ConveyorLines.removeEStop(world, at);
+        ConveyorLines.removeEStop(world, at, this);
         ConveyorLines.requestNear(world, at);
       });
     }
@@ -59,7 +61,7 @@ public class TileEntityConveyorEStop extends AbstractTileEntity {
     super.onChunkUnload();
     if (world != null && !world.isRemote) {
       BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeEStop(world, at));
+      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeEStop(world, at, this));
     }
   }
 

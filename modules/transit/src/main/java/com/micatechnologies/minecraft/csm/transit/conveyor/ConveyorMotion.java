@@ -61,6 +61,52 @@ public final class ConveyorMotion {
   }
 
   /**
+   * Whether a cell has hold of an item in it: on its surface, or near enough to be put there.
+   *
+   * @param fx  where the item is in the cell, 0 to 1 eastward
+   * @param rel the same upward
+   * @param fz  the same southward
+   */
+  static boolean carries(ConveyorCell cell, double fx, double rel, double fz) {
+    if (cell.isLift()) {
+      return true;
+    }
+    double surface = cell.surfaceAt(ConveyorDirs.valid(cell.exit) ? along(fx, fz, cell.exit) : 0);
+    return rel <= surface + CAPTURE_ABOVE && rel >= surface - CAPTURE_BELOW;
+  }
+
+  /**
+   * Which way an item that has left a belt's end still has to go: its middle is off the end, but
+   * its back rests on the belt, and what little speed it left with friction soon takes. Without
+   * help it stays there.
+   *
+   * @param cell the belt
+   * @param dx   the item's middle, from the belt's cell's west side
+   * @param rel  its height, from the cell's floor
+   * @param dz   its middle, from the cell's north side
+   * @param half half its width
+   *
+   * @return the direction, or {@link ConveyorDirs#NONE} when this belt is not what holds it
+   */
+  static int overhang(ConveyorCell cell, double dx, double rel, double dz, double half) {
+    if (cell.stopped || cell.isLift() || rel < 0) {
+      return ConveyorDirs.NONE;
+    }
+    for (int dir = 0; dir < 4; dir++) {
+      // a routing belt lets items off to either side too; never out the way they came in
+      if (cell.router == null ? dir != cell.exit : dir == ConveyorDirs.opposite(cell.exit)) {
+        continue;
+      }
+      double past = along(dx, dz, dir) - 1;
+      if (past >= 0 && past <= half && Math.abs(lateral(dx, dz, dir)) <= 0.5
+          && Math.abs(rel - cell.surfaceAt(dir == cell.exit ? 1 : 0.5)) <= 0.2) {
+        return dir;
+      }
+    }
+    return ConveyorDirs.NONE;
+  }
+
+  /**
    * Steps an item in the cell at {@code (cx, cy, cz)}.
    *
    * @param it     the item

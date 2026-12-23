@@ -16,6 +16,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -110,8 +111,8 @@ public final class ConveyorLines {
     }
   }
 
-  static void removeEStop(World world, BlockPos pos) {
-    if (!world.isRemote) {
+  static void removeEStop(World world, BlockPos pos, TileEntity leaving) {
+    if (!world.isRemote && !isReplaced(world, pos, leaving)) {
       WorldLines lines = WORLDS.get(world);
       if (lines != null) {
         lines.estops.remove(pos);
@@ -125,11 +126,54 @@ public final class ConveyorLines {
     }
   }
 
-  static void removeDevice(World world, BlockPos pos) {
-    if (!world.isRemote) {
+  static void removeDevice(World world, BlockPos pos, TileEntity leaving) {
+    if (!world.isRemote && !isReplaced(world, pos, leaving)) {
       WorldLines lines = WORLDS.get(world);
       if (lines != null) {
         lines.devices.remove(pos);
+      }
+    }
+  }
+
+  /**
+   * Whether another device has already loaded where one is leaving: its chunk went and came back
+   * before the old one was let go, and taking the position away would lose the new one.
+   */
+  private static boolean isReplaced(World world, BlockPos pos, TileEntity leaving) {
+    if (!world.isBlockLoaded(pos)) {
+      return false;
+    }
+    TileEntity now = world.getChunk(pos).getTileEntity(pos, Chunk.EnumCreateEntityType.CHECK);
+    return now != null && now != leaving && !now.isInvalid()
+        && now.getClass() == leaving.getClass();
+  }
+
+  /**
+   * Looks for the emergency stops and devices beside a line in the world itself, and lists any
+   * that are not. Loading and unloading keep the lists right, but a stop that was missed must
+   * never let its line start, so this is done before one does (and only then: it reads every
+   * block round every cell).
+   */
+  private static void findDevices(World world, WorldLines lines, List<BlockPos> cells) {
+    Set<BlockPos> seen = new HashSet<>();
+    for (BlockPos cell : cells) {
+      for (BlockPos.MutableBlockPos p : BlockPos.getAllInBoxMutable(cell.add(-1, -1, -1),
+          cell.add(1, 1, 1))) {
+        if (seen.contains(p)) {
+          continue;
+        }
+        BlockPos at = p.toImmutable();
+        seen.add(at);
+        if (!world.isBlockLoaded(at)) {
+          continue;
+        }
+        Block block = world.getBlockState(at).getBlock();
+        if (block instanceof BlockConveyorEStop) {
+          lines.estops.add(at);
+        } else if (block instanceof BlockConveyorWarning
+            || block instanceof BlockConveyorStatusPanel) {
+          lines.devices.add(at);
+        }
       }
     }
   }
@@ -266,6 +310,12 @@ public final class ConveyorLines {
     Set<BlockPos> cellSet = new HashSet<>(cells);
     boolean estop = latchedNear(world, lines, cellSet);
     ConveyorStartSequence.Motion demanded = ConveyorRedstoneMode.demand(modes, powered, estop);
+    if (demanded != ConveyorStartSequence.Motion.STOPPED && demanded != current) {
+      // about to start: make sure no latched stop has been missed
+      findDevices(world, lines, cells);
+      estop = latchedNear(world, lines, cellSet);
+      demanded = ConveyorRedstoneMode.demand(modes, powered, estop);
+    }
     PendingStart pending = null;
     for (Iterator<PendingStart> it = lines.pending.iterator(); it.hasNext(); ) {
       PendingStart p = it.next();

@@ -25,6 +25,13 @@ public class EntityBaggage extends EntityItem {
   /** Its network id: Core's seat is 0, the Parks zipline trolley 1. */
   public static final int NETWORK_ID = 2;
 
+  /**
+   * How tall its box is; it is drawn taller. A bag that climbs a slope from under the hopper that
+   * fed it is a quarter of a block up as it clears the hopper, which takes back any item that
+   * reaches halfway up its side.
+   */
+  static final float HEIGHT = 0.27F;
+
   /** The way it last moved, in degrees, for the renderer (client only, not saved). */
   public float facingYaw = Float.NaN;
   /** {@link #facingYaw} a tick ago, to turn it smoothly between ticks (client only). */
@@ -32,12 +39,12 @@ public class EntityBaggage extends EntityItem {
 
   public EntityBaggage(World world) {
     super(world);
-    setSize(0.45F, 0.35F);
+    setSize(0.45F, HEIGHT);
   }
 
   public EntityBaggage(World world, double x, double y, double z, ItemStack stack) {
     super(world, x, y, z, stack);
-    setSize(0.45F, 0.35F);
+    setSize(0.45F, HEIGHT);
     // growing keeps the box's corner, not its middle: a tenth of a block into what is beside it
     setPosition(x, y, z);
   }
