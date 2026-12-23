@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 class ConveyorCollisionTest {
 
   /** A vanilla item's box, and a bag's ({@link EntityBaggage}). */
-  private static final double[][] SIZES = {{0.25, 0.25}, {0.45, 0.35}};
+  private static final double[][] SIZES = {{0.25, 0.25}, {0.45, EntityBaggage.HEIGHT}};
 
   /** A chest's collision box, in its block. */
   private static final AxisAlignedBB CHEST = new AxisAlignedBB(0.0625, 0, 0.0625, 0.9375, 0.875,
@@ -63,13 +63,13 @@ class ConveyorCollisionTest {
     AxisAlignedBB inside(AxisAlignedBB item) {
       for (AxisAlignedBB[] boxes : world.values()) {
         for (AxisAlignedBB b : boxes) {
-          if (ConveyorCollision.isInside(b, item)) {
+          if (isInside(b, item)) {
             return b;
           }
         }
       }
       for (AxisAlignedBB b : others) {
-        if (ConveyorCollision.isInside(b, item)) {
+        if (isInside(b, item)) {
           return b;
         }
       }
@@ -299,6 +299,91 @@ class ConveyorCollisionTest {
     }
   }
 
+  /** Whether an item is inside a box, more than the hair by which it lies on one in a slope. */
+  private static boolean isInside(AxisAlignedBB box, AxisAlignedBB item) {
+    return box.intersects(item) && box.maxY - item.minY > 2.0E-4;
+  }
+
+  @Test
+  void aBeltHasHoldOfWhatIsOnItAndNotOfWhatIsUnderOrOverIt() {
+    ConveyorCell belt = ConveyorCell.belt(1, false);
+    assertTrue(ConveyorMotion.carries(belt, 0.5, ConveyorCell.BELT, 0.5));
+    assertFalse(ConveyorMotion.carries(belt, 0.5, 0.95, 0.5));
+    assertFalse(ConveyorMotion.carries(belt, 0.5, 0.0, 0.5));
+    assertTrue(ConveyorMotion.carries(ConveyorCell.carousel(
+        ConveyorDirs.NONE, false), 0.5,
+        ConveyorCell.CAROUSEL, 0.5));
+  }
+
+  @Test
+  void aBagClimbingFromUnderItsHopperStaysBelowWhatTheHopperTakes() {
+    // it is under the hopper until its back is past the slope's first cell
+    double half = 0.225;
+    double clear = ConveyorType.INCLINE_B.rampBase()
+        + ConveyorType.INCLINE_B.rampRise() * 2 * half;
+    assertTrue(clear + EntityBaggage.HEIGHT < 0.5, "its top at " + (clear + EntityBaggage.HEIGHT));
+  }
+
+  @Test
+  void whatRestsOnABeltsEndIsKeptGoingUntilItFalls() {
+    for (int dir = 0; dir < 4; dir++) {
+      ConveyorCell belt = ConveyorCell.belt(dir, false);
+      for (double past : new double[]{0.0001, 0.09, 0.22}) {
+        double x = 0.5 + ConveyorDirs.dx(dir) * (0.5 + past);
+        double z = 0.5 + ConveyorDirs.dz(dir) * (0.5 + past);
+        assertEquals(dir, ConveyorMotion.overhang(belt, x, ConveyorCell.BELT, z, 0.225));
+        assertEquals(ConveyorDirs.NONE,
+            ConveyorMotion.overhang(ConveyorCell.belt(dir, true), x, ConveyorCell.BELT, z, 0.225),
+            "a stopped belt");
+        assertEquals(ConveyorDirs.NONE,
+            ConveyorMotion.overhang(ConveyorCell.belt(ConveyorDirs.opposite(dir), false), x,
+                ConveyorCell.BELT, z, 0.225), "at its start");
+      }
+      assertEquals(ConveyorDirs.NONE, ConveyorMotion.overhang(belt,
+          0.5 + ConveyorDirs.dx(dir) * 0.8, ConveyorCell.BELT, 0.5 + ConveyorDirs.dz(dir) * 0.8,
+          0.225), "clear of it");
+    }
+  }
+
+  @Test
+  void bothBandsOfACarouselTwoWideGoRound() {
+    int w = 8;
+    int d = 9;
+    java.util.function.BiPredicate<Integer, Integer> on = (x, z) -> x >= 0 && z >= 0 && x < w
+        && z < d && (x < 2 || z < 2 || x >= w - 2 || z >= d - 2);
+    Line line = new Line();
+    for (int x = 0; x < w; x++) {
+      for (int z = 0; z < d; z++) {
+        if (!on.test(x, z)) {
+          continue;
+        }
+        boolean n = on.test(x, z - 1);
+        boolean e = on.test(x + 1, z);
+        boolean s = on.test(x, z + 1);
+        boolean we = on.test(x - 1, z);
+        line.cell(x, 0, z, ConveyorCell.carousel(n && e && s && we
+            ? com.micatechnologies.minecraft.csm.transit.airport.BlockBaggageCarousel
+                .innerExitFor(on.test(x + 1, z - 1), on.test(x + 1, z + 1),
+                    on.test(x - 1, z + 1), on.test(x - 1, z - 1))
+            : com.micatechnologies.minecraft.csm.transit.airport.BlockBaggageCarousel
+                .exitFor(n, e, s, we), false));
+      }
+    }
+    for (double[] start : new double[][]{{3.5, 0.5, 2 * w + 2 * (d - 2)},
+        {3.5, 1.5, 2 * (w - 2) + 2 * (d - 4)}}) {
+      BeltItem it = item(start[0], ConveyorCell.CAROUSEL, start[1], 0.45);
+      java.util.Set<Long> seen = new java.util.HashSet<>();
+      for (int t = 0; t < 1200; t++) {
+        int cx = (int) Math.floor(it.x);
+        int cz = (int) Math.floor(it.z);
+        assertEquals(ConveyorMotion.Outcome.MOVED, ConveyorMotion.step(it, line, cx, 0, cz,
+            line.cellAt(cx, 0, cz), true), "at " + it.x + ", " + it.z);
+        seen.add(BeltItem.pack(cx, 0, cz));
+      }
+      assertEquals((int) start[2], seen.size());
+    }
+  }
+
   @Test
   void aFullBlockUnderASlopeDoesNotPushItemsOff() {
     for (int dir = 0; dir < 4; dir++) {
@@ -331,7 +416,7 @@ class ConveyorCollisionTest {
       for (double along : new double[]{ConveyorCollision.LANDING, 0.5}) {
         double y = ConveyorCollision.landingHeight(t, along);
         double z = 1 - along;   // north-facing
-        AxisAlignedBB bag = new AxisAlignedBB(0.5 - 0.225, y, z - 0.225, 0.5 + 0.225, y + 0.35,
+        AxisAlignedBB bag = new AxisAlignedBB(0.5 - 0.225, y, z - 0.225, 0.5 + 0.225, y + EntityBaggage.HEIGHT,
             z + 0.225);
         for (AxisAlignedBB b : ConveyorCollision.boxes(t, EnumFacing.NORTH)) {
           assertFalse(b.intersects(bag), t + " at " + along + ": " + bag + " in " + b);

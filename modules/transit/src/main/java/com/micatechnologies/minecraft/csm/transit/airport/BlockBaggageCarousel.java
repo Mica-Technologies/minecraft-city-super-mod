@@ -155,11 +155,32 @@ public class BlockBaggageCarousel extends AbstractBlock implements ICsmTrafficPo
     return ConveyorDirs.NONE;
   }
 
+  /**
+   * The way out of a piece joined on all four sides, by its diagonal neighbours. With just one of
+   * them missing it is the corner of an island in a loop two wide (or of an L), where the plates
+   * along the island turn; otherwise it is the middle of a wide loop, and holds what is on it.
+   */
+  public static int innerExitFor(boolean northEast, boolean southEast, boolean southWest,
+      boolean northWest) {
+    if ((northEast ? 0 : 1) + (southEast ? 0 : 1) + (southWest ? 0 : 1) + (northWest ? 0 : 1)
+        != 1) {
+      return ConveyorDirs.NONE;
+    }
+    return !northEast ? ConveyorDirs.EAST : !southEast ? ConveyorDirs.SOUTH
+        : !southWest ? ConveyorDirs.WEST : ConveyorDirs.NORTH;
+  }
+
   @Nullable
   @Override
   public ConveyorCell describe(IBlockAccess world, BlockPos pos, IBlockState state) {
-    int exit = exitFor(joins(world, pos.north()), joins(world, pos.east()),
-        joins(world, pos.south()), joins(world, pos.west()));
+    boolean north = joins(world, pos.north());
+    boolean east = joins(world, pos.east());
+    boolean south = joins(world, pos.south());
+    boolean west = joins(world, pos.west());
+    int exit = north && east && south && west
+        ? innerExitFor(joins(world, pos.north().east()), joins(world, pos.south().east()),
+            joins(world, pos.south().west()), joins(world, pos.north().west()))
+        : exitFor(north, east, south, west);
     return ConveyorCell.carousel(exit, state.getValue(STOPPED));
   }
 

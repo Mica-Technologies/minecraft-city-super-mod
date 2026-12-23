@@ -97,7 +97,7 @@ public class TileEntityConveyorStatusPanel extends AbstractTickableTileEntity {
     super.invalidate();
     if (world != null && !world.isRemote) {
       BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at));
+      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
     }
   }
 
@@ -106,7 +106,7 @@ public class TileEntityConveyorStatusPanel extends AbstractTickableTileEntity {
     super.onChunkUnload();
     if (world != null && !world.isRemote) {
       BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at));
+      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
     }
   }
 

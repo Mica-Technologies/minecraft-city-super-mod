@@ -115,7 +115,7 @@ shape). This is permanent; the redstone REVERSE mode reverses the whole line on 
 `EntityItem.onUpdate` turns an item whose box is inside any collision box to no-clip and pushes it
 out. From then on vanilla no longer reports it to the belt, so it falls through or climbs onto the
 piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every step
-(`ConveyorMotion`) keeps a bag's 0.45 x 0.35 box clear, on every tick:
+(`ConveyorMotion`) keeps a bag's 0.45 x 0.27 box clear, on every tick:
 
 - A slope's steps lie `STEP_CLEARANCE` under it, and an item rides at the highest point of the
   surface under its whole box (`ConveyorCell.rideAt`), so it is still tipped up as it leaves a slope.
@@ -126,7 +126,14 @@ piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every s
   (`ConveyorCell.carousel`).
 - An item crossing between a slope's pieces must stay in the cell that moves it, so it rides a hair
   (`ConveyorCell.TOP`) under the cell above, and that hair is inside a full block under the slope.
-  `ConveyorItemCollision` leaves such a block out of what vanilla says the item is inside.
+  `ConveyorItemCollision` tells vanilla that an item a conveyor has hold of is inside nothing, so
+  that block, a hopper over a slope, a lift's panel or a column by a carousel never throws it off.
+- An item off a belt's end rests its back on the belt; `ConveyorTransport.tipOff` keeps it going until
+  it falls.
+- A piece of carousel joined on all four sides turns items at the corner of an island
+  (`BlockBaggageCarousel.innerExitFor`), so both bands of a loop two wide go round.
+- Before a line starts it reads the blocks round its cells for latched emergency stops
+  (`ConveyorLines.findDevices`): the list of loaded ones is an aid, not what safety rests on.
 - What a hopper or dropper puts on a belt is set down `LANDING` in from the edge, clear of the block
   that put it there, and above a slope's steps (`landingHeight`).
 - The screening machine is solid only at the belt and from 24/16 up, since it sends items out
