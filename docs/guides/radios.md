@@ -63,7 +63,8 @@ open its screen; break it to pick it up again, settings and all.
   [Text to Speech](technology.md#redstone-tts-module) module installed, your radio reads them out.
   A message sent as Morse code beeps out letter by letter on every radio that hears it, and the
   panel shows the letters as they arrive.
-- **The XG-100 and APEX chirp** when you key up through a repeater: the talk-permit tone.
+- **The XG-100 and APEX chirp** as you key up if a repeater, or a radio on your channel, is in
+  range: the talk-permit tone. A **low tone** instead means nobody can hear you from there.
 
 ### Hearing yourself: the echo test
 
@@ -71,6 +72,11 @@ open its screen; break it to pick it up again, settings and all.
 you, like an amateur radio "parrot" repeater. Everything you transmit is played back to your own
 radio a second after you let go, and your typed messages come back to you. It is the quickest way
 to check your microphone with nobody else around.
+
+On a radio that uses repeaters, the echo comes back **at the signal of the best repeater where you
+stand**: clear near a tower, hissy at the edge of its range. Where no repeater reaches you, or the
+signal is too weak for your squelch, you hear nothing and a message says why. The TalkMate, which
+uses no repeaters, always echoes at full strength.
 
 ### Which microphone and speakers
 
@@ -121,6 +127,8 @@ y 144, for example, a standard array covers 2,460 blocks, a Large one 3,200 and 
 4. **Breaking** a repeater takes it off the air. A new one placed in its spot starts on the air.
 5. **`/csm radio repeaters`** lists how many repeaters the dimension has and the five nearest you,
    with their range and how far away they are. Decor-only blocks are not counted.
+6. **`/csm radio signal`** says which repeater you receive best where you stand, and how well. Add a
+   position (`/csm radio signal 100 70 -200`) to check a place without going there.
 
 A dimension holds up to 4,096 repeaters; past that, a tower says the list is full.
 

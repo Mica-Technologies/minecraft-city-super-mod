@@ -23,6 +23,8 @@ import net.minecraft.util.text.TextComponentTranslation;
  *   <li>{@code /csm radio echo [on|off]}: the echo test. What you transmit is played back to
  *   your own radio a second after you let go, and your messages come back to you, so you can
  *   hear your microphone on the air without a second player</li>
+ *   <li>{@code /csm radio signal [x y z]}: the repeater heard best there (or where you stand),
+ *   how far it is and its signal; from the console too, with a position</li>
  *   <li>{@code /csm radio repeaters}: how many repeaters this dimension has, and the nearest</li>
  * </ul>
  *
@@ -34,7 +36,7 @@ public class RadioCommand implements CommandCsm.Subcommand {
 
   @Override
   public String usage() {
-    return "<echo [on|off] | repeaters>";
+    return "<echo [on|off] | repeaters | signal [x y z]>";
   }
 
   @Override
@@ -72,6 +74,32 @@ public class RadioCommand implements CommandCsm.Subcommand {
       }
       return;
     }
+    if ("signal".equals(verb)) {
+      if (args.length != 1 && args.length != 4) {
+        throw new WrongUsageException("/csm radio signal [x y z]");
+      }
+      double[] at;
+      if (args.length == 4) {
+        BlockPos pos = CommandBase.parseBlockPos(sender, args, 1, true);
+        at = new double[]{pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5};
+      } else {
+        EntityPlayerMP player = CommandBase.getCommandSenderAsPlayer(sender);
+        at = new double[]{player.posX, player.posY + player.getEyeHeight(), player.posZ};
+      }
+      List<CsmRadioRepeaters.Repeater> all = CsmRadioRepeaters.list(sender.getEntityWorld());
+      List<RadioCoverage.Site> sites = RadioServer.sites(sender.getEntityWorld());
+      int best = RadioCoverage.best(at, sites);
+      if (best < 0) {
+        sender.sendMessage(new TextComponentTranslation("csm.radio.cmd.signal_none", all.size()));
+        return;
+      }
+      CsmRadioRepeaters.Repeater r = all.get(best);
+      sender.sendMessage(new TextComponentTranslation("csm.radio.cmd.signal",
+          (int) Math.ceil(RadioCoverage.siteSignal(at, sites.get(best)) * 100), r.pos.getX(),
+          r.pos.getY(), r.pos.getZ(), (int) Math.sqrt(r.pos.distanceSq(at[0], at[1], at[2])),
+          r.range));
+      return;
+    }
     throw new WrongUsageException("/csm radio " + usage());
   }
 
@@ -79,10 +107,13 @@ public class RadioCommand implements CommandCsm.Subcommand {
   public List<String> tabComplete(MinecraftServer server, ICommandSender sender, String[] args) {
     if (args.length == 1) {
       return CommandBase.getListOfStringsMatchingLastWord(args,
-          Arrays.asList("echo", "repeaters"));
+          Arrays.asList("echo", "repeaters", "signal"));
     }
     if (args.length == 2 && "echo".equalsIgnoreCase(args[0])) {
       return CommandBase.getListOfStringsMatchingLastWord(args, Arrays.asList("on", "off"));
+    }
+    if (args.length > 1 && args.length <= 4 && "signal".equalsIgnoreCase(args[0])) {
+      return CommandBase.getTabCompletionCoordinate(args, 1, sender.getPosition());
     }
     return Collections.emptyList();
   }

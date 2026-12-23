@@ -161,6 +161,11 @@ public enum RadioModel {
     return scan;
   }
 
+  /** Whether it asks for the channel as its key goes down, and chirps when it may talk. */
+  public boolean hasTalkPermit() {
+    return repeaters && unitId;
+  }
+
   /** Whether the radio carries a unit ID. */
   public boolean hasUnitId() {
     return unitId;

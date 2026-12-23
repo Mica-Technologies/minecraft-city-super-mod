@@ -19,6 +19,7 @@ import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsHandler;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioSettingsPacket;
+import com.micatechnologies.minecraft.csm.technology.radio.RadioPermitPacket;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioTextDownPacket;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioTextUpPacket;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioVoiceDownPacket;
@@ -160,6 +161,10 @@ public class CsmTechnology {
     NETWORK.registerMessage(
         IntercomProgramPacket.Handler.class,
         IntercomProgramPacket.class,
+        Side.CLIENT);
+    NETWORK.registerMessage(
+        RadioPermitPacket.Handler.class,
+        RadioPermitPacket.class,
         Side.CLIENT);
 
     // Hand this module's sound names to Core's registrar. Forge runs every mod's

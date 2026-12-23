@@ -53,6 +53,35 @@ public final class RadioCoverage {
   }
 
   /**
+   * The repeater heard best at a place.
+   *
+   * @return its place in the list, or -1 when none reaches it
+   */
+  public static int best(double[] at, List<Site> repeaters) {
+    int best = -1;
+    double most = 0;
+    for (int i = 0; i < repeaters.size(); i++) {
+      double signal = siteSignal(at, repeaters.get(i));
+      if (signal > most) {
+        most = signal;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /** The signal between a place and a repeater. */
+  public static double siteSignal(double[] at, Site site) {
+    return falloff(distance(at[0], at[1], at[2], site.x, site.y, site.z), site.range);
+  }
+
+  /** The signal of the repeater heard best at a place: 0 when none reaches it. */
+  public static double repeaterSignal(double[] at, List<Site> repeaters) {
+    int best = best(at, repeaters);
+    return best < 0 ? 0 : siteSignal(at, repeaters.get(best));
+  }
+
+  /**
    * The signal from a talking radio at a listening one.
    *
    * @param tx        the talking radio's position
@@ -71,14 +100,7 @@ public final class RadioCoverage {
     if (!viaSites || repeaters.isEmpty()) {
       return direct;
     }
-    double up = 0;
-    double down = 0;
-    for (Site site : repeaters) {
-      up = Math.max(up, falloff(distance(tx[0], tx[1], tx[2], site.x, site.y, site.z),
-          site.range));
-      down = Math.max(down, falloff(distance(rx[0], rx[1], rx[2], site.x, site.y, site.z),
-          site.range));
-    }
-    return Math.max(direct, Math.min(up, down));
+    return Math.max(direct,
+        Math.min(repeaterSignal(tx, repeaters), repeaterSignal(rx, repeaters)));
   }
 }
