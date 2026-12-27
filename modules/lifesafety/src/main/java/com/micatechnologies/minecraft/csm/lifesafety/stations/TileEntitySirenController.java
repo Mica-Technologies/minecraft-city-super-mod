@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety.stations;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.Block;
@@ -172,10 +173,7 @@ public class TileEntitySirenController extends AbstractTickableTileEntity implem
     weekly = !compound.hasKey(WEEKLY_KEY) || compound.getBoolean(WEEKLY_KEY);
     lastTestDay = compound.hasKey(LAST_TEST_KEY) ? compound.getLong(LAST_TEST_KEY) : -1;
     sirens.clear();
-    int[] packed = compound.getIntArray(SIRENS_KEY);
-    for (int i = 0; i + 1 < packed.length; i += 2) {
-      sirens.add(BlockPos.fromLong(((long) packed[i] << 32) | (packed[i + 1] & 0xFFFFFFFFL)));
-    }
+    sirens.addAll(SerializationUtils.getPositionLongs(compound, SIRENS_KEY));
   }
 
   @Override
@@ -183,13 +181,7 @@ public class TileEntitySirenController extends AbstractTickableTileEntity implem
     compound.setInteger(CHOICE_KEY, choice);
     compound.setBoolean(WEEKLY_KEY, weekly);
     compound.setLong(LAST_TEST_KEY, lastTestDay);
-    int[] packed = new int[sirens.size() * 2];
-    for (int i = 0; i < sirens.size(); i++) {
-      long l = sirens.get(i).toLong();
-      packed[2 * i] = (int) (l >>> 32);
-      packed[2 * i + 1] = (int) l;
-    }
-    compound.setIntArray(SIRENS_KEY, packed);
+    SerializationUtils.setPositionLongs(compound, SIRENS_KEY, sirens);
     return compound;
   }
 

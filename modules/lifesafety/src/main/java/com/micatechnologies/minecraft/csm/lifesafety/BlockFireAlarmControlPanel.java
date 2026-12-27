@@ -38,8 +38,9 @@ import net.minecraft.world.World;
 public class BlockFireAlarmControlPanel extends AbstractBlockRotatableNSEW implements
     ICsmTileEntityProvider {
 
-  public BlockFireAlarmControlPanel() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+  /** Constructs a panel by its registry name. */
+  public BlockFireAlarmControlPanel(String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   /** A panel placed beside a source that is already on starts its storm warning at once. */
@@ -150,18 +151,6 @@ public class BlockFireAlarmControlPanel extends AbstractBlockRotatableNSEW imple
     super.addInformation(p_addInformation_1_, p_addInformation_2_, p_addInformation_3_,
         p_addInformation_4_);
     p_addInformation_3_.add(I18n.format("csm.firealarmcontrolpanel.note"));
-  }
-
-  /**
-   * Retrieves the registry name of the block.
-   *
-   * @return The registry name of the block.
-   *
-   * @since 1.0
-   */
-  @Override
-  public String getBlockRegistryName() {
-    return "firealarmcontrolpanel";
   }
 
     /**

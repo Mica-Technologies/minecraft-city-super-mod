@@ -38,26 +38,18 @@ public class BlockStationAlertDevice extends BlockFireProtectionProp {
 
   public static final PropertyBool ACTIVE = PropertyBool.create("active");
 
-  private static final ThreadLocal<Kind> PENDING_KIND = new ThreadLocal<>();
-
   private final Kind kind;
 
   public BlockStationAlertDevice(String registryName, Kind kind, int[] box) {
-    super(stash(registryName, kind), box, false);
+    super(registryName, box, false);
     this.kind = kind;
-    PENDING_KIND.remove();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(ACTIVE, false));
   }
 
-  private static String stash(String registryName, Kind kind) {
-    PENDING_KIND.set(kind);
-    return registryName;
-  }
-
   /** What this device does. */
   public Kind getKind() {
-    return kind != null ? kind : PENDING_KIND.get();
+    return kind;
   }
 
   @Override

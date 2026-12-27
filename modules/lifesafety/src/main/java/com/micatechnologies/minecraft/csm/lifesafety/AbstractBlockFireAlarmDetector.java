@@ -23,6 +23,10 @@ public abstract class AbstractBlockFireAlarmDetector extends AbstractBlockFireAl
   public static final int VERT_BELOW_BLOCKS_CHECK = 30;
   public static final int RADIUS_AROUND_BLOCKS_CHECK = 15;
 
+  protected AbstractBlockFireAlarmDetector(String registryName) {
+    super(registryName);
+  }
+
   @Override
   public int getBlockTickRate() {
     // Check for fires every 25 seconds. (25 secs x 20 ticks per second = 500 ticks)

@@ -48,29 +48,13 @@ public class BlockSceneTape extends AbstractBlock {
   public static final PropertyEnum<Link> SOUTH = PropertyEnum.create("south", Link.class);
   public static final PropertyEnum<Link> WEST = PropertyEnum.create("west", Link.class);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 8 / 16.0, 0, 1, 12 / 16.0, 1);
 
-  private final String registryName;
-
   public BlockSceneTape(String registryName) {
-    super(stash(registryName), SoundType.CLOTH, "shears", 0, 0.2F, 0.2F, 0.0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
+    super(registryName, Material.CLOTH, SoundType.CLOTH, "shears", 0, 0.2F, 0.2F, 0.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(NORTH, Link.NONE)
         .withProperty(EAST, Link.NONE).withProperty(SOUTH, Link.NONE)
         .withProperty(WEST, Link.NONE));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.CLOTH;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

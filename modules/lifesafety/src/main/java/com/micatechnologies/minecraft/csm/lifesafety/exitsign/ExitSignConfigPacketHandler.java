@@ -1,13 +1,8 @@
 package com.micatechnologies.minecraft.csm.lifesafety.exitsign;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Applies an {@link ExitSignConfigPacket} on the server, from a player in reach of the sign who may
@@ -16,28 +11,20 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.9
  */
-public class ExitSignConfigPacketHandler implements
-    IMessageHandler<ExitSignConfigPacket, IMessage> {
+public class ExitSignConfigPacketHandler extends
+    CsmBlockPacketHandler<ExitSignConfigPacket, TileEntityExitSign> {
+
+  public ExitSignConfigPacketHandler() {
+    super(TileEntityExitSign.class);
+  }
 
   @Override
-  public IMessage onMessage(ExitSignConfigPacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
-        return;
-      }
-      World world = player.world;
-      Block block = world.getBlockState(message.getPos()).getBlock();
-      TileEntity te = world.getTileEntity(message.getPos());
-      if (!(block instanceof AbstractBlockExitSign) || !(te instanceof TileEntityExitSign)) {
-        return;
-      }
-      ExitSignConfig config = ExitSignConfig.unpack(message.getPackedConfig());
-      if (config == null) {
-        return;
-      }
-      ((TileEntityExitSign) te).setConfig(((AbstractBlockExitSign) block).getSpec().clamp(config));
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityExitSign sign,
+      ExitSignConfigPacket message) {
+    Block block = player.world.getBlockState(message.getPos()).getBlock();
+    ExitSignConfig config = ExitSignConfig.unpack(message.getPackedConfig());
+    if (block instanceof AbstractBlockExitSign && config != null) {
+      sign.setConfig(((AbstractBlockExitSign) block).getSpec().clamp(config));
+    }
   }
 }

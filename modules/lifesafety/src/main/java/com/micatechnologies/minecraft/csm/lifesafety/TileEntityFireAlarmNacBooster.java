@@ -4,6 +4,8 @@ import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -82,19 +84,9 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
     int[] p = compound.getIntArray(panelKey);
     panelPos = p.length == 3 ? new BlockPos(p[0], p[1], p[2]) : null;
     appliances.clear();
-    int[] apps = compound.getIntArray(appliancesKey);
-    for (int i = 0; i + 2 < apps.length; i += 3) {
-      appliances.add(new BlockPos(apps[i], apps[i + 1], apps[i + 2]));
-    }
+    appliances.addAll(SerializationUtils.getPositionInts(compound, appliancesKey));
     zones.clear();
-    int[] z = compound.getIntArray(zonesKey);
-    for (int i = 0; i + 3 < z.length; i += 4) {
-      BlockPos bp = new BlockPos(z[i], z[i + 1], z[i + 2]);
-      int zone = FireAlarmZones.clamp(z[i + 3]);
-      if (zone != FireAlarmZones.GENERAL && appliances.contains(bp)) {
-        zones.put(bp, zone);
-      }
-    }
+    FireAlarmZones.readNbt(compound, zonesKey, appliances, zones);
     sort = null;
   }
 
@@ -104,25 +96,8 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
       compound.setIntArray(panelKey, new int[] {panelPos.getX(), panelPos.getY(),
           panelPos.getZ()});
     }
-    int[] apps = new int[appliances.size() * 3];
-    int n = 0;
-    for (BlockPos bp : appliances) {
-      apps[n++] = bp.getX();
-      apps[n++] = bp.getY();
-      apps[n++] = bp.getZ();
-    }
-    compound.setIntArray(appliancesKey, apps);
-    if (!zones.isEmpty()) {
-      int[] z = new int[zones.size() * 4];
-      int i = 0;
-      for (Map.Entry<BlockPos, Integer> e : zones.entrySet()) {
-        z[i++] = e.getKey().getX();
-        z[i++] = e.getKey().getY();
-        z[i++] = e.getKey().getZ();
-        z[i++] = e.getValue();
-      }
-      compound.setIntArray(zonesKey, z);
-    }
+    SerializationUtils.setPositionInts(compound, appliancesKey, appliances);
+    FireAlarmZones.writeNbt(compound, zonesKey, zones);
     return compound;
   }
 
@@ -378,8 +353,8 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
     String state = lastState.alarm ? (lastState.silenced ? "alarm, silenced" : "alarm")
         : lastState.storm ? "storm warning" : "normal";
     String panel = panelPos == null ? "not linked to a panel (TROUBLE)"
-        : "follows the panel at (" + panelPos.getX() + "," + panelPos.getY() + ","
-            + panelPos.getZ() + ")" + (panelMissing ? ", which is missing (TROUBLE)" : "");
+        : "follows the panel at " + CsmText.brackets(panelPos)
+            + (panelMissing ? ", which is missing (TROUBLE)" : "");
     int missing = getMissingAppliances().size();
     return "NAC booster: " + panel + "; " + appliances.size() + " appliance"
         + (appliances.size() == 1 ? "" : "s") + (missing > 0 ? " (" + missing + " missing)" : "")

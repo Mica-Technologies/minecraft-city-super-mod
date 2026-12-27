@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.lifesafety.fireprotection;
 
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.lifesafety.BlockFireAlarmControlPanel;
 import com.micatechnologies.minecraft.csm.lifesafety.FireAlarmZones;
 import com.micatechnologies.minecraft.csm.lifesafety.TileEntityFireAlarmControlPanel;
@@ -230,11 +231,11 @@ public final class AnnunciatorStatus {
     tag.setInteger(KEY_INITIATING, initiating);
     if (missingApplianceCount > 0) {
       tag.setInteger(KEY_MISSING_APPLIANCE_COUNT, missingApplianceCount);
-      tag.setIntArray(KEY_MISSING_APPLIANCES, flatten(missingAppliances));
+      SerializationUtils.setPositionInts(tag, KEY_MISSING_APPLIANCES, missingAppliances);
     }
     if (missingInitiatingCount > 0) {
       tag.setInteger(KEY_MISSING_INITIATING_COUNT, missingInitiatingCount);
-      tag.setIntArray(KEY_MISSING_INITIATING, flatten(missingInitiating));
+      SerializationUtils.setPositionInts(tag, KEY_MISSING_INITIATING, missingInitiating);
     }
     return tag;
   }
@@ -265,17 +266,6 @@ public final class AnnunciatorStatus {
     unflatten(tag.getIntArray(KEY_MISSING_APPLIANCES), s.missingAppliances);
     unflatten(tag.getIntArray(KEY_MISSING_INITIATING), s.missingInitiating);
     return s;
-  }
-
-  private static int[] flatten(List<BlockPos> list) {
-    int[] out = new int[list.size() * 3];
-    for (int i = 0; i < list.size(); i++) {
-      BlockPos p = list.get(i);
-      out[i * 3] = p.getX();
-      out[i * 3 + 1] = p.getY();
-      out[i * 3 + 2] = p.getZ();
-    }
-    return out;
   }
 
   private static void unflatten(int[] in, List<BlockPos> out) {

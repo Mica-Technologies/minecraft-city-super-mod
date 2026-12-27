@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.material.Material;
@@ -109,10 +110,7 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
     }
 
     dischargedWater.clear();
-    int[] water = compound.getIntArray(dischargedWaterKey);
-    for (int i = 0; i + 2 < water.length; i += 3) {
-      dischargedWater.add(new BlockPos(water[i], water[i + 1], water[i + 2]));
-    }
+    dischargedWater.addAll(SerializationUtils.getPositionInts(compound, dischargedWaterKey));
 
     zone = FireAlarmZones.clamp(compound.getInteger(zoneKey));
     int[] group = compound.getIntArray(interconnectKey);
@@ -138,14 +136,7 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
     compound.setIntArray(linkedPanelKey,
         new int[] {linkedPanelX, linkedPanelY, linkedPanelZ});
     if (!dischargedWater.isEmpty()) {
-      int[] water = new int[dischargedWater.size() * 3];
-      for (int i = 0; i < dischargedWater.size(); i++) {
-        BlockPos pos = dischargedWater.get(i);
-        water[i * 3] = pos.getX();
-        water[i * 3 + 1] = pos.getY();
-        water[i * 3 + 2] = pos.getZ();
-      }
-      compound.setIntArray(dischargedWaterKey, water);
+      SerializationUtils.setPositionInts(compound, dischargedWaterKey, dischargedWater);
     }
     if (zone != FireAlarmZones.GENERAL) {
       compound.setInteger(zoneKey, zone);

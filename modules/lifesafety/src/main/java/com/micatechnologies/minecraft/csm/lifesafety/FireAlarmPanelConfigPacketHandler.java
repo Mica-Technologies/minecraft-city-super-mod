@@ -1,12 +1,8 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server-side handler for {@link FireAlarmPanelConfigPacket} messages. Dispatches the
@@ -16,39 +12,32 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * @since 2026.4
  */
 
-public class FireAlarmPanelConfigPacketHandler implements
-    IMessageHandler<FireAlarmPanelConfigPacket, IMessage> {
+public class FireAlarmPanelConfigPacketHandler extends
+    CsmBlockPacketHandler<FireAlarmPanelConfigPacket, TileEntityFireAlarmControlPanel> {
+
+  public FireAlarmPanelConfigPacketHandler() {
+    super(TileEntityFireAlarmControlPanel.class);
+  }
+
+  /**
+   * Anyone at the panel may work its keys (acknowledge, silence, reset, drill); its settings take a
+   * player who may build there.
+   */
+  @Override
+  protected boolean mayApply(EntityPlayerMP player, FireAlarmPanelConfigPacket message) {
+    FireAlarmPanelConfigAction action = message.getAction(FireAlarmPanelConfigAction.values());
+    return isSetting(action) ? super.mayApply(player, message)
+        : CsmPacketUtils.canPlayerReach(player, message.getPos());
+  }
 
   @Override
-  public IMessage onMessage(FireAlarmPanelConfigPacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
-        return;
-      }
-      World world = player.world;
-      TileEntity te = world.getTileEntity(message.getPos());
-      if (!(te instanceof TileEntityFireAlarmControlPanel)) {
-        return;
-      }
-
-      int ordinal = message.getActionOrdinal();
-      if (ordinal < 0 || ordinal >= FireAlarmPanelConfigAction.values().length) {
-        return;
-      }
-
-      FireAlarmPanelConfigAction action = FireAlarmPanelConfigAction.values()[ordinal];
-      // Anyone at the panel may work its keys (acknowledge, silence, reset, drill); its settings
-      // take a player who may build there
-      if (isSetting(action) && !CsmPacketUtils.mayEdit(player, message.getPos())) {
-        return;
-      }
-
-      TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) te;
+  protected void apply(EntityPlayerMP player, TileEntityFireAlarmControlPanel panel,
+      FireAlarmPanelConfigPacket message) {
+    FireAlarmPanelConfigAction action = message.getAction(FireAlarmPanelConfigAction.values());
+    if (action != null) {
       apply(panel, action, message.getValue());
-      panel.syncServerToClient(world);
-    });
-    return null;
+      panel.syncServerToClient(player.world);
+    }
   }
 
   /** Whether an action changes how the panel is set up rather than working the alarm. */

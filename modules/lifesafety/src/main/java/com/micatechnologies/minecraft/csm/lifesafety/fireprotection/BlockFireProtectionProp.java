@@ -26,10 +26,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockFireProtectionProp extends AbstractBlockRotatableNSEW {
 
-  /** The registry name, for the constructor calls that run before the field is set. */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
   private final boolean collides;
 
@@ -41,22 +37,10 @@ public class BlockFireProtectionProp extends AbstractBlockRotatableNSEW {
    * @param collides     whether it can be walked into
    */
   public BlockFireProtectionProp(String registryName, int[] box, boolean collides) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
     this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
         box[4] / 16.0, box[5] / 16.0);
     this.collides = collides;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

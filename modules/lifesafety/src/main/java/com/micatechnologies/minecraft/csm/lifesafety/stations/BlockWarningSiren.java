@@ -31,26 +31,18 @@ public class BlockWarningSiren extends BlockFireProtectionProp implements ICsmTi
   public static final PropertyBool ACTIVE = PropertyBool.create("active");
   public static final PropertyBool HEAD = PropertyBool.create("head");
 
-  private static final ThreadLocal<Boolean> PENDING_ROTATES = new ThreadLocal<>();
-
   private final boolean rotates;
 
   public BlockWarningSiren(String registryName, int[] box, boolean rotates) {
-    super(stash(registryName, rotates), box, true);
+    super(registryName, box, true);
     this.rotates = rotates;
-    PENDING_ROTATES.remove();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(ACTIVE, false).withProperty(HEAD, false));
   }
 
-  private static String stash(String registryName, boolean rotates) {
-    PENDING_ROTATES.set(rotates);
-    return registryName;
-  }
-
   /** Whether the horn turns while it sounds. */
   public boolean rotates() {
-    return rotates || Boolean.TRUE.equals(PENDING_ROTATES.get());
+    return rotates;
   }
 
   @Override

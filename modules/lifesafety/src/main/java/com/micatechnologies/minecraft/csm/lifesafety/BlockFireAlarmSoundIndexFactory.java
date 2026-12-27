@@ -23,43 +23,16 @@ import net.minecraft.world.World;
 public class BlockFireAlarmSoundIndexFactory extends AbstractBlockFireAlarmSounder
     implements ICsmTileEntityProvider, ISoundIndexBlock {
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final String[] soundResourceNames;
   private final String[] soundDisplayNames;
 
   public BlockFireAlarmSoundIndexFactory(String registryName, AxisAlignedBB boundingBox,
       String[] soundResourceNames, String[] soundDisplayNames) {
-    this(initRegistryName(registryName), registryName, boundingBox, soundResourceNames,
-        soundDisplayNames);
-  }
-
-  private BlockFireAlarmSoundIndexFactory(Void ignored, String registryName,
-      AxisAlignedBB boundingBox, String[] soundResourceNames, String[] soundDisplayNames) {
-    this.registryName = registryName;
+    super(registryName);
     this.boundingBox = boundingBox;
     this.soundResourceNames = soundResourceNames;
     this.soundDisplayNames = soundDisplayNames;
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   /**

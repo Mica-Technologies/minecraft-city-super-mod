@@ -20,6 +20,10 @@ import net.minecraft.world.World;
  */
 public abstract class AbstractBlockFireSprinkler extends AbstractBlockFireAlarmDetector {
 
+  protected AbstractBlockFireSprinkler(String registryName) {
+    super(registryName);
+  }
+
   @Override
   public void onFire(World world, BlockPos blockPos, IBlockState blockState, BlockPos firePos) {
     TileEntity tileEntity = world.getTileEntity(blockPos);

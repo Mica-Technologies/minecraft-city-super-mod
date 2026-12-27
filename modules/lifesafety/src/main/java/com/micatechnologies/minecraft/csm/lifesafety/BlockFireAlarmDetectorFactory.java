@@ -16,34 +16,11 @@ import net.minecraft.world.World;
  */
 public class BlockFireAlarmDetectorFactory extends AbstractBlockFireAlarmDetector {
 
-  /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
 
   public BlockFireAlarmDetectorFactory(String registryName, AxisAlignedBB boundingBox) {
-    this(initRegistryName(registryName), registryName, boundingBox);
-  }
-
-  private BlockFireAlarmDetectorFactory(Void ignored, String registryName,
-      AxisAlignedBB boundingBox) {
-    this.registryName = registryName;
+    super(registryName);
     this.boundingBox = boundingBox;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

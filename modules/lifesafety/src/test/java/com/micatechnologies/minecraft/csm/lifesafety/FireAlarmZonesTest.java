@@ -2,6 +2,10 @@ package com.micatechnologies.minecraft.csm.lifesafety;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
@@ -252,5 +256,21 @@ class FireAlarmZonesTest {
     copy.readNBT(te.writeNBT(new NBTTagCompound()));
     assertEquals(6, copy.getZone());
     assertEquals(A, copy.getInterconnectGroup());
+  }
+
+  @Test
+  void zonesSurviveNbtAndUnlinkedOnesAreDropped() {
+    NBTTagCompound tag = new NBTTagCompound();
+    Map<BlockPos, Integer> zones = new HashMap<>();
+    FireAlarmZones.writeNbt(tag, "z", zones);
+    assertFalse(tag.hasKey("z"), "no zones, no key");
+    zones.put(A, 3);
+    zones.put(B, 42);
+    zones.put(C, 5);
+    FireAlarmZones.writeNbt(tag, "z", zones);
+    assertEquals(12, tag.getIntArray("z").length);
+    Map<BlockPos, Integer> read = new HashMap<>();
+    FireAlarmZones.readNbt(tag, "z", Arrays.asList(A, B), read);
+    assertEquals(Collections.singletonMap(A, 3), read, "B's zone is out of range, C is unlinked");
   }
 }

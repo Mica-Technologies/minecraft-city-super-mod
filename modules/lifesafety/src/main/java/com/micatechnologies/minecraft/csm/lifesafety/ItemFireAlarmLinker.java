@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.lifesafety;
 
 import com.micatechnologies.minecraft.csm.api.CsmFireAlarmLink;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.lifesafety.stations.ILinkedDeviceController;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
@@ -209,8 +210,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
       setSelectedPanel(heldStack, pos, worldIn);
       if (!worldIn.isRemote) {
         player.sendMessage(new TextComponentString("Linking to the "
-            + ((ILinkedDeviceController) worldIn.getTileEntity(pos)).describe() + " at ("
-            + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")"));
+            + ((ILinkedDeviceController) worldIn.getTileEntity(pos)).describe()
+            + " at " + CsmText.brackets(pos)));
       }
       return EnumActionResult.SUCCESS;
     }
@@ -220,8 +221,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
           (ILinkedDeviceController) worldIn.getTileEntity(alarmPanelPos);
       ILinkedDeviceController.LinkResult result = controller.link(state.getBlock(), pos);
       if (!worldIn.isRemote) {
-        String where = controller.describe() + " at (" + alarmPanelPos.getX() + ","
-            + alarmPanelPos.getY() + "," + alarmPanelPos.getZ() + ")";
+        String where = controller.describe() + " at " + CsmText.brackets(alarmPanelPos);
         player.sendMessage(new TextComponentString(
             result == ILinkedDeviceController.LinkResult.LINKED ? "Linked to the " + where
                 : result == ILinkedDeviceController.LinkResult.ALREADY_LINKED
@@ -244,7 +244,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
         && !(state.getBlock() instanceof BlockFireAlarmControlPanel)) {
       TileEntityFireAlarmNacBooster booster =
           (TileEntityFireAlarmNacBooster) worldIn.getTileEntity(alarmPanelPos);
-      String where = "NAC booster at " + describe(alarmPanelPos);
+      String where = "NAC booster at " + CsmText.brackets(alarmPanelPos);
       if (state.getBlock() instanceof AbstractBlockFireAlarmSounder) {
         int zone = getZone(heldStack);
         int wasZone = booster.getApplianceZone(pos);
@@ -288,14 +288,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
       setSelectedPanel(heldStack, pos, worldIn);
       lastSelectedPanelPos = pos;
       if (!worldIn.isRemote) {
-        player.sendMessage(new TextComponentString("Linking to fire alarm control panel at " +
-            "(" +
-            pos.getX() +
-            "," +
-            pos.getY() +
-            "," +
-            pos.getZ() +
-            ")"));
+        player.sendMessage(new TextComponentString("Linking to fire alarm control panel at "
+            + CsmText.brackets(pos)));
       }
       return EnumActionResult.SUCCESS;
     }
@@ -313,8 +307,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
             .followFireAlarmPanel(worldIn, pos, alarmPanelPos);
         if (!worldIn.isRemote) {
           player.sendMessage(new TextComponentString((linked ? "Now following" : "Already following")
-              + " fire alarm control panel at (" + alarmPanelPos.getX() + ","
-              + alarmPanelPos.getY() + "," + alarmPanelPos.getZ() + ")"));
+              + " " + describePanel(alarmPanelPos)));
         }
         return EnumActionResult.SUCCESS;
       } else if (state.getBlock() instanceof IFireAlarmPanelFollower) {
@@ -325,8 +318,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
           TileEntityFireAlarmSensor.LinkResult result =
               ((TileEntityFireAlarmSensor) followerTe).setLinkedPanelPos(alarmPanelPos);
           if (!worldIn.isRemote) {
-            String panelDescription = "fire alarm control panel at (" + alarmPanelPos.getX()
-                + "," + alarmPanelPos.getY() + "," + alarmPanelPos.getZ() + ")";
+            String panelDescription = describePanel(alarmPanelPos);
             player.sendMessage(new TextComponentString(
                 result == TileEntityFireAlarmSensor.LinkResult.ALREADY_LINKED
                     ? "Already following " + panelDescription
@@ -363,8 +355,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
         if (!worldIn.isRemote) {
           String circuit = state.getBlock() instanceof AbstractBlockFireAlarmSounderVoiceEvac
               ? "voice evac circuit" : "main circuit";
-          String where = circuit + " of fire alarm control panel at (" + alarmPanelPos.getX()
-              + "," + alarmPanelPos.getY() + "," + alarmPanelPos.getZ() + "), "
+          String where = circuit + " of " + describePanel(alarmPanelPos) + ", "
               + FireAlarmZones.describeZone(zone);
           player.sendMessage(new TextComponentString(!wasLinked
               ? "Successfully linked to " + where
@@ -415,8 +406,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
     }
 
     if (!world.isRemote) {
-      String panelDescription = "alarm control panel at (" + panelPos.getX() + ","
-          + panelPos.getY() + "," + panelPos.getZ() + "), " + FireAlarmZones.describeZone(zone);
+      String panelDescription = "alarm control panel at " + CsmText.brackets(panelPos)
+          + ", " + FireAlarmZones.describeZone(zone);
       // Every outcome is reported. A device that was already linked used to be refused in
       // silence, which was indistinguishable from the click not registering.
       if (result == TileEntityFireAlarmSensor.LinkResult.RELINKED) {
@@ -453,7 +444,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
     if (!selectedIsAlarm) {
       setSelectedPanel(stack, pos, world);
       player.sendMessage(new TextComponentString("Interconnecting smoke and CO alarms with the "
-          + "alarm at " + describe(pos) + ". Click each other alarm in the home; sneak-click the "
+          + "alarm at " + CsmText.brackets(pos)
+          + ". Click each other alarm in the home; sneak-click the "
           + "air when done."));
       return;
     }
@@ -480,12 +472,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
     }
     boolean changed = clicked.setInterconnectGroup(group);
     player.sendMessage(new TextComponentString((changed ? "Interconnected with" : "Already "
-        + "interconnected with") + " the alarm at " + describe(selectedPos) + " ("
+        + "interconnected with") + " the alarm at " + CsmText.brackets(selectedPos) + " ("
         + ResidentialInterconnect.memberCount(world, group) + " alarms in this home)"));
-  }
-
-  private static String describe(BlockPos pos) {
-    return "(" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")";
   }
 
   /**
@@ -515,7 +503,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
     }
     setSelectedPanel(stack, pos, world);
     player.sendMessage(new TextComponentString(text + "Linking appliances to the NAC booster at "
-        + describe(pos) + "."));
+        + CsmText.brackets(pos) + "."));
   }
 
   /**
@@ -565,7 +553,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
           .removeLinkedAlarm(pos);
       if (!world.isRemote) {
         player.sendMessage(new TextComponentString((removed ? "Unlinked from the "
-            : "Not linked to the ") + "NAC booster at " + describe(panelPos)));
+            : "Not linked to the ") + "NAC booster at " + CsmText.brackets(panelPos)));
       }
       return true;
     }
@@ -577,7 +565,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
       boolean removed = controller.unlink(pos);
       if (!world.isRemote) {
         player.sendMessage(new TextComponentString((removed ? "Unlinked from the "
-            : "Not linked to the ") + controller.describe() + " at " + describe(panelPos)));
+            : "Not linked to the ") + controller.describe() + " at " + CsmText.brackets(panelPos)));
       }
       return true;
     }
@@ -617,8 +605,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
   }
 
   private static String describePanel(BlockPos pos) {
-    return "fire alarm control panel at (" + pos.getX() + "," + pos.getY() + "," + pos.getZ()
-        + ")";
+    return "fire alarm control panel at " + CsmText.brackets(pos);
   }
 
   /**
@@ -689,8 +676,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
     BlockPos selected = getSelectedPanel(itemstack);
     list.add(selected == null
         ? "No panel selected"
-        : "Panel selected at (" + selected.getX() + "," + selected.getY() + "," + selected.getZ()
-            + ")");
+        : "Panel selected at " + CsmText.brackets(selected));
   }
 
   /**
