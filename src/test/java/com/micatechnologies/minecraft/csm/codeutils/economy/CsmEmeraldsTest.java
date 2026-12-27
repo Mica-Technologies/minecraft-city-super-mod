@@ -61,7 +61,7 @@ class CsmEmeraldsTest {
     assertEquals(0, CsmEmeralds.clampHeld(-5));
     assertEquals(7, CsmEmeralds.clampHeld(7));
     assertEquals(CsmEmeralds.MAX_HELD, CsmEmeralds.clampHeld(Long.MAX_VALUE));
-    assertTrue(stacks(Long.MAX_VALUE).size() < 2_000);
+    assertTrue(stacks(Long.MAX_VALUE).size() <= 257);
     assertEquals(0, stacks(Long.MIN_VALUE).size());
   }
 
