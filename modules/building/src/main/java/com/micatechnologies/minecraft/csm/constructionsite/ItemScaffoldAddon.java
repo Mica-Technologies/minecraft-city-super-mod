@@ -42,6 +42,9 @@ public abstract class ItemScaffoldAddon extends AbstractItem {
   @Nonnull
   public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
       EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     IBlockState state = worldIn.getBlockState(pos);
     if (!(state.getBlock() instanceof BlockScaffoldFrame)) {
       return EnumActionResult.PASS;

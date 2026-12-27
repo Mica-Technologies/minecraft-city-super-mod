@@ -43,6 +43,9 @@ public class ItemZiplineLinker extends AbstractItem {
   @Override
   public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos,
       EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     IBlockState state = world.getBlockState(pos);
     if (!(state.getBlock() instanceof BlockZiplineAnchor)) {
       return EnumActionResult.PASS;

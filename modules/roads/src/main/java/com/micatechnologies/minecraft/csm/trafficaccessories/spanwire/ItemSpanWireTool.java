@@ -53,6 +53,9 @@ public class ItemSpanWireTool extends AbstractItem {
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     if (worldIn.isRemote) {
       return EnumActionResult.SUCCESS;
     }

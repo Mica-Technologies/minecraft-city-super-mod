@@ -49,6 +49,9 @@ public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSig
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     ItemStack heldStack = player.getHeldItem(hand);
 
     // Resolve backplate clicks to the signal behind them

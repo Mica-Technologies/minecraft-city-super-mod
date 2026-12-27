@@ -42,6 +42,9 @@ public class ItemLightSwitch extends ItemBlock {
   @Nonnull
   public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos,
       EnumFacing side, float hitX, float hitY, float hitZ, EnumHand hand) {
+    if (!player.canPlayerEdit(pos, side, player.getHeldItem(hand))) {
+      return EnumActionResult.PASS;
+    }
     ItemStack stack = player.getHeldItem(hand);
     if (SwitchLinks.isTarget(world.getBlockState(pos))) {
       if (!world.isRemote) {
