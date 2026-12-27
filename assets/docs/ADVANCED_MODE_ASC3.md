@@ -47,7 +47,7 @@ roadmap parameters, with their real ASC/3 names:
 
 | ASC/3 name | Meaning | Status |
 |---|---|---|
-| MIN GREEN | Minimum green | implemented (`minGreen`) |
+| MIN GREEN | Minimum green | implemented (`minGreen`; setting it above MAX 1 raises MAX 1 with it, and setting MAX 1 below it lowers it) |
 | VEH EXT (Passage) | Per-call green extension (gap) | implemented (`passage`) |
 | MAX 1 (Max Green) | Max green, timed from the first conflicting call | implemented (`maxGreen`; see §5 *Compatibility-aware termination*) |
 | YELLOW CHANGE | Yellow clearance | implemented (`yellow`) |

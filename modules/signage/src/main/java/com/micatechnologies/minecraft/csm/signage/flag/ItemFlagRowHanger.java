@@ -157,6 +157,7 @@ public class ItemFlagRowHanger extends AbstractItem {
     String to = null;
     Item cost = Item.getItemFromBlock(block);
     int count = count(stack);
+    boolean ranOut = false;
     int i = 0;
     for (; i < count; i++) {
       BlockPos at = first.offset(along, i * spacing(stack));
@@ -168,6 +169,7 @@ public class ItemFlagRowHanger extends AbstractItem {
       }
       if (!player.capabilities.isCreativeMode
           && player.inventory.clearMatchingItems(cost, -1, 1, null) < 1) {
+        ranOut = true;
         break;
       }
       world.setBlockState(at, state, 3);
@@ -180,7 +182,9 @@ public class ItemFlagRowHanger extends AbstractItem {
       to = flag.name;
     }
     if (hung == 0) {
-      player.sendStatusMessage(new TextComponentTranslation("csm.flag.row.blocked"), true);
+      player.sendStatusMessage(ranOut
+          ? new TextComponentTranslation("csm.flag.row.none", new ItemStack(block).getDisplayName())
+          : new TextComponentTranslation("csm.flag.row.blocked"), true);
       return EnumActionResult.FAIL;
     }
     // Only as far as the row got: with the flags run out, the next row goes on from here.

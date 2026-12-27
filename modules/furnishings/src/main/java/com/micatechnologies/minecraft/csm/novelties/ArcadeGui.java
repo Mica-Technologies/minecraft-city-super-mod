@@ -5,6 +5,7 @@ import java.io.IOException;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.input.Keyboard;
 
@@ -454,8 +455,24 @@ public class ArcadeGui extends GuiScreen {
     } else {
       footer = "SPACE to play again  -  BACKSPACE for the game list  -  ESC to walk away";
     }
-    drawCenteredString(this.fontRenderer, footer, cabinetX + cabinetWidth / 2,
-        viewY + viewHeight + BEZEL_PADDING - 2, COLOR_DIM);
+    drawFitted(footer, cabinetX + cabinetWidth / 2, viewY + viewHeight + BEZEL_PADDING - 2,
+        cabinetWidth - 4, COLOR_DIM);
+  }
+
+  /** Draws centred text, made smaller when it is wider than {@code maxWidth}. */
+  private void drawFitted(String text, int centerX, int y, int maxWidth, int color) {
+    int width = this.fontRenderer.getStringWidth(text);
+    if (width <= maxWidth) {
+      drawCenteredString(this.fontRenderer, text, centerX, y, color);
+      return;
+    }
+    float scale = maxWidth / (float) width;
+    GlStateManager.pushMatrix();
+    GlStateManager.translate(centerX, y + this.fontRenderer.FONT_HEIGHT * (1.0F - scale) / 2.0F,
+        0.0F);
+    GlStateManager.scale(scale, scale, 1.0F);
+    drawCenteredString(this.fontRenderer, text, 0, 0, color);
+    GlStateManager.popMatrix();
   }
 
   /**
@@ -504,6 +521,14 @@ public class ArcadeGui extends GuiScreen {
   }
 
   /**
+   * The height of a row of the game list: closer together on a short screen, so the two lines under
+   * the list stay above the help line.
+   */
+  private int listRowHeight() {
+    return Math.max(11, Math.min(16, (viewHeight - 66) / ArcadeCatalog.GAME_IDS.length));
+  }
+
+  /**
    * Draws the list of installed games with this cabinet's record beside each.
    *
    * @param centerX the horizontal centre of the screen area
@@ -511,7 +536,7 @@ public class ArcadeGui extends GuiScreen {
    * @since 1.0
    */
   private void drawGameList(int centerX) {
-    int rowHeight = 16;
+    int rowHeight = listRowHeight();
     int listHeight = ArcadeCatalog.GAME_IDS.length * rowHeight;
     int headerY = viewY + Math.max(6, (viewHeight - listHeight) / 2 - 34);
 
@@ -528,7 +553,8 @@ public class ArcadeGui extends GuiScreen {
       int y = listY + i * rowHeight;
       boolean selected = i == selection;
       if (selected) {
-        Gui.drawRect(rowLeft - 4, y - 3, rowRight + 4, y + 11, 0x40FFD040);
+        Gui.drawRect(rowLeft - 4, y - 3, rowRight + 4, y + Math.min(11, rowHeight - 3),
+            0x40FFD040);
       }
       int color = selected ? COLOR_SELECTED : COLOR_HUD;
       this.fontRenderer.drawString((selected ? "> " : "  ") + ArcadeCatalog.GAME_TITLES[i],
@@ -542,8 +568,7 @@ public class ArcadeGui extends GuiScreen {
 
     // Blurb and record holder for whatever is highlighted.
     int blurbY = listY + listHeight + 8;
-    drawCenteredString(this.fontRenderer, ArcadeCatalog.GAME_BLURBS[selection], centerX, blurbY,
-        COLOR_DIM);
+    drawFitted(ArcadeCatalog.GAME_BLURBS[selection], centerX, blurbY, viewWidth - 4, COLOR_DIM);
     drawCenteredString(this.fontRenderer, recordLabel(selection), centerX, blurbY + 11,
         COLOR_MARQUEE);
   }
@@ -632,7 +657,7 @@ public class ArcadeGui extends GuiScreen {
    * @since 1.0
    */
   private int gameListRowAt(int mouseY) {
-    int rowHeight = 16;
+    int rowHeight = listRowHeight();
     int listHeight = ArcadeCatalog.GAME_IDS.length * rowHeight;
     int headerY = viewY + Math.max(6, (viewHeight - listHeight) / 2 - 34);
     int listY = headerY + 30;

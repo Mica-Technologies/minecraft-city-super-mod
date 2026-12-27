@@ -2586,12 +2586,16 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         break;
       case "ph.minGreen":
         phase.setMinGreen(clampTicks(value));
+        // The maximum follows a minimum set above it
+        phase.setMaxGreen(Math.max(phase.getMaxGreen(), phase.getMinGreen()));
         break;
       case "ph.passage":
         phase.setPassage(clampTicks(value));
         break;
       case "ph.maxGreen":
         phase.setMaxGreen(clampTicks(value));
+        // and the minimum a maximum set below it, as in NORMAL mode
+        phase.setMinGreen(Math.min(phase.getMinGreen(), phase.getMaxGreen()));
         break;
       case "ph.yellow":
         phase.setYellow(clampTicks(value));

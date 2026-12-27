@@ -215,7 +215,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
       }
       return EnumActionResult.SUCCESS;
     }
-    if (alarmPanelPos != null
+    if (alarmPanelPos != null && !(state.getBlock() instanceof BlockFireAlarmControlPanel)
         && worldIn.getTileEntity(alarmPanelPos) instanceof ILinkedDeviceController) {
       ILinkedDeviceController controller =
           (ILinkedDeviceController) worldIn.getTileEntity(alarmPanelPos);
@@ -377,6 +377,11 @@ public class ItemFireAlarmLinker extends AbstractItem {
       if (!worldIn.isRemote) {
         player.sendMessage(new TextComponentString(problem != null ? problem
             : "No panel selected!"));
+      }
+      // The click is answered: passed on, it would also count as a click in the air and change the
+      // zone. A sneak-click still goes on, to clear the selection.
+      if (!player.isSneaking()) {
+        return EnumActionResult.SUCCESS;
       }
     }
     return EnumActionResult.FAIL;

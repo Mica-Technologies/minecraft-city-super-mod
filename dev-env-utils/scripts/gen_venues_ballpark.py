@@ -1259,17 +1259,25 @@ POLE_TEX = {"pole": T("yellow"), "mesh": T("foul_mesh"), "base": T("concrete"),
             "particle": T("yellow")}
 
 
-def pole_models():
-    shaft = lsc.post(8, 8, 3, 0, 16, "pole", top=False)
-    cap = lsc.post(8, 8, 3.6, 15, 16.5, "pole")
-    base = [box([3, 0, 3], [13, 2, 13], "base")]
-    wing = [{"from": [8, 0, -16], "to": [8, 16, 5], "shade": False,
+def pole_parts(z=0):
+    """The shaft, cap and wing, moved along z."""
+    shaft = lsc.post(8, 8 + z, 3, 0, 16, "pole", top=False)
+    cap = lsc.post(8, 8 + z, 3.6, 15, 16.5, "pole")
+    wing = [{"from": [8, 0, -16 + z], "to": [8, 16, 5 + z], "shade": False,
              "faces": {"east": {"texture": "#mesh", "uv": [0, 0, 16, 16]},
                        "west": {"texture": "#mesh", "uv": [0, 0, 16, 16]}}},
-            box([7.25, 0, -16], [8.75, 16, -15], "pole")]
+            box([7.25, 0, -16 + z], [8.75, 16, -15 + z], "pole")]
+    return shaft, cap, wing
+
+
+def pole_models():
+    shaft, cap, wing = pole_parts()
+    base = [box([3, 0, 3], [13, 2, 13], "base")]
+    # The icon's pole and wing together sit in the middle of the slot
+    icon = [e for part in pole_parts(11) for e in part]
     return {"pole": vc.model(POLE_TEX, shaft), "pole_cap": vc.model(POLE_TEX, cap),
             "pole_base": vc.model(POLE_TEX, base), "pole_wing": vc.model(POLE_TEX, wing),
-            "pole_item": vc.model(POLE_TEX, shaft + cap + wing)}
+            "pole_item": vc.model(POLE_TEX, icon)}
 
 
 def pole_state():
@@ -1285,7 +1293,7 @@ def pole_state():
 
 C.add("foul_pole", 'new BlockFoulPole("foul_pole")',
       ("Foul Pole", "Foul-Pole", "Poste de Foul", "Foulstolpe"),
-      pole_models(), pole_state(), item=item_of("pole_item", 0.8), tab=TAB)
+      pole_models(), pole_state(), item=item_of("pole_item", 0.6), tab=TAB)
 
 
 # ------------------------------------------------------------------------------------------

@@ -83,14 +83,16 @@ public final class ParkingPayments {
         meter.addTakings(cost, 0);
       }
     }
-    paid(player, world, pos, meter, space, bought, now, CsmEmeralds.format(cost));
+    paid(player, world, pos, meter, space, bought, now,
+        player.capabilities.isCreativeMode ? null : CsmEmeralds.format(cost));
   }
 
+  /** Records a payment and says so; a {@code cost} of null is a creative player, who parks free. */
   private static void paid(EntityPlayer player, World world, BlockPos pos,
-      TileEntityParkingMeter meter, int space, int bought, long now, String cost) {
+      TileEntityParkingMeter meter, int space, int bought, long now, @Nullable String cost) {
     meter.markDirtySync(world, pos, true);
     BlockParkingMeter.refresh(world, pos);
-    tell(player, "Paid " + cost + " for " + duration(bought * meter.getMinutesPerBlock())
+    tell(player, (cost == null ? "Free in creative: " : "Paid " + cost + " for ") + duration(bought * meter.getMinutesPerBlock())
         + " -- space " + (space + 1) + ": " + remaining(meter, space, now) + " left");
   }
 

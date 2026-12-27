@@ -354,6 +354,9 @@ public class ItemSignalHeadConfigTool extends AbstractItem implements ICsmSignal
         case OPEN_GUI:
           // Handled on client side above
           break;
+        default:
+          player.sendMessage(new TextComponentString("Not applicable to signal heads."));
+          break;
       }
 
       return EnumActionResult.SUCCESS;

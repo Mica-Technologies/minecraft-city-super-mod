@@ -14,6 +14,7 @@ csm.flag.none=No flag matches
 csm.flag.page=%s of %s
 csm.flag.row.blocked=No room to hang a flag there
 csm.flag.row.count=Flags in a row: %s
+csm.flag.row.none=You have no %s to hang
 csm.flag.row.placed=Hung %s flags, %s to %s
 csm.flag.row.size.large=large
 csm.flag.row.size.small=small

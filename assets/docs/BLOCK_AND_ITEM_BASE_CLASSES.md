@@ -517,6 +517,20 @@ through `CsmFenceJoins.canBeConnectedTo`, so vanilla fences and walls beside it 
 court fence are both `chainlink`), read by `CsmFenceJoins.stacksWith`. A new fence implements
 `ICsmFence` and joins through `CsmFenceJoins`; `CsmFenceJoinsTest` holds the table.
 
+### Which sides of a block are solid
+
+Vanilla calls every side of a block `SOLID` unless the block says otherwise. A block that hides its
+own side against a solid one (some mods' road decks do) then shows a see-through square round a
+ceiling light. So `AbstractBlock.getBlockFaceShape` asks `CsmFaceShapes`, which reads the bounding
+box: a side is solid only if the box covers it. Three things are kept on purpose:
+
+- a top that fills the cell's plan is solid at any height, so things stay on counters and cabinets;
+- a smaller top over the middle of the cell is `CENTER_BIG`, which carries a torch or a sign's post;
+- a full-height box through the middle has `MIDDLE_POLE_THICK` sides, which fences and walls join.
+
+Vanilla torches, levers and ladders do not hold on the side of a block that thin. A block that needs
+another answer overrides `getBlockFaceShape`. `CsmFaceShapesTest` holds the table.
+
 ### Runs that turn corners (#428)
 
 A run block (a counter, desk or bench set side by side) that should join along its run and turn

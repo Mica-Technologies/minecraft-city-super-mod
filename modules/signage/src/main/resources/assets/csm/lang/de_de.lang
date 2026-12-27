@@ -14,6 +14,7 @@ csm.flag.none=Keine Fahne passt
 csm.flag.page=%s von %s
 csm.flag.row.blocked=Dort ist kein Platz für eine Fahne
 csm.flag.row.count=Fahnen pro Reihe: %s
+csm.flag.row.none=Kein %s zum Aufhängen vorhanden
 csm.flag.row.placed=%s Fahnen aufgehängt, %s bis %s
 csm.flag.row.size.large=groß
 csm.flag.row.size.small=klein
