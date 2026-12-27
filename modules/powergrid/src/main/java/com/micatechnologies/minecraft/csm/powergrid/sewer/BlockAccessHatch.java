@@ -120,7 +120,7 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
     }
     BlockPos other = pairOf(pos, state);
     if (!world.getBlockState(other).getBlock().isReplaceable(world, other)) {
-      UnitPlacement.refuse(GUARD, world, pos, placer, this, other, "csm.utilities.hatch.blocked");
+      UnitPlacement.refuse(GUARD, world, pos, placer, stack, other, "csm.utilities.hatch.blocked");
       return;
     }
     world.setBlockState(other, getDefaultState().withProperty(FACING,

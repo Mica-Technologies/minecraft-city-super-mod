@@ -133,7 +133,7 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
     cells.add(root);
     for (BlockPos cell : cells) {
       if (!cell.equals(pos) && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
-        TankUnits.refuse(world, pos, placer, this, cell);
+        TankUnits.refuse(world, pos, placer, stack, cell);
         return;
       }
     }

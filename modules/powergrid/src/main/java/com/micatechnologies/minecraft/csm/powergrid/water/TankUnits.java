@@ -125,9 +125,9 @@ final class TankUnits {
   }
 
   /** Takes back a unit placed where something is in its way ({@link UnitPlacement#refuse}). */
-  static void refuse(World world, BlockPos placed, EntityLivingBase placer, Block unit,
+  static void refuse(World world, BlockPos placed, EntityLivingBase placer, ItemStack stack,
       BlockPos blockedBy) {
-    UnitPlacement.refuse(GUARD, world, placed, placer, unit, blockedBy,
+    UnitPlacement.refuse(GUARD, world, placed, placer, stack, blockedBy,
         "csm.utilities.tank.blocked");
   }
 }
