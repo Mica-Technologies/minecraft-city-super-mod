@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.CsmConfig;
+import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import java.util.ArrayList;
@@ -8,6 +10,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -74,6 +77,8 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
   private int zone;
   private BlockPos interconnectGroup;
   private NBTTagCompound annunciator;
+  /** Whether this detector's last look found fire, so a fire is logged once and not every look. */
+  private transient boolean seesFire;
 
   /**
    * Processes the reading of the tile entity's NBT data from the supplied NBT tag compound.
@@ -339,6 +344,43 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
   }
 
   /**
+   * Points this device at a control panel, and takes it off the panel it reported to before, which
+   * would otherwise go on counting it, flashing it and draining it. A panel that is not loaded
+   * drops the device itself when it next sees it.
+   *
+   * @param world the device's world
+   * @param panel the panel to link to
+   *
+   * @return what the link attempt did, for the caller to report
+   *
+   * @since 2026.12
+   */
+  public LinkResult relinkTo(World world, BlockPos panel) {
+    BlockPos from = getLinkedPanelPos(world);
+    LinkResult result = setLinkedPanelPos(panel);
+    if (result == LinkResult.RELINKED && from != null && world.isBlockLoaded(from)) {
+      TileEntity old = world.getTileEntity(from);
+      if (old instanceof TileEntityFireAlarmControlPanel) {
+        ((TileEntityFireAlarmControlPanel) old).removeLinkedInitiatingDevice(getPos());
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Notes whether this detector's look found fire.
+   *
+   * @param fire whether it did
+   *
+   * @return {@code true} if it does now and did not at the look before
+   */
+  boolean noteFire(boolean fire) {
+    boolean first = fire && !seesFire;
+    seesFire = fire;
+    return first;
+  }
+
+  /**
    * Forgets the panel this device reports to, when it is unlinked with the linker.
    *
    * @since 2026.9
@@ -364,7 +406,35 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
   }
 
   /**
-   * Drains every block this device flooded and forgets them.
+   * Drains what this device flooded once its panel is out of alarm: water left over because the
+   * head, or the water, was not loaded when the panel was reset. A head with no panel keeps its
+   * water until it is broken, as nothing says the alarm is over.
+   *
+   * @param world the device's world, on the server
+   */
+  void drainWhenPanelQuiet(World world) {
+    BlockPos panel = getLinkedPanelPos(world);
+    if (dischargedWater.isEmpty() || panel == null) {
+      return;
+    }
+    boolean quiet;
+    if (world.isBlockLoaded(panel)) {
+      TileEntity te = world.getTileEntity(panel);
+      quiet = te instanceof TileEntityFireAlarmControlPanel
+          && !((TileEntityFireAlarmControlPanel) te).getAlarmState();
+    } else {
+      // A panel in alarm keeps its chunk loaded, so one that is not loaded is quiet
+      quiet = CsmConfig.isFireAlarmKeepPanelsLoaded()
+          && !FireAlarmPanelRegistry.isFireAlarmActive(world.provider.getDimension(), panel);
+    }
+    if (quiet) {
+      clearDischargedWater(world);
+    }
+  }
+
+  /**
+   * Drains every block this device flooded and forgets them, except those in chunks that are not
+   * loaded, which are kept to be drained later.
    * <p>
    * Only blocks that are still water are cleared, so anything a player has since built or placed
    * in a flooded spot is left alone.
@@ -378,8 +448,10 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
       return 0;
     }
     int cleared = 0;
-    for (BlockPos pos : dischargedWater) {
+    List<BlockPos> notLoaded = new ArrayList<>();
+    for (BlockPos pos : new ArrayList<>(dischargedWater)) {
       if (!world.isBlockLoaded(pos)) {
+        notLoaded.add(pos);
         continue;
       }
       IBlockState state = world.getBlockState(pos);
@@ -388,8 +460,11 @@ public class TileEntityFireAlarmSensor extends AbstractTileEntity {
         cleared++;
       }
     }
-    dischargedWater.clear();
-    markDirty();
+    if (notLoaded.size() < dischargedWater.size()) {
+      dischargedWater.clear();
+      dischargedWater.addAll(notLoaded);
+      markDirty();
+    }
     return cleared;
   }
 }

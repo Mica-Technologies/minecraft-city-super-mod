@@ -56,6 +56,17 @@ class FireAlarmPanelRegistryQueryTest {
   }
 
   @Test
+  void anUnloadedWorldLeavesNoAlarmBehind() {
+    FireAlarmPanelRegistry.registerFireAlarm(OVERWORLD, PANEL);
+    FireAlarmPanelRegistry.registerStormAlarm(OVERWORLD, OTHER);
+    FireAlarmPanelRegistry.registerFireAlarm(NETHER, PANEL);
+    FireAlarmPanelRegistry.clearDimension(OVERWORLD);
+    assertFalse(FireAlarmPanelRegistry.isFireAlarmActive(OVERWORLD, PANEL));
+    assertFalse(FireAlarmPanelRegistry.isStormAlarmActive(OVERWORLD, OTHER));
+    assertTrue(FireAlarmPanelRegistry.isFireAlarmActive(NETHER, PANEL));
+  }
+
+  @Test
   void aFireAlarmIsNotAStormAlarm() {
     FireAlarmPanelRegistry.registerFireAlarm(OVERWORLD, PANEL);
     assertTrue(FireAlarmPanelRegistry.isFireAlarmActive(OVERWORLD, PANEL));

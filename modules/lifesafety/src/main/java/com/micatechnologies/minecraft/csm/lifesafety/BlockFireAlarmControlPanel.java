@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.lifesafety;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -10,6 +11,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
@@ -38,6 +40,18 @@ public class BlockFireAlarmControlPanel extends AbstractBlockRotatableNSEW imple
 
   public BlockFireAlarmControlPanel() {
     super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+  }
+
+  /** A panel placed beside a source that is already on starts its storm warning at once. */
+  @Override
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
+    if (!world.isRemote && CsmChunks.isBlockPoweredIfLoaded(world, pos)) {
+      TileEntity tileEntity = world.getTileEntity(pos);
+      if (tileEntity instanceof TileEntityFireAlarmControlPanel) {
+        ((TileEntityFireAlarmControlPanel) tileEntity).setAlarmStormState(true);
+      }
+    }
   }
 
   @Override
@@ -192,6 +206,18 @@ public class BlockFireAlarmControlPanel extends AbstractBlockRotatableNSEW imple
   @Override
   public boolean getBlockIsFullCube(IBlockState state) {
     return false;
+  }
+
+  /**
+   * A wall or ceiling device, not a wall: panes, fences and levers do not attach to it. The default
+   * is a solid face on every side.
+   */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos,
+      EnumFacing face) {
+    return BlockFaceShape.UNDEFINED;
   }
 
   /**

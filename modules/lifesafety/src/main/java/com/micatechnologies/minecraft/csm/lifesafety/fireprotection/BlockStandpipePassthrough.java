@@ -82,7 +82,10 @@ public class BlockStandpipePassthrough extends BlockStandpipePipe implements ICs
     setDefaultState(getDefaultState().withProperty(COVERED, false));
   }
 
-  /** Whether a pass-through may be dressed as {@code state}: a plain, full, opaque block. */
+  /**
+   * Whether a pass-through may be dressed as {@code state}: a plain, full, opaque block. The layers
+   * the block draws in are not asked: a dedicated server has no answer for them.
+   */
   @SuppressWarnings("deprecation")
   public static boolean canMimic(@Nullable IBlockState state) {
     if (state == null) {
@@ -91,10 +94,7 @@ public class BlockStandpipePassthrough extends BlockStandpipePipe implements ICs
     Block block = state.getBlock();
     return !(block instanceof BlockStandpipePipe) && !block.hasTileEntity(state)
         && state.isOpaqueCube() && state.isFullCube()
-        && state.getRenderType() == EnumBlockRenderType.MODEL
-        && (block.canRenderInLayer(state, BlockRenderLayer.SOLID)
-        || block.canRenderInLayer(state, BlockRenderLayer.CUTOUT)
-        || block.canRenderInLayer(state, BlockRenderLayer.CUTOUT_MIPPED));
+        && state.getRenderType() == EnumBlockRenderType.MODEL;
   }
 
   @Override

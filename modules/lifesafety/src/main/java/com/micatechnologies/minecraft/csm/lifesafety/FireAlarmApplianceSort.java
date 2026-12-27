@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ public final class FireAlarmApplianceSort {
    *
    * @return the sorted lists
    */
-  public static FireAlarmApplianceSort of(World world, List<BlockPos> appliances,
+  public static FireAlarmApplianceSort of(World world, Collection<BlockPos> appliances,
       Map<BlockPos, Integer> zones, int alarmZones) {
     FireAlarmApplianceSort sort = new FireAlarmApplianceSort();
     for (BlockPos bp : appliances) {
@@ -97,5 +98,27 @@ public final class FireAlarmApplianceSort {
       }
     }
     return sort;
+  }
+
+  /**
+   * Whether a loaded voice evacuation speaker is within range of a position: the storm warning is
+   * spoken, so horns and strobes have no part in it.
+   *
+   * @param world      the world
+   * @param appliances the linked appliances
+   * @param pos        the position
+   * @param rangeSq    the range, squared
+   *
+   * @return whether there is one
+   */
+  static boolean anySpeakerWithin(World world, Collection<BlockPos> appliances, BlockPos pos,
+      double rangeSq) {
+    for (BlockPos bp : appliances) {
+      if (pos.distanceSq(bp) <= rangeSq && world.isBlockLoaded(bp)
+          && world.getBlockState(bp).getBlock() instanceof AbstractBlockFireAlarmSounderVoiceEvac) {
+        return true;
+      }
+    }
+    return false;
   }
 }

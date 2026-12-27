@@ -10,8 +10,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
- * Applies an {@link ExitSignConfigPacket} on the server. Reach only, as for every other config
- * screen: the sign's screen is open to every player who can right-click it. A setup with an
+ * Applies an {@link ExitSignConfigPacket} on the server, from a player in reach of the sign who may
+ * build there: no operator is needed, but a visitor in adventure mode cannot. A setup with an
  * out-of-range option is dropped; one with a value the sign does not offer is clamped to it.
  *
  * @since 2026.9
@@ -23,7 +23,7 @@ public class ExitSignConfigPacketHandler implements
   public IMessage onMessage(ExitSignConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World world = player.world;

@@ -36,6 +36,12 @@ public class ItemFireAlarmLinker extends AbstractItem {
    */
   private static final String SELECTED_PANEL_KEY = "SelectedPanelPos";
 
+  /**
+   * The dimension the selected panel is in. Absent on a linker that selected its panel before this
+   * was kept, which is taken to be in the dimension it is used in.
+   */
+  private static final String SELECTED_DIMENSION_KEY = "SelectedPanelDim";
+
   /** The zone every link this linker makes is stamped with (#335); absent is zone 0. */
   private static final String ZONE_KEY = "Zone";
 
@@ -81,17 +87,47 @@ public class ItemFireAlarmLinker extends AbstractItem {
   /**
    * Remembers a panel on the stack, or forgets it when given null.
    */
-  static void setSelectedPanel(ItemStack stack, BlockPos panelPos) {
+  static void setSelectedPanel(ItemStack stack, BlockPos panelPos, World world) {
     if (stack == null || stack.isEmpty()) {
       return;
     }
     NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
     if (panelPos == null) {
       tag.removeTag(SELECTED_PANEL_KEY);
+      tag.removeTag(SELECTED_DIMENSION_KEY);
     } else {
       tag.setLong(SELECTED_PANEL_KEY, panelPos.toLong());
+      tag.setInteger(SELECTED_DIMENSION_KEY, world.provider.getDimension());
     }
     stack.setTagCompound(tag);
+  }
+
+  /**
+   * Why the linker's selection cannot be used in this world, or {@code null} if it can. Asked before
+   * the selected position is looked up, because looking it up on the server loads the chunk and
+   * would generate one that was never there.
+   */
+  static String selectionProblem(ItemStack stack, World world) {
+    BlockPos selected = getSelectedPanel(stack);
+    if (selected == null) {
+      return "No panel selected!";
+    }
+    if (!isSelectedIn(stack.getTagCompound(), world.provider.getDimension())) {
+      return "The selected panel is in another dimension. Click one here first.";
+    }
+    if (!world.isRemote && !world.isBlockLoaded(selected)
+        && !(world.isValid(selected) && world.getWorldBorder().contains(selected)
+        && world.getChunkProvider().isChunkGeneratedAt(selected.getX() >> 4,
+        selected.getZ() >> 4))) {
+      return "There is no panel at the selected position. Click one first.";
+    }
+    return null;
+  }
+
+  /** Whether a linker's tag selects something in a dimension. */
+  static boolean isSelectedIn(NBTTagCompound tag, int dimension) {
+    return !tag.hasKey(SELECTED_DIMENSION_KEY, Constants.NBT.TAG_INT)
+        || tag.getInteger(SELECTED_DIMENSION_KEY) == dimension;
   }
 
   /**
@@ -149,7 +185,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
       float hitZ) {
     IBlockState state = worldIn.getBlockState(pos);
     ItemStack heldStack = player.getHeldItem(hand);
-    BlockPos alarmPanelPos = getSelectedPanel(heldStack);
+    String problem = selectionProblem(heldStack, worldIn);
+    BlockPos alarmPanelPos = problem == null ? getSelectedPanel(heldStack) : null;
     if (!worldIn.isRemote && alarmPanelPos != null && !worldIn.isBlockLoaded(alarmPanelPos)) {
       // A far panel is loaded to record the link; let it go again at the end of the tick
       FireAlarmChunkKeeper.releaseLater(worldIn,
@@ -166,7 +203,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
     // panel is, and offered each device clicked after.
     if (state.getBlock() instanceof ILinkedDeviceController.ControllerBlock
         && worldIn.getTileEntity(pos) instanceof ILinkedDeviceController) {
-      setSelectedPanel(heldStack, pos);
+      setSelectedPanel(heldStack, pos, worldIn);
       if (!worldIn.isRemote) {
         player.sendMessage(new TextComponentString("Linking to the "
             + ((ILinkedDeviceController) worldIn.getTileEntity(pos)).describe() + " at ("
@@ -245,7 +282,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
 
     // Save panel location if click on panel
     if (state.getBlock() instanceof BlockFireAlarmControlPanel) {
-      setSelectedPanel(heldStack, pos);
+      setSelectedPanel(heldStack, pos, worldIn);
       lastSelectedPanelPos = pos;
       if (!worldIn.isRemote) {
         player.sendMessage(new TextComponentString("Linking to fire alarm control panel at " +
@@ -300,6 +337,14 @@ public class ItemFireAlarmLinker extends AbstractItem {
         int zone = getZone(heldStack);
         boolean wasLinked = fireAlarmControlPanel.isLinkedAppliance(pos);
         int wasZone = fireAlarmControlPanel.getApplianceZone(pos);
+        if (!wasLinked && fireAlarmControlPanel.isApplianceListFull()) {
+          if (!worldIn.isRemote) {
+            player.sendMessage(new TextComponentString("The " + describePanel(alarmPanelPos)
+                + " has all the " + TileEntityFireAlarmControlPanel.MAX_APPLIANCES
+                + " appliances it takes; link this one to a NAC booster"));
+          }
+          return EnumActionResult.SUCCESS;
+        }
         if (fireAlarmControlPanel.addLinkedAlarm(pos, zone)) {
           fireAlarmControlPanel.afterBulkLink();
         }
@@ -336,7 +381,8 @@ public class ItemFireAlarmLinker extends AbstractItem {
       }
     } else {
       if (!worldIn.isRemote) {
-        player.sendMessage(new TextComponentString("No panel selected!"));
+        player.sendMessage(new TextComponentString(problem != null ? problem
+            : "No panel selected!"));
       }
     }
     return EnumActionResult.FAIL;
@@ -348,7 +394,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
    */
   static void linkInitiatingDevice(World world, EntityPlayer player,
       TileEntityFireAlarmSensor sensor, BlockPos pos, BlockPos panelPos, int zone) {
-    TileEntityFireAlarmSensor.LinkResult result = sensor.setLinkedPanelPos(panelPos);
+    TileEntityFireAlarmSensor.LinkResult result = sensor.relinkTo(world, panelPos);
     boolean zoneChanged = sensor.setZone(zone);
     sensor.setInterconnectGroup(null);
 
@@ -402,7 +448,7 @@ public class ItemFireAlarmLinker extends AbstractItem {
         && world.getBlockState(selectedPos).getBlock() instanceof BlockResidentialAlarm
         && selectedTe instanceof TileEntityFireAlarmSensor;
     if (!selectedIsAlarm) {
-      setSelectedPanel(stack, pos);
+      setSelectedPanel(stack, pos, world);
       player.sendMessage(new TextComponentString("Interconnecting smoke and CO alarms with the "
           + "alarm at " + describe(pos) + ". Click each other alarm in the home; sneak-click the "
           + "air when done."));
@@ -464,23 +510,14 @@ public class ItemFireAlarmLinker extends AbstractItem {
       text = follows == null ? "This NAC booster has no panel: select one, then click it. "
           : "This NAC booster follows the " + describePanel(follows) + ". ";
     }
-    setSelectedPanel(stack, pos);
+    setSelectedPanel(stack, pos, world);
     player.sendMessage(new TextComponentString(text + "Linking appliances to the NAC booster at "
         + describe(pos) + "."));
   }
 
   /**
-   * Sneaking and right-clicking the air forgets the selected panel.
-   * <p>
-   * Needed because the selection now persists. It used to live on the item instance, which is to say
-   * in memory, so restarting the game cleared it for everybody whether they wanted that or not --
-   * there was nothing to forget and no way to ask. On the stack it survives being put down and
-   * logged out with, so a linker carried from one building to the next would otherwise keep pointing
-   * at a panel across the map, and the next click would wire a sounder to the wrong building.
-   */
-  /**
    * Handles a sneak-click. Returns {@code false} to let the click fall through to linking, which
-   * is what happens when the selected controller is not a fire alarm panel.
+   * is what happens with nothing selected.
    */
   private boolean unlink(World world, EntityPlayer player, BlockPos pos, IBlockState state,
       BlockPos panelPos) {
@@ -529,6 +566,18 @@ public class ItemFireAlarmLinker extends AbstractItem {
       }
       return true;
     }
+    // With a station alert or siren controller selected, a device leaves it
+    if (panelPos != null && !(state.getBlock() instanceof BlockFireAlarmControlPanel)
+        && !(state.getBlock() instanceof ILinkedDeviceController.ControllerBlock)
+        && world.getTileEntity(panelPos) instanceof ILinkedDeviceController) {
+      ILinkedDeviceController controller = (ILinkedDeviceController) world.getTileEntity(panelPos);
+      boolean removed = controller.unlink(pos);
+      if (!world.isRemote) {
+        player.sendMessage(new TextComponentString((removed ? "Unlinked from the "
+            : "Not linked to the ") + controller.describe() + " at " + describe(panelPos)));
+      }
+      return true;
+    }
     if (state.getBlock() instanceof BlockFireAlarmControlPanel
         && clicked instanceof TileEntityFireAlarmControlPanel) {
       int removed = ((TileEntityFireAlarmControlPanel) clicked).removeMissingDevices();
@@ -569,23 +618,42 @@ public class ItemFireAlarmLinker extends AbstractItem {
         + ")";
   }
 
+  /**
+   * Whether the player is looking at a block within reach. The game also offers a right-click to
+   * the item after a block click that did nothing on the client, and what a click in the air does
+   * must not follow from that.
+   */
+  boolean aimsAtBlock(World world, EntityPlayer player) {
+    RayTraceResult hit = rayTrace(world, player, false);
+    return hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK;
+  }
+
+  /**
+   * Sneaking and right-clicking the air forgets the selected panel.
+   * <p>
+   * Needed because the selection now persists. It used to live on the item instance, which is to say
+   * in memory, so restarting the game cleared it for everybody whether they wanted that or not --
+   * there was nothing to forget and no way to ask. On the stack it survives being put down and
+   * logged out with, so a linker carried from one building to the next would otherwise keep pointing
+   * at a panel across the map, and the next click would wire a sounder to the wrong building.
+   */
   @Override
   public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer player,
       EnumHand hand) {
     ItemStack heldStack = player.getHeldItem(hand);
-    if (player.isSneaking() && getSelectedPanel(heldStack) != null) {
-      setSelectedPanel(heldStack, null);
+    // Only in the air: a device unlinked from a panel the client has not loaded looks like a click
+    // that did nothing there, and must not lose the selection too
+    if (player.isSneaking() && getSelectedPanel(heldStack) != null
+        && !aimsAtBlock(worldIn, player)) {
+      setSelectedPanel(heldStack, null, worldIn);
       if (!worldIn.isRemote) {
         player.sendMessage(new TextComponentString("Cleared the selected fire alarm control panel"));
       }
       return new ActionResult<>(EnumActionResult.SUCCESS, heldStack);
     }
-    // A plain right-click in the air cycles the zone the next links get (#335). Only in the air:
-    // the game also offers this to the item after a block click that did not link anything, and
-    // that must not turn the zone.
+    // A plain right-click in the air cycles the zone the next links get (#335)
     if (!player.isSneaking()) {
-      RayTraceResult hit = rayTrace(worldIn, player, false);
-      if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+      if (!aimsAtBlock(worldIn, player)) {
         int zone = FireAlarmZones.next(getZone(heldStack));
         setZone(heldStack, zone);
         if (!worldIn.isRemote) {

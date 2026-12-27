@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,6 +46,10 @@ public final class FireAlarmNacChannels {
   private final Set<String> lastActiveChannels = new HashSet<>();
   /** The positions each channel last went out with, so a changed list is sent on (#259). */
   private final Map<String, List<BlockPos>> lastSentPositions = new HashMap<>();
+  /** How many ticks a channel too long to send whole has run, to send its nearest part afresh. */
+  private final Map<String, Integer> partialTicks = new HashMap<>();
+  /** Every this many looks (ten seconds), a player on such a channel gets the part nearest now. */
+  private static final int PARTIAL_REFRESH = 10;
   private String lastVoiceEvacSoundSent;
   private boolean lastGlitchySent;
 
@@ -180,13 +185,17 @@ public final class FireAlarmNacChannels {
     String scopedChannel = scoped(channel);
 
     // The list changed (devices came into or went out of loaded chunks): the players already on
-    // this channel take the new list without their sound restarting
+    // this channel take the new list without their sound restarting. A list longer than a packet
+    // carries goes to each player as the part nearest them, sent afresh as they may have moved.
+    boolean partial = positions.size() > FireAlarmSoundPacket.MAX_POSITIONS;
+    boolean refresh = partial && partialTicks.merge(channel, 1, Integer::sum) % PARTIAL_REFRESH == 0;
     List<BlockPos> lastSent = lastSentPositions.get(channel);
-    if (lastSent != null && !lastSent.equals(positions) && !activePlayers.isEmpty()) {
-      FireAlarmSoundPacket update = FireAlarmSoundPacket.update(scopedChannel, positions);
+    if (lastSent != null && (refresh || !lastSent.equals(positions)) && !activePlayers.isEmpty()) {
       for (EntityPlayerMP player : players) {
         if (activePlayers.contains(player.getUniqueID())) {
-          CsmLifeSafety.NETWORK.sendTo(update, player);
+          CsmLifeSafety.NETWORK.sendTo(FireAlarmSoundPacket.update(scopedChannel,
+              nearest(positions, player.posX, player.posY, player.posZ,
+                  FireAlarmSoundPacket.MAX_POSITIONS)), player);
         }
       }
     }
@@ -200,7 +209,8 @@ public final class FireAlarmNacChannels {
           positions, hearingRangeSq);
       if (inRange && !activePlayers.contains(id)) {
         CsmLifeSafety.NETWORK.sendTo(FireAlarmSoundPacket.start(scopedChannel, soundName,
-            hearingRange, positions, glitchy), player);
+            hearingRange, nearest(positions, player.posX, player.posY, player.posZ,
+                FireAlarmSoundPacket.MAX_POSITIONS), glitchy), player);
         activePlayers.add(id);
       } else if (!inRange && activePlayers.contains(id)) {
         CsmLifeSafety.NETWORK.sendTo(FireAlarmSoundPacket.stop(scopedChannel), player);
@@ -219,6 +229,7 @@ public final class FireAlarmNacChannels {
    */
   public void stopChannel(List<EntityPlayerMP> players, String channel) {
     lastSentPositions.remove(channel);
+    partialTicks.remove(channel);
     HashSet<UUID> activePlayers = channelActivePlayers.get(channel);
     if (activePlayers == null || activePlayers.isEmpty()) {
       return;
@@ -262,6 +273,27 @@ public final class FireAlarmNacChannels {
       return channel;
     }
     return channel + scopeSuffix;
+  }
+
+  /**
+   * The positions nearest a listener, when there are more than can be sent: the rest are the ones
+   * least likely to be heard or seen from there.
+   *
+   * @param positions the channel's positions
+   * @param x         the listener's x
+   * @param y         the listener's y
+   * @param z         the listener's z
+   * @param max       the most to keep
+   *
+   * @return the list itself when it is short enough, otherwise the nearest, nearest first
+   */
+  static List<BlockPos> nearest(List<BlockPos> positions, double x, double y, double z, int max) {
+    if (positions.size() <= max) {
+      return positions;
+    }
+    List<BlockPos> sorted = new ArrayList<>(positions);
+    sorted.sort(Comparator.comparingDouble(p -> p.distanceSq(x, y, z)));
+    return new ArrayList<>(sorted.subList(0, max));
   }
 
   /**

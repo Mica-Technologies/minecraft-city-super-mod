@@ -3,7 +3,10 @@ package com.micatechnologies.minecraft.csm.lifesafety.stations;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.lifesafety.LifeSafetySounds;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -18,8 +21,9 @@ import net.minecraft.util.math.BlockPos;
  * <p>A dispatch runs the pre-alert warble from every speaker, then the zone's tones, and turns on
  * every light and relay at once, so the bay doors start opening while the tones are still going.
  * {@link #CLEARANCE_TICKS} in, the bay clearance lights go green. After {@link #HOLD_TICKS} (or a
- * reset) everything goes back off. Devices are set only when the sequence changes step, and
- * devices in unloaded chunks are skipped, so the controller costs nothing between calls.</p>
+ * reset) everything goes back off. Devices are set only when the sequence changes step, so
+ * the controller costs nothing between calls. One in a chunk that is not loaded is remembered and
+ * set once it is, or a light missed by the reset would stay lit until the next call.</p>
  *
  * @since 2026.9
  */
@@ -51,9 +55,14 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
   private static final String ZONE_KEY = "zn";
   private static final String DEVICES_KEY = "d";
   private static final String ELAPSED_KEY = "t";
+  private static final String UNREACHED_KEY = "u";
+  /** Ticks between tries at the devices that could not be reached. */
+  private static final int RETRY_TICKS = 20;
 
   private int zone;
   private final List<BlockPos> devices = new ArrayList<>();
+  /** Devices whose chunk was not loaded at the last change, still to be given the state it set. */
+  private final Set<BlockPos> unreached = new HashSet<>();
   /** Ticks since the dispatch, or -1 when idle. */
   private int elapsed = -1;
 
@@ -94,6 +103,19 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
   }
 
   @Override
+  public boolean unlink(BlockPos pos) {
+    if (!devices.remove(pos)) {
+      return false;
+    }
+    unreached.remove(pos);
+    if (world != null && !world.isRemote && world.isBlockLoaded(pos)) {
+      setDevice(pos, false, true);
+    }
+    markDirty();
+    return true;
+  }
+
+  @Override
   public String describe() {
     return "station alerting controller";
   }
@@ -127,7 +149,7 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
 
   @Override
   public boolean pauseTicking() {
-    return elapsed < 0;
+    return elapsed < 0 && unreached.isEmpty();
   }
 
   @Override
@@ -137,7 +159,13 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
 
   @Override
   public void onTick() {
-    if (elapsed < 0 || world.isRemote) {
+    if (world.isRemote) {
+      return;
+    }
+    if (!unreached.isEmpty() && world.getTotalWorldTime() % RETRY_TICKS == 0) {
+      setUnreached();
+    }
+    if (elapsed < 0) {
       return;
     }
     elapsed++;
@@ -168,9 +196,43 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
     }
   }
 
+  /** Gives the devices that have loaded since the last change the state the alert is in now. */
+  private void setUnreached() {
+    List<BlockPos> loaded = new ArrayList<>();
+    for (BlockPos pos : unreached) {
+      if (world.isBlockLoaded(pos)) {
+        loaded.add(pos);
+      }
+    }
+    if (loaded.isEmpty()) {
+      return;
+    }
+    unreached.removeAll(loaded);
+    for (BlockPos pos : loaded) {
+      setDevice(pos, elapsed >= 0, elapsed < 0 || elapsed >= CLEARANCE_TICKS);
+    }
+    markDirty();
+  }
+
+  /** Sets one loaded device's state; see {@link #setDevices}. */
+  private void setDevice(BlockPos pos, boolean on, boolean clearance) {
+    IBlockState state = world.getBlockState(pos);
+    // Checked here as well as in setDevices: a relay switched there can drive a piston (a bay
+    // door) that moves or replaces another device.
+    if (!(state.getBlock() instanceof BlockStationAlertDevice)) {
+      return;
+    }
+    BlockStationAlertDevice device = (BlockStationAlertDevice) state.getBlock();
+    boolean want = device.getKind() == BlockStationAlertDevice.Kind.CLEARANCE
+        ? on && clearance : on;
+    if (state.getValue(BlockStationAlertDevice.ACTIVE) != want) {
+      world.setBlockState(pos, state.withProperty(BlockStationAlertDevice.ACTIVE, want), 3);
+    }
+  }
+
   /**
    * Sets every loaded device's state: lights, relays and speakers to {@code on}, clearance lights
-   * to {@code on} only if {@code clearance}.
+   * to {@code on} only if {@code clearance}. The others are kept in {@link #unreached}.
    */
   private void setDevices(boolean on, boolean clearance) {
     if (world == null || world.isRemote) {
@@ -178,21 +240,12 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
     }
     devices.removeIf(pos -> world.isBlockLoaded(pos)
         && !(world.getBlockState(pos).getBlock() instanceof BlockStationAlertDevice));
+    unreached.clear();
     for (BlockPos pos : devices) {
-      if (!world.isBlockLoaded(pos)) {
-        continue;
-      }
-      IBlockState state = world.getBlockState(pos);
-      // Checked again here: a relay switched earlier in this loop can drive a piston (a bay
-      // door) that moves or replaces a device after the removeIf above.
-      if (!(state.getBlock() instanceof BlockStationAlertDevice)) {
-        continue;
-      }
-      BlockStationAlertDevice device = (BlockStationAlertDevice) state.getBlock();
-      boolean want = device.getKind() == BlockStationAlertDevice.Kind.CLEARANCE
-          ? on && clearance : on;
-      if (state.getValue(BlockStationAlertDevice.ACTIVE) != want) {
-        world.setBlockState(pos, state.withProperty(BlockStationAlertDevice.ACTIVE, want), 3);
+      if (world.isBlockLoaded(pos)) {
+        setDevice(pos, on, clearance);
+      } else {
+        unreached.add(pos);
       }
     }
     IBlockState self = world.getBlockState(getPos());
@@ -207,13 +260,17 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
     zone = compound.getInteger(ZONE_KEY);
     elapsed = compound.hasKey(ELAPSED_KEY) ? compound.getInteger(ELAPSED_KEY) : -1;
     devices.clear();
-    for (long l : readLongs(compound)) {
+    for (long l : readLongs(compound, DEVICES_KEY)) {
       devices.add(BlockPos.fromLong(l));
+    }
+    unreached.clear();
+    for (long l : readLongs(compound, UNREACHED_KEY)) {
+      unreached.add(BlockPos.fromLong(l));
     }
   }
 
-  private static long[] readLongs(NBTTagCompound compound) {
-    int[] packed = compound.getIntArray(DEVICES_KEY);
+  private static long[] readLongs(NBTTagCompound compound, String key) {
+    int[] packed = compound.getIntArray(key);
     long[] out = new long[packed.length / 2];
     for (int i = 0; i < out.length; i++) {
       out[i] = ((long) packed[2 * i] << 32) | (packed[2 * i + 1] & 0xFFFFFFFFL);
@@ -225,14 +282,23 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(ZONE_KEY, zone);
     compound.setInteger(ELAPSED_KEY, elapsed);
-    int[] packed = new int[devices.size() * 2];
-    for (int i = 0; i < devices.size(); i++) {
-      long l = devices.get(i).toLong();
-      packed[2 * i] = (int) (l >>> 32);
-      packed[2 * i + 1] = (int) l;
+    writeLongs(compound, DEVICES_KEY, devices);
+    if (!unreached.isEmpty()) {
+      writeLongs(compound, UNREACHED_KEY, unreached);
     }
-    compound.setIntArray(DEVICES_KEY, packed);
     return compound;
+  }
+
+  private static void writeLongs(NBTTagCompound compound, String key,
+      Collection<BlockPos> positions) {
+    int[] packed = new int[positions.size() * 2];
+    int i = 0;
+    for (BlockPos pos : positions) {
+      long l = pos.toLong();
+      packed[i++] = (int) (l >>> 32);
+      packed[i++] = (int) l;
+    }
+    compound.setIntArray(key, packed);
   }
 
   @Override

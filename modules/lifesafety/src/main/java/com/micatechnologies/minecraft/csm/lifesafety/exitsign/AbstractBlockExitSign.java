@@ -18,6 +18,7 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
@@ -450,6 +451,18 @@ public abstract class AbstractBlockExitSign extends AbstractBlockRotatableNSEW
   @Override
   public boolean getBlockIsFullCube(IBlockState state) {
     return false;
+  }
+
+  /**
+   * A wall or ceiling device, not a wall: panes, fences and levers do not attach to it. The default
+   * is a solid face on every side.
+   */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos,
+      EnumFacing face) {
+    return BlockFaceShape.UNDEFINED;
   }
 
   @Override

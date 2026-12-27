@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
+import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -336,6 +337,7 @@ public final class FireAlarmChunkKeeper {
       TO_RELEASE.remove(dim);
       REFUSED_UNTIL.remove(dim);
       REFUSAL_LOGGED.remove(dim);
+      FireAlarmPanelRegistry.clearDimension(dim);
     }
   }
 

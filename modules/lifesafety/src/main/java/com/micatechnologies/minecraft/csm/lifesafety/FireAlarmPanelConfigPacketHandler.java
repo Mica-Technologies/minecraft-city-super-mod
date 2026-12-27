@@ -37,11 +37,25 @@ public class FireAlarmPanelConfigPacketHandler implements
         return;
       }
 
+      FireAlarmPanelConfigAction action = FireAlarmPanelConfigAction.values()[ordinal];
+      // Anyone at the panel may work its keys (acknowledge, silence, reset, drill); its settings
+      // take a player who may build there
+      if (isSetting(action) && !CsmPacketUtils.mayEdit(player, message.getPos())) {
+        return;
+      }
+
       TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) te;
-      apply(panel, FireAlarmPanelConfigAction.values()[ordinal], message.getValue());
+      apply(panel, action, message.getValue());
       panel.syncServerToClient(world);
     });
     return null;
+  }
+
+  /** Whether an action changes how the panel is set up rather than working the alarm. */
+  static boolean isSetting(FireAlarmPanelConfigAction action) {
+    return action == FireAlarmPanelConfigAction.CYCLE_VOICE_EVAC_SOUND
+        || action == FireAlarmPanelConfigAction.SET_VOICE_EVAC_SOUND
+        || action == FireAlarmPanelConfigAction.TOGGLE_GLITCHY;
   }
 
   /**

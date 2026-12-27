@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety.stations;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.lifesafety.ItemFireAlarmLinker;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockFireProtectionProp;
@@ -95,6 +96,19 @@ public class BlockSirenController extends BlockFireProtectionProp implements
   private static TextComponentTranslation choiceName(TileEntitySirenController.Choice choice) {
     return new TextComponentTranslation(
         "csm.lifesafety.siren.choice." + choice.name().toLowerCase(Locale.ROOT));
+  }
+
+  /**
+   * Notes a signal that is already on where the controller is placed, without acting on it: only a
+   * signal that comes on sounds the sirens. Unnoted, the next change beside the controller would look like one.
+   */
+  @Override
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
+    if (!world.isRemote && !state.getValue(POWERED)
+        && CsmChunks.isBlockPoweredIfLoaded(world, pos)) {
+      world.setBlockState(pos, state.withProperty(POWERED, true), 2);
+    }
   }
 
   @Override

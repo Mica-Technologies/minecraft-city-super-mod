@@ -188,8 +188,49 @@ class FireAlarmZonesTest {
 
     TileEntityFireAlarmControlPanel drill = new TileEntityFireAlarmControlPanel();
     drill.startDrill();
-    drill.activateAlarmFrom(A, "csm:adt_co_detector", 0, true);
     assertFalse(drill.getCarbonMonoxideOnly(), "a drill is a fire alarm");
+    drill.activateAlarmFrom(A, "csm:adt_co_detector", 0, true);
+    assertTrue(drill.getCarbonMonoxideOnly(), "a real report ends the drill");
+    assertFalse(drill.getDrill());
+    assertTrue(drill.getAlarmState());
+  }
+
+  /** A detector reports again on every look while it still sees the fire. */
+  @Test
+  void aRepeatedReportDoesNotUndoSilence() {
+    TileEntityFireAlarmControlPanel panel = new TileEntityFireAlarmControlPanel();
+    panel.activateAlarmFrom(A, "csm:smoke", 3, false, false);
+    panel.setAudibleSilence(true);
+    panel.activateAlarmFrom(A, "csm:smoke", 3, false, false);
+    assertTrue(panel.getAudibleSilence(), "the same detector again");
+
+    TileEntityFireAlarmControlPanel reloaded = new TileEntityFireAlarmControlPanel();
+    reloaded.readNBT(panel.writeNBT(new NBTTagCompound()));
+    reloaded.activateAlarmFrom(A, "csm:smoke", 3, false, false);
+    assertTrue(reloaded.getAudibleSilence(), "the same detector after a restart");
+
+    panel.activateAlarmFrom(B, "csm:smoke", 3, false, false);
+    assertFalse(panel.getAudibleSilence(), "another detector");
+    panel.setAudibleSilence(true);
+    panel.activateAlarmFrom(A, "csm:smoke", 4, false, false);
+    assertFalse(panel.getAudibleSilence(), "another zone");
+    panel.setAudibleSilence(true);
+    panel.activateAlarmFrom(A, "csm:pull", 4, false, true);
+    assertFalse(panel.getAudibleSilence(), "a station pulled again");
+  }
+
+  @Test
+  void onlyAppliancesInAnAlarmingZoneCountAsAlarming() {
+    TileEntityFireAlarmControlPanel panel = new TileEntityFireAlarmControlPanel();
+    panel.addLinkedAlarm(A, 3);
+    BlockPos far = new BlockPos(500, 64, 10);
+    panel.addLinkedAlarm(far, 4);
+    assertFalse(panel.isAlarmingWithin(A, 100), "no alarm");
+    panel.activateAlarmFrom(C, "csm:smoke", 3, false);
+    assertTrue(panel.isAlarmingWithin(B, 100));
+    assertFalse(panel.isAlarmingWithin(far, 100), "zone 4 is not in alarm");
+    panel.setAudibleSilence(true);
+    assertTrue(panel.isAlarmingWithin(B, 100), "silenced, the strobes still flash");
   }
 
   @Test

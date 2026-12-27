@@ -15,6 +15,12 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  */
 public class FireAlarmSoundPacket implements IMessage {
 
+  /**
+   * Most positions one packet carries. The client refuses a longer list, and a packet it refuses
+   * closes the connection, so the sender keeps to it too.
+   */
+  static final int MAX_POSITIONS = 4096;
+
   private boolean start;
   private String channel;
   private String soundResource;
@@ -92,7 +98,7 @@ public class FireAlarmSoundPacket implements IMessage {
     channel = CsmPacketUtils.readBoundedString(buf, 256);
     soundResource = CsmPacketUtils.readBoundedString(buf, 256);
     hearingRange = buf.readFloat();
-    int count = CsmPacketUtils.readBoundedCount(buf, 4096, 12);
+    int count = CsmPacketUtils.readBoundedCount(buf, MAX_POSITIONS, 12);
     speakerPositions = new ArrayList<>(count);
     for (int i = 0; i < count; i++) {
       speakerPositions.add(new BlockPos(buf.readInt(), buf.readInt(), buf.readInt()));
@@ -111,8 +117,9 @@ public class FireAlarmSoundPacket implements IMessage {
     buf.writeInt(bytes.length);
     buf.writeBytes(bytes);
     buf.writeFloat(hearingRange);
-    buf.writeInt(speakerPositions.size());
-    for (BlockPos pos : speakerPositions) {
+    int count = Math.min(speakerPositions.size(), MAX_POSITIONS);
+    buf.writeInt(count);
+    for (BlockPos pos : speakerPositions.subList(0, count)) {
       buf.writeInt(pos.getX());
       buf.writeInt(pos.getY());
       buf.writeInt(pos.getZ());

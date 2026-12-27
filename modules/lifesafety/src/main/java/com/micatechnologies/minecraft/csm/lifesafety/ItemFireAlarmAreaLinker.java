@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -35,6 +36,9 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
   /** The first corner, once clicked, as {@link BlockPos#toLong()}. */
   private static final String CORNER_KEY = "AreaCorner";
 
+  /** How long after linking a box before the linker takes another click. */
+  private static final int BOX_COOLDOWN_TICKS = 20;
+
   @Override
   public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
       EnumFacing facing, float hitX, float hitY, float hitZ) {
@@ -45,14 +49,18 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
       if (player.isSneaking()) {
         return super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
       }
-      setSelectedPanel(stack, pos);
+      setSelectedPanel(stack, pos, world);
       setCorner(stack, null);
       say(world, player, "Area linking to the fire alarm control panel at " + describe(pos)
           + ". Click two opposite corners of the building.");
       return EnumActionResult.SUCCESS;
     }
 
-    BlockPos panelPos = getSelectedPanel(stack);
+    String problem = selectionProblem(stack, world);
+    if (problem != null) {
+      setCorner(stack, null); // a corner goes with its selection, and may be of another dimension
+    }
+    BlockPos panelPos = problem == null ? getSelectedPanel(stack) : null;
     TileEntity panelTe = panelPos == null ? null : world.getTileEntity(panelPos);
 
     // On a NAC booster: link it to the selected panel, if one is, and select it; the box then
@@ -74,7 +82,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     // alarms, and the box interconnects every smoke and CO alarm in it with it (#335)
     if (panelTe == null && getCorner(stack) == null
         && world.getBlockState(pos).getBlock() instanceof BlockResidentialAlarm) {
-      setSelectedPanel(stack, pos);
+      setSelectedPanel(stack, pos, world);
       say(world, player, "Area interconnecting smoke and CO alarms with the alarm at "
           + describe(pos) + ". Click two opposite corners of the home.");
       return EnumActionResult.SUCCESS;
@@ -83,7 +91,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
         && world.getBlockState(panelPos).getBlock() instanceof BlockResidentialAlarm;
 
     if (!(panelTe instanceof TileEntityFireAlarmControlPanel) && !residential && !booster) {
-      say(world, player, panelPos == null ? "No panel selected!"
+      say(world, player, problem != null ? problem
           : "The area linker links to a fire alarm control panel; click one first");
       return EnumActionResult.SUCCESS;
     }
@@ -98,28 +106,36 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
 
     setCorner(stack, null);
     if (!world.isRemote) {
+      // A box can cover two million blocks, so not one straight after another
+      player.getCooldownTracker().setCooldown(this, BOX_COOLDOWN_TICKS);
+      Predicate<BlockPos> mayChange = p -> player.capabilities.allowEdit
+          && world.isBlockModifiable(player, p);
       try {
         String text;
         if (booster) {
           TileEntityFireAlarmNacBooster nac = (TileEntityFireAlarmNacBooster) panelTe;
           int zone = getZone(stack);
-          text = player.isSneaking() ? FireAlarmAreaLink.unlink(world, nac, corner, pos)
+          text = player.isSneaking() ? FireAlarmAreaLink.unlink(world, nac, corner, pos,
+              mayChange)
               .describeUnlink()
               : FireAlarmAreaLink.describeBoosterLink(
-                  FireAlarmAreaLink.link(world, nac, corner, pos, zone)) + " in "
+                  FireAlarmAreaLink.link(world, nac, corner, pos, zone, mayChange)) + " in "
                   + FireAlarmZones.describeZone(zone);
         } else if (residential) {
           TileEntityFireAlarmSensor head = (TileEntityFireAlarmSensor) panelTe;
           text = player.isSneaking()
-              ? FireAlarmAreaLink.disconnect(world, head, corner, pos).describeUnlink()
+              ? FireAlarmAreaLink.disconnect(world, head, corner, pos, mayChange)
+                  .describeUnlink()
               : FireAlarmAreaLink.describeInterconnect(
-                  FireAlarmAreaLink.interconnect(world, head, corner, pos));
+                  FireAlarmAreaLink.interconnect(world, head, corner, pos, mayChange));
         } else {
           TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) panelTe;
           int zone = getZone(stack);
-          text = player.isSneaking() ? FireAlarmAreaLink.unlink(world, panel, corner, pos)
+          text = player.isSneaking() ? FireAlarmAreaLink.unlink(world, panel, corner, pos,
+              mayChange)
               .describeUnlink()
-              : FireAlarmAreaLink.link(world, panel, corner, pos, zone).describeLink() + " in "
+              : FireAlarmAreaLink.link(world, panel, corner, pos, zone, mayChange)
+                  .describeLink() + " in "
                   + FireAlarmZones.describeZone(zone);
         }
         say(world, player, text
@@ -137,7 +153,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
   public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player,
       EnumHand hand) {
     ItemStack stack = player.getHeldItem(hand);
-    if (player.isSneaking() && getCorner(stack) != null) {
+    if (player.isSneaking() && getCorner(stack) != null && !aimsAtBlock(world, player)) {
       setCorner(stack, null);
       say(world, player, "Cleared the first corner");
       return new ActionResult<>(EnumActionResult.SUCCESS, stack);

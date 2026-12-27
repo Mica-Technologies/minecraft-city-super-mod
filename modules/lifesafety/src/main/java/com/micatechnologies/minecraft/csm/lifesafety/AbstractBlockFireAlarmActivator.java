@@ -9,6 +9,7 @@ import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
@@ -118,7 +119,8 @@ public abstract class AbstractBlockFireAlarmActivator extends AbstractBlockRotat
           // Tell the panel which device is reporting, so it can annunciate the origin rather
           // than only the fact of an alarm, and its zone, which says what sounds (#335).
           fireAlarmControlPanel.activateAlarmFrom(blockPos, getRegistryNameString(world, blockPos),
-              tileEntityFireAlarmSensor.getZone(), reportsCarbonMonoxide());
+              tileEntityFireAlarmSensor.getZone(), reportsCarbonMonoxide(),
+              !(this instanceof AbstractBlockFireAlarmDetector));
           activated = true;
         }
       }
@@ -190,6 +192,18 @@ public abstract class AbstractBlockFireAlarmActivator extends AbstractBlockRotat
   @Override
   public boolean getBlockIsFullCube(IBlockState state) {
     return false;
+  }
+
+  /**
+   * A wall or ceiling device, not a wall: panes, fences and levers do not attach to it. The default
+   * is a solid face on every side.
+   */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos,
+      EnumFacing face) {
+    return BlockFaceShape.UNDEFINED;
   }
 
   /**

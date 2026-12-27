@@ -122,6 +122,19 @@ public class FireAlarmPanelRegistry {
   }
 
   /**
+   * Forgets every panel in a dimension, when its world is unloaded. A server that stops tells its
+   * tile entities nothing, and in single player the next world opened would inherit the alarms.
+   *
+   * @param dimensionId the dimension
+   *
+   * @since 2026.12
+   */
+  public static synchronized void clearDimension(int dimensionId) {
+    fireAlarmPanels.remove(dimensionId);
+    stormAlarmPanels.remove(dimensionId);
+  }
+
+  /**
    * Removes a panel from all registries (fire + storm).
    * <p>
    * Prefer the individual {@code unregister} methods where the caller has to post the API events

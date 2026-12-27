@@ -176,8 +176,20 @@ public class BlockCellDoor extends BlockFireProtectionProp implements CsmDoorCon
     boolean powered = world.isBlockPowered(pos);
     if (powered != state.getValue(POWERED)) {
       world.setBlockState(pos, state.withProperty(POWERED, powered), 2);
-      setStack(world, pos, powered);
+      // Another door of the stack may still be powered, and then the stack stays open
+      if (powered || !isStackPowered(world, pos)) {
+        setStack(world, pos, powered);
+      }
     }
+  }
+
+  private boolean isStackPowered(World world, BlockPos pos) {
+    for (BlockPos p = doorKey(world, pos); world.getBlockState(p).getBlock() == this; p = p.up()) {
+      if (world.isBlockPowered(p)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Opens or shuts this door and every door of the same kind stacked with it. */

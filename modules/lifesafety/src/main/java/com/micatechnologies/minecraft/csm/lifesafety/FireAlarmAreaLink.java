@@ -1,12 +1,19 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import com.micatechnologies.minecraft.csm.api.CsmFireAlarmLink;
+import com.micatechnologies.minecraft.csm.codeutils.CsmSectionPalette;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 /**
  * Links or unlinks every fire alarm device in a box to one panel at once: what the area linker
@@ -37,9 +44,12 @@ public final class FireAlarmAreaLink {
 
   /**
    * The most blocks one box may cover: 128 x 128 x 128. A 23-floor tower with a generous margin
-   * is about a quarter of this. Every cell is read, so the cap is what bounds the server tick.
+   * is about a quarter of this. The cap is what bounds the server tick.
    */
   public static final long MAX_VOLUME = 128L * 128L * 128L;
+
+  /** For a command, which may change any device. */
+  private static final Predicate<BlockPos> ANYWHERE = pos -> true;
 
   private FireAlarmAreaLink() {
   }
@@ -65,6 +75,10 @@ public final class FireAlarmAreaLink {
     public int unlinked;
     /** Cells skipped because their chunk was not loaded (and had never been generated). */
     public int unloaded;
+    /** Appliances left out because the panel has all it takes. */
+    public int appliancesOverLimit;
+    /** Devices left alone because the player may not build where they are. */
+    public int refused;
 
     public int changed() {
       return appliancesLinked + initiatingLinked + initiatingMoved + followersLinked
@@ -96,15 +110,26 @@ public final class FireAlarmAreaLink {
             .append(plural(appliancesOnBoosters, " appliance", " appliances"))
             .append(" left on this panel's NAC boosters");
       }
-      if (unloaded > 0) {
-        sb.append("; ").append(unloaded).append(" blocks not loaded were skipped");
+      if (appliancesOverLimit > 0) {
+        sb.append("; ").append(appliancesOverLimit)
+            .append(plural(appliancesOverLimit, " appliance", " appliances"))
+            .append(" left out: a panel takes ")
+            .append(TileEntityFireAlarmControlPanel.MAX_APPLIANCES)
+            .append(", link the rest to a NAC booster");
       }
-      return sb.toString();
+      return sb.append(describeSkipped()).toString();
     }
 
     public String describeUnlink() {
-      String text = "Unlinked " + unlinked + plural(unlinked, " device", " devices");
-      return unloaded > 0 ? text + "; " + unloaded + " blocks not loaded were skipped" : text;
+      return "Unlinked " + unlinked + plural(unlinked, " device", " devices")
+          + describeSkipped();
+    }
+
+    /** What the pass could not reach or was not allowed to change, empty if nothing. */
+    private String describeSkipped() {
+      return (unloaded > 0 ? "; " + unloaded + " blocks not loaded were skipped" : "")
+          + (refused > 0 ? "; " + refused + plural(refused, " device", " devices")
+          + " in a protected area left alone" : "");
     }
 
     private static String plural(int n, String one, String many) {
@@ -140,17 +165,28 @@ public final class FireAlarmAreaLink {
    */
   public static Result link(World world, TileEntityFireAlarmControlPanel panel, BlockPos a,
       BlockPos b, int zone) {
+    return link(world, panel, a, b, zone, ANYWHERE);
+  }
+
+  /**
+   * As {@link #link(World, TileEntityFireAlarmControlPanel, BlockPos, BlockPos, int)}, leaving
+   * alone the devices the test refuses: those in a place the player linking may not build.
+   *
+   * @param mayChange whether the device at a position may be linked
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result link(World world, TileEntityFireAlarmControlPanel panel, BlockPos a,
+      BlockPos b, int zone, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     loadChunks(world, a, b);
     BlockPos panelPos = panel.getPos();
     Result result = new Result();
     Set<BlockPos> onBoosters = appliancesOnBoosters(world, panel);
-    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
-      if (!world.isBlockLoaded(cell)) {
-        result.unloaded++;
-        continue;
-      }
-      Block block = world.getBlockState(cell).getBlock();
+    Map<BlockPos, Set<BlockPos>> movedFrom = new HashMap<>();
+    forEachDevice(world, a, b, result, mayChange, FireAlarmAreaLink::isPanelDevice,
+        (cell, block) -> {
       if (block instanceof BlockFireAlarmNacBooster) {
         TileEntity te = world.getTileEntity(cell);
         if (te instanceof TileEntityFireAlarmNacBooster) {
@@ -163,8 +199,7 @@ public final class FireAlarmAreaLink {
         }
       } else if (block instanceof CsmFireAlarmLink.Follower) {
         // another module's follower (a fare gate, a station gate)
-        if (((CsmFireAlarmLink.Follower) block).followFireAlarmPanel(world, cell.toImmutable(),
-            panelPos)) {
+        if (((CsmFireAlarmLink.Follower) block).followFireAlarmPanel(world, cell, panelPos)) {
           result.followersLinked++;
         } else {
           result.followersAlready++;
@@ -182,7 +217,9 @@ public final class FireAlarmAreaLink {
       } else if (block instanceof AbstractBlockFireAlarmSounder) {
         if (onBoosters.contains(cell)) {
           result.appliancesOnBoosters++;
-        } else if (panel.addLinkedAlarm(cell.toImmutable(), zone)) {
+        } else if (panel.isApplianceListFull() && !panel.isLinkedAppliance(cell)) {
+          result.appliancesOverLimit++;
+        } else if (panel.addLinkedAlarm(cell, zone)) {
           result.appliancesLinked++;
         } else {
           result.appliancesAlready++;
@@ -191,12 +228,14 @@ public final class FireAlarmAreaLink {
         TileEntity te = world.getTileEntity(cell);
         if (te instanceof TileEntityFireAlarmSensor) {
           TileEntityFireAlarmSensor sensor = (TileEntityFireAlarmSensor) te;
+          BlockPos from = sensor.getLinkedPanelPos(world);
           TileEntityFireAlarmSensor.LinkResult linked = sensor.setLinkedPanelPos(panelPos);
           boolean rezoned = sensor.setZone(zone);
           // a residential alarm's system is the panel now, not its old group of alarms
           sensor.setInterconnectGroup(null);
-          boolean indexed = panel.addLinkedInitiatingDevice(cell.toImmutable());
+          boolean indexed = panel.addLinkedInitiatingDevice(cell);
           if (linked == TileEntityFireAlarmSensor.LinkResult.RELINKED) {
+            movedFrom.computeIfAbsent(from, k -> new HashSet<>()).add(cell);
             result.initiatingMoved++;
           } else if (linked == TileEntityFireAlarmSensor.LinkResult.ALREADY_LINKED && !indexed
               && !rezoned) {
@@ -206,7 +245,15 @@ public final class FireAlarmAreaLink {
           }
         }
       }
-    }
+    });
+    // The panels they were moved from forget them, each in one go. One that is not loaded drops
+    // them itself when it next sees them.
+    movedFrom.forEach((from, moved) -> {
+      TileEntity old = world.isBlockLoaded(from) ? world.getTileEntity(from) : null;
+      if (old instanceof TileEntityFireAlarmControlPanel) {
+        ((TileEntityFireAlarmControlPanel) old).removeLinkedDevices(moved::contains);
+      }
+    });
     if (result.changed() > 0) {
       panel.afterBulkLink();
     }
@@ -221,6 +268,20 @@ public final class FireAlarmAreaLink {
    */
   public static Result unlink(World world, TileEntityFireAlarmControlPanel panel, BlockPos a,
       BlockPos b) {
+    return unlink(world, panel, a, b, ANYWHERE);
+  }
+
+  /**
+   * As {@link #unlink(World, TileEntityFireAlarmControlPanel, BlockPos, BlockPos)}, leaving alone
+   * the devices the test refuses.
+   *
+   * @param mayChange whether the device at a position may be unlinked
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result unlink(World world, TileEntityFireAlarmControlPanel panel, BlockPos a,
+      BlockPos b, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     BlockPos panelPos = panel.getPos();
     Result result = new Result();
@@ -229,13 +290,10 @@ public final class FireAlarmAreaLink {
     indexedBefore.addAll(panel.getLinkedBoosters());
     // The panel's own lists are walked rather than the box, so a device that has since been
     // broken is unlinked too; only the devices' own back-references need the world.
-    result.unlinked = panel.removeLinkedDevices(p -> inBox(p, a, b));
-    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
-      if (!world.isBlockLoaded(cell)) {
-        result.unloaded++;
-        continue;
-      }
-      Block block = world.getBlockState(cell).getBlock();
+    result.unlinked = panel.removeLinkedDevices(p -> inBox(p, a, b) && mayChange.test(p));
+    forEachDevice(world, a, b, result, mayChange, block -> block instanceof BlockFireAlarmNacBooster
+        || block instanceof IFireAlarmPanelFollower
+        || block instanceof AbstractBlockFireAlarmActivator, (cell, block) -> {
       if (block instanceof BlockFireAlarmNacBooster) {
         TileEntity te = world.getTileEntity(cell);
         if (te instanceof TileEntityFireAlarmNacBooster
@@ -245,11 +303,7 @@ public final class FireAlarmAreaLink {
             result.unlinked++;
           }
         }
-        continue;
-      }
-      if (!(block instanceof IFireAlarmPanelFollower)
-          && !(block instanceof AbstractBlockFireAlarmActivator)) {
-        continue;
+        return;
       }
       TileEntity te = world.getTileEntity(cell);
       if (te instanceof TileEntityFireAlarmSensor
@@ -262,7 +316,7 @@ public final class FireAlarmAreaLink {
           result.unlinked++;
         }
       }
-    }
+    });
     return result;
   }
 
@@ -280,25 +334,33 @@ public final class FireAlarmAreaLink {
    */
   public static Result interconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
       BlockPos b) {
+    return interconnect(world, head, a, b, ANYWHERE);
+  }
+
+  /**
+   * As {@link #interconnect(World, TileEntityFireAlarmSensor, BlockPos, BlockPos)}, leaving alone
+   * the alarms the test refuses.
+   *
+   * @param mayChange whether the alarm at a position may be changed
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result interconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
+      BlockPos b, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     loadChunks(world, a, b);
     Result result = new Result();
-    BlockPos group = head.getInterconnectGroup();
-    if (group == null) {
-      group = head.getPos();
+    BlockPos headGroup = head.getInterconnectGroup();
+    BlockPos group = headGroup == null ? head.getPos() : headGroup;
+    if (headGroup == null) {
       head.setInterconnectGroup(group);
     }
-    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
-      if (!world.isBlockLoaded(cell)) {
-        result.unloaded++;
-        continue;
-      }
-      if (!(world.getBlockState(cell).getBlock() instanceof BlockResidentialAlarm)) {
-        continue;
-      }
+    forEachDevice(world, a, b, result, mayChange, block -> block instanceof BlockResidentialAlarm,
+        (cell, block) -> {
       TileEntity te = world.getTileEntity(cell);
       if (!(te instanceof TileEntityFireAlarmSensor)) {
-        continue;
+        return;
       }
       TileEntityFireAlarmSensor alarm = (TileEntityFireAlarmSensor) te;
       BlockPos oldPanel = alarm.getLinkedPanelPos(world);
@@ -306,8 +368,7 @@ public final class FireAlarmAreaLink {
         alarm.clearLinkedPanel();
         TileEntity panelTe = world.getTileEntity(oldPanel);
         if (panelTe instanceof TileEntityFireAlarmControlPanel) {
-          ((TileEntityFireAlarmControlPanel) panelTe).removeLinkedInitiatingDevice(
-              cell.toImmutable());
+          ((TileEntityFireAlarmControlPanel) panelTe).removeLinkedInitiatingDevice(cell);
         }
       }
       if (alarm.setInterconnectGroup(group)) {
@@ -315,7 +376,7 @@ public final class FireAlarmAreaLink {
       } else {
         result.initiatingAlready++;
       }
-    }
+    });
     return result;
   }
 
@@ -327,26 +388,33 @@ public final class FireAlarmAreaLink {
    */
   public static Result disconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
       BlockPos b) {
+    return disconnect(world, head, a, b, ANYWHERE);
+  }
+
+  /**
+   * As {@link #disconnect(World, TileEntityFireAlarmSensor, BlockPos, BlockPos)}, leaving alone the
+   * alarms the test refuses.
+   *
+   * @param mayChange whether the alarm at a position may be changed
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result disconnect(World world, TileEntityFireAlarmSensor head, BlockPos a,
+      BlockPos b, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     loadChunks(world, a, b);
     Result result = new Result();
     BlockPos group = head.getInterconnectGroup();
-    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
-      if (!world.isBlockLoaded(cell)) {
-        result.unloaded++;
-        continue;
-      }
-      if (group == null
-          || !(world.getBlockState(cell).getBlock() instanceof BlockResidentialAlarm)) {
-        continue;
-      }
+    forEachDevice(world, a, b, result, mayChange, block -> block instanceof BlockResidentialAlarm,
+        (cell, block) -> {
       TileEntity te = world.getTileEntity(cell);
-      if (te instanceof TileEntityFireAlarmSensor
+      if (group != null && te instanceof TileEntityFireAlarmSensor
           && group.equals(((TileEntityFireAlarmSensor) te).getInterconnectGroup())) {
         ((TileEntityFireAlarmSensor) te).setInterconnectGroup(null);
         result.unlinked++;
       }
-    }
+    });
     return result;
   }
 
@@ -361,18 +429,26 @@ public final class FireAlarmAreaLink {
    */
   public static Result link(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
       BlockPos b, int zone) {
+    return link(world, booster, a, b, zone, ANYWHERE);
+  }
+
+  /**
+   * As {@link #link(World, TileEntityFireAlarmNacBooster, BlockPos, BlockPos, int)}, leaving alone
+   * the appliances the test refuses.
+   *
+   * @param mayChange whether the appliance at a position may be linked
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result link(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
+      BlockPos b, int zone, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     loadChunks(world, a, b);
     Result result = new Result();
-    for (BlockPos.MutableBlockPos cell : BlockPos.getAllInBoxMutable(a, b)) {
-      if (!world.isBlockLoaded(cell)) {
-        result.unloaded++;
-        continue;
-      }
-      if (!(world.getBlockState(cell).getBlock() instanceof AbstractBlockFireAlarmSounder)) {
-        continue;
-      }
-      switch (booster.linkAppliance(cell.toImmutable(), zone)) {
+    forEachDevice(world, a, b, result, mayChange,
+        block -> block instanceof AbstractBlockFireAlarmSounder, (cell, block) -> {
+      switch (booster.linkAppliance(cell, zone)) {
         case MOVED_FROM_PANEL:
           result.appliancesMoved++;
           result.appliancesLinked++;
@@ -384,7 +460,7 @@ public final class FireAlarmAreaLink {
         default:
           result.appliancesAlready++;
       }
-    }
+    });
     if (result.changed() > 0) {
       booster.afterBulkLink();
     }
@@ -399,10 +475,24 @@ public final class FireAlarmAreaLink {
    */
   public static Result unlink(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
       BlockPos b) {
+    return unlink(world, booster, a, b, ANYWHERE);
+  }
+
+  /**
+   * As {@link #unlink(World, TileEntityFireAlarmNacBooster, BlockPos, BlockPos)}, leaving alone the
+   * appliances the test refuses.
+   *
+   * @param mayChange whether the appliance at a position may be unlinked
+   *
+   * @throws IllegalArgumentException if the box is larger than {@link #MAX_VOLUME}
+   * @since 2026.12
+   */
+  public static Result unlink(World world, TileEntityFireAlarmNacBooster booster, BlockPos a,
+      BlockPos b, Predicate<BlockPos> mayChange) {
     checkVolume(a, b);
     Result result = new Result();
     // the booster's own list is walked, so nothing in the world needs loading
-    result.unlinked = booster.removeLinkedDevices(p -> inBox(p, a, b));
+    result.unlinked = booster.removeLinkedDevices(p -> inBox(p, a, b) && mayChange.test(p));
     return result;
   }
 
@@ -415,10 +505,7 @@ public final class FireAlarmAreaLink {
       sb.append(" (").append(result.appliancesMoved).append(" moved off its panel)");
     }
     sb.append("; ").append(result.appliancesAlready).append(" already linked");
-    if (result.unloaded > 0) {
-      sb.append("; ").append(result.unloaded).append(" blocks not loaded were skipped");
-    }
-    return sb.toString();
+    return sb.append(result.describeSkipped()).toString();
   }
 
   /**
@@ -457,6 +544,74 @@ public final class FireAlarmAreaLink {
     return loaded;
   }
 
+  private static boolean isPanelDevice(Block block) {
+    return block instanceof BlockFireAlarmNacBooster
+        || block instanceof CsmFireAlarmLink.Follower
+        || block instanceof IFireAlarmPanelFollower
+        || block instanceof AbstractBlockFireAlarmSounder
+        || block instanceof AbstractBlockFireAlarmActivator;
+  }
+
+  /**
+   * Visits every wanted block in the box, chunk section by chunk section. A section that is empty,
+   * or whose palette holds no wanted block, is passed over unread: that is most of any box, and a
+   * building's worth of cells used to be read one world lookup at a time.
+   *
+   * @param result    counts the cells in chunks that are not loaded, and the devices refused
+   * @param mayChange whether the device at a position may be changed
+   * @param wanted    the blocks to visit
+   * @param visitor   takes each one's position and block
+   */
+  private static void forEachDevice(World world, BlockPos a, BlockPos b, Result result,
+      Predicate<BlockPos> mayChange, Predicate<Block> wanted, BiConsumer<BlockPos, Block> visitor) {
+    int minX = Math.min(a.getX(), b.getX());
+    int maxX = Math.max(a.getX(), b.getX());
+    int minY = Math.min(a.getY(), b.getY());
+    int maxY = Math.max(a.getY(), b.getY());
+    int minZ = Math.min(a.getZ(), b.getZ());
+    int maxZ = Math.max(a.getZ(), b.getZ());
+    for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+      for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+        int x0 = Math.max(minX, cx << 4);
+        int x1 = Math.min(maxX, (cx << 4) + 15);
+        int z0 = Math.max(minZ, cz << 4);
+        int z1 = Math.min(maxZ, (cz << 4) + 15);
+        Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
+        if (chunk == null) {
+          result.unloaded += (x1 - x0 + 1) * (z1 - z0 + 1) * (maxY - minY + 1);
+          continue;
+        }
+        for (ExtendedBlockStorage section : chunk.getBlockStorageArray()) {
+          if (section == Chunk.NULL_BLOCK_STORAGE || section.isEmpty()) {
+            continue;
+          }
+          int y0 = Math.max(minY, section.getYLocation());
+          int y1 = Math.min(maxY, section.getYLocation() + 15);
+          if (y0 > y1 || !CsmSectionPalette.mayContain(section.getData(),
+              state -> wanted.test(state.getBlock()))) {
+            continue;
+          }
+          for (int y = y0; y <= y1; y++) {
+            for (int z = z0; z <= z1; z++) {
+              for (int x = x0; x <= x1; x++) {
+                Block block = section.get(x & 15, y & 15, z & 15).getBlock();
+                if (!wanted.test(block)) {
+                  continue;
+                }
+                BlockPos pos = new BlockPos(x, y, z);
+                if (mayChange.test(pos)) {
+                  visitor.accept(pos, block);
+                } else {
+                  result.refused++;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   /** The appliances on a panel's NAC boosters that are loaded: a panel link leaves them there. */
   private static Set<BlockPos> appliancesOnBoosters(World world,
       TileEntityFireAlarmControlPanel panel) {
@@ -474,11 +629,9 @@ public final class FireAlarmAreaLink {
 
   /** One line for chat after {@link #interconnect}. */
   public static String describeInterconnect(Result result) {
-    String text = "Interconnected " + result.initiatingLinked + " alarm"
+    return "Interconnected " + result.initiatingLinked + " alarm"
         + (result.initiatingLinked == 1 ? "" : "s") + "; " + result.initiatingAlready
-        + " already were";
-    return result.unloaded > 0 ? text + "; " + result.unloaded
-        + " blocks not loaded were skipped" : text;
+        + " already were" + result.describeSkipped();
   }
 
   private static void checkVolume(BlockPos a, BlockPos b) {

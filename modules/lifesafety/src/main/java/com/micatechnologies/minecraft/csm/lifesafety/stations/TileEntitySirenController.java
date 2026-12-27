@@ -118,6 +118,21 @@ public class TileEntitySirenController extends AbstractTickableTileEntity implem
   }
 
   @Override
+  public boolean unlink(BlockPos pos) {
+    if (!sirens.remove(pos)) {
+      return false;
+    }
+    if (world != null && !world.isRemote && world.isBlockLoaded(pos)) {
+      TileEntity te = world.getTileEntity(pos);
+      if (te instanceof TileEntityWarningSiren) {
+        ((TileEntityWarningSiren) te).sound(SirenSignal.NONE);
+      }
+    }
+    markDirty();
+    return true;
+  }
+
+  @Override
   public String describe() {
     return "warning siren controller";
   }

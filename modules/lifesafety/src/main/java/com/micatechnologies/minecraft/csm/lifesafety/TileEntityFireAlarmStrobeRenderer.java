@@ -488,11 +488,13 @@ public class TileEntityFireAlarmStrobeRenderer
    * How dark it is at a position, 0 (bright) to 1 (pitch black).
    *
    * <p>Skylight is discounted by the world's current subtraction, so a room open to the sky goes
-   * dark at night the way it should rather than reading as permanently lit.</p>
+   * dark at night the way it should rather than reading as permanently lit. It has to be worked
+   * out here: a client's {@code getSkylightSubtracted} is always 0.</p>
    */
   private static float darkness(World world, BlockPos pos) {
     int blockLight = world.getLightFor(EnumSkyBlock.BLOCK, pos);
-    int skyLight = world.getLightFor(EnumSkyBlock.SKY, pos) - world.getSkylightSubtracted();
+    int skyLight = world.getLightFor(EnumSkyBlock.SKY, pos)
+        - world.calculateSkylightSubtracted(1.0f);
     float light = Math.max(blockLight, Math.max(skyLight, 0));
     if (light >= DARK_FULL_LIGHT) {
       return 0.0f;

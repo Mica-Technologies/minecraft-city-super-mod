@@ -135,12 +135,31 @@ public class ItemFireExtinguisher extends AbstractItem {
           SoundCategory.PLAYERS, 0.3F, 1.6F);
     }
     if (count % 2 == 0) {
-      putOut(world, eye, look);
+      putOut(world, user, stack, eye, look);
     }
   }
 
-  /** Puts out the fire blocks and burning entities in the spray's cone. */
-  private static void putOut(World world, Vec3d eye, Vec3d look) {
+  /** Whether nothing solid stands between the nozzle and a point. */
+  private static boolean reaches(World world, Vec3d eye, Vec3d target) {
+    return world.rayTraceBlocks(eye, target, false, true, false) == null;
+  }
+
+  /** Whether a player may put out the fire at a position; anything but a player may. */
+  private static boolean mayPutOut(World world, EntityLivingBase user, ItemStack stack,
+      BlockPos pos) {
+    if (!(user instanceof EntityPlayer)) {
+      return true;
+    }
+    EntityPlayer player = (EntityPlayer) user;
+    return player.canPlayerEdit(pos, EnumFacing.UP, stack) && world.isBlockModifiable(player, pos);
+  }
+
+  /**
+   * Puts out the fire blocks and burning entities in the spray's cone that the spray reaches: a
+   * wall stops it, and so does a place the player may not build in.
+   */
+  private static void putOut(World world, EntityLivingBase user, ItemStack stack, Vec3d eye,
+      Vec3d look) {
     int r = (int) Math.ceil(REACH);
     BlockPos centre = new BlockPos(eye);
     for (BlockPos p : BlockPos.getAllInBoxMutable(centre.add(-r, -r, -r), centre.add(r, r, r))) {
@@ -150,7 +169,8 @@ public class ItemFireExtinguisher extends AbstractItem {
       Vec3d to = new Vec3d(p.getX() + 0.5 - eye.x, p.getY() + 0.5 - eye.y,
           p.getZ() + 0.5 - eye.z);
       double d = to.length();
-      if (d <= REACH + 0.5 && d > 0 && to.dotProduct(look) / d >= CONE_COS) {
+      if (d <= REACH + 0.5 && d > 0 && to.dotProduct(look) / d >= CONE_COS
+          && mayPutOut(world, user, stack, p) && reaches(world, eye, eye.add(to))) {
         world.setBlockToAir(p.toImmutable());
       }
     }
@@ -162,7 +182,8 @@ public class ItemFireExtinguisher extends AbstractItem {
       }
       Vec3d to = e.getPositionVector().add(0, e.height / 2, 0).subtract(eye);
       double d = to.length();
-      if (d <= REACH && d > 0 && to.dotProduct(look) / d >= CONE_COS) {
+      if (d <= REACH && d > 0 && to.dotProduct(look) / d >= CONE_COS
+          && reaches(world, eye, eye.add(to))) {
         e.extinguish();
       }
     }
