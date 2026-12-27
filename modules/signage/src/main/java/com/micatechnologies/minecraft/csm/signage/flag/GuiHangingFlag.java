@@ -124,7 +124,8 @@ public class GuiHangingFlag extends GuiScreen {
       if (index < found.size()) {
         preset = found.get(index).id;
         // choosing a flag is choosing it over the design
-        design.setText("");
+        custom = "";
+        design.setText(custom);
         refresh();
       }
     }
@@ -147,6 +148,8 @@ public class GuiHangingFlag extends GuiScreen {
       return;
     }
     if (design.textboxKeyTyped(typedChar, keyCode)) {
+      // Kept here too: the text box is made again when the window changes size.
+      custom = design.getText();
       return;
     }
     super.keyTyped(typedChar, keyCode);

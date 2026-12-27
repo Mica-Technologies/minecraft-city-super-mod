@@ -67,6 +67,26 @@ public class TileEntityHangingFlag extends AbstractTileEntity {
    * @param newCustom a design, empty for none, or null to keep the one it has
    */
   public void set(String newPreset, String newCustom) {
+    apply(newPreset, newCustom);
+    if (world != null) {
+      markDirtySync(world, pos, true);
+    }
+  }
+
+  /**
+   * Gives a flag placed this same tick its preset. It goes to the clients behind the block itself;
+   * sent at once, as {@link #set} does, it would reach them first and be dropped with an error.
+   *
+   * @param newPreset a preset's id
+   */
+  void setAsPlaced(String newPreset) {
+    apply(newPreset, "");
+    if (world != null) {
+      markDirtyQueueSync(world, pos);
+    }
+  }
+
+  private void apply(String newPreset, String newCustom) {
     if (newPreset != null && FlagCatalogue.get().find(newPreset) != null) {
       preset = newPreset.toLowerCase(java.util.Locale.ROOT);
     }
@@ -80,9 +100,12 @@ public class TileEntityHangingFlag extends AbstractTileEntity {
         }
       }
     }
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+  }
+
+  /** Only the rod is baked, and nothing here changes it. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
   }
 
   /** Whether this is the large flag; the small one otherwise. */

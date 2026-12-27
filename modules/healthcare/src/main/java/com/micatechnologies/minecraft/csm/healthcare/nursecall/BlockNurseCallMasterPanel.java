@@ -108,6 +108,13 @@ public class BlockNurseCallMasterPanel extends BlockHealthcare implements ICsmTi
     return true;
   }
 
+  /** One taken away takes its links with it. */
+  @Override
+  public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+    NurseCallNetwork.onBlockGone(world, pos, NurseCallNetwork.Kind.PANEL);
+    super.breakBlock(world, pos, state);
+  }
+
   @Override
   public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
     super.onBlockAdded(world, pos, state);

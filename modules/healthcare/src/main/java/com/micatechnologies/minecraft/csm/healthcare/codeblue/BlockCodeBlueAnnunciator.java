@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.healthcare.codeblue;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcare;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareSounds;
@@ -68,7 +69,9 @@ public class BlockCodeBlueAnnunciator extends BlockHealthcare {
    * @param called whether an active button is linked to it
    */
   void update(World world, BlockPos pos, IBlockState state, boolean called) {
-    boolean on = called || world.isBlockPowered(pos);
+    // With part of its surroundings not loaded, it keeps the power it last saw.
+    boolean on = called
+        || CsmChunks.isBlockPoweredIfLoaded(world, pos, state.getValue(ACTIVE));
     if (on == state.getValue(ACTIVE)) {
       return;
     }
@@ -93,6 +96,12 @@ public class BlockCodeBlueAnnunciator extends BlockHealthcare {
     if (world.isRemote || !state.getValue(ACTIVE)) {
       return;
     }
+    // The code may have been reset while this chunk was not loaded: ask before chiming.
+    CodeBlueNetwork.get(world).refresh(world, pos);
+    IBlockState now = world.getBlockState(pos);
+    if (now.getBlock() != this || !now.getValue(ACTIVE)) {
+      return;
+    }
     chime(world, pos);
     world.scheduleBlockUpdate(pos, this, CHIME_TICKS, 0);
   }
@@ -104,6 +113,13 @@ public class BlockCodeBlueAnnunciator extends BlockHealthcare {
     if (!world.isRemote) {
       CodeBlueNetwork.get(world).refresh(world, pos);
     }
+  }
+
+  /** One taken away takes its links with it. */
+  @Override
+  public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+    CodeBlueNetwork.onBlockGone(world, pos, BlockCodeBlueAnnunciator.class);
+    super.breakBlock(world, pos, state);
   }
 
   @Override

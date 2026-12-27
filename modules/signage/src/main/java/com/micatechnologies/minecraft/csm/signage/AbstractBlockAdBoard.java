@@ -269,7 +269,10 @@ public abstract class AbstractBlockAdBoard extends AbstractBlock {
     return EnumPushReaction.BLOCK;
   }
 
-  /** Any block of a board opens the board's screen. */
+  /**
+   * Any block of a board opens the board's screen. A part left behind by a board that is gone goes
+   * too, with the parts joined to it.
+   */
   @Override
   public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state,
       EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY,
@@ -279,6 +282,9 @@ public abstract class AbstractBlockAdBoard extends AbstractBlock {
     }
     if (worldIn.isRemote) {
       SignageGuiProvider.open(playerIn, worldIn, pos);
+    } else if (role() != Role.CONTROLLER && playerIn.capabilities.allowEdit
+        && worldIn.isBlockModifiable(playerIn, pos)) {
+      AdBoards.clearOrphans(worldIn, pos, state);
     }
     return true;
   }

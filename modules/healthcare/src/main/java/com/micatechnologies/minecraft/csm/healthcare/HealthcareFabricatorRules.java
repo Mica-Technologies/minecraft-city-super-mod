@@ -80,6 +80,9 @@ public final class HealthcareFabricatorRules {
     if (registryName.endsWith("_sign")) {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SIGN_BLANK, 1));
     }
+    if ("iv_pole".equals(registryName)) {
+      return null; // a pole: Core prices it by its name
+    }
     return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
         FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
   }

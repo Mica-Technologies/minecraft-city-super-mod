@@ -35,6 +35,9 @@ public class TileEntityAdBoardRenderer extends TileEntitySpecialRenderer<TileEnt
   /** LEDs per block along each side of a screen. */
   private static final int LEDS_PER_BLOCK = 8;
 
+  /** How long before a change, in ticks, a server ad is asked for, so it is ready in time. */
+  private static final int ASK_AHEAD = 40;
+
   /** How bright a lit screen is at night: signs are dimmed after dark. */
   private static final float NIGHT_DIM = 0.78F;
 
@@ -131,6 +134,12 @@ public class TileEntityAdBoardRenderer extends TileEntitySpecialRenderer<TileEnt
       float partialTicks, float bright) {
     // A server ad not yet downloaded is drawn as the house ad, and asked for.
     AdEntry now = ServerAdImages.shown(back ? te.showingBack(time) : te.showing(time));
+    if (te.getRotation() != AdRotation.SINGLE && time > 0) {
+      long left = te.stepTicks() - Math.floorMod(time, te.stepTicks());
+      if (left <= ASK_AHEAD) {
+        ServerAdImages.shown(back ? te.showingBack(time + left) : te.showing(time + left));
+      }
+    }
     AdTransition transition = te.getTransition();
     double p = 1.0;
     AdEntry was = null;

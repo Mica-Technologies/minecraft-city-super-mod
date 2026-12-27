@@ -38,7 +38,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * </ul>
  *
  * <p>A cell that is not free is skipped, with its preset, so the row keeps its rhythm. Outside
- * creative each flag hung takes a flag of that size from the inventory.</p>
+ * creative each flag hung takes a flag of that size from the inventory, and a row that runs out of
+ * them is carried on by the next.</p>
  *
  * @since 2026.12
  */
@@ -155,12 +156,14 @@ public class ItemFlagRowHanger extends AbstractItem {
     String from = null;
     String to = null;
     Item cost = Item.getItemFromBlock(block);
-    for (int i = 0; i < count(stack); i++) {
+    int count = count(stack);
+    int i = 0;
+    for (; i < count; i++) {
       BlockPos at = first.offset(along, i * spacing(stack));
       FlagCatalogue.Flag flag = flags.get(Math.floorMod(index + i, flags.size()));
       if (!world.isBlockLoaded(at) || !world.isValid(at)
           || !world.getBlockState(at).getBlock().isReplaceable(world, at)
-          || !player.canPlayerEdit(at, side, stack)) {
+          || !player.canPlayerEdit(at, side, stack) || !world.isBlockModifiable(player, at)) {
         continue;
       }
       if (!player.capabilities.isCreativeMode
@@ -170,7 +173,7 @@ public class ItemFlagRowHanger extends AbstractItem {
       world.setBlockState(at, state, 3);
       TileEntity te = world.getTileEntity(at);
       if (te instanceof TileEntityHangingFlag) {
-        ((TileEntityHangingFlag) te).set(flag.id, "");
+        ((TileEntityHangingFlag) te).setAsPlaced(flag.id);
       }
       hung++;
       from = from == null ? flag.name : from;
@@ -180,7 +183,8 @@ public class ItemFlagRowHanger extends AbstractItem {
       player.sendStatusMessage(new TextComponentTranslation("csm.flag.row.blocked"), true);
       return EnumActionResult.FAIL;
     }
-    tag(stack).setInteger(NEXT_KEY, Math.floorMod(index + count(stack), flags.size()));
+    // Only as far as the row got: with the flags run out, the next row goes on from here.
+    tag(stack).setInteger(NEXT_KEY, Math.floorMod(index + i, flags.size()));
     player.sendStatusMessage(new TextComponentTranslation("csm.flag.row.placed", hung, from, to),
         true);
     return EnumActionResult.SUCCESS;

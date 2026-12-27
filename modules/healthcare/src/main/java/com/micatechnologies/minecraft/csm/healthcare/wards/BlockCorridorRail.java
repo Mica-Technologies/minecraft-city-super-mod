@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.healthcare.wards;
 
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcare;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyEnum;
@@ -44,7 +45,7 @@ public class BlockCorridorRail extends BlockHealthcare {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 

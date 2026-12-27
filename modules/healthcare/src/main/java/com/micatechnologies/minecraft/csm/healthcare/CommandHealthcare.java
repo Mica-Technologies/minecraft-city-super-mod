@@ -11,6 +11,7 @@ import com.micatechnologies.minecraft.csm.healthcare.wards.BlockCurtainTrack;
 import com.micatechnologies.minecraft.csm.healthcare.wards.CubicleCurtains;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
@@ -370,7 +371,7 @@ public class CommandHealthcare extends CommandBase {
       throw new CommandException("No nurse call block at " + NurseCallNetwork.describe(pos)
           + ".");
     }
-    say(sender, "Nurse call " + kind.name().toLowerCase() + " at "
+    say(sender, "Nurse call " + kind.name().toLowerCase(Locale.ROOT) + " at "
         + NurseCallNetwork.describe(pos) + ":");
     if (kind == NurseCallNetwork.Kind.MONITOR) {
       BlockPos panel = net.panelOfMonitor(pos);

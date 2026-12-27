@@ -1,6 +1,7 @@
 chat.csm.adboard.blocked=The board cannot be built there: %4$s is in the way at %1$s, %2$s, %3$s.
 chat.csm.adboard.items=Growing the board takes %1$s more %2$s.
 chat.csm.adboard.outside=The board cannot be built there: it would reach outside the world.
+chat.csm.adboard.protected=The board cannot be built there: you may not build on part of that area.
 chat.csm.adboard.tags=The board cannot be built there: it would touch too many other boards.
 chat.csm.adboard.unloaded=The board cannot be built there: part of it is not loaded.
 csm.flag.cmd.none=No hanging flag at %s, %s, %s

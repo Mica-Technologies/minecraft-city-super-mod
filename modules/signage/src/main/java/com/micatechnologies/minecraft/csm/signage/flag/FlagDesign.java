@@ -190,6 +190,10 @@ public final class FlagDesign {
       return text.substring(0, 16) + "...";
     }
     String[] parts = text.trim().split(";");
+    if (parts.length == 0) {
+      // Nothing but semicolons: split drops the empty parts at the end, here every one.
+      return text.trim();
+    }
     if (parts.length - 1 > MAX_LAYERS) {
       return parts[MAX_LAYERS + 1].trim();
     }

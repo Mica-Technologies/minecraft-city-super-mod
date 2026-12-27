@@ -1,6 +1,7 @@
 chat.csm.adboard.blocked=Tavlan kan inte byggas där: %4$s står i vägen vid %1$s, %2$s, %3$s.
 chat.csm.adboard.items=Att förstora tavlan kräver %1$s till %2$s.
 chat.csm.adboard.outside=Tavlan kan inte byggas där: den skulle nå utanför världen.
+chat.csm.adboard.protected=Tavlan kan inte byggas där: du får inte bygga på en del av det området.
 chat.csm.adboard.tags=Tavlan kan inte byggas där: den skulle röra för många andra tavlor.
 chat.csm.adboard.unloaded=Tavlan kan inte byggas där: en del av den är inte laddad.
 csm.flag.cmd.none=Ingen hängande flagga vid %s, %s, %s

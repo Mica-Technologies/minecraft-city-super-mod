@@ -52,6 +52,8 @@ public class TileEntityAdBoard extends AbstractTileEntity {
   /** The ads the rotation draws from, rebuilt when the rotation or category changes. */
   private transient List<AdEntry> pool;
   private transient int poolGeneration;
+  /** For a board of one ad, the ad after it, which its back shows; kept as the pool is. */
+  private transient AdEntry nextAd;
   private transient AxisAlignedBB renderBox;
 
   /** The last shuffle worked out, for the round it is good for. */
@@ -92,7 +94,7 @@ public class TileEntityAdBoard extends AbstractTileEntity {
     } else if (kind.isFixedSize()) {
       transition = AdTransition.SLIDE;
     }
-    pool = null;
+    forgetPool();
   }
 
   /**
@@ -196,9 +198,12 @@ public class TileEntityAdBoard extends AbstractTileEntity {
       return showing(worldTime);
     }
     if (rotation == AdRotation.SINGLE) {
-      List<AdEntry> ads = AdLibrary.get().rotation();
-      int at = ads.indexOf(AdLibrary.get().resolve(adId));
-      return ads.isEmpty() ? showing(worldTime) : ads.get((at + 1) % ads.size());
+      AdEntry front = pool().get(0);
+      if (nextAd == null) {
+        List<AdEntry> ads = AdLibrary.get().rotation();
+        nextAd = ads.isEmpty() ? front : ads.get((ads.indexOf(front) + 1) % ads.size());
+      }
+      return nextAd;
     }
     return showing(worldTime + AdRotation.clampInterval(interval) * 20L);
   }
@@ -212,7 +217,12 @@ public class TileEntityAdBoard extends AbstractTileEntity {
     this.interval = AdRotation.clampInterval(interval);
     this.fit = fit;
     this.light = light;
-    this.pool = null;
+    forgetPool();
+  }
+
+  private void forgetPool() {
+    pool = null;
+    nextAd = null;
   }
 
   void setPowered(boolean powered) {
@@ -229,6 +239,7 @@ public class TileEntityAdBoard extends AbstractTileEntity {
     AdLibrary library = AdLibrary.get();
     if (pool == null || poolGeneration != library.generation()) {
       poolGeneration = library.generation();
+      nextAd = null;
       List<AdEntry> ads;
       if (rotation == AdRotation.SINGLE) {
         ads = Collections.singletonList(library.resolve(adId));
@@ -331,8 +342,8 @@ public class TileEntityAdBoard extends AbstractTileEntity {
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    width = clamp(compound.getInteger(KEY_WIDTH), 1, 64);
-    height = clamp(compound.getInteger(KEY_HEIGHT), 1, 64);
+    width = clamp(compound.getInteger(KEY_WIDTH), 1, AdBoards.MAX_SIDE);
+    height = clamp(compound.getInteger(KEY_HEIGHT), 1, AdBoards.MAX_SIDE);
     align = AdBoardAlign.fromOrdinal(compound.getByte(KEY_ALIGN));
     adId = trim(compound.getString(KEY_AD));
     rotation = AdRotation.fromOrdinal(compound.getByte(KEY_ROTATION));
@@ -344,7 +355,7 @@ public class TileEntityAdBoard extends AbstractTileEntity {
     powered = compound.getBoolean(KEY_POWERED);
     back = AdBack.fromOrdinal(compound.getByte(KEY_BACK));
     transition = AdTransition.fromOrdinal(compound.getByte(KEY_TRANSITION));
-    pool = null;
+    forgetPool();
     renderBox = null;
   }
 

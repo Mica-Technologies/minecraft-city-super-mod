@@ -95,12 +95,13 @@ public class BlockNurseCallDevice extends BlockHealthcare
     }
   }
 
-  /** A device taken away while calling ends its call. */
+  /** A device taken away ends its call and takes its link with it. */
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
     if (!world.isRemote && state.getValue(CALLING)) {
       NurseCallNetwork.get(world).setCalling(world, pos, false);
     }
+    NurseCallNetwork.onBlockGone(world, pos, NurseCallNetwork.Kind.DEVICE);
     super.breakBlock(world, pos, state);
   }
 

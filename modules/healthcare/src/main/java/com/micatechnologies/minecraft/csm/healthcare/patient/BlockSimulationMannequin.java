@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcarePair;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
 import com.micatechnologies.minecraft.csm.healthcare.wards.BlockHospitalBed;
 import com.micatechnologies.minecraft.csm.healthcare.wards.BlockHospitalBedFoot;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
@@ -78,7 +79,7 @@ public class BlockSimulationMannequin extends BlockHealthcare {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
