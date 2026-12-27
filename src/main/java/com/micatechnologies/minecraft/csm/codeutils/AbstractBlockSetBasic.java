@@ -49,7 +49,7 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
     // The variants get the arguments themselves, not the fields read back: Block stores its
     // resistance and light level already converted, and would convert them a second time.
     this.fence = new BlockSetVariantFence(soundType, harvestToolClass, harvestLevel, hardness,
-        resistance, lightLevel, lightOpacity);
+        resistance, lightLevel);
     this.slab = new BlockSetVariantSlab(soundType, harvestToolClass, harvestLevel, hardness,
         resistance, lightLevel, lightOpacity);
     this.stairs = new BlockSetVariantStairs(soundType, harvestToolClass, harvestLevel, hardness,
@@ -83,9 +83,10 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
      * @since 1.0
      */
     BlockSetVariantFence(SoundType soundType, String harvestToolClass, int harvestLevel,
-        float hardness, float resistance, float lightLevel, int lightOpacity) {
+        float hardness, float resistance, float lightLevel) {
+      // Light passes a fence, however solid the block it matches.
       super(AbstractBlockSetBasic.this.material, soundType,
-          harvestToolClass, harvestLevel, hardness, resistance, lightLevel, lightOpacity);
+          harvestToolClass, harvestLevel, hardness, resistance, lightLevel, 0);
     }
 
     /**

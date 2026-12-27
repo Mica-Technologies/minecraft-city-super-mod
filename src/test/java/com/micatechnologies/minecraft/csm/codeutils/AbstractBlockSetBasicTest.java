@@ -92,6 +92,13 @@ class AbstractBlockSetBasicTest {
   }
 
   @Test
+  @SuppressWarnings("deprecation")
+  void lightPassesTheFence() {
+    Block fence = variant("_fence");
+    assertEquals(0, fence.getLightOpacity(fence.getDefaultState()));
+  }
+
+  @Test
   void aDoubleSlabIsTwoOfItsOwnSlab() {
     AbstractBlockSlab single = (AbstractBlockSlab) variant("_slab");
     AbstractBlockSlab pair = (AbstractBlockSlab) variant("_slab_double");
