@@ -87,7 +87,8 @@ cases where a dryer block is broken or unloaded while active.
 **Right-click behavior** (both client and server):
 
 1. Determines which "bar" the player clicked based on the hit position. The block's facing
-   direction selects the axis: `hitZ` for East/West facing, `hitX` for North/South facing.
+   direction selects the axis: `hitZ` for East/West facing, `hitX` for North/South facing,
+   counted from the other end for South and West, as the model is turned.
 2. Maps the position to one of 6 bars (indices 0-5) using `(int)(position * 6)`, clamped to
    the valid range.
 3. Each bar maps to a note value from the `NOTES` array: `{0, 4, 7, 12, 16, 19}` (a
@@ -108,7 +109,11 @@ cases where a dryer block is broken or unloaded while active.
 - **Sneak + click:** plays `FurnishingsSounds.OLDRECORDPLAYER2` (`csm:oldrecordplayer2`) --
   track 2.
 
-Both tracks play at volume 1.0, pitch 1.0.
+- **Either click while a record plays:** stops it. Breaking the block stops it too.
+
+Both tracks play at volume 1.0, pitch 1.0. The server remembers when each player's record ends (in
+memory only) and sends `RecordPlayerPacket` to start or stop it; each client keeps the sound it
+started (`RecordPlayerPacketHandler`), so stopping one record player leaves the others playing.
 
 ## Block Inventory
 
@@ -382,7 +387,7 @@ The bathroom, a commercial restroom's fittings and the laundry follow, drawn by
   along the tub to the taps.
 - `BlockShower` (a `BlockResidentialTall`, glass-fronted: see Market & Store) and
   `BlockShowerHead` (a wall head at the top of its block) spray while `on` (stored): the block
-  schedules its own update every two ticks, and `ShowerSpray` sends one particle packet of
+  schedules its own update every four ticks, and `ShowerSpray` sends one particle packet of
   water (block dust of water, which the client tints and lets fall) from the rose and a splash
   where it lands, and replays the two-second spray loop every forty ticks. No tile entity, and
   nothing ticks while it is off. Only the tray and the glass collide, so a player walks into the
@@ -597,7 +602,10 @@ The living room's extras follow, drawn by `gen_furniture_living.py` (textures an
   powered rails, hoppers, wire, repeaters and comparators) to link it, sneak-right-click the air
   or any other block to clear it, then place the switch anywhere within 32 blocks in the same
   dimension (`TileEntityLightSwitch` keeps the link; a sneak-right-click with an empty hand says
-  what it is linked to). Switched on, it puts a hidden relay (`BlockSwitchRelay`, in the hidden
+  what it is linked to). The link is checked as the switch is placed: the target must still be
+  such a block, and the player must be allowed to build there (vanilla's checks and a place event,
+  so a land claim can refuse). After that anyone may work the switch, as with redstone. Switched
+  on, it puts a hidden relay (`BlockSwitchRelay`, in the hidden
   tab: invisible, no box, not breakable by a player, replaceable by a placed block) in a free
   cell beside the linked block, which powers that block alone, weakly and strongly, as a lever
   its wall; switched off or broken, it takes the relay away. A relay removes itself when the
@@ -1310,7 +1318,9 @@ The traps:
 ## Sound Assets
 
 All custom sounds are declared in `FurnishingsSounds.java` (handed to Core's registrar by `CsmFurnishings.preInit`) and defined in `sounds.json`. Every
-entry uses `"stream": false` (loaded into memory, not streamed).
+entry uses `"stream": false` (loaded into memory, not streamed) except `oldrecordplayer`, a
+three-minute track that would take about 16 MB decoded. A streamed sound takes one of the game's
+few streaming channels, so short and looping sounds stay in memory.
 
 | Sound Event ID | FurnishingsSounds Enum | Used By | OGG File |
 |---|---|---|---|

@@ -69,7 +69,11 @@ in under 100 ms; 96% of CSM's items price from their parts.
 - refused: blocked items, a container still holding items (a filled shulker box, a backpack),
   anything worth nothing.
 
-Keys ignore NBT, so every potion is one value (the file can set it).
+Keys ignore NBT, so every potion with an effect is one value (the file can set it). A potion with
+none (water, awkward, thick, mundane) is worth its glass bottle (`PawnValuation.pricedAs`): water is
+free, so at a brewed potion's value filling bottles was free money. An override for potions counts
+for these too. A recipe with a slot nothing can fill (an ore name with no items) is left out,
+since it cannot be crafted and would price its output too low.
 
 ## Paying (`PawnEconomy`, `PawnTrade`, `PawnLedger`)
 
@@ -89,8 +93,11 @@ selling cheap things still earns something.
 
 The **ledger** is the save's global data (`csm_pawn`): each player's emerald remainder, the day
 and what they were paid on it, and what they are **owed**: a payout for an offline player (a
-claimed bin fed by a hopper) is owed and paid at their next login (`PawnEvents`). It is all in
-money, so adding or dropping SUM never reinterprets it.
+claimed bin fed by a hopper), or one SUM refused, is owed and paid at their next login
+(`PawnEvents`), when they open a pawn counter, or after the next payment that goes through,
+whichever is first. An online player is told when something is first owed. It is all in
+money, so adding or dropping SUM never reinterprets it. A record is saved only while it still
+means something: a remainder, a debt, or payouts made today.
 
 ## The counter (`ContainerPawnCounter`, `GuiPawnCounter`)
 
@@ -105,10 +112,13 @@ counter keeps what it buys in its 27 slots (`TileEntityPawnCounter`, `pr`) and a
 opens GUI 61: a click buys one of a slot's items, a shift-click the stack, at value x
 `resaleMarkup` (1.5), money or whole emeralds rounded up. The price is always above the payout,
 so buying back and pawning again never makes money. A buy that does not fit in the buyer's
-main inventory is refused before anything is charged (`InventoryRoom`, #443). The price goes
+main inventory is refused before anything is charged (`InventoryRoom`, #443), and so is one
+whose slot, price or count is no longer what the screen showed (`TradeOffer`, as at a shop's
+counter). The price goes
 nowhere: the counter is the
 server's and keeps no till. Its stock is reached only through that screen; it offers hoppers no
-item handler. An admin breaking the counter drops its stock.
+item handler. An admin breaking the counter drops its stock. A copied counter or bin brings no
+stock or payee along, and the Wither and the dragon can't destroy either.
 
 ## The drop-off bin (`TileEntityPawnDropBin`)
 
@@ -181,4 +191,4 @@ item handler. An admin breaking the counter drops its stock.
 - Prices that fall as a server sinks lots of one item.
 - Other mods' machine recipes (grinders, IV's part benches, the external road mod's
   workbench): their items take the default; a server sets the ones it cares about.
-- Values by NBT (potion types, IV vehicles by definition).
+- Values by NBT (one brewed potion against another, IV vehicles by definition).

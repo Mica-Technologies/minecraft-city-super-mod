@@ -92,9 +92,9 @@ looking at the window -- so they turn with it.
   512). A new blind comes out closed.
 - **Redstone closes it and taking the signal away opens it**, as a motorised shade does, acting
   only when the signal at a block changes -- so a blind closed by hand is not opened by a neighbour
-  being placed. There is no metadata bit left for the power (facing and state fill all four), so
-  what was powered is remembered in memory while the world is loaded; after a restart a blind left
-  closed by a signal that has since gone stays closed until clicked.
+  being placed. A joined blind has one signal: it opens when the last of its blocks loses power.
+  There is no metadata bit left for the power (facing and state fill all four), so what was powered
+  is kept in the world's save (`DoorPower`).
 - **Light** comes from the stored state (`getLightOpacity`), so it updates when the state is set.
   A blind draws itself with its neighbours' light (`getUseNeighborBrightness`), or a closed blackout
   shade, which has none of its own, would draw black.

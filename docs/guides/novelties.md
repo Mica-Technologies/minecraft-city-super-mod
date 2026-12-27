@@ -35,8 +35,8 @@ Air hockey and ping pong, in the Gaming tab.
 |---|---|
 | **Water dispensers** | Fill a container |
 | **Hand dryer** | Runs, with particles |
-| **Xylophone** | Plays a note |
-| **Record player** | Plays a record |
+| **Xylophone** | Plays the note of the bar you click |
+| **Record player** | Plays a record; sneak + right-click plays the other one. Right-click again to stop it |
 
 ## Seasonal and decorative
 

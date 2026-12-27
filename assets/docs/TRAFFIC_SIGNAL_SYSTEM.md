@@ -309,7 +309,10 @@ list before adding it, so an overlap move cannot leave a dual-member head in two
   pairs, so one zone can cover two lanes, an L-shaped bay or a curve. When polled, it runs one
   `world.getEntitiesWithinAABB()` per box for `EntityPlayer` and `EntityVillager` and reports,
   per type, the number of **distinct** entities across that type's boxes: a vehicle in two
-  overlapping boxes, or straddling the edge two boxes share, is one vehicle. A one-box zone
+  overlapping boxes, or straddling the edge two boxes share, is one vehicle. A box covers both
+  corner blocks on X and Z (`DetectionBoxes.between`, which the radar speed sign uses too), so a
+  lane one block wide detects; Y runs between the stored corners, the upper of which the zone tool
+  has already raised by 4. A one-box zone
   takes the old single-query path with no set allocated, and the boxes' `AxisAlignedBB`s are
   built once per change rather than every poll. Wrong-way detection
   (`scanEntitiesWithPositions`) covers every main-zone box, each entity once.
@@ -362,7 +365,10 @@ either order). Nothing a tool click does replaces or removes a box: sneak + righ
 sensor to open `SensorConfigGui`, which shows each zone's box count and has a **Remove Last**
 button per zone (the most recently drawn box), a **Clear** per zone (every box) and **Clear
 All Zones**. The `SensorConfigAction` ordinals travel in the packet, so the `REMOVE_LAST_*`
-actions were appended after `ANGLE_RIGHT`. The radar speed sign keeps its single zone, and a
+actions were appended after `ANGLE_RIGHT`. A box may be up to 128 blocks on a side and reach up to
+256 blocks from its sensor (`DetectionBoxes.isAllowed`); the tool refuses a larger one, for the
+radar speed sign too, as a scan visits every chunk its box touches. Corners already saved past
+the limits are kept, and `DetectionBoxes.forScan` scans the part nearest the device. The radar speed sign keeps its single zone, and a
 new box still replaces it.
 
 | Zone | Box 0 corners | Boxes 1..7 |
@@ -443,8 +449,9 @@ Inspired by real-world TAPCO-style wrong way vehicle detection systems. Each cir
 independently:
 
 1. **Sensors** are polled every 0.5s for entities (players/villagers) in the main detection zone.
-2. Entity distance to the sensor block is tracked across ticks. If an entity is **moving closer**
-   to the sensor, that counts as wrong-way approach travel.
+2. Entity distance to the sensor block is tracked across ticks, for each sensor on its own. If an
+   entity is **moving closer** to a sensor, that counts as wrong-way approach travel. A vehicle
+   that passes from one sensor's zone into the next starts from nothing at the next one.
 3. An entity must accumulate at least **3 blocks** of approach distance before triggering — this
    prevents brief pass-throughs (e.g. flying past the zone) from causing false activations.
 4. When triggered, the circuit's **beacon signals** are set to yellow (on). The beacon block's
@@ -463,6 +470,8 @@ independently:
 
 The cabinet runs on redstone. Unpowered, with Power Loss Flash off, it darkens every head it
 drives and stops (`pauseTicking`); with Power Loss Flash on it never stops, and flashes instead.
+Dark means the preemption beacons too, and it lasts: a panel edit made during the outage does not
+relight the heads, and a world loaded during one still darkens heads whose chunks load later.
 
 **Restoration.** When the power returns the controller restarts, as a real one does
 (`onPowerRestored`): it forgets the phase it was showing, and the modes that run an intersection
@@ -558,6 +567,22 @@ these values — cycle button, typed field, clipboard paste — inherits the gua
 moves the whole window upward has to send the maximum first (see
 `SignalControllerVisualGui.pasteRequestableServiceTimes`).
 
+The minimum and maximum green pairs keep the same order, but the value just set wins: raising a
+minimum above its maximum raises the maximum with it, and lowering a maximum below its minimum
+lowers the minimum.
+
+### Typed timings and pasting
+
+The two screens with typed timings share `AbstractSignalTimingGui`: every field follows the
+controller while nobody types in it, and is sent only when its text was changed (Enter, Tab, or a
+click elsewhere), since any timing edit restarts the controller. Escape drops an unfinished edit.
+`SignalTimeFormat` turns ticks into seconds and back without loss, and reads a comma as a point.
+
+**Paste** sends every setting in one `SignalControllerPastePacket`. The server applies them inside
+`TileEntityTrafficSignalController.applyConfigBatch`, which holds the resets back and makes one at
+the end, so the controller restarts once and never runs a half-pasted plan. The names and ranges
+are those of `SignalControllerSetValuePacketHandler.applyValue`.
+
 ### What is linked decides the requestable sequence
 
 The full requestable sequence is: main street flashing don't walk → HAWK pre-flash (flashing
@@ -603,7 +628,8 @@ it puts in a phase.
 2. Right-click the **controller block** to select it (stores controller position, defaults to
    circuit 1)
 3. Right-click **signal blocks** to link them to the selected circuit
-4. Sneak-click to **unlink** a signal from the controller
+4. Sneak-click to **unlink** a signal from the controller. A device that is already linked, or
+   that is not linked to the selected controller, is left alone and the tool says which
 5. Use **ItemSignalConfigurationTool** to edit parameters after linking
 
 ### How Linking Works Internally
@@ -617,9 +643,10 @@ it puts in a phase.
 
 There is **no link range and no device limit**, at any level (issue #286):
 
-- **Distance.** The Signal Link Tool remembers the controller's position per player and looks
-  its tile entity up wherever the player is; nothing compares the device's distance to the
-  controller. A controller in one corner of a 109 x 40 junction links its farthest head, about
+- **Distance.** The Signal Link Tool remembers the controller's position and dimension per player
+  until they log out (`CsmLinkerSelection`), and nothing compares the device's distance to the
+  controller. The controller's chunk does have to be loaded: the tool never loads it, and says so
+  when the controller is too far away. A controller in one corner of a 109 x 40 junction links its farthest head, about
   105 blocks away, exactly like its nearest.
 - **Count.** A circuit's device lists are plain lists, a controller's circuits are a plain list
   (the link tool's sneak-click on the controller steps to circuit *n* + 1 and creates it on the
@@ -785,7 +812,7 @@ Configurable properties:
 | Bulb style | `TrafficSignalBulbStyle` | `getEnforcedBulbStyle()` can lock a style for bi-modal signals. European LED: an evenly lit diffused disc, and arrows lit through a black mask (cells 64-75 of the lens atlas, which grew to 8 x 16 below the original rows so no index moved; tiles from `gen_euro_lenses.py`, see `dev-env-utils/docs/ImageTilerTool.md`). A programmable visibility section ignores the style and draws LED, as it always has |
 | Bulb type | `TrafficSignalBulbType` | Ball / Arrow / Other (affects texture lookup + rotation) |
 | Alternate flash | `TrafficSignalFlashPattern` | `OFF` (lit on the second half-second) / `B` (lit on the first half-second, the wig-wag counterpart of `OFF`) / `C` (rapid five-pulse strobe, shares its timing with the Barlo safety beam) / `D` (the same strobe delayed by one burst length, C's wig-wag counterpart) / `E` and `F` (the `OFF`/`B` pair at 5 Hz instead of 1 Hz: 100 ms lit, 100 ms dark, `E` lit on the second half of each cycle). The 1300 ms strobe cycle holds C's burst at 0-500 ms and D's at 500-1000 ms, so a pair set to C and D alternate and never overlap; the fast cycle divides the slow one, so E and F line up with OFF and B at the top of each second. Persisted as an ordinal under `flsP`; the pre-pattern boolean `altF` migrates to `OFF`/`B` |
-| Aging | boolean | Dims / discolors textures |
+| Aging | boolean | Dims / discolors textures. The server rolls each bulb once per day (on load, and when a controller sets the head) and saves the result |
 | Horizontal orientation | boolean | `allowsHorizontalFlip()` gates whether the toggle is shown |
 | Mount type | `SignalHeadMountType` | `NONE` / `REAR` / `LEFT` / `RIGHT` / `OVERHEAD` / `PLUMBIZER` — see below |
 | Mount color | `TrafficSignalBodyColor` | Reused body-color enum |
@@ -860,8 +887,9 @@ After changing any tile, regenerate the atlas with the `BlankoutBoxAtlasTool`
 
 Each signal head can render a Pelco-style bracket pair directly on the housing, so the
 head can be placed beside a pole without a separate mount block. Rendered by
-`TileEntityTrafficSignalHeadRenderer.renderMount` each frame (outside the cached display
-list so adjacency changes take effect immediately).
+`TileEntityTrafficSignalHeadRenderer.renderMount`, outside the body's cached display list so
+adjacency changes take effect immediately. The side and rear brackets come from display lists
+shared by every head whose brackets look the same.
 
 Mount types:
 - `NONE` — no brackets (default).
@@ -1414,7 +1442,12 @@ All controller state is saved to NBT via `TrafficSignalControllerNBTKeys`:
 - Fault state and messages
 
 Legacy format upgrade is supported via `importPreviousNBTDataFormat()` for backward
-compatibility with older saved worlds.
+compatibility with older saved worlds. A failed upgrade adds no circuits, keeps the old data in
+the save, and is tried again when the chunk next loads.
+
+Outside flash, each phase change marks the controller's chunk for saving, so its phase is saved
+along with its heads' colours. `getUpdateTag` leaves the cached phases, the current phase and the
+ring stage out of what clients are sent: only the server reads them.
 
 ## Advanced (Phase-Based / NEMA) Mode
 
@@ -1752,7 +1785,8 @@ opened from the **ASC-3** button in the visual editor (or by an op/creative play
 controller block). Screens: STATUS (overview + ring diagram), TIMING (per-phase intervals), MAP
 (phase→circuit/movement/recall/ped), COORD (coordination, and the four time-of-day patterns),
 PREEMPT, TSP (transit signal priority), ACT (actuation), OVL (overlaps) and HELP. "Load Std
-8-Phase" auto-assigns phases to circuits by approach facing. Edits travel via `AdvancedSignalControllerConfigPacket` →
+8-Phase" auto-assigns phases to circuits by approach facing, and asks for a second click when there
+is a plan to overwrite. A typed value is saved by ENTER and by leaving its field, tab or panel. Edits travel via `AdvancedSignalControllerConfigPacket` →
 `TileEntityTrafficSignalController.applyAdvancedConfig()`.
 
 ### Implementation
@@ -1823,6 +1857,15 @@ Rules the phase builders follow so the monitor never trips:
   to a different green phase than the one the transitions were built against, the redirect is
   only taken if it passes `findSkippedClearance`; otherwise the stored upcoming phase is used.
 - **Direct rebuild/recall applications** are guarded by `hasVehicleSignalConflict`.
+- **A WALK is never cut** by either of the two above: `cutsWalk` finds a pedestrian head that would
+  go from WALK to DON'T WALK in one step (a turn arrow coming up under recall ends the overlapped
+  walks it crosses). Recall then runs the flashing don't walk first; a redirect falls back to the
+  stored phase.
+- **No-turn blankout signs** share the walk list while lit, but are not pedestrian heads. The
+  flashing don't walk and the lead pedestrian interval take `blankoutSigns(circuits)` and ignore
+  them when deciding whether an interval is needed; a lit sign stays lit through one.
+- **Queue jump heads** are listed as off in every cached phase and in the detection modes, so a
+  lit transit bar goes dark on a fault or a mode change.
 - **A circuit of solid left arrows alone (#289).** Its through phase turns no vehicle head green,
   only walking the other circuits' pedestrians, and NORMAL used to land in it three ways, each a
   junction frozen for as long as a car sat in a left bay: two cars (one each way) out-counted

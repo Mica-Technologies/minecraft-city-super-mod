@@ -9,7 +9,8 @@ devices use a packet-based MovingSound architecture for distance-based volume at
 ## Architecture
 
 Sound playback uses a server-driven, client-rendered approach:
-1. Server TE ticks at a fixed rate and sends `APSSoundPacket` to all clients
+1. The server (a button's tile entity, or a tweeter's block) sends `APSSoundPacket` to the players
+   in hearing range
 2. Client `APSSoundPacketHandler` creates a single-shot `APSMovingSound` per channel
 3. `APSMovingSound` calculates volume based on player distance to source position
 4. Sound plays once (repeat=false), server re-sends at next tick for natural gaps
@@ -42,16 +43,23 @@ APS buttons respond to the crosswalk signal COLOR property:
 | 2 (GREEN) | Walk | Walk sound | `lenOfWalkSound` (varies) |
 | 3 (OFF) | Off | None | — |
 
-Tweeters only play during GREEN (color=2) at their tick rate (40 ticks).
+A walk or clearance sound repeats every sound length **counted from the start of the phase**, not
+on the world clock, so its first play is never cut off by a second one. Buttons whose phase changed
+on the same tick still repeat together. Locate tones do run on the world clock, which is what keeps
+every button in earshot on the same beat.
+
+Tweeters play during GREEN (color=2) only: at once when the walk comes on, again every 80 ticks
+while it lasts, and stopped when it ends. Nothing is scheduled the rest of the time.
 
 A scheme may carry an optional **clearance sound** (`TrafficSignalAPSSoundScheme#getClearanceSound`).
 When it has one, the flashing hand loops that sound exactly as the walk phase loops the walk sound
-(the same channel, restarted every `lenOfClearanceSound` ticks from the server clock) and the
+(the same channel, restarted every `lenOfClearanceSound` ticks from the start of clearance) and the
 locate tone stays silent until the hand goes solid. Only the Canadian melody uses it, for its
 hurried version; every other scheme leaves it null and keeps the locate tone through clearance.
 
 A button saves its scheme as an index into its list, so **new schemes go after "Audio Disabled"**:
-inserting one earlier would silently change the sound of every button already placed.
+inserting one earlier would silently change the sound of every button already placed. Sneak +
+right-click steps a button to its next scheme; that is not a press and places no walk request.
 
 ## APS Devices
 
@@ -180,10 +188,14 @@ checks the cycle visits every plate once). The European buttons draw no MUTCD pl
 
 ### Tweeters
 
-| Block | Sound | Tick Rate |
+| Block | Sound | Repeat |
 |---|---|---|
-| `BlockControllableCrosswalkTweeter1` | crosswalk_cookoo_1 | 40t |
-| `BlockControllableCrosswalkTweeter2` | crosswalk_cookoo_2 | 40t |
+| `BlockControllableCrosswalkTweeter1` | crosswalk_cookoo_1 | 80t |
+| `BlockControllableCrosswalkTweeter2` | crosswalk_cookoo_2 | 80t |
+
+Both extend `AbstractBlockControllableCrosswalkTweeter`, which starts and stops the sound from
+`onSignalColorChanged`, the hook `AbstractBlockControllableSignal` calls after a controller or a
+tool has changed a signal's color.
 
 ## Sound File Profile
 
@@ -288,7 +300,7 @@ clearance timing from the old TE's NBT (`readLearnedClearanceTicksFromNbt`).
 | `controllablecrosswalkmountgray` | single | REAR | NONE | BATTLESHIP_GRAY |
 | `controllablecrosswalkmount90deg` | single | REAR | LEFT_ANGLE | default |
 | `controllablecrosswalkleftmount90deg` | single | LEFT | LEFT_ANGLE | default |
-| `controllablecrosswalkrightmount90deg` | single | RIGHT | RIGHT_ANGLE | default |
+| `controllablecrosswalkrightmount90deg` | single | RIGHT | LEFT_ANGLE | default |
 | `controllablecrosswalkdoublewordedbasemount` | double | BASE | NONE | default |
 | `controllablecrosswalkdoublewordedleftmount` | double | LEFT | NONE | default |
 | `controllablecrosswalkdoublewordedrearmount` | double | REAR | NONE | default |
@@ -316,12 +328,12 @@ afterward with the signal head config tool or the crosswalk config GUI.
 
 ## Rendering Pipeline
 
-`TileEntityCrosswalkSignalNewRenderer` caches the static housing geometry (body + visor) in an
-OpenGL display list keyed per `BlockPos`. The list is recompiled only when the TE sets its dirty
-flag (`isStateDirty()`) or when the cached world light value for that position changes; otherwise
-each frame just replays the list with `glCallList`. The mount bracket, the display-face textures,
-and the countdown overlay are drawn dynamically every frame (they depend on tilt geometry, signal
-color state, and flash timing).
+`TileEntityCrosswalkSignalNewRenderer` draws everything from display lists shared by every
+crosswalk that looks the same (`CsmSharedDisplayLists`): the body and visor, keyed on housing,
+colours, visor and light; the display face, keyed on its atlas tiles; the countdown, keyed on the
+number shown; and the mount arms and stubs. Nothing is kept per position, so a change of a
+signal's settings only changes which lists it asks for, and a countdown stepping on forty signals
+at once compiles its new number once.
 
 ### Three GL Matrix Contexts (tilt compensation)
 

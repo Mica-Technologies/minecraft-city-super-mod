@@ -703,7 +703,13 @@ lights.
   so both edge rows are that one.
 - **Nothing is placed unless every cell is free.** In survival every deck, column block and light
   comes out of the inventory, and nothing is placed unless all of them are there. A canopy is at
-  most 64 a side.
+  most 64 a side. A cell the player may not build in (spawn protection) counts as not free, here
+  and in the other pieces that place several blocks at once.
+- **A refused canopy gives its materials back.** Forge asks claim mods only after the tool has
+  placed everything; if one refuses, Forge removes the blocks and restores the stack in the hand
+  alone. `PlacementRefunds` holds what came out of the rest of the inventory until the end of the
+  tick, and returns it if none of the deck is standing. The full-size stop pole's blades go through
+  it too.
 
 ### Traps
 
@@ -944,7 +950,7 @@ replaceable and editable. Otherwise nothing is placed and the action bar names t
 | `cl` | bool | closed: STATION CLOSED replaces the route lines |
 | `ts` | bool | two-sided; absent means "as the mount suggests" (two-sided unless on a wall). A wall board is always drawn one-sided |
 
-Text is printable ASCII only, since the screen font draws nothing else. Every value goes through
+Text is printable ASCII only: the setters take anything else out. Every value goes through
 the same setters whether it comes from a save, the packet or the GUI, so the caps hold everywhere.
 
 **Editing.** An empty-handed click on any cell opens `GuiBusStopInfo` (GUI id 80, through
@@ -955,9 +961,9 @@ route the routes field reads at that moment (`B 30` shows a B field and a 30 fie
 routes typed they are numbered #1 to #6, the nearest stop's routes in order. A destination
 belongs to its place in the list, so reordering routes means moving destinations too. Save sends one `BusStopInfoPacket`, which is Transit channel
 discriminator 2, appended after the fare packets. The packet follows "Network safety": bounded
-reads of 128 bytes per string, at most 6 destinations, an unknown agency rejected while decoding, `canPlayerReach` first,
-work on the server thread, and the caps applied again through the setters. Reach is the only
-permission, as for the other sign editors.
+reads of 128 bytes per string, at most 6 destinations, an unknown agency rejected while decoding, `mayEdit` first
+(reach, and allowed to change blocks there), work on the server thread, and the caps applied again
+through the setters. No other permission is needed, as for the other sign editors.
 
 ### Agreeing with the stop and the boards
 
@@ -1192,8 +1198,8 @@ items and `ItemTransitCard.consumeTrip`); the screen shows a green tick and `val
 beeps, or a red cross and `validator_deny` sounds for a card with no trips or anything else, and
 the action bar says why. The screen (`light`: 0 idle, 1 accepted, 2 refused, stored in the two
 bits above the facing) goes back to idle after 30 ticks by a scheduled tick; lit, it gives light
-5. Validating opens nothing: pairing a validator with a gate or RCMC's doors is the builder's
-business.
+5. While the tick shows it takes no other fare, so holding the button down pays once. Validating
+opens nothing: pairing a validator with a gate or RCMC's doors is the builder's business.
 
 ### Traps
 
@@ -1844,7 +1850,9 @@ found by a flood fill (at most 512 lights). A click with an empty hand on any li
 of redstone power at any light (on when power comes, off when it goes, the shelters' rule),
 switches the whole circuit; the action bar says how many lights it reached. A light placed next
 to a lit circuit comes on with it. Keep two runways' lights more than eight blocks apart if they
-are to switch separately.
+are to switch separately. One power line along many lights asks each of them in the same tick; the
+circuit is walked once and the rest are answered from that walk (`BlockAirfieldLight.LAST`; the
+canopies do the same in `CanopyLights`).
 
 **The beacon rotates by texture.** Its lens band is an octagon whose eight sides each take their
 own eight-frame animated strip, the frames a step apart from side to side: a side flashes white

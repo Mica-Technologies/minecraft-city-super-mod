@@ -127,6 +127,9 @@ two seconds: `MISSING 2/3 INITIATING 142,7,-2297`.
 - **`ItemFireAlarmConfigTool`** -- Still useful for operating a panel without opening it
   (silence, reset, cycle sound); its `OPEN_GUI` mode was removed when the GUI moved onto the
   block.
+- **Who may use it.** `FireAlarmPanelConfigPacketHandler` takes the keys (ACK, SILENCE, RESOUND,
+  RESET, DRILL) from any player in reach, and the settings (the voice message, the glitch flag)
+  only from one who may build there (`CsmPacketUtils.mayEdit`).
 
 ### Alarm Origin (Annunciation)
 `activateLinkedPanel` reports the initiating device's position and block registry name to the
@@ -193,7 +196,10 @@ worlds predating it heal themselves on first use and need no migration.
 Devices can be **re-linked** freely. `setLinkedPanelPos` returns a `LinkResult`
 (`LINKED` / `RELINKED` / `ALREADY_LINKED`) and the linker reports each outcome; it previously
 refused any device that already had a panel, silently, so the only way to move a pull station was
-to break it.
+to break it. The linkers take the device off the panel it reported to before (`relinkTo`, and in one
+go for a box), or that panel would go on counting it, flashing it and draining it. A panel that was
+not loaded then drops the device itself when it next rebuilds its cache
+(`dropDevicesLinkedElsewhere`).
 
 ### Detectors with a strobe built in
 
@@ -275,7 +281,9 @@ longer delete what a player built under it.
 
 Each flooded position is recorded on the head's tile entity (`wtr`). **Resetting the panel drains
 them**: `setAlarmState(false)` walks the reverse index and calls `clearDischargedWater` on every
-device. Only blocks that are still water are cleared, and water that spread from the discharge
+loaded device. A head whose chunk was not loaded drains at its next look with its panel quiet
+(`drainWhenPanelQuiet`), water in a chunk that is not loaded stays on the list until it is, and a
+head that is broken drains first. Only blocks that are still water are cleared, and water that spread from the discharge
 drains on its own once the sources are gone.
 
 ### Sound Playback
@@ -320,7 +328,9 @@ The ranges are server config (`CsmConfig`, category `fireAlarms`, 8 to 256 block
 `FireAlarmRanges`. The start packet carries the range (`hearingRange`), and the client's falloff
 (`FireAlarmVoiceEvacSound.calculateVolume`) is computed from it, so a client needs no setting of
 its own. `CsmFireAlarmQuery.MAX_HEARING_RANGE` and `HORN_HEARING_RANGE` are the defaults;
-`getMaxHearingRange()` and `getHornHearingRange()` are the ranges in force.
+`getMaxHearingRange()` and `getHornHearingRange()` are the ranges in force. The query answers for
+the appliances that sound or flash: those in a zone in alarm, silenced or not, and for the storm
+warning the speakers only.
 
 **Only players in the source's dimension hear it.** A position in the Nether at the same
 coordinates as a speaker in the Overworld used to be sent the alarm. `FireAlarmNacChannels.hears`
@@ -405,12 +415,28 @@ changes, and a channel whose list changed goes out to the players already on it 
 packet (`FireAlarmSoundPacket.update`): the client replaces the channel's strobe positions and the
 playing sound's positions without restarting the sound.
 
+**A packet carries 4,096 positions** (`FireAlarmSoundPacket.MAX_POSITIONS`). A longer channel sends
+each player the ones nearest them, and sends them afresh every few seconds as they move.
+
+**A sound engine reload** (a resource pack change, F3+T) ends every sound and tells nobody.
+`CsmSoundLoops` (Core) looks at the channels once a second and starts again any that has gone
+silent; the ambient speakers in Technology use it too.
+
 ## How Sound Playback Works (Detailed Flow)
 
 ### Alarm Activation
 1. Redstone signal reaches `BlockFireAlarmControlPanel.neighborChanged()`
 2. Sets `alarm = true` on `TileEntityFireAlarmControlPanel`
-3. Broadcasts chat message: "The fire alarm at [x,y,z] has been activated!"
+3. Announces it in chat: "The fire alarm at [x,y,z] has been activated!" (`announce`). The
+   `fireAlarms.alarmAnnouncements` setting says who is told (`FireAlarmAnnouncements`: everyone, the
+   players within 128 blocks, or nobody), and one panel announces at most once in 30 seconds
+
+**What cancels SILENCE.** A report that is new (`activateAlarmFrom`): a device that had not reported
+in this alarm (`aRp`), a zone not yet in alarm, or a station pulled again. A detector reports on
+every look while it still sees the fire, and that leaves the panel silenced.
+
+**A report during a drill** ends the drill: the alarm is real from then on, with that device as its
+origin, unacknowledged, and announced again.
 
 ### Per-Tick Processing (every 20 ticks)
 
@@ -440,7 +466,7 @@ appliances exactly as a panel does:
 3. `FireAlarmNacChannels.stopAll` sends a stop for each channel it runs to the players hearing it
    (never the stop-all packet; see "Channels are per panel on the wire")
 4. Releases the panel's chunk ticket, unless the storm warning still runs
-5. Broadcasts chat: "The fire alarm at [x,y,z] has been reset."
+5. Announces the reset, if the alarm was announced
 
 A NAC booster sees the reset within a second, when its panel leaves `FireAlarmPanelRegistry`, and
 stops its own channels.
@@ -539,8 +565,14 @@ blocks from the panel sounds from its own booster.
 ## Connecting Appliances to a Control Panel
 
 Appliances are connected to a control panel by linking their BlockPos. The connection is stored
-in the control panel's NBT as a newline-delimited string of `"x y z"` coordinates. The
-`addLinkedAlarm(BlockPos)` method on the tile entity handles this.
+in the control panel's NBT as a flat IntArray of x, y, z triples (`appL`). The
+`addLinkedAlarm(BlockPos)` method on the tile entity handles this. A panel takes 4,096 appliances
+(`MAX_APPLIANCES`); more go on NAC boosters. One saved with more keeps them all.
+
+Panels saved before 2026-12 hold the list as text (`apps`, lines of `"x y z"`), which is still read
+and then saved as `appL`. A string tag cannot hold more than 65,535 bytes, so a very large panel
+could not be saved, and its chunk with it. A panel saved by this version has no appliances in an
+older one.
 
 Connection is typically initiated by the appliance block classes (e.g., fire alarm pull
 stations, activator blocks) which find a nearby control panel and call `addLinkedAlarm`.
@@ -553,6 +585,12 @@ device from that panel -- from the appliance list, from the initiating-device in
 device that keeps its own link (pull stations, detectors, door holders, annunciators), from the
 device's `lp` too (`TileEntityFireAlarmSensor.clearLinkedPanel`). On a panel it unlinks every
 device of that panel's that is missing, since a device that is gone cannot be clicked.
+
+**The selection** is kept on the linker's stack with its dimension (`SelectedPanelPos`,
+`SelectedPanelDim`; without the second, it is taken to be in the dimension the linker is used in). A
+selection in another dimension is refused with a message, and one whose chunk was never generated is
+not looked up, since that would generate it (`ItemFireAlarmLinker.selectionProblem`). Sneaking and
+right-clicking clears it only with no block in view.
 
 ### Linking a whole building at once
 
@@ -579,10 +617,14 @@ click on it would:
   system is tested by script without a player's hotbar (#330). `status` prints a `state:` line
   (status string, alarm, drill, acknowledged, silenced, trouble, origin) for a script to match.
 - **`appsList`**: `/blockdata x y z {appsList:[I;x,y,z,x,y,z,...]}` on a panel adds every triple to
-  `apps` when the panel reads it and is never written back. `apps` itself is a newline-separated
-  string, which chat cannot type, so `/blockdata` could add only one appliance at a time.
+  the appliances when the panel reads it and is never written back. `/blockdata ... {apps:"x y z"}`
+  still works, and replaces the whole list.
 
-A box is capped at 128 x 128 x 128 blocks (every cell is read in one tick). The chunks the box
+A box is capped at 128 x 128 x 128 blocks. It is read chunk section by chunk section, and a section
+whose palette holds no fire alarm device is passed over (`forEachDevice`). The area linker also
+rests for a second after each box, and leaves alone any device in a place its player may not build
+(spawn protection, adventure mode); mods that protect land by other means are not asked. The
+command changes any device. The chunks the box
 covers are loaded first (`FireAlarmAreaLink.loadChunks`, synchronous, at most 9 x 9 chunks, and
 only chunks that have been generated), so a building larger than the view distance links in one
 pass. Cells in chunks never generated are skipped and counted, so the report still says when part

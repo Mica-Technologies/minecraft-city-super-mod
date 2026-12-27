@@ -102,7 +102,7 @@ That is why Building Materials is `csm_building` and not `csm_buildingmaterials`
   `csm:zipline_trolley`).
 - `CsmTab` — tab discovery, load order, hidden-tab support, and the conditional
   `initTabBlockIfLoaded`/`initTabItemIfLoaded` helpers.
-- `config/csm.cfg`, `CitySuperModVariables` world data, `CommandCsm`, `CsmVersionChecker`,
+- `config/csm.cfg`, `CommandCsm`, `CsmVersionChecker`,
   `CsmTileEntityBackfillHandler`, `CsmDisplayListCache`, `CsmRenderToggles`.
 - The base classes in `codeutils`, the survival parts and the CSM Fabricator (`materials`), and
   every JSON recipe.
@@ -422,9 +422,9 @@ test crashed with `NoSuchFieldError: blockState`. `modules.gradle` gives each mo
 Core's classes, plus those of any module it depends on -- which matters as much: a Transit bus stop
 flag reaches `Block` through Roads' `AbstractBlockSign`, so Roads' classes are on Transit's reobf
 reference classpath exactly as Technology's are on Text to Speech's. **Neither the dev client nor a green build
-can show this class of bug** -- the dev client runs dev names. Before tagging a release, run
-`dev-env-utils/scripts/check_reobf_refs.py` with the previous release's jars as the baseline, and
-try the release jars in a real launcher. The check reads the MCP-to-SRG table the reobfuscator
+can show this class of bug** -- the dev client runs dev names. The pull request and release builds
+run `dev-env-utils/scripts/check_reobf_refs.py` over their jars, so a gap stops a release before its
+tag is pushed; still try the release jars in a real launcher. The check reads the MCP-to-SRG table the reobfuscator
 applies (RetroFuturaGradle's `mcp-srg.srg` for stable_39, in the Gradle cache), so it fails only
 on a plain name that table renames; Forge's own members, enum constants, an enum's `values` and
 `Object`'s methods reached through a Minecraft class are listed but pass.

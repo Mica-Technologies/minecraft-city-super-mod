@@ -34,6 +34,11 @@ Everything lives in `trafficaccessories/spanwire/`.
 * The **span wire tool** (`spanwiretool`) links two anchors. Mounts between them are found
   automatically.
 
+**A mount hangs from one cable.** Where two spans cross, the second passes over a mount the first
+already has, looks further down that column for one of its own, and says so in chat. A span is told
+apart by its two anchors (`SpanWireManager.isSameSpan`), and changing or removing one never touches
+a block that is on another.
+
 ## Using it
 
 | Action | How |
@@ -173,6 +178,13 @@ from the block to the far corner of what it draws, because vanilla measures the 
 tile entity's block and an anchor draws the whole run out to the first mount: twenty blocks or
 more on a wide intersection. Without the reach, an anchor just past the limit dropped a segment
 whose far end, and the head hanging there, were well inside it.
+
+**A segment that leaves its owner's chunk section is a global renderer.** Vanilla draws an ordinary
+tile entity only while its 16-block section is visible, before it looks at the render box, so a long
+segment vanished whenever its anchor's section was behind the camera or a building.
+`SpanWireCableRenderer.isGlobalRenderer` answers true when the box reaches past that section; it is
+then frustum-tested on the box alone. Vanilla asks when it rebuilds the section, which every sync of
+an attachment causes, so do not give these tile entities a `getBakedModelKey` that skips it.
 
 **5. This package knows nothing about signals or signs, and must not learn.** The payload calls
 in — `SpanWireHangOffset.computeFor` for a vertical offset, `hangsFromSpan` for a yes/no — never
@@ -513,8 +525,10 @@ position.
 
 So backplates are no longer drawn as chunk geometry at all. `AbstractBlockSignalBackplate` returns
 `INVISIBLE` from `getRenderType`, and every plate is drawn by `TileEntitySignalBackplateRenderer`,
-which reads the neighbouring head's span offset through `AbstractBlockSignalBackplate.spanRiseOf`
-and applies it as a translation.
+which reads the neighbouring head's span offset through `AbstractBlockSignalBackplate.spanOffsetOf`
+and applies it as a translation. What it reads of the head is kept on the tile entity (`HeadScan`)
+until `SignalMountEpoch` advances or about a second passes, so anything new a plate should follow
+has to advance the epoch or it is up to a second late.
 
 ### What that did to the emissive borders
 

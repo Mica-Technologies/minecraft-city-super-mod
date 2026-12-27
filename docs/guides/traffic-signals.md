@@ -18,7 +18,11 @@ intersection if it is ever asked to show two conflicting greens.
    circuit 1.
 5. **Right-click each signal head** to link it to that circuit. Sensors, crosswalk signals and APS
    buttons link the same way.
-6. **Sneak-click a linked device** to unlink it again.
+6. **Sneak-click a linked device** to unlink it again. The tool only unlinks from the controller
+   you have selected, and tells you when a device is not linked to it.
+
+The tool remembers your controller until you log out or change dimension. The controller has to be
+near enough to be loaded; if it is not, the tool says so.
 
 Then use the **Traffic Signal Configuration Tool** to change timings and behaviour after linking.
 
@@ -34,10 +38,12 @@ Then use the **Traffic Signal Configuration Tool** to change timings and behavio
     list.
 
     A sensor's detection zone is a separate matter, set with the **Sensor Zone Tool**:
-    right-click the sensor, then two opposite corners of a box. Each box you draw is added to
+    right-click the sensor, then two opposite corners of a box. The box includes both blocks you
+    click, so a lane one block wide works. Each box you draw is added to
     the zone, up to eight a zone, so one sensor can cover two lanes or a bay that bends, and a
     car in two boxes still counts once. Sneak + right-click a sensor to see how many boxes each
-    zone has, remove the last one you drew, or clear a zone.
+    zone has, remove the last one you drew, or clear a zone. A box can be up to 128 blocks on a
+    side, no further than 256 blocks from the sensor.
 
 ### Pole and wall cabinets
 
@@ -76,7 +82,9 @@ A controller runs in one of these:
 | **Forced fault** | All-red flash, because a fault was detected |
 | **Advanced** | NEMA dual-ring, dual-barrier phase control — see [Advanced Mode](advanced-mode-asc3.md) |
 
-Sneak-click the controller to step to the next mode; it tells you which one it landed on.
+Sneak-click the controller to step to the next mode; it tells you which one it landed on. Only
+operators and creative players can do this, or change a controller with its screen or the signal
+tools.
 
 !!! tip "Cycling past an unprogrammed Advanced"
 
@@ -90,7 +98,12 @@ Sneak-click the controller to step to the next mode; it tells you which one it l
 
 ## Timing
 
-Every time is in ticks, and 20 ticks is a second.
+Every time is in ticks, and 20 ticks is a second. The visual editor shows and takes seconds, with a
+point or a comma. Press Enter, Tab or click elsewhere to save a typed value; Escape drops it. If you
+set a minimum green above its maximum, the maximum moves up with it, and the other way round.
+
+**Copy** and **Paste** in the visual editor carry every setting from one controller to another. The
+controller you paste onto restarts once.
 
 | Parameter | Default | What it is |
 |---|---|---|

@@ -504,7 +504,9 @@ the screens, fullbright, within 160 blocks (capped by the performance mode):
 
 A click anywhere on the board opens its editor; a sneak-click with an empty hand starts or stops
 the clock (the action bar says which, and at what time); so does a **rising redstone edge at any
-of its cells** (a part passes its neighbour changes to the master, `IVenueUnitListener`).
+of its cells** (a part passes its neighbour changes to the master, `IVenueUnitListener`). The
+board is one signal: it counts as powered while any cell is, so a second wire turning off, or an
+unpowered neighbour changing, is not an edge (`BlockVenueUnit.isUnitPowered`).
 
 **The clock never ticks.** While it runs the time left is `clk - (worldTime - t0) / 2` tenths,
 worked out each frame from the world's time, so every client shows the same tenth. From a minute
@@ -634,7 +636,13 @@ A/B: `venueScoreboard`, `venueRibbonText`, `venueBanners`.
   below the top of its casing. Its rigging cell reaches one more.
 - **A unit's screen packet names its master,** which on a scoreboard may be eleven blocks from
   the cell clicked, so reach is to the nearest point of the unit's outline
-  (`VenuePackets.canReach`), not to the master.
+  (`VenuePackets.canReach`), not to the master. The player must also be allowed to build there.
+- **The text editor sends only what changed.** `VenueTextPacket` carries a mask of the lines and
+  choices that follow; `applyText` leaves a null line and a negative choice alone. A holder that
+  sets every line it has a slot for would undo another player's edit.
+- **Breaking a part breaks the master,** so a part's `removedByPlayer` asks for that too: spawn
+  protection and a Forge `BreakEvent` at the master. Placing asks for every cell in one
+  multi-block place event.
 - **Parts find their master by walking,** up to 64 steps (a scoreboard's far corner is about
   twenty).
 - **The video is not a block texture.** It is bound on its own and its frame picked from the time,
@@ -717,7 +725,7 @@ shopper; every model's back is at +z.
 | `concession_menu_board` | `facing \| layout << 2`; 0 hot dogs and grill, 1 beer and drinks, 2 pizza and snacks, 3 sweets | A unit 3 wide x 2 tall on the back of its cells (against the wall). The master is the **bottom middle** cell; `/setblock` it and it fills its five parts. A sneak-click steps the menu |
 | `hot_dog_roller_grill`, `popcorn_machine`, `pretzel_warmer`, `nacho_cheese_dispenser`, `soft_serve_machine` | `facing \| on << 2` | Countertop machines standing at their cell's floor: put them on a counter. A click switches one on or off (light 6, 10, 8, 6 and 4 on). On, the sausages glisten, the kettle pops, the warmer and the cheese pump glow, the soft-serve display reads ready |
 | `beer_kiosk` | facing | A unit 2 wide x 1 deep x 3 tall: a counter with four taps on a T-bar, a DRAFTS price board behind, a lit COLD BEER canopy on two posts. Its other cells are at +x of the master, which is the viewer's **right** cell looking at its front. A click pours (a sound) |
-| `stadium_turnstile` | `facing \| ticketed << 2 \| open << 3` | People pass from its front (the end with the green arrow, the way it faces) to its back. Free (bit 2 clear): walking in from the front the arms index a third of a turn and let you through; from the back the arm is a barrier. Ticketed: locked both ways (red cross) until a ticket is scanned on it or at a scanner within two blocks, then open one way for 3 s or until the person is through. Leave bit 3 clear: the server sets and clears it. A creative player's sneak-click with an empty hand switches free and ticketed |
+| `stadium_turnstile` | `facing \| ticketed << 2 \| open << 3` | People pass from its front (the end with the green arrow, the way it faces) to its back. Free (bit 2 clear): walking in from the front the arms index a third of a turn and let you through; from the back the arm is a barrier. Ticketed: locked both ways (red cross) until a ticket is scanned on it or at a scanner within two blocks, then open one way until one person is through, or for 3 s. Leave bit 3 clear: the server sets and clears it. A creative player's sneak-click with an empty hand switches free and ticketed |
 | `stadium_ticket_scanner` | `facing \| result << 2`; leave result 0 | A click with an unscanned Venue Ticket opens the nearest shut ticketed turnstile within two blocks on its level (green ring, a chirp) and marks the ticket scanned; a stub or no ticket is refused (red ring, a buzz) |
 | `suite_bar_counter` | facing (towards the guests) | Walnut front, stone bar top (16 px), LED under the lip, a brass foot rail, the server's work surface behind. Joins and turns corners |
 | `suite_drink_rail` | facing (towards the event floor) | An oak ledge at 16 px reaching 8.5 px back over the guests' side, on a slim panel, with a foot bar. Put bar stools in the cells behind it. Joins and turns corners |
@@ -757,9 +765,12 @@ entity. A team store fixture's colour change rebuilds its chunk section, once.
   move ends inside a collision box they were not inside before, so an arm that appeared the tick
   their middle crossed it stopped every player dead in the lane (found in game). A mob or item has
   no "from", so a locked turnstile stops everything and a free one stops only what is behind it.
-- **Who closes the turnstile:** a scheduled update that reschedules itself every 5 ticks while a
-  living entity is in the cell. Do not set bit 3 in a `/setblock`: without the scheduled update
-  it stays open until something walks through.
+- **Who closes the turnstile:** a free one, a scheduled update that reschedules itself every
+  5 ticks while a living entity is in the cell. A ticketed one is one ticket for one player: it
+  shuts the moment a player seen in its front half has cleared the arm at the back, so a second
+  person behind them needs a ticket. If nobody goes through it shuts after 3 s, or after 10 s with
+  a player standing in it. Do not set bit 3 in a `/setblock`: without the scheduled update it
+  stays open until something walks through.
 - **The menu board's master is in the middle**, unlike the kiosk's (an end cell). A `/setblock`
   names the master; its parts are `venue_unit_part`.
 - **The machines are translucent-layer blocks** (glass and sneeze guards), so they sort with the
@@ -1622,8 +1633,9 @@ monitor a frame (more bowlers, more words), 34.5 us for the four.
 ### Traps
 
 - **A lane block's markings are read only when its section is built.** Lengthening a lane at its
-  bowler's end moves every mark along it; a section the change is not in keeps its old marks
-  until it is built again. Lay a lane whole (`--layout` does).
+  bowler's end moves every mark along it, so `VenueRunRenderUpdater` has every client build the
+  sections 24 blocks either way again when a lane block comes or goes (16 along a court net, whose
+  sag and antennas move the same way).
 - **The pins belong to one half.** `bowling_pins` with `right` 0 sits over a left half; placed by
   hand over a lane block it copies that block's half, but a `/setblock` over the wrong half draws
   the triangle centred on the wrong edge.
@@ -1921,16 +1933,16 @@ with the ends swapped); every quarter-block offset below rests on it.
 | `pool_gutter` | 0 | The deck-level gutter: a white grate on top |
 | `pool_floor_anchor` | 0-3, the layout's quarter turns | NBT `lay` (0 `pool_25m`, 1 `pool_50m`, 2 `diving_well`), `ax`, `az`, `cc`, `lc` (the line colour, default black). As the courts' anchors |
 | `pool_floor_painted` | 0 | A floor cell with its piece of the lane lines: 25 cm black lines down each lane's middle ending 2 m from each end wall in a 1 m T |
-| `pool_wall_target` | facing (into the pool) bits 0-1; bit 2 the stem 12 px from the left as a swimmer sees the wall rather than 4; bit 3 the top tile (cross bar 50 cm across, then the stem) | A full wall tile with the lane's target, 25 cm wide |
-| `pool_touchpad` | facing; bits 2-3 the piece as the swimmer sees it: 0 whole, 1 a 10 cm gap in the middle, 2 a gap at the left edge, 3 at the right edge | A full wall tile carrying the touch pad: black, yellow edged. Pads are 2.4 m on 2.5 m lanes, so each gap falls in a block's middle or at its edge; a pad ending in a 0.5 m side space is drawn as piece 1, its far half over the space |
+| `pool_wall_target` | (a sneak-click steps the piece) facing (into the pool) bits 0-1; bit 2 the stem 12 px from the left as a swimmer sees the wall rather than 4; bit 3 the top tile (cross bar 50 cm across, then the stem) | A full wall tile with the lane's target, 25 cm wide |
+| `pool_touchpad` | facing; bits 2-3 the piece, stepped by a sneak-click, as the swimmer sees it: 0 whole, 1 a 10 cm gap in the middle, 2 a gap at the left edge, 3 at the right edge | A full wall tile carrying the touch pad: black, yellow edged. Pads are 2.4 m on 2.5 m lanes, so each gap falls in a block's middle or at its edge; a pad ending in a 0.5 m side space is drawn as piece 1, its far half over the space |
 | `pool_lane_rope` | the facing names where it runs: north along z through the block's middle, east along x through the middle, south along z on the west edge, west along x on the north edge; bits 2-3 the colour (0 blue, 1 green, 2 yellow, 3 red), stepped by a sneak-click | Floats at the water line, in the air block over the water. No collision |
 | `pool_backstroke_flags` | facing | A run across the pool 5 m from each end, in the block two over the deck: pennants on a line 1.8 m over the water on the block's back edge (so the line falls on the 5 m mark from a block edge), a pole from each end of the run down to the deck. No collision |
-| `pool_starting_block` | the lane number, 0-9 | Stands on the gutter at an end, faces the water (read from the world, not stored) and sits in its block where its lane's middle is, from the number alone (above). Numbered front and sides |
-| `pool_ladder` | facing (into the pool); bit 2 the grab rails alone | OBJ from the block over the gutter, down 2.75 m into the water. Decor: swim up |
+| `pool_starting_block` | the lane number, 0-9; lane 1 by hand, stepped by a sneak-click | Stands on the gutter at an end, faces the water (read from the world, not stored) and sits in its block where its lane's middle is, from the number alone (above). Numbered front and sides |
+| `pool_ladder` | facing (into the pool); bit 2 the grab rails alone, switched by a sneak-click | OBJ from the block over the gutter, down 2.75 m into the water. Decor: swim up |
 | `pool_lifeguard_chair` | facing | A unit three blocks tall with its umbrella |
 | `pool_springboard_1m`, `pool_springboard_3m` | facing (towards the water) | Units: a 4.88 m board 1 m / 3 m over the water, its tip 1.5 m past the pool's edge with the master on the gutter |
 | `pool_dive_platform` | facing | A 5 m platform 2 m wide and 6 m long on a column, tip 2.25 m in front of the master (1.25 m past the edge with the master a block back from the gutter), a ladder at the back. Needs a 3.7 m deep well: the diving well layout is 5 blocks |
-| `pool_pace_clock` | facing; bit 2 on a stand rather than a wall | A 60 second dial: red sweep hand once a minute, black hand once an hour, from the world's total time, so every clock agrees. Hands by `TileEntityPaceClockRenderer` |
+| `pool_pace_clock` | facing; bit 2 on a stand rather than a wall: by hand, when sneaking or with no wall behind | A 60 second dial: red sweep hand once a minute, black hand once an hour, from the world's total time, so every clock agrees. Hands by `TileEntityPaceClockRenderer` |
 | `pool_scoreboard` | facing | A board 4 x 2 blocks on two posts (OBJ). Text engine (`BlockVenueSign`, style `POOL_BOARD`): `l0` the event, `l1` the heat, `l2` the swimmers by lane separated by commas (more than eight names and the board shows ten rows, lanes 0 to 9, for a ten-lane pool; eight or fewer, lanes 1 to 8), `l3` their times and `l4` their places separated by spaces, `l5` the race clock, `col` the header colour. The winner's row is amber. Facing south it runs from a block east of its master to three west |
 
 ```
@@ -1969,7 +1981,7 @@ minigolf --commands X Y Z [--rot R]`). Decor first: nothing simulates a ball.
 
 | Block | Metadata | Notes |
 |---|---|---|
-| `golf_turf` | bits 0-2 the cut: 0 putting green, 1 collar, 2 fairway, 3 rough, 4 tee, 5 green with the cup; bit 3 the mower ran east-west | Mown stripes as actual state from the block's position (a block wide on a green, collar and cup, two on a fairway and tee, none in the rough), so neighbouring blocks with the same cut and direction make one pattern whatever order they were placed in |
+| `golf_turf` | bits 0-2 the cut: 0 putting green, 1 collar, 2 fairway, 3 rough, 4 tee, 5 green with the cup, stepped by a sneak-click; bit 3 the mower ran east-west (by hand: fairway, the way the placer looks) | Mown stripes as actual state from the block's position (a block wide on a green, collar and cup, two on a fairway and tee, none in the rough), so neighbouring blocks with the same cut and direction make one pattern whatever order they were placed in |
 | `golf_bunker_sand`, `golf_cart_path` | 0 | Raked sand; broom-finished concrete |
 | `golf_cart_path_curb`, `minigolf_border` | the sides with a rail: north 1, east 2, south 4, west 8 | `BlockEdgeRail`: a low rail along any of its block's sides, standing on the surface in the block above it; corners overlap into a post. A click with an empty hand on a side toggles it (the last one stays) |
 | `golf_flagstick` | facing; bits 2-3 the flag: 0 red (front), 1 white (middle), 2 blue (back), 3 yellow | In the block over the cup, its foot in the hole. Sneak-click steps the flag |

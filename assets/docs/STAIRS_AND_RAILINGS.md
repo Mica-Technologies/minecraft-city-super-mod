@@ -48,7 +48,9 @@ the model's east points the other way, so the blockstate draws the mirror model 
 the point clicked. Clicking a railing with the same railing adds the nearest edge it lacks.
 Either way, a level cell the new edge leaves as an open **outside corner** (one edge, the same
 railing turning away from it on the cell inward, the run not going on) is given its turn, so an end
-run placed between two side runs closes both corners (#400). Sloped cells are never changed. A
+run placed between two side runs closes both corners (#400). Every edge is one railing: in survival
+each corner closed this way takes one from the stack (with none left it stays open), and a broken
+cell drops one for each edge. Sloped cells are never changed. A
 residential railing's newel stands in its `foot` cell, so start the railing on the floor in front
 of the bottom step.
 

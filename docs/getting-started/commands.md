@@ -65,13 +65,13 @@ Added by **CSM: Biomes**. Paints a city biome (or any biome, such as `minecraft:
 area:
 
 - **`here`** paints the chunk you are standing in.
-- **`radius`** paints a square around you.
+- **`radius`** paints a square around you, up to 2047 blocks out.
 - **Two corners** paint the box between them.
 - **`replace`** paints only over one biome or a dictionary type (`#CSMCITY`, `#SNOWY`, ...).
 - **`clearsnow`** also clears natural snow: the layers on top and the drifted snow blocks, but
   never snow that touches something built.
 
-`undo` puts back your last paint. `info` names the biome where you stand. `list` lists the city
+`undo` puts back your last paint, or stops it and puts it back if it is still running. `info` names the biome where you stand. `list` lists the city
 biome ids. See [City Biomes](../guides/biomes.md).
 
 ### `/csm flag`
@@ -281,7 +281,7 @@ commands: see [Fire Alarm Systems](../guides/fire-alarms.md#a-whole-building-at-
 ```
 /csmhvac info [x y z]
 /csmhvac why [x y z]
-/csmhvac spaces
+/csmhvac spaces [page]
 /csmhvac settemp <F>
 /csmhvac ff <seconds>
 /csmhvac rescan
@@ -295,10 +295,10 @@ coordinates, each one acts on the room you are standing in.
 |---|---|
 | `info [x y z]` | The room's size, regions, openings, the systems serving it and its temperatures. Outdoors, the outdoor temperature. |
 | `why [x y z]` | `info`, plus what the simulation counts each neighbouring cell as and whether the spot is open to the sky: why a space is, or is not, a room |
-| `spaces` | Every room the simulation knows in this dimension, with its size, mean and outdoor temperature |
+| `spaces [page]` | Every room the simulation knows in this dimension, with its size, mean and outdoor temperature, 15 to a page |
 | `settemp <F>` | Sets the whole room to a temperature in °F, to test how a system recovers |
-| `ff <seconds>` | Runs the simulation forward this many seconds at once (at most 36,000, ten hours), then prints `info` |
-| `rescan` | Measures the room again now, instead of waiting for its next scan, and says how long that took |
+| `ff <seconds>` | Runs the simulation forward this many seconds at once (at most 36,000, ten hours), then prints `info`. It stops early if that would hold the server for more than ten seconds, and says how far it got |
+| `rescan` | Measures the room again now, instead of waiting for its next scan, and says how long that took, or why it could not |
 | `perf [reset]` | The simulation's running cost on this server, and whether it is running lightweight; `reset` starts the count again. See [HVAC lightweight mode](../performance/servers.md#hvac-lightweight-mode) |
 
 ## `/csmlighting`
@@ -310,8 +310,9 @@ coordinates, each one acts on the room you are standing in.
 A CSM lamp that is lit lights the ground below it by placing invisible light blocks in the air
 under it (see [Lighting](../guides/lighting.md)). If those blocks have been lost, for example to a
 world edit that copied the lamps but not the air, a lamp looks on but leaves the street dark.
-`relight` checks every lit CSM lamp in the box and puts back any light block that is missing. It
-then reports how many lamps it checked and how many blocks it added. A box may hold at most
+`relight` finds every lit CSM lamp in the box and puts back any light block that is missing, a few
+lamps at a time so the server keeps running smoothly. When it is done it reports how many lamps it
+checked and how many blocks it added. A box may hold at most
 512 × 64 × 512 blocks, and chunks that aren't loaded are skipped and counted.
 
 ## `/csmpawn`

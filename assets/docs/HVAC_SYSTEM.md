@@ -204,7 +204,8 @@ just to bring each part under it. Three things fix it, cheapest first:
   again whenever a block in it changes, at about 10 ms per 40,000 cells, so raising it makes
   every change in a large room cost more; zone boundaries are the better answer on a busy
   server. Raising it with `/csm reloadconfig` lets a room that was too large be found on its next
-  look (within 30 s).
+  look (within 30 s): a remembered too-large flood keeps the limit it passed, and is forgotten once
+  the limit is above that.
 - **Zones without walls or ducts.** In a system with no vents, each unit's region now follows the
   system's thermostat (primary or zone) nearest the unit in the same room
   (`HvacSystemControl.nearestZone`), so one big room holds a zone per thermostat, each over its own
@@ -270,8 +271,11 @@ so the unit's own cell is in the room.
 - New rooms are flooded for at most 4 ms a tick (`ATTACH_BUDGET_NANOS`); anchors left over are
   picked up on the following ticks, between steps as well as on them. When a building's chunks
   load, all its anchors come due together, and four 24-floor towers arriving at once were one
-  235 ms tick; spread out, the worst HVAC step is 17-21 ms. An anchor joining a room that already
-  exists is never held back, and the `/csmhvac` commands run their work at once.
+  235 ms tick; spread out, the worst HVAC step is 17-21 ms. Past the budget the anchors left get one
+  map lookup each: one whose own cell is in a room already found joins it, the rest wait. The
+  `/csmhvac` commands run their work at once.
+- A player standing in a room that reaches an unloaded chunk floods it once; it is kept among the
+  same unloaded floods until that chunk loads or the room changes.
 - **The per-second work is spread over the second** (#256): rescans run on its tick 0, the rolling
   coupling refresh on tick 5, control and physics on tick 10 and the players' HUD on tick 15, with
   new rooms flooded on any tick that has a backlog. They used to run together on one tick, which
@@ -300,8 +304,11 @@ so the unit's own cell is in the room.
   before and after (or blocked it both times) and its wall material is unchanged. A lamp
   switching, a furnace lighting or a machine's state flipping beside a room changes nothing, and
   each used to cost a rescan of the whole room every second for as long as it kept flipping.
-- At most four spaces are rescanned in a step, the longest waiting first; the rest wait a step or
-  two. Every space is also rescanned every 5 minutes as a safety net, one a step and only when the
+- At most four spaces are rescanned in a step, and 8,000 cells between them (`rescansThisStep`; the
+  first is taken whatever its size), the longest waiting first; the rest wait a step or two. A space
+  changed again as soon as each rescan is done waits twice as long before the next, from a second
+  up to ten (`nextRescanDelay`), and a second again once it has been quiet; the space a rescan
+  builds takes the wait over from the one it replaces. Every space is also rescanned every 5 minutes as a safety net, one a step and only when the
   step has room, so floors found together do not all come due on one tick. Rescanning the
   25,714-cell store takes 15-25 ms, a 2,600-cell office floor 4-5 ms.
 - A rescan keeps each cell's temperature: new regions start from the cells they took over (from
@@ -312,7 +319,8 @@ so the unit's own cell is in the room.
 - **Couplings** (which region of which space lies beyond each wall face) depend only on who owns the
   cells beyond a space's walls, and that changes only where a space appears, goes or is put back.
   Each of those stamps the 16-block cubes the space's cells lie in, and a space is resolved again
-  only when a cube beyond its walls has a newer stamp; the outdoor temperature is refreshed for every
+  only when a cube beyond its walls has a newer stamp (the stamps are cleared each time every space
+  has been looked at, so they do not pile up as players travel); the outdoor temperature is refreshed for every
   space every 10 s, a tenth of them a step. Every space used to be resolved again whenever anything
   anywhere changed, and every 10 s regardless: about 14 ms for a city of 288 rooms, and every second
   once the 5-minute rescans came round (one a step past 300 spaces). Cubes rather than chunk columns,
@@ -378,8 +386,10 @@ reads inside the range); nothing runs in between.
 ### One mode at a time
 
 A system with heaters and coolers heats or cools, never both. It reverses only after a minute with
-nothing to do in its current mode, or when the other mode has out-demanded it for five minutes.
-Zones wanting the opposite show "Waiting".
+nothing to do in its current mode, or when the other mode has out-demanded it for five minutes
+without a break (`otherModeSince`). Zones wanting the opposite show "Waiting". The last mode it ran
+in is saved, and both waits start again when the thermostat loads, so a reload does not let it
+reverse at once.
 
 **Combination units** (`TileEntityHvacComboUnit`: the PTAC and the large packaged rooftop units)
 both heat and cool, never at once, as a real packaged unit with a cooling section and a gas heat
@@ -414,7 +424,10 @@ space heater), so switching one system off never stops another from heating a ro
 `applyControl` sets the display temperature (the region's; the saved value while the room loads;
 the biome's outdoors), calling mode (drives the redstone output, 15 when calling), output %
 (primary: equipment; zone: its vents' share), `HvacStatus` flags, and on the primary the capacity
-as a percentage of the served rooms' load at the setpoint. Flags: not enclosed, too large, room
+as a percentage of the served rooms' load at the setpoint. Output is kept to the nearest 5% (never 0
+while running) and capacity rounded down to 5%, so 99% never reads as enough: a system following
+the weather otherwise synced its thermostat every second. Clients are sent how many devices are
+linked (`nV`, `nZ`), not the lists. Flags: not enclosed, too large, room
 still loading, finding its room, no power, at full capacity, no vents, no vent in this room,
 rooftop units need vents, waiting, not linked to a primary. `HvacStatusText` turns them into the
 screen's lines.
@@ -441,11 +454,9 @@ if it leaked: two agents spent an hour hunting a hole that was not there.
 
 ## Core's biome baseline (`CsmEnvironment`)
 
-`tempF = biomeTemp(pos) * 90 - 4`, cached per chunk for 2 s. The cache is keyed **per world
-object**. It was keyed by dimension number, so after switching singleplayer worlds in one session
-every chunk at the same coordinates read the previous world's biome, and never expired, because
-the new world's clock was behind the old one's (found in the lab: a desert room cooling toward
--49°F). Negative ages now count as stale.
+`tempF = biomeTemp(pos) * 90 - 4`, worked out at the position asked for, with no cache. Biomes are
+stored per column and the temperature falls with height above y 64 (about 0.15°F a block), so a
+thermostat at the top of a tower reads colder than one in the street of the same chunk.
 
 ## Testing
 
@@ -455,10 +466,10 @@ the new world's clock was behind the old one's (found in the lab: a desert room 
 |---|---|
 | `info [x y z]` | the room at your feet: cells, regions, openings, anchors, outdoor/mean/here, capacity, UA, loss, delivered, region range. With no room there, why not, from the device's anchor: not scanned yet (next look, or waiting behind the flood budget), waiting for chunks (each named, loaded or not), not enclosed (the open-sky cell beside it, or buried in a wall), too large; or that no device is there to find a room |
 | `why [x y z]` | `info`, plus what the room finder sees there: the kind (AIR, SKY, WALL, UNLOADED) of the cell and the six beside it, and where the column's roof is |
-| `spaces` | every room in the dimension |
+| `spaces [page]` | every room in the dimension, 15 a page |
 | `settemp <F>` | sets your room's every region (start a test from cold or hot) |
-| `ff <seconds>` | runs that much simulated time now (an hour of the whole lab: ~0.2 s) |
-| `rescan` | rescans your room now and reports the time |
+| `ff <seconds>` | runs that much simulated time now (an hour of the whole lab: ~0.2 s); stops after 10 s of real time and says how far it got |
+| `rescan` | rescans your room now and reports the time and the room it became; says so if the room is asleep or reaches an unloaded chunk, when nothing is measured |
 | `perf [reset]` | what the simulation has cost since the counters were reset: ms a second and a tick, by part (rescan, attach, couplings, control and physics, players), the worst tick of each part, rescans on a change and periodic, spaces whose couplings were resolved, floods and their cells, block changes seen and those that changed a room, anchors waiting for a chunk to load and the retries that saved |
 
 What it costs (issue #246, a ten-storey tower of 2,600-cell floors, each with a thermostat, a
@@ -509,7 +520,8 @@ overshoots by under 1°F, and holds to 0.1°F with delivered = loss. Unit tests
 
 ## Linking
 
-Unchanged. The `ItemHvacLinker` (`hvaclinker`) stores one thermostat as the source:
+The `ItemHvacLinker` (`hvaclinker`) keeps one thermostat as the source, for each player and only in
+the dimension it was picked in (`CsmLinkerSelection`, server side):
 
 1. Click a primary thermostat to select it.
 2. Click a heater/cooler to link it (primary only); any cell of a large rooftop unit will do.
@@ -518,6 +530,25 @@ Unchanged. The `ItemHvacLinker` (`hvaclinker`) stores one thermostat as the sour
 4. Click a zone thermostat with a primary selected to link it; with none selected, to select it.
 
 Sneak+click unlinks: a vent clears its link, a zone its vents and primary, a primary everything.
+The selected thermostat has to be loaded, and a new unit, fan or zone link is at most 512 blocks.
+
+**One thermostat per device.** Every linked device keeps its owner (`IHvacLinkedDevice`: a vent's
+link, a zone's primary, a unit's and fan's `oP`), and `HvacLinks` keeps the lists to it:
+
+- Linking a device takes it off its previous owner's list. Before, two primaries that listed one
+  zone or unit ran it in turn, undoing each other's work and syncing it twice every second.
+- A list and an owner can still disagree: the previous thermostat was unloaded when the device was
+  moved, or the world is older than the owners. Each step a thermostat leaves alone a device whose
+  owner is another thermostat: it drops it if that one is loaded and lists it, waits if it is not
+  loaded, and takes the device if the owner is gone or does not list it. A unit or fan saved
+  without an owner gets one the first time its system runs.
+- Clicking a vent or zone its thermostat already lists repairs the device's own link if that is
+  missing. A listed vent without a link is not taken up by itself, since it may have been unlinked
+  on purpose.
+- Breaking a thermostat unlinks its loaded devices. Breaking a *device* leaves it listed, so one
+  placed again at the same spot rejoins.
+- A powered unit whose thermostat is unloaded is not a standalone unit: it and its room stay as
+  they are until the thermostat loads.
 
 ## Block inventory
 
@@ -656,11 +687,14 @@ for a vent. A fan is linked by the thermostat's `lX` alone.
 | Tile entity | Keys |
 |---|---|
 | both thermostats | `tLo`, `tHi` setpoints; `cT` region temperature; `cL`, `cM` calling; `bM` blocked mode; `eff` output %; `sF` flags; `cap` capacity % (-1 n/a); `pU`, `tU` units powered/total; `trH`, `trC` trims; `lV` vents; `sw` switch (0 Auto, 1 Heat, 2 Cool, 3 Off) |
-| primary | `lU` units, `lZ` zones, `lX` exhaust fans (written only when there are any), `sM` system mode |
+| primary | `lU` units, `lZ` zones, `lX` exhaust fans (written only when there are any), `sM` system mode, `sA` last mode that was not idle (absent: `sM`) |
 | zone | `hP`, `lP` primary |
-| unit | `energy`, `out` output fraction |
+| unit | `energy`, `out` output fraction, `oP` its thermostat's position as a long (absent: not linked, or not known yet) |
 | vent, exhaust grille | `hasLink`, `linkX/Y/Z`, `sT` region temperature |
-| exhaust fan | `energy` |
+| exhaust fan | `energy`, `oP` as a unit's |
+
+Update tags sent to clients carry `nV` and `nZ`, the numbers of vents and zones, in place of `lV`,
+`lU`, `lZ` and `lX`; neither is saved.
 
 Long-form keys from before the short-key change are still read. The retired ramp (`rT`/`rampTicks`)
 and vent `contribution` are dropped on load.
@@ -671,7 +705,8 @@ and vent `contribution` are dropped on load.
   rooms while unloaded; a room whose system is incomplete neither heats nor cools until it loads.
 - Two systems heating and cooling one room at once fight to an equilibrium between their
   setpoints, as real ones do.
-- A vent whose thermostat was broken keeps its link (and its room alive) until relinked.
+- A vent that was unloaded when its thermostat was broken keeps its link (and its room alive) until
+  it is relinked or unlinked.
 - Fahrenheit only.
 
 ## Exposed ducts and pipes (decorative)

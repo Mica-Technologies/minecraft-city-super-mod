@@ -8,7 +8,10 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `gen_cmu.py` -- the four concrete masonry sets: the coursed textures, and the five
   blockstates and six models each set needs. The bond is drawn at 8 x 4 px, two units across
   a block and four courses up it, because a real 8 x 16 in unit does not divide sixteen
-  pixels; `--check` fails on drift
+  pixels; `--check` fails on drift. Its stairs states come from `vanilla_stairs.py`, vanilla's
+  rotation table written out as forty whole states: Forge keeps the last rotation of separate
+  property variants rather than adding them, so never split stairs into one block per property
+  (`CsmStairsBlockstateTest`)
 - `gen_masonry.py` -- the four brick colours: each a block/stairs/slab/fence set, reusing
   `gen_cmu.py`'s blockstates and models, plus soldier, header and weep-hole trim blocks
   (`BlockBrickTrim`, one class constructed by name). Drawn at 32 px, 16 x 4 units and eight
@@ -171,8 +174,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   drawn in the cell above with AO off) and the barbed top's `barbed_top_step`, and the
   blockstates key them off the six-way chain-link and three-way barbed side values
   (CONSTRUCTION_SITE.md, Fencing). `--check` compares bytes, so a CRLF working copy of a file it
-  writes (Core's three `barbed_top_*` parts, the two chain-link blockstates) reads as drift
-  though git sees no change
+  writes reads as drift though git sees no change: `.gitattributes` checks every text file out
+  as LF, but a file checked out before it was added stays CRLF until git writes it again
 - `gen_framing.py` -- every asset the framing family ships: the textures, the shared geometry, and
   each of the 32 blocks' models and blockstate, from one catalogue. `--check` fails on drift,
   `--fragments` prints the lang and tab-registration lines. It was made to reproduce the

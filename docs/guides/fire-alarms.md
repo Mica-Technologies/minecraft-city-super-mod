@@ -109,10 +109,15 @@ How far the alarms carry is a server setting: `hornHearingRange` (32) and
 [Configuration](../getting-started/configuration.md#firealarms). Players in another dimension
 never hear a building's alarm.
 
+A panel that goes into alarm, starts a drill or is reset says so in chat, at most once every
+30 seconds. `alarmAnnouncements` in the same section sets who is told: `EVERYONE`, `NEARBY` (players
+within 128 blocks) or `OFF`.
+
 ### Unlinking
 
 **Sneak-click a device** with the linker to unlink it from the selected panel. Sneak-clicking a
-device the panel does not have tells you it was not linked.
+device the panel does not have tells you it was not linked. With a station alerting or siren
+controller selected, the same click takes the device off that controller.
 
 **Sneak-click the panel** itself to unlink every device of that panel's that has gone missing,
 since a device that has been broken can no longer be clicked. The linker reports how many it
@@ -177,7 +182,10 @@ FROM -212, 64, 89   Pull Station
 
 Only the **first** device to report is kept while the alarm is active, which is what a real panel
 does. A reset clears it. Alarms with no reporting device — a drill, a redstone trigger — simply have
-no origin line.
+no origin line. A device that reports during a drill ends the drill, and the alarm is real.
+
+A **silenced** panel sounds again when another device reports, when another zone goes into alarm or
+when somebody pulls a station. The same detector still seeing the same fire does not undo it.
 
 The panel also stays in sync with alarms raised elsewhere, so an open screen tracks a pull station
 somebody else just hit.

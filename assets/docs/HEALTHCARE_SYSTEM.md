@@ -66,8 +66,15 @@ nothing else will do.**
 - **Links are event-driven and live in saved data**: nurse call (`csm_healthcare_nursecall`),
   the queues (`csm_healthcare_queue`) and code blue (`csm_healthcare_codeblue`), each per
   dimension. A press, a cancel, a link or a reset updates what it reaches once; nothing polls. A
-  block in a chunk that is not loaded is left alone and catches up when it next changes (a display
-  pulls its number when its chunk loads).
+  block in a chunk that is not loaded is left alone and catches up when its chunk loads: a display
+  pulls its number, and `HealthcareLinkCatchUp` notes chunks as they load and, in the world's next
+  tick, puts the nurse call and code blue blocks in them right, in both directions (a call that
+  started, a code that was reset). The network has the last word for a linked block. Whether a lamp
+  is powered is only read with everything within two blocks loaded; until then it keeps what it
+  last saw, and is looked at again when the chunk beside it loads.
+- **A nurse call or code blue block taken away takes its links with it** (`onBlockGone`, from
+  `breakBlock`), unless the same kind of block replaced it. `prune` is for links left by worlds
+  older than that, or by editors that skip `breakBlock`.
 - **Tile entities are few and data-only**: the master panel's lamp byte, the ED board's two
   settings, the now-serving display's number and desk, and the wayfinding cell's sign and place.
   Everything else is metadata and actual state.
@@ -273,7 +280,8 @@ the dome light and the panel lamp it reaches once.
   redstone and its alarm lamp lights. A click lists the calling rooms.
 - Linking: `/csmhealthcare nursecall link <parent> <device>` (dome or device to a panel, device
   to a dome), or by hand: sneak-click a panel or dome to pick it, then sneak-click each dome or
-  device (`NurseCallLinking`, kept per player until they pick another or log out).
+  device (`NurseCallLinking`, kept per player until they pick another, log out, or go so far that
+  it is not loaded). Sneak-clicking one already linked to the picked block unlinks it.
 
 ### The nurses' station monitors
 
@@ -299,7 +307,7 @@ and on the wall.
   is rendered by a renderer. The counters' links live in the same saved data as the rest
   (`monitors`: panel -> counters), and a counter's lamps are worked out from the network, so a
   counter is kept up to date even while its panel's chunk is not loaded; one in a chunk that is
-  not loaded catches up when it is next refreshed, as a panel does (and is refreshed when it is
+  not loaded catches up when the chunk loads, as a panel does (and is refreshed when it is
   placed).
 - **States.** The room lamps multiply the counter's 16 states (4 facings x its two ends) by 64,
   to 1,024, and its shape at a corner (#428) by three more, to **3,072**, the module's largest;
@@ -361,7 +369,8 @@ redstone 15 (strongly into its wall, as a vanilla button does, so a lamp or annu
 side answers too) and activates every **annunciator** it is linked to. The annunciator
 (`code_blue_annunciator`) is active while a linked button is active or while it is powered: its
 strobe is an animated lens swapped in by the active state, it gives light 6, and it chimes as it
-goes active and every 70 ticks while it stays active, from a scheduled tick. The code stays on
+goes active and every 70 ticks while it stays active, from a scheduled tick that first asks the
+network whether the code still stands. The code stays on
 until it is reset, by a sneak-click on the button or on any linked annunciator, or
 `/csmhealthcare codeblue reset`: a reset clears every active button linked to it and refreshes all
 of their annunciators. Links are many to many (a button can call a floor's annunciators, an

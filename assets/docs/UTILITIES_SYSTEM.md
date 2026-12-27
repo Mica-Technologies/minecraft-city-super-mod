@@ -84,12 +84,13 @@ redstone signaling.
 pushes Forge Energy to adjacent blocks.
 
 - Only outputs when **powered by redstone** (redstone-gated)
-- Pushes `Integer.MAX_VALUE` FE to all 6 adjacent faces every tick
+- Pushes up to 10,000 FE (`MAX_ENERGY_TRANSFER`) into each of the 6 adjacent faces, at its tick
+  rate
 - Sneak-click to adjust tick rate (cycles: 1 -> 10 -> 20 -> ... -> 200 -> 1)
 - Displays high voltage warning tooltip
 - The tile entity extends `AbstractTickableTileEntity` and implements `IEnergyStorage`:
-  `receiveEnergy()` returns 0 (source only), `extractEnergy()` returns the amount requested,
-  `getEnergyStored()` is `Integer.MAX_VALUE`; `tickRate` is saved to NBT
+  `receiveEnergy()` returns 0 (source only), `extractEnergy()` gives up to 10,000 FE a call
+  while powered and 0 while not, `getEnergyStored()` is 10,000; `tickRate` is saved to NBT
 
 **BlockForgeEnergyToRedstone / TileEntityForgeEnergyConsumer.** Converts incoming Forge Energy
 to a redstone signal.
@@ -332,7 +333,8 @@ vertical axis through its centre cell (an odd number of tiles a side, 3 or 5):
 - **Placing is all or nothing.** The item places the whole grid centred on the block it was set
   on (the riser's top), or snapped square onto a pedestal column whichever of its cells was
   clicked; every cell the tank needs must be free, or the block goes back to the player with a
-  message naming the blocked cell. **Breaking any cell removes the whole tank** and drops its one
+  message naming the blocked cell. A cell above the build height counts as taken, and so does a
+  tile of another tank of the same shape touching this one. **Breaking any cell removes the whole tank** and drops its one
   item (none in creative, none from an explosion or a command).
 
 The **balcony** round a multi-leg tank's equator is part of the tank: grating on top, painted
@@ -499,8 +501,8 @@ No renderer, no tile entity, nothing ticks.
 
 - **Two tanks of one shape touching count each other's tiles.** A tile's place is the run of
   same-shape tiles three blocks apart beside it; a second tank of the same size set flush against
-  the first reads as more grid. Leave a block between them (a real tank has its legs there
-  anyway).
+  the first reads as more grid. Placement refuses it (`TankShape.miscountedCells`), but a pair
+  built before it did, or by a command, still does it. A ground tank's layers stack freely.
 - **A tank's name band must lie within one tile layer**, and no horizontal surface on a tile
   boundary: the generator puts the band between 3.08 and 3.88 blocks up on the small tank and 4.2
   and 5.4 on the medium, and the balcony floor 1/16 above a block line, for that reason.
@@ -588,7 +590,8 @@ valve boxes and the sewer cleanout, and the bollards. So:
   cell takes it all and drops one. Open, a leaf is as tall as it is wide: 1 or 1.5 blocks for a
   double door, 2 or 3 for the single leaf, which is past what a JSON element can reach, so the
   standing leaves and struts are OBJ, cut into one-block slices so their uvs stay in the sprite.
-  Two doors of one kind side by side join into one, so leave a block between them. 3,072 states
+  Two doors of one kind, facing one way, would join into one side by side, so a door touching
+  another is refused: leave a block between them. 3,072 states
   for the 24, nothing ticks, no tile entity. The Fabricator prices a door a sheet of metal a
   cell, with a fastener kit. A standing leaf draws its foot and its hinge knuckles' undersides
   (#406): from the vault under an open door you look up at them, and the knuckles reach past

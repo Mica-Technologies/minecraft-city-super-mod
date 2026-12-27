@@ -133,7 +133,8 @@ about 63.
 
 A freshly placed sign works straight away: it watches a box reaching **12 blocks out in the
 direction it faces**, about three wide. To set your own, hold the **Sensor Zone Tool** and click
-two opposite corners — the same tool, and the same two-click flow, as a signal detector zone.
+two opposite corners — the same tool, and the same two-click flow, as a signal detector zone. The
+box can be up to 128 blocks on a side, no further than 256 blocks from the sign.
 
 !!! warning "Hold the tool, and the sign will not open its GUI"
 

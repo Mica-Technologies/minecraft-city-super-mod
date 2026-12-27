@@ -77,7 +77,7 @@ Every biome gets these dictionary types:
 | `CityBiome` | Applies the spec's temperature, rainfall, precipitation and water colour. Overrides grass, foliage and sky colours (client only). `decorate` does nothing. `enforceSpawns()` sets the spawn lists |
 | `CityBiomeSpec` / `CityBiomeTable` | The generated table |
 | `BiomeAccess` | Reads and writes a chunk's 256 biome ids: through RoughlyEnoughIDs' `BiomeApi` by reflection when present (ids above 255), otherwise vanilla's byte array |
-| `BiomePainter` | The paint queue: 16 chunks per server tick across every job. Skips chunks that were never generated. Keeps one undo record per sender, capped at 16,384 chunks. `clearsnow`. `nameOf()` gives a biome's name on either side |
+| `BiomePainter` | The paint queue: up to 16 chunks or 8 ms per server tick across every job. Skips chunks that were never generated. Queues the chunks it had to load for unloading as it goes. Keeps one undo record per sender, capped at 16,384 chunks. `clearsnow`. `nameOf()` gives a biome's name on either side |
 | `BiomeSyncPacket` | Sends a repainted chunk's 256 ids to every player who has that chunk. The client writes them in and re-renders, so colours change at once |
 | `BiomeCommand` | `/csm biome set / undo / info / list` |
 | `BiomesSounds` | The 48 `csm:city_*` events (`CsmSoundsTest` checks them against `sounds.json`) |
@@ -99,9 +99,11 @@ and adds the dictionary types. Past 256 biomes without RoughlyEnoughIDs, it logs
   (`minecraft:plains`), so the command also paints vanilla and other mods' biomes.
 - **`here` is one whole chunk.** Biome ids are stored per column, but `here` takes the chunk you
   stand in.
-- **Size limit.** One command paints at most 4096 x 4096 columns.
+- **Size limit.** One command paints at most 4096 x 4096 columns, so `radius` goes to 2047.
 - **Jobs run asynchronously, in order.** Progress messages go to the sender.
-- **`undo`** restores the sender's last paint. The console has its own undo slot.
+- **`undo`** restores the sender's last paint. The console has its own undo slot. If the sender's
+  newest paint has not finished, `undo` stops it and restores what it had changed. Only columns
+  that still hold the painted biome are restored, so later paints over them stay.
 - **`clearsnow`** clears natural snow from each painted column (`SnowClearer`):
   - snow layers on the surface
   - solid snow blocks within 16 blocks below it that the weather piled up
@@ -109,8 +111,10 @@ and adds the dictionary types. Past 256 biomes without RoughlyEnoughIDs, it logs
   A snow block counts as natural only when all 26 blocks around it are terrain (air, snow, ice,
   earth, sand, clay, natural stone and ores, logs, leaves, plants, water, judged by material,
   class or block) and it is not in a straight run of 12 or more at most 3 wide (a painted line).
-  Anything built touching it (a road, wall, roof, any CSM block) or a chunk that is not loaded
-  keeps it. This is the Altodena hand clean-up's rule.
+  Anything built touching it (a road, wall, roof, any CSM block) or a neighbour chunk that was
+  never generated keeps it. The painter loads the eight chunks around each one first, and the line
+  test counts snow this paint already cleared, so the visiting order does not change the answer.
+  This is the Altodena hand clean-up's rule.
 
   A natural stack becomes dirt with grass on top, or air where it sat on grass, plants or water,
   so the ground keeps its height; a buried stack becomes dirt. The paint's message counts the

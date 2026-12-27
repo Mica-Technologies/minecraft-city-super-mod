@@ -115,7 +115,12 @@ An unlinked vent is decoration only and does nothing.
 **Sneak-click** to unlink. On a vent it clears the vent's link. On a zone thermostat it clears its
 vents and its link to the primary. On a primary it clears every unit, vent and zone.
 
-Each click reports what it did in chat.
+Each click reports what it did in chat. Every player has their own selected thermostat, and the
+selection only counts in the dimension you made it in.
+
+A device belongs to one thermostat. Linking it to another moves it, and breaking a thermostat
+unlinks what was linked to it. If a vent has lost its link, click it again with its thermostat
+selected.
 
 ## Thermostats and zones
 
@@ -139,7 +144,7 @@ A thermostat gives out a full redstone signal while it is calling for heat or co
 
 A system with both heaters and coolers either heats or cools, never both at once. It switches
 over only after a minute with nothing to do in its current mode, or once the other mode has been
-asked for harder for five minutes. A zone that wants the opposite of what the system is doing
+asked for harder for five minutes on end. A zone that wants the opposite of what the system is doing
 shows **Waiting** until it switches.
 
 ## Vents
@@ -218,7 +223,9 @@ far away. A system that is only partly loaded neither heats nor cools until all 
 
 Rooms follow what you build. Opening a door between two rooms joins them and their air mixes;
 closing it again separates them, each keeping the temperature it had. Knocking out a wall,
-building a partition or adding a roof changes the room about a second later.
+building a partition or adding a roof changes the room about a second later. A room that keeps
+changing, such as one with a door on a redstone clock, is measured less often, up to ten seconds
+apart, until it settles.
 
 ## Power
 

@@ -82,7 +82,7 @@ If the owner is online they get a chat message when mail arrives.
 collection box and curbside boxes), but can't take anything out of any mailbox.
 
 **Protection.** Only the placer or an operator can break a mailbox, whichever block of it is hit,
-and explosions don't harm it. Breaking it drops everything it held.
+and explosions, the Wither and the ender dragon don't harm it. Breaking it drops everything it held.
 
 ## Parking meters and pay stations
 
@@ -103,6 +103,10 @@ wallet. Otherwise they take emeralds. SUM is never required.
 of one block of time, the maximum time, and where the takings go. Takings either vanish or are
 kept for the owner to collect from the screen. Server defaults and caps are in the `parking`
 section of the CSM config. A pay station also sets how many numbered spaces it sells.
+
+**Breaking a meter.** While a meter holds takings, only its owner or an operator can break it, and
+explosions don't harm it. Emeralds it holds drop on the ground. Money is paid to the owner if they
+are online; otherwise the meter stays, unless you sneak while breaking it, which gives the money up.
 
 **Redstone.** A meter gives a redstone signal while any of its heads has run out, including a head
 that was never paid. Wire it to a lamp or a note block to flag expired spaces. Pay stations give

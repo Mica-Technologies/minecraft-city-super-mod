@@ -509,7 +509,7 @@ all four quarters of the top section). GUI id 25, provided by `BuildingGuiProvid
 Model and livery are buttons that cycle; the rest are sliders. **Every change previews on the crane
 as it is made, on this client only**; Done sends `CraneHeadConfigPacket`, Cancel or Escape puts the
 crane back. The packet follows the conventions in `PERFORMANCE_AND_SECURITY.md`: fixed size,
-handled in `addScheduledTask`, `canPlayerReach` on the clicked block first, non-finite floats
+handled in `addScheduledTask`, `mayEdit` on the clicked block first (reach, and a player who may build there), non-finite floats
 rejected, every value clamped by `setConfiguration`, which then syncs to everyone. The packet names
 the *clicked* block, not the head, because reach is checked against what the player can touch.
 

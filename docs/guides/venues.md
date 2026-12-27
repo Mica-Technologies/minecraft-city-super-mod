@@ -161,8 +161,8 @@ to its back.
 
 - **Free** (as placed): walk in from the front and the arms turn and let you through. From the back
   it's a barrier.
-- **Ticketed**: locked both ways until a ticket is scanned, then open one way for 3 seconds or
-  until you're through. Right-click the turnstile with a Venue Ticket, or use the **Stadium Ticket
+- **Ticketed**: locked both ways until a ticket is scanned, then open one way for one person: it
+  shuts behind them, or after 3 seconds if nobody goes in. Right-click the turnstile with a Venue Ticket, or use the **Stadium Ticket
   Scanner**: a ticket scanned there opens the nearest shut ticketed turnstile within two blocks.
 - **Switching modes:** sneak + right-click with an empty hand, in **creative mode** only.
 
@@ -280,14 +280,19 @@ steeplechase barrier.
 level, tile walls below it, the deck round it. **Lane ropes** float in the air block over the water
 (**sneak + right-click** steps the colour). Add wall targets, touch pads, **starting blocks**
 (numbered 0 to 9), backstroke flags, ladders, a lifeguard chair, springboards and a dive platform,
-and a **pace clock** whose hands keep the world's time.
+and a **pace clock** whose hands keep the world's time. **Sneak + right-click** with an empty hand
+steps a starting block's number, a wall target's or touch pad's piece, and a ladder to grab rails
+alone. The pace clock goes on the wall behind it; place it **while sneaking**, or with no wall
+there, to stand it on the deck.
 
 ## Golf and the skate park
 
 **Golf** is decor; no ball is simulated.
 
 - **Golf turf** comes in five cuts (putting green, collar, fairway, rough, tee) plus a green with
-  the cup, and its mowing stripes line up across blocks whatever order you lay them in.
+  the cup, and its mowing stripes line up across blocks whatever order you lay them in. It is
+  placed as fairway, mown the way you look; **sneak + right-click** with an empty hand steps the
+  cut.
 - The **flagstick** goes in the block over the cup: **sneak + right-click** steps the flag (red,
   white, blue, yellow).
 - **Cart path curb** and **mini-golf border**: right-click a side with an empty hand to add or

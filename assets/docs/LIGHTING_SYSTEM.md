@@ -69,6 +69,8 @@ static final int STATE_MAN_ON  = 3;  // Manual On (overrides redstone, stays on)
 **Redstone handling** (`neighborChanged`):
 - Only responds when in `STATE_RS_OFF` or `STATE_RS_ON`
 - Ignores redstone entirely when in manual modes
+- A light being placed reads its power there and then (`getStateForPlacement`), so one placed beside
+  live redstone comes on at once
 
 **Player interaction** (`onBlockActivated`):
 - From `RS_OFF` or `RS_ON` -> `MAN_OFF` (enters manual mode, turns off)
@@ -95,7 +97,14 @@ If the scan meets a `BlockLightupAir` first, the light already has one and nothi
 lightupair is not air, so without that check the scan would stop on it and stack a second one in
 the cell above. Nor does the scan load a chunk; an offset column in an unloaded one is left alone.
 
-When a light turns OFF, the method removes the first `BlockLightupAir` in the column below.
+When a light turns OFF, the method removes the `BlockLightupAir` the column below meets first. It
+stops at the first solid block, so it never reaches through a floor to another light's, and it
+leaves one that another lit fixture still relies on. Breaking a light that is not lit removes
+nothing.
+
+`BlockLightupAir` has a material of its own that is neither solid nor blocks movement: water, rain,
+farmland, grass paths and cactus ask the material. Water flowing in washes it away, and it drops
+nothing.
 
 ### Lights That Arrive Already Lit
 
@@ -114,8 +123,10 @@ light heals itself, always on the lit side only (an off light never removes a li
   Test it at the default speed: FAWE's tick limiter (`physics-ms` in its `config.yml`) drops most
   random ticks once `randomTickSpeed` is turned far up, so a cranked-up test reads as a heal that
   never runs.
-- `/csmlighting relight <x1 y1 z1> <x2 y2 z2>` (op) does a whole box at once, loaded chunks only,
-  up to 512 x 64 x 512 blocks.
+- `/csmlighting relight <x1 y1 z1> <x2 y2 z2>` (op) does a whole box, loaded chunks only, up to
+  512 x 64 x 512 blocks. It finds the lit lights at once and `LightRelightQueue` sees to them at
+  the end of each tick, at most 16 light blocks placed and 3 ms a tick: every one placed is a full
+  relight around it, and a pasted district's worth in one tick held the server up for seconds.
 
 A redstone light pasted in state 1 (on) with no power stays on: the heal never re-reads redstone,
 so a fixture set lit on purpose is not switched off.
@@ -174,9 +185,10 @@ What Core holds, in `codeutils/light/`:
 in its column, so a street light under a stadium footprint may rely on a cell a head placed. The
 footprints therefore never remove a cell that a lit fixture claims (`claimedBySource` asks every
 `ICsmLightupAirSource` within 16 cells above and one to either side along x), nor one another
-lit head's column meets (it takes the cell over). The other way round is unchanged: a fixture
-turning off removes the first light-up air in its column, whoever placed it, and a head missing
-that cell fills it again at its next heal.
+lit head's column meets (it takes the cell over). The other way round, a fixture turning off
+removes the light-up air its column meets first, unless a solid block comes before it (it lights
+another storey) or another lit `ICsmLightupAirSource` claims it. It cannot see a stadium head's
+claim: a head missing that cell fills it again at its next heal.
 
 ## AbstractBrightLight Base Class
 
@@ -495,9 +507,14 @@ fourth block along it (by world position, so the spacing holds wherever a run st
 `BlockLinearLightHanger`. The hanger, `linear_light_hanger`, is a block of cable stacked under a
 ceiling so a run hangs one or more blocks lower. 128 states a light.
 
-**A run is one fixture.** A click switches every segment, walking the run up to 64 blocks each
-way, and redstone powering any segment powers the whole run (each segment's `neighborChanged`
-works out the run's power and sets the rest, in the automatic states only).
+**A run is one fixture.** A click switches every segment, and redstone powering any segment powers
+the whole run (each segment's `neighborChanged` works out the run's power and sets the rest, in the
+automatic states only). `LinearLightRun` walks to the run's real ends, so every segment sees the
+same run: a walk that stopped a fixed distance each way let two segments of a long run disagree and
+switch each other for ever, which crashed the server. Past `MAX_SEGMENTS` (512) each segment
+answers for itself alone. The walk stops at an unloaded chunk, and a run that is not all loaded
+stays on rather than going dark because its powered end is out of sight. While a run is switched
+its segments are set without neighbour updates, which are then sent once.
 `AbstractBrightLight.handleAirLightBlock` became protected for this.
 
 The blockstate is vanilla multipart, every part drawn for a run along z and turned by the facing
@@ -759,7 +776,8 @@ column projection generalised from straight down to any direction:
 All on a state change and from the heal only: nothing ticks. The beam is recomputed each time,
 so a flood whose beam is blocked later lights where it now lands at its next heal, as a street
 light does; a light-up air left behind where the old beam fell (the floor raised under it, say) is
-the same orphan a street light leaves, and the same fix applies.
+the same orphan a street light leaves, and the same fix applies. Turned off, a beam that no longer
+meets anything (its wall is gone) still clears the cells it passes.
 
 **Why a floor row of three (plan decision D9), measured.** `CsmLightupAirBeamTest` builds a real
 vanilla light engine on chunks in memory (`LightTestWorld`: a stone floor, a wall, sky light) and
@@ -790,8 +808,9 @@ client's frame time on the toggle, both ways, a few times each.
 **Sharing.** A flood's light-up air is ordinary light-up air. The stadium footprints' "is a
 fixture still using this cell" check (`claimedBySource`) looks only up the column above a cell, so
 it does not see a flood: if a flood's lit spot falls on a cell a stadium head placed, the head
-turning off removes it and the flood relights it at its next heal. A flood turning off removes any
-light-up air lying in its beam, whoever placed it; that light heals the same way.
+turning off removes it and the flood relights it at its next heal. A flood turning off removes the
+light-up air lying in its beam unless a lit fixture above claims it; another flood's is not seen,
+and that light heals the same way.
 
 ### RealGrid crossarms (optional)
 

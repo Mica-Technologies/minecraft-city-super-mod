@@ -36,7 +36,7 @@ The iMac, iMac Pro and MacBook Pro have a screen you can turn on.
 - **Sneak and right-click** to switch it on or off without opening anything.
 
 A lit screen gives off a little light. The desktop, "CSM-OS", has a tab for each app: a
-**Notepad** that keeps what you type in the computer, a **Calculator**, a **Weather** panel
+**Notepad** that keeps what you type in the computer (up to 2,000 characters), a **Calculator**, a **Weather** panel
 showing your biome, the sky and the room temperature, **Minesweeper**, **Snake**, a joke
 **Terminal**, and **About This PC**. Only the notepad is saved; the games start fresh each time.
 
@@ -151,8 +151,8 @@ the Technology tab beside the speakers. Without the Text to Speech module it isn
 US and two British voices, female and male), and press **Close** to keep it or **Cancel** to throw
 it away.
 
-**Making it speak.** Give it redstone power. Each player within **32 blocks** hears it, at most once
-every two seconds. The voice is not placed in the world: everyone in range hears it at the same
+**Making it speak.** Give it redstone power. It speaks once each time the power comes **on**, at
+most once every two seconds, to each player within **32 blocks**. The voice is not placed in the world: everyone in range hears it at the same
 volume, set by the **Master** and **Voice/Speech** sliders in Minecraft's sound options.
 
 **Speaking through speakers.** To reach further than 32 blocks, link speakers to it. Each linked

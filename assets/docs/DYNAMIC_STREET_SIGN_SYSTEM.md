@@ -66,7 +66,7 @@ hand-edited or truncated document can never produce an invalid enum.
 | TileEntity | `trafficaccessories/TileEntityDynamicStreetSign.java` | Extends `AbstractTileEntity`. JSON in NBT key `"signData"`, powered flag in `"lightPowered"`. Lazy `cachedData`, invalidated on any write. `getRenderBoundingBox` covers ±10 blocks horizontally and −3/+4 vertically (−9 below with a second blade, which can end about 8.6 blocks down) — a blade may be forced to 20 blocks wide, and a hanging one carries hangers above the block. `getMaxRenderDistanceSquared` is 96². |
 | Renderer | `trafficaccessories/TileEntityDynamicStreetSignRenderer.java` | Direct immediate-mode rendering. Same conventions as the guide sign TESR. |
 | Update packet | `codeutils/packets/DynamicStreetSignUpdatePacket.java` | `BlockPos` (as long) + `signDataJson` (UTF-8). |
-| Packet handler | `codeutils/packets/DynamicStreetSignUpdateHandler.java` | `Side.SERVER`. Reach check via `CsmPacketUtils.canPlayerReach`, then a `MAX_JSON_LENGTH = 4096` cap, then `setSignDataJson`. |
+| Packet handler | `codeutils/packets/DynamicStreetSignUpdateHandler.java` | `Side.SERVER`. Edit check via `CsmPacketUtils.mayEdit`, then a `MAX_JSON_LENGTH = 4096` cap, then `setSignData`. |
 | GUI | `trafficaccessories/DynamicStreetSignGui.java` | 4-tab `GuiScreen`. |
 
 Registration touch-points: GUI case in `CsmGuiHandler.java` (keyed off `BlockDynamicStreetSign.GUI_ID`);
@@ -519,11 +519,13 @@ sending.
 
 `DynamicStreetSignUpdateHandler` runs `Side.SERVER`, schedules work on the server thread, and:
 
-1. Rejects the packet if the player cannot reach the position (`CsmPacketUtils.canPlayerReach`).
+1. Rejects the packet if the player may not edit there (`CsmPacketUtils.mayEdit`: reach, build
+   permission, spawn protection).
 2. Rejects a document over `MAX_JSON_LENGTH = 4096` — the flat document is a few hundred bytes in
    practice, so this is generous while still bounding the NBT payload.
-3. Applies it via `setSignDataJson`, which stores the JSON, invalidates the cache, and
-   `markDirtySync`s so the change reaches clients.
+3. Applies `StreetSignData.fromJson(json)` via `setSignData`, which stores the document as the
+   server reads it (every value held to its range), not the client's text, invalidates the cache,
+   and `markDirtySync`s so the change reaches clients.
 
 ---
 

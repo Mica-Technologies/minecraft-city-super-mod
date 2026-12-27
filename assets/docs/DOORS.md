@@ -54,7 +54,9 @@ whose corridors read as white walls with solid white doors; see **Hospital doors
   either half, to make it swing the other way, and its pair with it, so a pair always swings the
   same way. It refuses (a status line says so) while the door or its pair is open or still moving,
   and on a custom door, whose movement is set in the Door Workshop.
-- **Redstone** holds a door (and its pair) open while it is powered.
+- **Redstone** holds a door (and its pair) open while either is powered: it shuts when the last
+  signal goes. What was powered is kept in the world's save (`DoorPower`, `csm_door_power`), so a
+  door held open by a lever still shuts when the lever is turned off after a restart.
 - **Door Closer** (item, crafted from two iron ingots, a Sheet Metal and a Fastener Kit): right-click
   a door to fit one. The door then shuts itself three seconds after a player (or a keypad) last
   opened it, unless redstone is holding it open, and wears a parallel-arm closer on its **push side** --
@@ -65,18 +67,24 @@ whose corridors read as white walls with solid white doors; see **Hospital doors
   none does to begin with (the user asked for it to be optional, 2026-09-18).
 - **Door Keypad**: linked to a door (sneak-click the keypad, then the door, both with an empty
   hand) it locks the door. From outside it then opens only with the keypad's code; from inside --
-  the side the door faces -- it opens as ever. The button and control station link to doors too.
+  the side the door faces -- it opens as ever. A lock on either leaf of a pair stops someone
+  outside opening the pair by the other one. The button and control station link to doors too.
+  **A door may have several keypads**, one each side say: it is locked while any of them is linked.
+  **Who may link:** a control opens a door past its lock, so a door locked only by other players'
+  keypads takes a new control from nobody but their owners and operators
+  (`GarageDoorLinks.finish`, `DoorLocks.isAnothers`). An unlocked door takes anyone's. This does
+  not make a door secure: redstone still opens a locked one, and it can be broken.
   **Doors in other modules** link through Core's `CsmDoorControl` (Building registers the service
   from `preInit`; a door implements `CsmDoorControl.Door`). Life Safety's holding cell door is
   one (#336): its key is the bottom of its stack, and a keypad locks it from **both** sides, so a
   locked cell opens only by its code, its control or redstone.
-  Breaking the keypad unlocks the door. **A lock heals itself if its keypad is gone some other way**
+  Breaking the last keypad unlocks the door. **A lock heals itself if its keypad is gone some other way**
   (a command, an editor, or a keypad broken before 2026-09-26, when breaking one did not unlock its
-  door): the lock names its keypad in `DoorLocks`, and when it is about to stop someone -- a click
+  door): the lock names its keypads and their owners in `DoorLocks`, and when it is about to stop someone -- a click
   from outside, or someone outside in a sensor door's zone -- the keypad's position is looked at;
   no keypad linked to the door there, and the lock is cleared and the door opens. Only then, never
   on a tick, and never loading a chunk: with the keypad's chunk unloaded the lock stands. A lock
-  saved before locks named their keypad is named by its keypad when that loads; one still nameless
+  saved before locks named their keypad, or its owner, has them filled in when the keypad loads; one still nameless
   is cleared once the chunks round the door are loaded, since a keypad is put up beside its door
   (one linked from further away, in a chunk not loaded since, is the case this gets wrong).
 - **Between glass panes** a door hangs in line with them, on its cell's centre plane, by itself:
@@ -882,7 +890,8 @@ built to be **free at rest**, where that one draws every custom door every frame
   registered for it, so it costs nothing a frame: a chunk lists only tile entities with one.
 - **Drawn baked.** `CustomDoorBakedModel` reads the settings through the block's extended state and
   faces the leaf from `CustomDoorGeometry` (a frame of stiles and rails round a set-in panel) with
-  each material's sprite -- its model's north face, so a log shows its bark. Quads are cached per
+  each material's sprite -- its model's north face, so a log shows its bark, in the block's default
+  colour if it is one drawn in a biome's, as leaves are. Quads are cached per
   combination (settings, half, facing, hinge, open, paired, render pass): a street of identical
   doors bakes once. Each material draws in the pass its own block draws in, so glass is translucent.
   Materials are any plain-model block with no tile entity (`CustomDoorMaterials`).

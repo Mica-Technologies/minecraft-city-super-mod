@@ -166,7 +166,8 @@ block anywhere nearby, so it can switch a lamp across the room without any wirin
 1. Hold the switch and right-click the block it should control: a CSM lamp, a vanilla redstone
    lamp, a door, trapdoor, fence gate, piston, dispenser, note block, powered rail and so on.
    A linked switch shimmers, and its tooltip shows where it's linked.
-2. Place the switch anywhere **within 32 blocks** of that block, in the same dimension.
+2. Place the switch anywhere **within 32 blocks** of that block, in the same dimension. You must be
+   allowed to build where the linked block is.
 3. Flip it: the linked block switches.
 
 To clear a link before placing, sneak and right-click the air or any other block with the switch.

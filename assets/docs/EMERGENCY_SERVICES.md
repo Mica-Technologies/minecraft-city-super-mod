@@ -87,13 +87,13 @@ shows only a number.
 | Station number plaque | Any number 0-99: click the units, sneak-click the tens | `BlockStationNumberPlaque` |
 | Station alerting | Controller, speakers, alert lights, relays, bay clearance lights | `STATION_ALERTING_SYSTEM.md` |
 | Metal detector | Beeps, goes red and pulses redstone when a player carrying metal walks through | `BlockMetalDetector` |
-| Holding cell door | Slides open or shut, the whole stack at once; redstone holds it open; iron bars and panes join its edges | `BlockCellDoor` |
+| Holding cell door | Slides open or shut, the whole stack at once; redstone on any door of the stack holds it open; iron bars and panes join its edges | `BlockCellDoor` |
 | Police and fire line tape | Laid like a fence; joins tape, its stanchion (running on to the post) or any solid side | `BlockSceneTape` |
 | Warning sirens and controller | See below | `BlockWarningSiren`, `BlockSirenController` |
 | Blue-light call box | Rings through when pressed | `BlockCallBox` |
-| First aid cabinet | One first aid kit a day for each player | `BlockFirstAidCabinet` |
+| First aid cabinet | One first aid kit a day for each player from each cabinet (`FirstAidRecord`, on the player, by the world's running time) | `BlockFirstAidCabinet` |
 | SCBA fill station | Recharges a fire extinguisher used on it | `BlockScbaFillStation` |
-| Fire extinguisher (item) | Hold to spray; puts out fire in a five-block cone; sneak-use a wall to hang it | `ItemFireExtinguisher` |
+| Fire extinguisher (item) | Hold to spray; puts out fire in a five-block cone, not through walls or where the player may not build; sneak-use a wall to hang it | `ItemFireExtinguisher` |
 | First aid kit (item) | Four hearts after a second and a half; thirty-second cooldown | `ItemFirstAidKit` |
 
 ### Redstone is how it reaches other modules

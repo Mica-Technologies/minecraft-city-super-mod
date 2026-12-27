@@ -35,7 +35,13 @@ anchor, or any block at all) just has a cable arriving at it.
 | Remove an anchor's cables | Sneak + click it with the tool |
 | Anything else (thickness, colour, exact sag, stripes, LED, hanger spacing) | `/blockdata` on the owning anchor, below |
 
-The tool never draws a cable twice: linking A to B first drops a B-to-A cable B may own. A
+The first click holds until the cable is strung, the tool is used in the air or the player logs
+out, and counts only in the dimension it was made in. The tool refuses a first anchor more than 512
+blocks away (`ItemBridgeCableTool.MAX_LENGTH`) or in a chunk that is not loaded; `/blockdata` has no
+limit.
+
+The tool never draws a cable twice: linking A to B also drops a B-to-A cable B may own, once A has
+taken the new one. A
 cable strung both ways by NBT is drawn once, by the anchor at the lower position
 (`BlockPos.compareTo`), so both ends decide alike without either one changing its links.
 

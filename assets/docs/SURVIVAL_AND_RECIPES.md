@@ -112,6 +112,10 @@ thing. Parenthetical qualifiers are stripped first:
 
 Rules are applied in this order:
 
+0. **The rule the block's module registered for its tab** (`ICsmFabricatorCostRule`), when it has
+   a price for the block. It comes first because the module knows its own blocks: a home plate is
+   quartz, not a bracket, and a goal post is not a street pole. A rule returns `null` for a block it
+   leaves to the rules below (a delineator post, the fire pole, the IV pole).
 1. **Poles, masts and crossarms** — structural, whatever subsystem files them. Concrete ones take
    Pole Section + Concrete Mix; wooden ones and crossarms take planks.
 2. **Road signs** take a Sign Blank. Note "Sign Pole" is a pole by rule 1, while "Sign Pole 4-Way
@@ -142,8 +146,8 @@ Rules are applied in this order:
    (it is priced per block, as it is built), and the tower crane head 4 Pole Sections + a Control Board + a Wiring Harness (its
    masts are poles by rule 1); anything else there is Sheet Metal + a Fastener Kit.
 4. **Mounting hardware** — mount, bracket, backplate, cover, visor, base, plate, arm, top — takes
-   Sheet Metal + Fastener Kit rather than its subsystem's electronics. Streetscape is exempt, like
-   Structure & Framing: a manhole *cover* is cast iron, not a bracket. Its own rule
+   Sheet Metal + Fastener Kit rather than its subsystem's electronics. Structure & Framing is
+   exempt: a base plate is structure, not a bracket. Streetscape's own rule
    (`streetscape/StreetscapeFabricatorRules`) prices covers in iron (plus Concrete Mix for vault
    lids and valve boxes), digital meters and pay stations as a Control Board + Sheet Metal,
    transformers as 2 Sheet Metal + a Wiring Harness + Concrete Mix, the concrete sphere as 2
@@ -157,9 +161,9 @@ Rules are applied in this order:
    `CsmFabricatorCosts`: `lifesafety/LifeSafetyFabricatorRules` and
    `trafficsignals/TrafficSignalsFabricatorRules` implement `ICsmFabricatorCostRule` and register
    themselves for their tab id from their module's pre-initialization, which is well before the
-   first cost is read at post-initialization. A tab whose rule is absent, or whose rule has no
-   opinion on a block, falls through to the same generic Sheet Metal + Wiring Harness cost that
-   branch always ended on.
+   first cost is read at post-initialization. They are asked at
+   step 0. A tab whose rule is absent, or whose rule has no opinion on a block, falls through to
+   the generic Sheet Metal + Wiring Harness cost.
 7. **Everything else takes its subsystem default** — Lighting is LED Module + Sheet Metal + Wiring;
    HVAC is Ducting + Sheet Metal; Technology is Control Board + Sheet Metal + Wiring; Furniture is
    2 planks + Fastener Kit (metal furniture takes Sheet Metal); Novelties are 2 clay + any dye
