@@ -110,7 +110,7 @@ public class BlockBusBoard extends BlockPlatformFixture implements ICsmTileEntit
       return true;
     }
     TileEntity here = world.getTileEntity(pos);
-    if (!(here instanceof TileEntityBusDepartureBoard)) {
+    if (!(here instanceof TileEntityBusDepartureBoard) || !player.capabilities.allowEdit) {
       return true;
     }
     TileEntityBusDepartureBoard board = (TileEntityBusDepartureBoard) here;

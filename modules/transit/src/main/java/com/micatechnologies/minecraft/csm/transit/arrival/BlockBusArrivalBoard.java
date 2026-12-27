@@ -464,7 +464,8 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
       for (BlockPos cell : need) {
         if (cell.getY() < 0 || cell.getY() >= world.getHeight()
             || !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
-            || !player.canPlayerEdit(cell, side, stack)) {
+            || !player.canPlayerEdit(cell, side, stack)
+            || !world.isBlockModifiable(player, cell)) {
           if (!world.isRemote) {
             player.sendStatusMessage(new TextComponentTranslation(
                 "csm.transit.arrival_board.blocked", cell.getX(), cell.getY(), cell.getZ()),

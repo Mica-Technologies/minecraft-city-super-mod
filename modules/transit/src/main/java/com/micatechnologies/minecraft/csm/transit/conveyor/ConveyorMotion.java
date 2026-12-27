@@ -22,6 +22,12 @@ public final class ConveyorMotion {
 
   /** Where along an item waits at a belt's end that it cannot leave. */
   public static final double HOLD_AT = 1.0 - SPEED / 2;
+  /**
+   * The most items that gather on one cell where the line is backed up: once this many are on it
+   * the cell before holds its own, so the queue goes back along the line instead of growing
+   * without end in one block.
+   */
+  public static final int MAX_ITEMS = 8;
   /** How long an item waits in a right-angle transfer's middle while the strips lift it. */
   public static final int TRANSFER_TICKS = 10;
 
@@ -194,6 +200,10 @@ public final class ConveyorMotion {
       // starts down while its box is still over that belt is pushed out of the shaft)
       boolean inside = Math.abs(a - 0.5) < 1e-9 && Math.abs(l) < 1e-9;
       double r = up ? rel + SPEED : inside ? rel - SPEED : rel;
+      if ((r >= 1 || r < 0) && isFull(grid, cx, up ? cy + 1 : cy - 1, cz, beyond, false)) {
+        place(it, cx, cy, cz, exit, a, l, it.y);
+        return Outcome.HELD;
+      }
       place(it, cx, cy, cz, exit, a, l, cy + r);
       return Outcome.MOVED;
     }
@@ -244,6 +254,10 @@ public final class ConveyorMotion {
         hold(it, cx, cy, cz, cell, exit, holdAt, lateral);
         return Outcome.HELD;
       }
+      if (isFull(grid, nx, ny, nz, nextCell, nextCell.carousel && !cell.carousel)) {
+        hold(it, cx, cy, cz, cell, exit, holdAt, lateral);
+        return Outcome.HELD;
+      }
       // strictly past the edge: going west or north, along 1 is x or z exactly on the block
       // line, which floor() still counts as this cell
       place(it, cx, cy, cz, exit, Math.max(next, 1 + EDGE), lateral, exitY);
@@ -285,6 +299,18 @@ public final class ConveyorMotion {
       it.dwellChanged = true;
     }
     return Outcome.DROPPED;
+  }
+
+  /**
+   * Whether a cell can take no more items: {@link #MAX_ITEMS} are on it and it is stopped or
+   * backed up. Items merely passing through never fill it, however thick they come, so a loop
+   * keeps going; but one {@code joining} a carousel waits for a gap, as nothing ever leaves it
+   * by itself.
+   */
+  static boolean isFull(ConveyorGrid grid, int x, int y, int z, ConveyorCell cell,
+      boolean joining) {
+    return grid.items(x, y, z) >= MAX_ITEMS
+        && (cell.stopped || joining || !cell.carousel && grid.backedUp(x, y, z));
   }
 
   /** Keeps an item at {@code along} on the cell, riding its surface there. */

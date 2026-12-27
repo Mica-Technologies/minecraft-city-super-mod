@@ -31,6 +31,8 @@ public class EntityBaggage extends EntityItem {
    * reaches halfway up its side.
    */
   static final float HEIGHT = 0.27F;
+  /** How wide its box is. */
+  static final float WIDTH = 0.45F;
 
   /** The way it last moved, in degrees, for the renderer (client only, not saved). */
   public float facingYaw = Float.NaN;
@@ -39,12 +41,12 @@ public class EntityBaggage extends EntityItem {
 
   public EntityBaggage(World world) {
     super(world);
-    setSize(0.45F, HEIGHT);
+    setSize(WIDTH, HEIGHT);
   }
 
   public EntityBaggage(World world, double x, double y, double z, ItemStack stack) {
     super(world, x, y, z, stack);
-    setSize(0.45F, HEIGHT);
+    setSize(WIDTH, HEIGHT);
     // growing keeps the box's corner, not its middle: a tenth of a block into what is beside it
     setPosition(x, y, z);
   }

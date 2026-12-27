@@ -203,6 +203,12 @@ public class BlockBaggageCarousel extends AbstractBlock implements ICsmTrafficPo
         : ConveyorStartSequence.Motion.FORWARD;
   }
 
+  /** It goes round one way only, so running it agrees with a line running either way. */
+  @Override
+  public boolean reversible() {
+    return false;
+  }
+
   @Override
   public IBlockState withMotion(IBlockState state, ConveyorStartSequence.Motion motion) {
     // a carousel only goes round one way: running backwards, it runs

@@ -101,6 +101,12 @@ public class GuiSplitFlapBoard extends GuiScreen {
 
   @Override
   public void initGui() {
+    // the window was resized: keep what has been typed so far
+    String gateText = FlightSchedule.gateName(gate);
+    if (gateField != null) {
+      store();
+      gateText = gateField.getText();
+    }
     buttonList.clear();
     Keyboard.enableRepeatEvents(true);
     int x = left();
@@ -111,7 +117,7 @@ public class GuiSplitFlapBoard extends GuiScreen {
     buttonList.add(frameButton);
     gateField = new GuiTextField(0, fontRenderer, x + 290, y, 50, 20);
     gateField.setMaxStringLength(3);
-    gateField.setText(FlightSchedule.gateName(gate));
+    gateField.setText(gateText);
     for (int i = 0; i < PAGE; i++) {
       fields[i] = new GuiTextField(0, fontRenderer, x + 16, rowsTop() + i * 22, W - 16, 20);
       fields[i].setMaxStringLength(TileEntitySplitFlapBoard.MAX_ROW_LENGTH);

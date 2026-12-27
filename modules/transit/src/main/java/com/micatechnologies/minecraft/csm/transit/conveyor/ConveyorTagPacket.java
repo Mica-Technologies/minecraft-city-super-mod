@@ -66,7 +66,7 @@ public class ConveyorTagPacket implements IMessage {
     }
 
     private static void apply(ConveyorTagPacket message, EntityPlayerMP player) {
-      if (message.pos == null || !CsmPacketUtils.canPlayerReach(player, message.pos)) {
+      if (message.pos == null || !CsmPacketUtils.mayEdit(player, message.pos)) {
         return;
       }
       IBlockState state = player.world.getBlockState(message.pos);

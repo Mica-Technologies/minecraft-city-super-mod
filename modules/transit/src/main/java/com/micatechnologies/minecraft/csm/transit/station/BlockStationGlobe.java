@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.transit.station;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -42,7 +43,7 @@ public class BlockStationGlobe extends AbstractBlock {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -102,7 +103,7 @@ public class BlockStationGlobe extends AbstractBlock {
     if (hand != EnumHand.MAIN_HAND || !player.getHeldItem(hand).isEmpty()) {
       return false;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       Colour[] all = Colour.values();
       int step = player.isSneaking() ? all.length - 1 : 1;
       Colour next = all[(state.getValue(COLOUR).ordinal() + step) % all.length];

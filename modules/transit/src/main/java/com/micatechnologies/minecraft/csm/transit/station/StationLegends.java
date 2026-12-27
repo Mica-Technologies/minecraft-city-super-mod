@@ -36,7 +36,8 @@ public final class StationLegends {
 
   /**
    * Steps the stepped value at {@code pos} (server side), a sneaking click back, and says on the
-   * action bar what the board now reads.
+   * action bar what the board now reads. Does nothing for a player who may not change blocks
+   * (adventure mode).
    *
    * @param world  the world
    * @param pos    the block
@@ -47,7 +48,7 @@ public final class StationLegends {
   public static void step(World world, BlockPos pos, EntityPlayer player, int count,
       boolean none) {
     TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityPlatformSign)) {
+    if (!(te instanceof TileEntityPlatformSign) || !player.capabilities.allowEdit) {
       return;
     }
     TileEntityPlatformSign sign = (TileEntityPlatformSign) te;

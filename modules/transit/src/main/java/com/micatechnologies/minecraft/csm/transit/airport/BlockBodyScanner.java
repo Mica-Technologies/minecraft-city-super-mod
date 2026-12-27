@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
 import java.util.List;
@@ -165,12 +166,14 @@ public class BlockBodyScanner extends BlockPlatformFixture {
       return;
     }
     EnumFacing facing = state.getValue(FACING);
+    EntityPlayer builder = placer instanceof EntityPlayer ? (EntityPlayer) placer : null;
     BlockPos blocked = null;
     for (int cell = 0; cell < 4 && blocked == null; cell++) {
       // each cell stands up into the block above it
       for (BlockPos p : new BlockPos[]{cellPos(pos, facing, cell),
           cellPos(pos, facing, cell).up()}) {
-        if (!p.equals(pos) && !world.getBlockState(p).getBlock().isReplaceable(world, p)) {
+        if (!p.equals(pos) && (!world.getBlockState(p).getBlock().isReplaceable(world, p)
+            || builder != null && !world.isBlockModifiable(builder, p))) {
           blocked = p;
           break;
         }
@@ -183,12 +186,11 @@ public class BlockBodyScanner extends BlockPlatformFixture {
       } finally {
         BUSY.set(false);
       }
-      if (placer instanceof EntityPlayer) {
-        EntityPlayer player = (EntityPlayer) placer;
-        if (!player.capabilities.isCreativeMode) {
-          player.inventory.addItemStackToInventory(new ItemStack(this));
+      if (builder != null) {
+        if (!builder.capabilities.isCreativeMode) {
+          PlacementRefunds.giveOrDrop(builder, new ItemStack(this));
         }
-        player.sendStatusMessage(new TextComponentTranslation(
+        builder.sendStatusMessage(new TextComponentTranslation(
             "csm.transit.body_scanner.blocked", blocked.getX(), blocked.getY(),
             blocked.getZ()), true);
       }

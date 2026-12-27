@@ -4,7 +4,9 @@ import com.micatechnologies.minecraft.csm.transit.LightSwitchRipple;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -21,6 +23,23 @@ public final class CanopyLights {
   /** The most deck tiles a switch walks. */
   public static final int WALK_LIMIT = 4096;
 
+  /** A canopy walked to its end: when, which way it was switched, and its deck tiles. */
+  private static final class Walk {
+
+    final long tick;
+    final boolean lit;
+    final Set<BlockPos> decks;
+
+    Walk(long tick, boolean lit, Set<BlockPos> decks) {
+      this.tick = tick;
+      this.lit = lit;
+      this.decks = decks;
+    }
+  }
+
+  /** The last walk in each world: the lights of one powered deck ask for the same one in turn. */
+  private static final Map<World, Walk> LAST = new WeakHashMap<>();
+
   private CanopyLights() {
   }
 
@@ -30,7 +49,8 @@ public final class CanopyLights {
    * side, up to {@link #WALK_LIMIT} tiles, and sets the light under each. {@code light} itself
    * switches at once; the rest are queued in the order the walk meets them and switch a few a
    * tick ({@link LightSwitchRipple}), so the canopy lights as a ripple out from it rather than
-   * stalling the server for a tick of relighting.
+   * stalling the server for a tick of relighting. A canopy already switched the same way this
+   * tick is not walked again.
    *
    * @param world the world
    * @param light the light switched
@@ -40,6 +60,11 @@ public final class CanopyLights {
     LightSwitchRipple.now(world, light, lit, CanopyLights::set);
     BlockPos start = light.up();
     if (!(world.getBlockState(start).getBlock() instanceof BlockCanopyDeck)) {
+      return;
+    }
+    long tick = world.getTotalWorldTime();
+    Walk last = LAST.get(world);
+    if (last != null && last.tick == tick && last.lit == lit && last.decks.contains(start)) {
       return;
     }
     Set<BlockPos> seen = new HashSet<>();
@@ -61,6 +86,11 @@ public final class CanopyLights {
           open.add(next);
         }
       }
+    }
+    if (open.isEmpty()) {
+      LAST.put(world, new Walk(tick, lit, seen));
+    } else {
+      LAST.remove(world);   // cut short: another light's walk may reach other tiles
     }
   }
 

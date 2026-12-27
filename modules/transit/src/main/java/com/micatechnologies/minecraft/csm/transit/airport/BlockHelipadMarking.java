@@ -117,7 +117,7 @@ public class BlockHelipadMarking extends AbstractBlock {
     if (hand != EnumHand.MAIN_HAND || !player.getHeldItem(hand).isEmpty()) {
       return false;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       int piece = (state.getValue(PIECE) + (player.isSneaking() ? 15 : 1)) & 15;
       world.setBlockState(pos, state.withProperty(PIECE, piece), 2);
       player.sendStatusMessage(new TextComponentTranslation("csm.transit.helipad_piece",

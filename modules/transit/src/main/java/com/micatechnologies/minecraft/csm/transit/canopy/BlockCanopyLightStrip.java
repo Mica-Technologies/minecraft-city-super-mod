@@ -251,7 +251,9 @@ public class BlockCanopyLightStrip extends AbstractBlock
   @Override
   public boolean claimsLightupAir(World world, BlockPos pos, IBlockState state, BlockPos air) {
     return state.getValue(LIT) && projects(pos) && air.getX() == pos.getX()
-        && air.getZ() == pos.getZ() && air.getY() < pos.getY();
+        && air.getZ() == pos.getZ()
+        && air.equals(CsmLightupAir.firstBelow(world, pos.getX(), pos.getY() - 1, pos.getZ(),
+        CsmLightupAir.COLUMN_DEPTH));
   }
 
   @Override

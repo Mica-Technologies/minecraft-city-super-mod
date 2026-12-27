@@ -158,7 +158,7 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
         || !player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
       return false;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       int phase = (state.getValue(PHASE) + 1) % style.getModule();
       world.setBlockState(pos, state.withProperty(PHASE, phase), 3);
       player.sendStatusMessage(new TextComponentTranslation("csm.transit.canopy.phase",

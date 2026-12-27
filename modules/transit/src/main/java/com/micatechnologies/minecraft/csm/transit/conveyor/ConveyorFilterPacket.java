@@ -98,7 +98,7 @@ public class ConveyorFilterPacket implements IMessage {
     }
 
     private static void apply(ConveyorFilterPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.canPlayerReach(player, message.pos)) {
+      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
         return;
       }
       TileEntity te = player.world.getTileEntity(message.pos);

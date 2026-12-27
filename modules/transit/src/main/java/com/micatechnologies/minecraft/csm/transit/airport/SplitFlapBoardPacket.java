@@ -18,8 +18,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * <p>The row count and each row's length are capped while decoding, so a lying sender cannot
  * make the server allocate, and {@link TileEntitySplitFlapBoard#set} caps and cleans every value
- * again. The handler runs on the server's thread and checks only that the player can reach the
- * board ({@link CsmPacketUtils#canPlayerReach}), as the other sign editors do.</p>
+ * again. The handler runs on the server's thread and checks that the player can reach the board
+ * and may change blocks there ({@link CsmPacketUtils#mayEdit}), as the other sign editors do.</p>
  *
  * @since 2026.12
  */
@@ -99,7 +99,7 @@ public class SplitFlapBoardPacket implements IMessage {
     }
 
     private static void apply(SplitFlapBoardPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.canPlayerReach(player, message.pos)) {
+      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
         return;
       }
       TileEntity te = player.world.getTileEntity(message.pos);

@@ -232,7 +232,7 @@ public class BlockBusStopFlag extends BlockTrafficSign implements ICsmTileEntity
     if (hand != EnumHand.MAIN_HAND) {
       return true;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntityBusStopFlag) {
         TileEntityBusStopFlag flag = (TileEntityBusStopFlag) te;

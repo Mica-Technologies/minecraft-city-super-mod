@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.transit.airport.HelipadLayout;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -76,7 +77,7 @@ public class CommandTransit extends CommandBase {
         hospital = "hospital".equalsIgnoreCase(a);
         continue;
       }
-      EnumFacing f = EnumFacing.byName(a.toLowerCase());
+      EnumFacing f = EnumFacing.byName(a.toLowerCase(Locale.ROOT));
       if (f != null && f.getAxis().isHorizontal()) {
         facing = f;
         continue;

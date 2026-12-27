@@ -5,7 +5,9 @@ import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
@@ -20,6 +22,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraftforge.client.model.ModelLoader;
@@ -57,6 +61,27 @@ public class BlockAirfieldLight extends BlockPlatformFixture {
   static final int REACH_Y = 2;
   /** The most lights one switch reaches. */
   static final int MAX_LIGHTS = 512;
+
+  /** A circuit walked to its end: when, which way it was switched, and its lights. */
+  private static final class Walk {
+
+    final long tick;
+    final boolean lit;
+    final String circuit;
+    final Set<BlockPos> lights;
+    final int count;
+
+    Walk(long tick, boolean lit, String circuit, Set<BlockPos> lights, int count) {
+      this.tick = tick;
+      this.lit = lit;
+      this.circuit = circuit;
+      this.lights = lights;
+      this.count = count;
+    }
+  }
+
+  /** The last walk in each world: lights on one power line ask for the same one in turn. */
+  private static final Map<World, Walk> LAST = new WeakHashMap<>();
 
   private final String circuit;
   private final int light;
@@ -190,16 +215,26 @@ public class BlockAirfieldLight extends BlockPlatformFixture {
   }
 
   /**
-   * Sets every light on the circuit {@code start} belongs to on or off.
+   * Sets every light on the circuit {@code start} belongs to on or off. A circuit already
+   * switched the same way this tick is not walked again.
    *
    * @return how many lights the circuit has
    */
   int switchCircuit(World world, BlockPos start, boolean lit) {
+    long tick = world.getTotalWorldTime();
+    Walk last = LAST.get(world);
+    if (last != null && last.tick == tick && last.lit == lit && last.circuit.equals(circuit)
+        && last.lights.contains(start)) {
+      IBlockState here = world.getBlockState(start);
+      if (onCircuit(here) && here.getValue(LIT) != lit) {
+        world.setBlockState(start, here.withProperty(LIT, lit), 2);
+      }
+      return last.count;
+    }
     Set<BlockPos> seen = new HashSet<>();
     Deque<BlockPos> open = new ArrayDeque<>();
     seen.add(start);
     open.add(start);
-    BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
     int count = 0;
     while (!open.isEmpty() && count < MAX_LIGHTS) {
       BlockPos pos = open.poll();
@@ -211,23 +246,52 @@ public class BlockAirfieldLight extends BlockPlatformFixture {
       if (here.getValue(LIT) != lit) {
         world.setBlockState(pos, here.withProperty(LIT, lit), 2);
       }
-      for (int dy = -REACH_Y; dy <= REACH_Y; dy++) {
-        for (int dx = -REACH; dx <= REACH; dx++) {
-          for (int dz = -REACH; dz <= REACH; dz++) {
-            at.setPos(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
-            if (seen.contains(at) || !world.isBlockLoaded(at)) {
-              continue;
-            }
-            if (onCircuit(world.getBlockState(at))) {
-              BlockPos found = at.toImmutable();
-              seen.add(found);
-              open.add(found);
+      addInReach(world, pos, seen, open);
+    }
+    if (open.isEmpty()) {
+      LAST.put(world, new Walk(tick, lit, circuit, seen, count));
+    } else {
+      LAST.remove(world);   // cut short: another light's walk may reach other lights
+    }
+    return count;
+  }
+
+  /**
+   * Adds the lights of this circuit in reach of {@code pos} to both collections. Reads the chunk
+   * sections themselves and passes over empty ones, as each light looks at 1,445 positions, most
+   * of them air.
+   */
+  private void addInReach(World world, BlockPos pos, Set<BlockPos> seen, Deque<BlockPos> open) {
+    int minX = pos.getX() - REACH;
+    int maxX = pos.getX() + REACH;
+    int minZ = pos.getZ() - REACH;
+    int maxZ = pos.getZ() + REACH;
+    int minY = Math.max(0, pos.getY() - REACH_Y);
+    int maxY = Math.min(255, pos.getY() + REACH_Y);
+    for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+      for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+        if (!world.isBlockLoaded(new BlockPos(cx << 4, pos.getY(), cz << 4))) {
+          continue;
+        }
+        ExtendedBlockStorage[] sections = world.getChunk(cx, cz).getBlockStorageArray();
+        for (int y = minY; y <= maxY; y++) {
+          ExtendedBlockStorage section = sections[y >> 4];
+          if (section == Chunk.NULL_BLOCK_STORAGE || section.isEmpty()) {
+            continue;
+          }
+          for (int x = Math.max(minX, cx << 4); x <= Math.min(maxX, (cx << 4) + 15); x++) {
+            for (int z = Math.max(minZ, cz << 4); z <= Math.min(maxZ, (cz << 4) + 15); z++) {
+              if (onCircuit(section.get(x & 15, y & 15, z & 15))) {
+                BlockPos found = new BlockPos(x, y, z);
+                if (seen.add(found)) {
+                  open.add(found);
+                }
+              }
             }
           }
         }
       }
     }
-    return count;
   }
 
   /** The nearest other light on this circuit, or null. */

@@ -46,6 +46,7 @@ public final class PlatformSigns {
 
   /**
    * Steps the sign at {@code pos} (server side) and says on the action bar what it now shows.
+   * Does nothing for a player who may not change blocks (adventure mode).
    *
    * @param world   the world
    * @param pos     the sign
@@ -57,7 +58,7 @@ public final class PlatformSigns {
   public static void step(World world, BlockPos pos, EntityPlayer player, int count,
       String langKey, String[] labels) {
     TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityPlatformSign)) {
+    if (!(te instanceof TileEntityPlatformSign) || !player.capabilities.allowEdit) {
       return;
     }
     TileEntityPlatformSign sign = (TileEntityPlatformSign) te;

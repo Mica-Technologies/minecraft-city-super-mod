@@ -211,7 +211,8 @@ public class BlockCanopyDownlight extends AbstractBlock
   @Override
   public boolean claimsLightupAir(World world, BlockPos pos, IBlockState state, BlockPos air) {
     return state.getValue(LIT) && air.getX() == pos.getX() && air.getZ() == pos.getZ()
-        && air.getY() < pos.getY();
+        && air.equals(CsmLightupAir.firstBelow(world, pos.getX(), pos.getY() - 1, pos.getZ(),
+        CsmLightupAir.COLUMN_DEPTH));
   }
 
   @Override

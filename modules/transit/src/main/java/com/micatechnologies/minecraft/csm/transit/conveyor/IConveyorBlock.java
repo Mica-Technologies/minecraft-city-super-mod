@@ -38,6 +38,11 @@ public interface IConveyorBlock {
     return true;
   }
 
+  /** Whether it can run backwards; one that cannot runs forward on a reversed line. */
+  default boolean reversible() {
+    return true;
+  }
+
   /** Whether its line sets its motion (an unpowered piece runs regardless). */
   default boolean drivenByLine(IBlockState state) {
     return true;

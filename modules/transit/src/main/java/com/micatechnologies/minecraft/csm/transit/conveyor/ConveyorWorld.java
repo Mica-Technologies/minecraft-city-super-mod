@@ -114,6 +114,16 @@ public final class ConveyorWorld implements ConveyorGrid {
         ? te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, face) : null;
   }
 
+  @Override
+  public int items(int x, int y, int z) {
+    return ConveyorSensors.items(world, BeltItem.pack(x, y, z));
+  }
+
+  @Override
+  public boolean backedUp(int x, int y, int z) {
+    return ConveyorSensors.backedUp(world, BeltItem.pack(x, y, z));
+  }
+
   /** An item's filter key. */
   public static ConveyorItemKey keyOf(ItemStack stack) {
     ResourceLocation id = stack.getItem().getRegistryName();

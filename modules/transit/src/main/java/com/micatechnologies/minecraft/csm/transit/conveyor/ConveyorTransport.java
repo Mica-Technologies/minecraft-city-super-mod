@@ -30,7 +30,8 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
  *
  * <p>An item on a belt keeps its time to despawn: its lifespan grows by a tick for every tick it
  * rides, so a bag circling a carousel never vanishes, and one that falls off the end despawns as
- * any dropped item would, five minutes later.</p>
+ * any dropped item would, five minutes later. Now and then both are set back together
+ * ({@link #trimAge}), because the age is saved in too few bits for a long ride.</p>
  *
  * @since 2026.12
  */
@@ -45,6 +46,13 @@ public final class ConveyorTransport {
   /** What a living entity's own motion is given each tick, of the belt's speed: with ground
    *  friction (0.546 a tick) it settles at about the belt's speed. */
   private static final double LIVING_PUSH = 0.83;
+
+  /** How often a riding item's age is looked at, in ticks. */
+  private static final int AGE_EVERY = 1200;
+  /** The age from which it is set back to nothing. */
+  static final int AGE_LIMIT = 12000;
+  /** Vanilla's time to despawn. */
+  private static final int LIFESPAN = 6000;
 
   private static final ThreadLocal<BeltItem> SCRATCH = ThreadLocal.withInitial(BeltItem::new);
 
@@ -139,14 +147,20 @@ public final class ConveyorTransport {
       // the occupancy photo-eyes and accumulation zones read
       long here = BeltItem.pack(MathHelper.floor(it.x), MathHelper.floor(it.y),
           MathHelper.floor(it.z));
-      if (here != BeltItem.pack(cx, cy, cz)) {
+      boolean arrived = here != BeltItem.pack(cx, cy, cz);
+      if (arrived) {
         ConveyorSensors.entered(world, here);
       } else {
         ConveyorSensors.mark(world, here);
       }
+      ConveyorSensors.count(world, here, arrived,
+          outcome == ConveyorMotion.Outcome.HELD && !cell.stopped);
     }
     if (server && item.lifespan < Integer.MAX_VALUE - 1) {
       item.lifespan++;
+      if ((world.getTotalWorldTime() + item.getEntityId()) % AGE_EVERY == 0) {
+        trimAge(item);
+      }
     }
     if (it.dwellChanged) {
       if (it.dwell == 0) {
@@ -170,6 +184,38 @@ public final class ConveyorTransport {
                 item.posZ, 64));
       }
     }
+  }
+
+  /** Sets a long-riding item's age and lifespan back together, the time it has left unchanged. */
+  private static void trimAge(EntityItem item) {
+    NBTTagCompound tag = new NBTTagCompound();
+    item.writeEntityToNBT(tag);   // its age has no other way in or out
+    int left = timeLeft(tag.getShort("Age"), item.lifespan);
+    if (left > 0) {
+      tag.setShort("Age", (short) 0);
+      tag.setInteger("Lifespan", left);
+      item.readEntityFromNBT(tag);
+    }
+  }
+
+  /**
+   * How long an item has left, if its age should be set back to nothing, or 0 to leave it alone.
+   * The age counts up from 0 and is saved as a short: past 32767 it comes back negative, and the
+   * item would then lie for the best part of an hour after leaving the belt. -32768 is vanilla's
+   * mark for an item that never despawns, and it counts up from -6000 for one given longer.
+   *
+   * @param age      the age, as saved
+   * @param lifespan the age it despawns at
+   */
+  static int timeLeft(short age, int lifespan) {
+    if (age == Short.MIN_VALUE || age >= -LIFESPAN && age < AGE_LIMIT) {
+      return 0;
+    }
+    if (age >= AGE_LIMIT) {
+      return Math.max(1, lifespan - age);
+    }
+    int left = lifespan - (age + 65536);
+    return left > 0 && left <= LIFESPAN ? left : LIFESPAN;
   }
 
   /** Keeps an item that has left this belt's end, but still rests on it, going until it falls. */

@@ -31,7 +31,20 @@ import org.junit.jupiter.api.Test;
 class ConveyorCollisionTest {
 
   /** A vanilla item's box, and a bag's ({@link EntityBaggage}). */
-  private static final double[][] SIZES = {{0.25, 0.25}, {0.45, EntityBaggage.HEIGHT}};
+  private static final double[][] SIZES = {{0.25, 0.25},
+      {EntityBaggage.WIDTH, EntityBaggage.HEIGHT}};
+
+  @Test
+  void onlyAnItemsOrABagsBoxIsLeftToTheConveyor() {
+    for (double[] size : SIZES) {
+      assertTrue(ConveyorItemCollision.isItemBox(size[0], size[1], size[0]));
+      assertTrue(ConveyorItemCollision.isItemBox(size[0] + 1e-6, size[1] - 1e-6, size[0]));
+    }
+    assertFalse(ConveyorItemCollision.isItemBox(0.5, 0.5, 0.5), "an experience orb");
+    assertFalse(ConveyorItemCollision.isItemBox(0.3, 0.3, 0.3));
+    assertFalse(ConveyorItemCollision.isItemBox(0.25, EntityBaggage.HEIGHT, 0.45));
+    assertFalse(ConveyorItemCollision.isItemBox(0.0625, 0.0625, 0.0625));
+  }
 
   /** A chest's collision box, in its block. */
   private static final AxisAlignedBB CHEST = new AxisAlignedBB(0.0625, 0, 0.0625, 0.9375, 0.875,

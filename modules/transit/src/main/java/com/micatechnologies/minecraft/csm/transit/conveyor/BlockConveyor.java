@@ -406,8 +406,10 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
       return;
     }
     TileEntity te = world.getTileEntity(pos);
+    // the power is recorded either way: gates and readers fire on it, but only a cell whose power
+    // counts toward its line's can change what the line does
     if (te instanceof TileEntityConveyor
-        && ((TileEntityConveyor) te).updatePowered(world.isBlockPowered(pos))) {
+        && ((TileEntityConveyor) te).updatePowered(world.isBlockPowered(pos)) && votes(state)) {
       ConveyorLines.request(world, pos);
     }
   }
@@ -442,7 +444,7 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     ItemStack held = player.getHeldItem(hand);
     if (!held.isEmpty() && held.getItem() == Items.REDSTONE && !player.isSneaking()) {
       // redstone dust in hand: how this cell answers redstone
-      if (!world.isRemote) {
+      if (!world.isRemote && player.capabilities.allowEdit) {
         TileEntity te = world.getTileEntity(pos);
         if (te instanceof TileEntityConveyor) {
           TileEntityConveyor conveyor = (TileEntityConveyor) te;
@@ -477,7 +479,8 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
     }
     if (player.isSneaking()) {
       // turn the piece round: it runs the other way for good (its line's reverse still works)
-      if (!world.isRemote) {
+      if (!world.isRemote && player.capabilities.allowEdit) {
+        TileEntity before = world.getTileEntity(pos);
         IBlockState turned = state.withProperty(FACING, state.getValue(FACING).getOpposite());
         if (getType().ramp) {
           // a slope turned round is the other slope: an incline becomes a decline
@@ -490,6 +493,12 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
           }
         }
         world.setBlockState(pos, turned, 3);
+        TileEntity after = world.getTileEntity(pos);
+        if (after != before && before instanceof TileEntityConveyor
+            && after instanceof TileEntityConveyor) {
+          // the other slope is another block, with a tile entity of its own
+          ((TileEntityConveyor) after).setMode(((TileEntityConveyor) before).getMode());
+        }
         player.sendStatusMessage(new TextComponentTranslation("csm.conveyor.turned"), true);
         ConveyorLines.requestAround(world, pos);
       }

@@ -25,7 +25,7 @@ import net.minecraft.world.World;
  * it takes it as the fare gates do -- a {@link ItemFareTicket} is used up, a
  * {@link ItemTransitCard} gives up one trip -- and shows a green tick; a card with no trips left,
  * or anything else, gets a red cross. The screen holds for {@link #HOLD_TICKS} and goes back to
- * idle. {@link #LIGHT} is stored in the two bits above the facing: 0 idle, 1 accepted,
+ * idle; while the tick is up it takes no other fare. {@link #LIGHT} is stored in the two bits above the facing: 0 idle, 1 accepted,
  * 2 refused; the blockstate swaps the screen's texture for it.
  *
  * @since 2026.9
@@ -85,7 +85,8 @@ public class BlockPlatformValidator extends BlockPlatformFixture {
     if (hand != EnumHand.MAIN_HAND) {
       return true;
     }
-    if (world.isRemote) {
+    // While the tick is up the fare is already taken: a held click must not take another
+    if (world.isRemote || state.getValue(LIGHT) == 1) {
       return true;
     }
     ItemStack held = player.getHeldItemMainhand();
