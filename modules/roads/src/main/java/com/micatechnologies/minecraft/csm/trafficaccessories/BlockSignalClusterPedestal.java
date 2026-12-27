@@ -15,7 +15,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -37,7 +36,8 @@ import net.minecraft.world.World;
  * @since 2026.12
  */
 public class BlockSignalClusterPedestal extends AbstractBlock
-    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ICsmTrafficPoleIgnored {
+    implements ICsmOpenModelBlock, ICsmTileEntityProvider, ICsmNoSnowAccumulation,
+    ICsmTrafficPoleIgnored {
 
   /** The pole through the block, at the large pole's width. */
   private static final AxisAlignedBB BOX =
@@ -55,27 +55,6 @@ public class BlockSignalClusterPedestal extends AbstractBlock
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return BOX;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      EnumFacing facing) {
-    return false;
-  }
-
-  @Override
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   @Override

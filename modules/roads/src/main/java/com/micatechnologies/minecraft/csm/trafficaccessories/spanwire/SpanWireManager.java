@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -805,12 +806,10 @@ public final class SpanWireManager {
   private static String listPositions(List<BlockPos> positions) {
     final StringBuilder text = new StringBuilder();
     for (int i = 0; i < positions.size() && i < 3; i++) {
-      final BlockPos pos = positions.get(i);
       if (i > 0) {
         text.append(", ");
       }
-      text.append("(").append(pos.getX()).append(",").append(pos.getY()).append(",")
-          .append(pos.getZ()).append(")");
+      text.append(CsmText.brackets(positions.get(i)));
     }
     if (positions.size() > 3) {
       text.append(" and ").append(positions.size() - 3).append(" more");

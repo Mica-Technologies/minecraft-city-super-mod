@@ -1,6 +1,5 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
@@ -115,22 +114,10 @@ public class TileEntityRailroadCrossingGateRenderer
     } else {
       long key = ((long) Block.getIdFromBlock(block) << 34) | ((long) lamps << 32)
           | (light & 0xFFFFFFFFL);
-      int list = ARM_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = ARM_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawArm(length, light, lamps);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
+      if (!ARM_LISTS.call(key)) {
+        int list = ARM_LISTS.begin(key);
         drawArm(length, light, lamps);
+        ARM_LISTS.end(list);
       }
     }
 

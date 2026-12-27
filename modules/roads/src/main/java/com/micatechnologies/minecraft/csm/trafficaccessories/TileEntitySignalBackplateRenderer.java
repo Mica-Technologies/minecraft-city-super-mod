@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHeadRenderer;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
@@ -223,25 +224,13 @@ public class TileEntitySignalBackplateRenderer
     applyPitch(pos, scan);
     applyTilt(pos, scan);
 
-    int displayList = DISPLAY_LISTS.get(pos, key);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
-      displayList = DISPLAY_LISTS.allocate(pos, key);
-      if (displayList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(displayList, GL11.GL_COMPILE);
-        emit(te, pos, renderState, rise);
-        GL11.glEndList();
-      }
-    }
     // Bound outside the list, unconditionally, immediately before the call. A bind recorded inside
     // a display list can silently record nothing at all.
     bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
-      // The cache is full and would not give us a list. Draw straight rather than vanish.
+    if (!DISPLAY_LISTS.call(pos, key)) {
+      int displayList = DISPLAY_LISTS.begin(pos, key);
       emit(te, pos, renderState, rise);
-    } else {
-      GL11.glCallList(displayList);
-      // A direct draw resets the colour cache after its colour array; a replay does not.
-      GlStateManager.resetColor();
+      DISPLAY_LISTS.end(displayList);
     }
 
     emitRetroreflection(te, pos, renderState, rise, partialTicks, facing, tilt);
@@ -496,8 +485,7 @@ public class TileEntitySignalBackplateRenderer
 
     final float absoluteAngle =
         AbstractBlockControllableSignalHead.getTiltedRotation(tilt, facing);
-    final float delta =
-        absoluteAngle - TileEntityTrafficSignalHeadRenderer.getBaseFacingAngle(facing);
+    final float delta = absoluteAngle - RotationUtils.getAngleFromNorth(facing);
     if (delta == 0.0f) {
       return;
     }

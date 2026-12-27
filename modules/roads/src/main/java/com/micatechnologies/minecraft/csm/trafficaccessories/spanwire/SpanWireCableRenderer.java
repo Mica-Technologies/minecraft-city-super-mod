@@ -129,21 +129,11 @@ public abstract class SpanWireCableRenderer<T extends AbstractTileEntitySpanWire
       drawCable(te, cable, fromT, toT, drawsSegment, origin, skyLight, blockLight);
     } else {
       final long stateKey = stateKey(te, combinedLight);
-      int displayList = DISPLAY_LISTS.get(pos, stateKey);
-      if (displayList == CsmDisplayListCache.NO_LIST) {
-        displayList = DISPLAY_LISTS.allocate(pos, stateKey);
-        if (displayList != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(displayList, GL11.GL_COMPILE);
-          drawCable(te, cable, fromT, toT, drawsSegment, origin, skyLight, blockLight);
-          GL11.glEndList();
-        }
-      }
       Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-      if (displayList == CsmDisplayListCache.NO_LIST) {
-        // The cache is full and would not give us a list. Draw straight rather than vanish.
+      if (!DISPLAY_LISTS.call(pos, stateKey)) {
+        int displayList = DISPLAY_LISTS.begin(pos, stateKey);
         drawCable(te, cable, fromT, toT, drawsSegment, origin, skyLight, blockLight);
-      } else {
-        GL11.glCallList(displayList);
+        DISPLAY_LISTS.end(displayList);
       }
     }
 

@@ -26,10 +26,10 @@ public abstract class AbstractBlockSignalBackplateFitted extends AbstractBlockSi
 
   public static final PropertyBool FITTED = PropertyBool.create("fitted");
 
-  public AbstractBlockSignalBackplateFitted(Material material, SoundType soundType,
-      String harvestToolClass, int harvestLevel, float hardness, float resistance,
-      float lightLevel, int lightOpacity) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+  public AbstractBlockSignalBackplateFitted(String registryName, Material material,
+      SoundType soundType, String harvestToolClass, int harvestLevel, float hardness,
+      float resistance, float lightLevel, int lightOpacity) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
         lightLevel, lightOpacity);
     this.setDefaultState(this.blockState.getBaseState()
         .withProperty(FACING, EnumFacing.NORTH)

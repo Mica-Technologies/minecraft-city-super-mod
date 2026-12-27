@@ -9,14 +9,12 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmPoleFitted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import java.util.Locale;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -47,7 +45,7 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public abstract class BlockEnforcementCamera extends AbstractBlockRotatableNSEW
-    implements ICsmNoSnowAccumulation {
+    implements ICsmOpenModelBlock, ICsmNoSnowAccumulation {
 
   /** The red light camera's pole-top housing and its collar. */
   public static final AxisAlignedBB BB_RED_LIGHT_CAMERA_TOP =
@@ -65,56 +63,16 @@ public abstract class BlockEnforcementCamera extends AbstractBlockRotatableNSEW
   public static final AxisAlignedBB BB_SPEED_CAMERA_SIDE =
       new AxisAlignedBB(0.23, 0.29, 0.0, 0.77, 0.91, 0.72);
 
-  /**
-   * Passes the registry name to {@link #getBlockRegistryName()}, which the superclass constructor
-   * calls before this class's fields are assigned.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
 
   private BlockEnforcementCamera(String registryName, AxisAlignedBB boundingBox) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
     this.boundingBox = boundingBox;
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return boundingBox;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return false;
-  }
-
-  @Nonnull
-  @Override
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   /**

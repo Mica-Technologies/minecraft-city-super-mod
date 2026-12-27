@@ -102,20 +102,11 @@ public class TileEntitySignalClusterPedestalRenderer
     GL11.glTranslated(x, y, z);
 
     final long stateKey = te.getHardwareStateKey() * 31L + combinedLight;
-    int displayList = LISTS.get(pos, stateKey);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
-      displayList = LISTS.allocate(pos, stateKey);
-      if (displayList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(displayList, GL11.GL_COMPILE);
-        draw(te, skyLight, blockLight);
-        GL11.glEndList();
-      }
-    }
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
+    if (!LISTS.call(pos, stateKey)) {
+      int displayList = LISTS.begin(pos, stateKey);
       draw(te, skyLight, blockLight);
-    } else {
-      GL11.glCallList(displayList);
+      LISTS.end(displayList);
     }
 
     GL11.glPopMatrix();

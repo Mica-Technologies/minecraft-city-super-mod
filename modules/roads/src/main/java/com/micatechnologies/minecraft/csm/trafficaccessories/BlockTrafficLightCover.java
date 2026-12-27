@@ -4,10 +4,8 @@ import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxVertexData;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBoundingBoxHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalSectionInfo;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVertexData;
@@ -71,7 +69,6 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
   // Model-space constants matching the signal head renderer
   private static final float CENTER_X = 8.0f;
   private static final float CENTER_Y = 6.0f;
-  private static final int MAX_SCAN_DISTANCE = 3;
 
   public BlockTrafficLightCover() {
     super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2.0F, 10.0F, 0F, 0);
@@ -323,9 +320,9 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
     BlockPos signalPos = null;
     EnumFacing renderFacing = facing;
     boolean flipped = false;
-    if (isSignalHead(world, pos.offset(facing.getOpposite()))) {
+    if (SignalMountKitOrientation.isSignalHead(world, pos.offset(facing.getOpposite()))) {
       signalPos = pos.offset(facing.getOpposite());
-    } else if (isSignalHead(world, pos.offset(facing))) {
+    } else if (SignalMountKitOrientation.isSignalHead(world, pos.offset(facing))) {
       signalPos = pos.offset(facing);
       renderFacing = facing.getOpposite();
       flipped = true;
@@ -335,37 +332,20 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
       return defaultScan(facing);
     }
 
-    float[] envelope = readSignalEnvelope(world, signalPos);
+    SignalEnvelope envelope = SignalEnvelope.read(world, signalPos);
     if (envelope == null) {
       return defaultScan(facing);
     }
-    float minX = envelope[0], maxX = envelope[1], minY = envelope[2], maxY = envelope[3];
+    SignalEnvelope.withAddOns(envelope, world, signalPos);
     List<float[]> sections = new ArrayList<>();
     readSections(world, signalPos, 0.0f, sections);
-
-    // Scan vertically for add-on signals. Don't break on gaps — double add-on signals may be
-    // 2 blocks away with an empty block in between (legacy placement for world compatibility).
-    for (int dy = 1; dy <= MAX_SCAN_DISTANCE; dy++) {
-      float[] addon = readSignalEnvelope(world, signalPos.down(dy));
-      if (addon != null) {
-        minX = Math.min(minX, addon[0]);
-        maxX = Math.max(maxX, addon[1]);
-        minY = Math.min(minY, addon[2] - dy * 16f);
-        maxY = Math.max(maxY, addon[3] - dy * 16f);
-        readSections(world, signalPos.down(dy), -dy * 16f, sections);
-      }
-      addon = readSignalEnvelope(world, signalPos.up(dy));
-      if (addon != null) {
-        minX = Math.min(minX, addon[0]);
-        maxX = Math.max(maxX, addon[1]);
-        minY = Math.min(minY, addon[2] + dy * 16f);
-        maxY = Math.max(maxY, addon[3] + dy * 16f);
-        readSections(world, signalPos.up(dy), dy * 16f, sections);
-      }
+    for (int dy = 1; dy <= SignalEnvelope.MAX_SCAN_DISTANCE; dy++) {
+      readSections(world, signalPos.down(dy), -dy * 16f, sections);
+      readSections(world, signalPos.up(dy), dy * 16f, sections);
     }
 
-    return new CoverSignalScan(signalPos, renderFacing, flipped, minX, maxX, minY, maxY,
-        sections.toArray(new float[0][]));
+    return new CoverSignalScan(signalPos, renderFacing, flipped, envelope.minX, envelope.maxX,
+        envelope.minY, envelope.maxY, sections.toArray(new float[0][]));
   }
 
   /**
@@ -409,65 +389,5 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
     return new CoverSignalScan(null, facing, false,
         DEFAULT_ENV_MIN_X, DEFAULT_ENV_MAX_X, DEFAULT_ENV_MIN_Y, DEFAULT_ENV_MAX_Y,
         new float[0][]);
-  }
-
-  private static boolean isSignalHead(IBlockAccess world, BlockPos pos) {
-    TileEntity te = BlockUtils.getTileEntitySafe(world, pos);
-    return te instanceof TileEntityTrafficSignalHead
-        || te instanceof TileEntityBlankoutBox
-        || te instanceof TileEntityLaneControlSignal;
-  }
-
-  /**
-   * Reads a signal envelope from a block position. Returns {minX, maxX, minY, maxY}
-   * in model units, or null if not a valid signal.
-   */
-  @Nullable
-  private static float[] readSignalEnvelope(IBlockAccess world, BlockPos pos) {
-    TileEntity te = BlockUtils.getTileEntitySafe(world, pos);
-
-    if (te instanceof TileEntityBlankoutBox || te instanceof TileEntityLaneControlSignal) {
-      return new float[]{
-          BlankoutBoxVertexData.BODY_X_MIN, BlankoutBoxVertexData.BODY_X_MAX,
-          BlankoutBoxVertexData.BODY_Y_MIN, BlankoutBoxVertexData.BODY_Y_MAX};
-    }
-
-    if (!(te instanceof TileEntityTrafficSignalHead)) return null;
-
-    TileEntityTrafficSignalHead signalHead = (TileEntityTrafficSignalHead) te;
-    IBlockState signalState = world.getBlockState(pos);
-    if (!(signalState.getBlock() instanceof AbstractBlockControllableSignalHead)) return null;
-
-    AbstractBlockControllableSignalHead signalBlock =
-        (AbstractBlockControllableSignalHead) signalState.getBlock();
-
-    int sectionCount = signalHead.getSectionCount();
-    if (sectionCount == 0) return null;
-
-    int[] sizes = signalBlock.getSectionSizes(sectionCount);
-    float[] yPos = signalBlock.getSectionYPositions(sectionCount, world, pos);
-    float[] xPos = signalBlock.getSectionXPositions(sectionCount, world, pos);
-    float yOffset = signalBlock.getSignalYOffset(world, pos);
-
-    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-
-    for (int i = 0; i < sectionCount && i < sizes.length && i < yPos.length && i < xPos.length;
-        i++) {
-      float scale = sizes[i] / 12.0f;
-      float lMinX = CENTER_X + (2.0f - CENTER_X) * scale + xPos[i];
-      float lMaxX = CENTER_X + (14.0f - CENTER_X) * scale + xPos[i];
-      float lMinY = CENTER_Y + (0.0f - CENTER_Y) * scale + yPos[i];
-      float lMaxY = CENTER_Y + (12.0f - CENTER_Y) * scale + yPos[i];
-      minX = Math.min(minX, lMinX);
-      maxX = Math.max(maxX, lMaxX);
-      minY = Math.min(minY, lMinY);
-      maxY = Math.max(maxY, lMaxY);
-    }
-    if (minX > maxX) return null;
-    minY += yOffset;
-    maxY += yOffset;
-
-    return new float[]{minX, maxX, minY, maxY};
   }
 }

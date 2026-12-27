@@ -133,7 +133,7 @@ public class SchoolZoneBeaconGui extends GuiScreen {
         return "Speed Limit: " + tileEntity.getSpeedLimit();
       case CYCLE_SCALE:
         return "Panel Size: "
-            + TileEntitySchoolZoneBeacon.SCALE_NAMES[tileEntity.getScaleIndex()];
+            + RoadsideSignOptions.SCALE_NAMES[tileEntity.getScaleIndex()];
       case CYCLE_ARRANGEMENT:
         return "Beacons: "
             + TileEntitySchoolZoneBeacon.BEACON_ARRANGEMENT_NAMES[tileEntity.getArrangement()];

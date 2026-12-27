@@ -13,31 +13,8 @@ import net.minecraft.world.IBlockAccess;
 
 public class BlockTrafficAccessoryBackplateFitted extends AbstractBlockSignalBackplateFitted {
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockTrafficAccessoryBackplateFitted(String registryName) {
-    super(initRegistryName(registryName), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   @Override

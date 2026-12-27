@@ -1,7 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableHZEight;
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
@@ -178,22 +177,10 @@ public class TileEntityArrowBoardRenderer
     }
     long key = ((long) (pattern.ordinal() & 0xFF) << 48) | ((long) (stage & 0xFFFF) << 32)
         | (combinedLight & 0xFFFFFFFFL);
-    int list = BODY_LISTS.get(key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = BODY_LISTS.allocate(key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        drawBody(pattern, stage, combinedLight);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-      // A direct draw resets the colour cache after its colour array; a replay does not.
-      GlStateManager.resetColor();
-    } else {
-      // The driver refused a list name: draw directly rather than calling list 0.
+    if (!BODY_LISTS.call(key)) {
+      int list = BODY_LISTS.begin(key);
       drawBody(pattern, stage, combinedLight);
+      BODY_LISTS.end(list);
     }
   }
 
@@ -216,21 +203,10 @@ public class TileEntityArrowBoardRenderer
       drawGlow(pattern, stage);
     } else {
       long key = ((long) (pattern.ordinal() & 0xFF) << 16) | (stage & 0xFFFF);
-      int list = GLOW_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = GLOW_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawGlow(pattern, stage);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
+      if (!GLOW_LISTS.call(key)) {
+        int list = GLOW_LISTS.begin(key);
         drawGlow(pattern, stage);
+        GLOW_LISTS.end(list);
       }
     }
 

@@ -31,13 +31,8 @@ public class BlockPreemptBeacon extends AbstractPoweredBlockRotatableNSEWUD
   private static final AxisAlignedBB BOUNDING_BOX =
       new AxisAlignedBB(0.000000, -0.421875, 0.406250, 0.562500, 0.156250, 0.593750);
 
-  public BlockPreemptBeacon() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return "tlpreemptbeacon";
+  public BlockPreemptBeacon(String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   /**

@@ -93,29 +93,13 @@ public class BlockSignTrussLight extends AbstractBlock implements ISignTruss {
   private static final AxisAlignedBB FRAME_BOX_Z =
       new AxisAlignedBB(2 / 16.0, 0, 6 / 16.0, 14 / 16.0, 1, 10 / 16.0);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockSignTrussLight(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 12.0F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 12.0F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(KIND, Kind.SPAN_X)
         .withProperty(END_NEG, false).withProperty(END_POS, false)
         .withProperty(JOIN_NEG, false).withProperty(JOIN_POS, false)
         .withProperty(BASE, false).withProperty(SIGN_NEG, false)
         .withProperty(SIGN_POS, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

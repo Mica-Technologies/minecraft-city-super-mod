@@ -8,6 +8,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalViso
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficTimeOfDaySchedule;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -91,10 +92,6 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
       TrafficSignalBodyColor.DARK_OLIVE_GREEN,
       TrafficSignalBodyColor.FOREST_GREEN};
 
-  /** Selectable panel sizes, as a multiplier on the drawn assembly. */
-  public static final float[] SCALES = {0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
-  public static final String[] SCALE_NAMES = {"75%", "100%", "125%", "150%", "200%"};
-
   /**
    * The plaque's background. The MUTCD permits either colour on a school warning sign, and this
    * is the same choice the radar speed sign offers, so the two agree when they share a pole.
@@ -145,7 +142,8 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
   }
 
   public float getScale() {
-    return SCALES[clamp(scaleIndex, 0, SCALES.length - 1)];
+    return RoadsideSignOptions.SCALES[
+        MathHelper.clamp(scaleIndex, 0, RoadsideSignOptions.SCALES.length - 1)];
   }
 
   public int getArrangement() {
@@ -162,7 +160,7 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
 
   /** The lens style the beacons are drawn with. */
   public TrafficSignalBulbStyle getBulbStyle() {
-    return BULB_STYLES[clamp(bulbStyleIndex, 0, BULB_STYLES.length - 1)];
+    return BULB_STYLES[MathHelper.clamp(bulbStyleIndex, 0, BULB_STYLES.length - 1)];
   }
 
   public int getVisorTypeIndex() {
@@ -171,7 +169,7 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
 
   /** The visor shell the beacons are drawn with. */
   public TrafficSignalVisorType getVisorType() {
-    return VISOR_TYPES[clamp(visorTypeIndex, 0, VISOR_TYPES.length - 1)];
+    return VISOR_TYPES[MathHelper.clamp(visorTypeIndex, 0, VISOR_TYPES.length - 1)];
   }
 
   public int getHousingColorIndex() {
@@ -180,7 +178,7 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
 
   /** The colour of the beacon housings, doors, visors and their bracketry. */
   public TrafficSignalBodyColor getHousingColor() {
-    return HOUSING_COLORS[clamp(housingColorIndex, 0, HOUSING_COLORS.length - 1)];
+    return HOUSING_COLORS[MathHelper.clamp(housingColorIndex, 0, HOUSING_COLORS.length - 1)];
   }
 
   /** The SCHOOL plaque's background. The sign body under it is always white. */
@@ -259,37 +257,37 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
   }
 
   public void setSpeedLimit(int speed) {
-    this.speedLimit = clamp(speed, MIN_SPEED, MAX_SPEED);
+    this.speedLimit = MathHelper.clamp(speed, MIN_SPEED, MAX_SPEED);
     sync();
   }
 
   public void setScaleIndex(int index) {
-    this.scaleIndex = clamp(index, 0, SCALES.length - 1);
+    this.scaleIndex = MathHelper.clamp(index, 0, RoadsideSignOptions.SCALES.length - 1);
     sync();
   }
 
   public void setArrangement(int arrangement) {
-    this.arrangement = clamp(arrangement, 0, BEACON_ARRANGEMENT_COUNT - 1);
+    this.arrangement = MathHelper.clamp(arrangement, 0, BEACON_ARRANGEMENT_COUNT - 1);
     sync();
   }
 
   public void setBeaconSize(int beaconSize) {
-    this.beaconSize = clamp(beaconSize, 0, BEACON_SIZE_COUNT - 1);
+    this.beaconSize = MathHelper.clamp(beaconSize, 0, BEACON_SIZE_COUNT - 1);
     sync();
   }
 
   public void setBulbStyleIndex(int bulbStyleIndex) {
-    this.bulbStyleIndex = clamp(bulbStyleIndex, 0, BULB_STYLES.length - 1);
+    this.bulbStyleIndex = MathHelper.clamp(bulbStyleIndex, 0, BULB_STYLES.length - 1);
     sync();
   }
 
   public void setVisorTypeIndex(int visorTypeIndex) {
-    this.visorTypeIndex = clamp(visorTypeIndex, 0, VISOR_TYPES.length - 1);
+    this.visorTypeIndex = MathHelper.clamp(visorTypeIndex, 0, VISOR_TYPES.length - 1);
     sync();
   }
 
   public void setHousingColorIndex(int housingColorIndex) {
-    this.housingColorIndex = clamp(housingColorIndex, 0, HOUSING_COLORS.length - 1);
+    this.housingColorIndex = MathHelper.clamp(housingColorIndex, 0, HOUSING_COLORS.length - 1);
     sync();
   }
 
@@ -299,7 +297,7 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
   }
 
   public void setMode(int mode) {
-    this.mode = clamp(mode, 0, MODE_COUNT - 1);
+    this.mode = MathHelper.clamp(mode, 0, MODE_COUNT - 1);
     sync();
   }
 
@@ -363,26 +361,25 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
     }
   }
 
-  private static int clamp(int value, int min, int max) {
-    return value < min ? min : (value > max ? max : value);
-  }
-
   @Override
   public void readNBT(NBTTagCompound compound) {
-    speedLimit = clamp(compound.getInteger(KEY_SPEED), MIN_SPEED, MAX_SPEED);
-    scaleIndex = clamp(compound.getInteger(KEY_SCALE), 0, SCALES.length - 1);
+    speedLimit = MathHelper.clamp(compound.getInteger(KEY_SPEED), MIN_SPEED, MAX_SPEED);
+    scaleIndex = MathHelper.clamp(compound.getInteger(KEY_SCALE), 0,
+        RoadsideSignOptions.SCALES.length - 1);
     // Absent means the tag was never written, and index 0 is now the two-beacon arrangement
     // rather than the single one, so an unconfigured beacon has to fall back explicitly.
     arrangement = compound.hasKey(KEY_ARRANGEMENT)
-        ? clamp(compound.getInteger(KEY_ARRANGEMENT), 0, BEACON_ARRANGEMENT_COUNT - 1)
+        ? MathHelper.clamp(compound.getInteger(KEY_ARRANGEMENT), 0, BEACON_ARRANGEMENT_COUNT - 1)
         : BEACONS_ABOVE;
-    beaconSize = clamp(compound.getInteger(KEY_BEACON_SIZE), 0, BEACON_SIZE_COUNT - 1);
+    beaconSize = MathHelper.clamp(compound.getInteger(KEY_BEACON_SIZE), 0, BEACON_SIZE_COUNT - 1);
     // Absent on beacons saved before these were configurable, which getInteger reads as 0 —
     // the first entry of each table, i.e. the look those beacons already had.
-    bulbStyleIndex = clamp(compound.getInteger(KEY_BULB_STYLE), 0, BULB_STYLES.length - 1);
-    visorTypeIndex = clamp(compound.getInteger(KEY_VISOR_TYPE), 0, VISOR_TYPES.length - 1);
+    bulbStyleIndex = MathHelper.clamp(compound.getInteger(KEY_BULB_STYLE), 0,
+        BULB_STYLES.length - 1);
+    visorTypeIndex = MathHelper.clamp(compound.getInteger(KEY_VISOR_TYPE), 0,
+        VISOR_TYPES.length - 1);
     housingColorIndex =
-        clamp(compound.getInteger(KEY_HOUSING_COLOR), 0, HOUSING_COLORS.length - 1);
+        MathHelper.clamp(compound.getInteger(KEY_HOUSING_COLOR), 0, HOUSING_COLORS.length - 1);
     // Absent means a beacon saved before the colour was a choice, and every one of those was
     // fluorescent yellow-green -- which is ordinal 1, so this cannot lean on the zero default.
     bannerColor = compound.hasKey(KEY_BANNER_COLOR)
@@ -390,13 +387,13 @@ public class TileEntitySchoolZoneBeacon extends AbstractTileEntity {
         : DEFAULT_BANNER_COLOR;
     // Absent means a beacon saved before the mode existed; those all ran on their schedule.
     mode = compound.hasKey(KEY_MODE)
-        ? clamp(compound.getInteger(KEY_MODE), 0, MODE_COUNT - 1)
+        ? MathHelper.clamp(compound.getInteger(KEY_MODE), 0, MODE_COUNT - 1)
         : MODE_SCHEDULED;
     if (compound.hasKey(KEY_AM_START)) {
-      amStartHour = clamp(compound.getInteger(KEY_AM_START), 0, 23);
-      amEndHour = clamp(compound.getInteger(KEY_AM_END), 0, 23);
-      pmStartHour = clamp(compound.getInteger(KEY_PM_START), 0, 23);
-      pmEndHour = clamp(compound.getInteger(KEY_PM_END), 0, 23);
+      amStartHour = MathHelper.clamp(compound.getInteger(KEY_AM_START), 0, 23);
+      amEndHour = MathHelper.clamp(compound.getInteger(KEY_AM_END), 0, 23);
+      pmStartHour = MathHelper.clamp(compound.getInteger(KEY_PM_START), 0, 23);
+      pmEndHour = MathHelper.clamp(compound.getInteger(KEY_PM_END), 0, 23);
     }
     // A speed of zero means the tag was absent entirely, not that someone posted 0 mph.
     if (compound.getInteger(KEY_SPEED) == 0) {
