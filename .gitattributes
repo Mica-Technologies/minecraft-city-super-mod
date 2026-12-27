@@ -1,0 +1,17 @@
+# Text is LF in every checkout, Windows included: a generated file has to be byte-identical to what
+# its generator writes, and the generators' --check compares bytes.
+* text=auto eol=lf
+
+# Stored with the CRLF that cmd.exe needs
+gradlew.bat -text
+
+*.7z binary
+*.jar binary
+*.mp3 binary
+*.nbt binary
+*.ogg binary
+*.pdf binary
+*.png binary
+*.psd binary
+*.ttf binary
+*.xcf binary
