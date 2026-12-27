@@ -23,8 +23,9 @@ import org.lwjgl.opengl.GL11;
  * only when the minute changes, and where a digital clock stands is read from the world at most
  * once a second ({@link TileEntityResidentialClock} keeps both).
  *
- * <p>The positions are the models' ({@code gen_furniture_living.py}): the model faces north, so
- * the drawing is turned by the block's facing about the block's middle, then laid on the face.
+ * <p>The positions are those of the shipped models ({@code gen_furniture_living.py} writes them,
+ * and its depth pass moves faces apart), which a test compares: the model faces north, so the
+ * drawing is turned by the block's facing about the block's middle, then laid on the face.
  * A day of 24,000 ticks starts at 6:00, as the vanilla clock's does.</p>
  *
  * @since 2026.9
@@ -36,7 +37,7 @@ public class TileEntityResidentialClockRenderer
   /** The digital clock's display: its middle and front, in sixteenths, facing north. */
   private static final double DIGITAL_X = 8.0;
   private static final double DIGITAL_Y = 1.75;
-  private static final double DIGITAL_FACE_Z = 6.4;
+  static final double DIGITAL_FACE_Z = 6.3;
   /** Font units to blocks: "88:88" (26 units) about 5 px across. */
   private static final float DIGITAL_SCALE = 0.012F;
   private static final int DIGITAL_COLOUR = 0xFF3A2A;
@@ -44,7 +45,7 @@ public class TileEntityResidentialClockRenderer
   /** The wall clock's dial: its middle and face, in sixteenths, facing north. */
   private static final double DIAL_X = 8.0;
   private static final double DIAL_Y = 8.0;
-  private static final double DIAL_FACE_Z = 14.4;
+  static final double DIAL_FACE_Z = 14.0;
   /** The hands, in sixteenths: length past the middle, the tail behind it, half the width. */
   private static final double HOUR_LENGTH = 3.1;
   private static final double MINUTE_LENGTH = 4.6;

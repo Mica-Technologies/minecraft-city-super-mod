@@ -1686,11 +1686,12 @@ PIANO_BENCH = ([el([2, 7.5, 5], [14, 8.5, 11], "lacquer"),
                   for x in (2.5, 12.5) for z in (5.5, 9.5)])
 
 # --- clocks ------------------------------------------------------------------------------------
-DIGITAL_DISPLAY = {"x": 8.0, "y": 1.75, "face_z": 6.4}
+# face_z here and below: where the depth pass leaves the face, which the renderer draws on
+DIGITAL_DISPLAY = {"x": 8.0, "y": 1.75, "face_z": 6.3}
 DIGITAL_CLOCK = [el([4.5, 0, 6.5], [11.5, 3.5, 9.5], "clock_body"),
                  el([5.25, 0.75, 6.4], [10.75, 2.75, 6.5], "lcd", ("north",)),
                  el([6, 3.5, 7.25], [10, 3.8, 8.75], "clock_body", NO_DOWN)]
-WALL_CLOCK_DIAL = {"x": 8.0, "y": 8.0, "face_z": 14.4}
+WALL_CLOCK_DIAL = {"x": 8.0, "y": 8.0, "face_z": 14.0}
 WALL_CLOCK = (octagon_z(8, 8, 6.4, 14.5, 16, "wood", side="edge", caps=("north",))
               + [full(el([2, 2, 14.4], [14, 14, 14.5], "dial", ("north",)), ["north"]),
                  el([7.7, 7.7, 14.2], [8.3, 8.3, 14.4], "metal_black", NO_BACK)])
