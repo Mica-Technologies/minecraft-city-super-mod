@@ -2,16 +2,14 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.ArrayDeque;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -106,7 +104,7 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   public static final int MAX_DEPTH = 8;
   public static final PropertyInteger DEPTH = PropertyInteger.create("depth", 1, MAX_DEPTH);
 
-  /** The largest door one click moves: sixteen by sixteen blocks. */
+  /** The most blocks one door has, whatever its shape: 16 by 16, or 64 by 4. */
   static final int MAX_BLOCKS = 256;
 
   /** Steel that comes down by hand, as the scaffold's does. */
@@ -136,10 +134,6 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    */
   private static final AxisAlignedBB SHUTTER_NORTH =
       new AxisAlignedBB(0, 0, 0.25 / 16.0, 1, 1, 1.75 / 16.0);
-
-  /** Which door blocks were last seen powered, per world, to act only on a rising edge. */
-  private static final Map<World, Set<BlockPos>> POWERED =
-      Collections.synchronizedMap(new WeakHashMap<>());
 
   private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
 
@@ -337,16 +331,28 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    * @since 1.0
    */
   Set<BlockPos> door(World world, BlockPos pos, EnumFacing f) {
+    return door(world, pos, f, false);
+  }
+
+  /**
+   * The blocks joined to {@code pos}, itself included whatever it holds by now, or only those of
+   * them that are still moving.
+   */
+  private Set<BlockPos> door(World world, BlockPos pos, EnumFacing f, boolean movingOnly) {
     Set<BlockPos> seen = new HashSet<>();
     Deque<BlockPos> todo = new ArrayDeque<>();
     todo.add(pos.toImmutable());
     seen.add(pos.toImmutable());
     EnumFacing[] ways = {f.rotateY(), f.rotateYCCW(), EnumFacing.UP, EnumFacing.DOWN};
-    while (!todo.isEmpty() && seen.size() < MAX_BLOCKS) {
+    // Finishing a move has to reach every block that started it, a few of which can be past the
+    // limit when it is counted from another block.
+    int most = movingOnly ? 2 * MAX_BLOCKS : MAX_BLOCKS;
+    while (!todo.isEmpty() && seen.size() < most) {
       BlockPos p = todo.poll();
       for (EnumFacing way : ways) {
         BlockPos q = p.offset(way);
-        if (!seen.contains(q) && same(world, q, f)) {
+        if (!seen.contains(q) && same(world, q, f)
+            && (!movingOnly || world.getBlockState(q).getValue(MOTION).moving())) {
           seen.add(q);
           todo.add(q);
         }
@@ -385,6 +391,26 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
       return;
     }
     EnumFacing f = state.getValue(FACING);
+    if (state.getValue(MOTION).moving()) {
+      Set<BlockPos> moving = door(world, pos, f, true);
+      // Looked for rather than worked out: blocks added or broken since the move began may have
+      // changed which block would be the anchor of the door as it is now.
+      for (BlockPos p : moving) {
+        TileEntity te = world.getTileEntity(p);
+        if (te instanceof TileEntityGarageDoor) {
+          ((TileEntityGarageDoor) te).command(command, world.getTotalWorldTime());
+          return;
+        }
+      }
+      // Nothing will ever finish this move, so shut what was left of it and the door works again.
+      for (BlockPos p : moving) {
+        IBlockState s = world.getBlockState(p);
+        if (s.getBlock() == this && s.getValue(MOTION).moving()) {
+          world.setBlockState(p, s.withProperty(MOTION, Motion.CLOSED), 3);
+        }
+      }
+      return;
+    }
     Set<BlockPos> blocks = door(world, pos, f);
     // The anchor: lowest, then furthest anticlockwise. The extent is measured from it.
     EnumFacing ccw = f.rotateYCCW();
@@ -405,13 +431,6 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
         anchor = p;
         anchorSide = side;
       }
-    }
-    if (state.getValue(MOTION).moving()) {
-      TileEntity te = world.getTileEntity(anchor);
-      if (te instanceof TileEntityGarageDoor) {
-        ((TileEntityGarageDoor) te).command(command, world.getTotalWorldTime());
-      }
-      return;
     }
     boolean open = state.getValue(MOTION) == Motion.OPEN;
     int dir;
@@ -443,38 +462,31 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
         3);
     TileEntity te = world.getTileEntity(anchor);
     if (te instanceof TileEntityGarageDoor) {
-      ((TileEntityGarageDoor) te).begin(width, height, open ? 1.0 : 0.0, dir,
-          world.getTotalWorldTime());
+      ((TileEntityGarageDoor) te).begin(width, height, maxSide - anchorSide, open ? 1.0 : 0.0,
+          dir, world.getTotalWorldTime());
     }
     world.playSound(null, anchor, kind() == Kind.SECTIONAL ? SoundEvents.BLOCK_PISTON_EXTEND
         : SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 0.6F, 0.5F);
   }
 
   /**
-   * Ends a move: every block of the door, as measured when it started, set to its new state and
-   * no longer moving. Called by the anchor's tile entity when the time is up, and when the anchor
-   * is broken mid-move.
+   * Ends a move: every block still moving that is joined to the anchor is set to its new state,
+   * whatever the shape of the door. Called by the anchor's tile entity when the time is up, and
+   * when the anchor is broken mid-move.
    *
    * @param world   the world
    * @param anchor  the anchor
    * @param f       the door's facing
-   * @param width   the door's width in blocks
-   * @param height  its height
    * @param opening whether it was opening
    *
    * @since 1.0
    */
-  void finish(World world, BlockPos anchor, EnumFacing f, int width, int height,
-      boolean opening) {
-    EnumFacing cw = f.rotateY();
+  void finish(World world, BlockPos anchor, EnumFacing f, boolean opening) {
     Motion to = opening ? Motion.OPEN : Motion.CLOSED;
-    for (int i = 0; i < width; i++) {
-      for (int j = 0; j < height; j++) {
-        BlockPos p = anchor.offset(cw, i).up(j);
-        IBlockState s = world.getBlockState(p);
-        if (s.getBlock() == this && s.getValue(FACING) == f && s.getValue(MOTION).moving()) {
-          world.setBlockState(p, s.withProperty(MOTION, to), 3);
-        }
+    for (BlockPos p : door(world, anchor, f, true)) {
+      IBlockState s = world.getBlockState(p);
+      if (s.getBlock() == this && s.getValue(FACING) == f && s.getValue(MOTION).moving()) {
+        world.setBlockState(p, s.withProperty(MOTION, to), 3);
       }
     }
     world.playSound(null, anchor, SoundEvents.BLOCK_IRON_DOOR_CLOSE, SoundCategory.BLOCKS, 0.5F,
@@ -489,13 +501,13 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    */
   @Override
   public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    DoorPower.forget(worldIn, pos);
     if (state.getValue(MOTION) == Motion.ANCHOR) {
       TileEntity te = worldIn.getTileEntity(pos);
       if (te instanceof TileEntityGarageDoor) {
         TileEntityGarageDoor door = (TileEntityGarageDoor) te;
         super.breakBlock(worldIn, pos, state);
-        finish(worldIn, pos, state.getValue(FACING), door.getWidth(), door.getHeight(),
-            door.endsOpen());
+        finish(worldIn, pos, state.getValue(FACING), door.endsOpen());
         return;
       }
     }
@@ -518,7 +530,10 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
 
   /**
    * A redstone signal arriving -- the rising edge only -- moves the door, so a button's pulse
-   * opens it rather than opening and at once closing it, and a lever moves it on every flip.
+   * opens it rather than opening and at once closing it, and a lever moves it each time it goes on.
+   * The door has one signal however many of its blocks are powered ({@link DoorPower}): dust along
+   * the lintel reaches every block of a wide door, and one toggle a block would stop it as it
+   * starts.
    *
    * @since 1.0
    */
@@ -529,15 +544,16 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
     if (worldIn.isRemote) {
       return;
     }
-    boolean powered = worldIn.isBlockPowered(pos);
-    Set<BlockPos> seen = POWERED.computeIfAbsent(worldIn, w -> new HashSet<>());
-    boolean was = seen.contains(pos);
-    if (powered && !was) {
-      seen.add(pos.toImmutable());
+    if (DoorPower.look(worldIn, pos, () -> door(worldIn, pos, state.getValue(FACING)))
+        == CsmRedstoneEdge.Change.RISING) {
       command(worldIn, pos, Command.TOGGLE);
-    } else if (!powered && was) {
-      seen.remove(pos);
     }
+  }
+
+  @Override
+  public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(worldIn, pos, state);
+    DoorPower.placed(worldIn, pos);
   }
 
   // --- tile entity: only the anchor, only while moving ------------------------------------------

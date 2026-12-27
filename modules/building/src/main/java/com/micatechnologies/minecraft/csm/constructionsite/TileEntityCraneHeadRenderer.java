@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.constructionsite;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmClientLifecycleHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -83,7 +84,8 @@ public class TileEntityCraneHeadRenderer extends TileEntitySpecialRenderer<TileE
   public void render(TileEntityCraneHead te, double x, double y, double z, float partialTicks,
       int destroyStage, float alpha) {
     int light = te.getWorld().getCombinedLight(te.getPos(), 0);
-    int key = te.renderKey() * 31 + light;
+    // The list holds block atlas coordinates, so a new atlas needs a new list.
+    int key = (te.renderKey() * 31 + light) * 31 + CsmClientLifecycleHandler.getAtlasGeneration();
     BlockPos pos = te.getPos();
     Entry entry = LISTS.get(pos);
     if (entry == null) {

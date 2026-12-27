@@ -3,7 +3,9 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.CsmGlassLayer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -364,14 +366,39 @@ public class TileEntityDoorSwingRenderer extends TileEntitySpecialRenderer<TileE
     return CsmGlassLayer.isGlass(quad.getSprite().getIconName());
   }
 
-  /** Every quad of a state's model, from every side. */
+  /** A state's quads and the model they came from, to tell when the models were loaded again. */
+  private static final class StateQuads {
+
+    final IBakedModel model;
+    final List<BakedQuad> quads;
+
+    StateQuads(IBakedModel model, List<BakedQuad> quads) {
+      this.model = model;
+      this.quads = quads;
+    }
+  }
+
+  /** The states drawn so far, by identity: block states are shared. Render thread only. */
+  private static final Map<IBlockState, StateQuads> QUADS = new IdentityHashMap<>();
+  /** More states than doors in motion ever need at once; past it the cache starts again. */
+  private static final int MAX_STATES = 512;
+
+  /** Every quad of a state's model, from every side. Shared between draws: not to be changed. */
   private static List<BakedQuad> quads(IBlockState state) {
     IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher()
         .getModelForState(state);
+    StateQuads known = QUADS.get(state);
+    if (known != null && known.model == model) {
+      return known.quads;
+    }
     List<BakedQuad> out = new ArrayList<>(model.getQuads(state, null, 0L));
     for (EnumFacing side : EnumFacing.values()) {
       out.addAll(model.getQuads(state, side, 0L));
     }
+    if (QUADS.size() >= MAX_STATES) {
+      QUADS.clear();
+    }
+    QUADS.put(state, new StateQuads(model, out));
     return out;
   }
 

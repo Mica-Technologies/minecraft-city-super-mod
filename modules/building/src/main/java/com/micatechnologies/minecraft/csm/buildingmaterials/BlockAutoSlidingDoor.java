@@ -268,15 +268,10 @@ public class BlockAutoSlidingDoor extends BlockBuildingDoor implements ICsmGlass
    * is open already. A locked door does not open for someone outside it (free egress inside).
    */
   private void openFor(World world, BlockPos lowerPos, IBlockState door, boolean inside) {
-    if (!door.getValue(OPEN) && !inside && held(world, lowerPos)) {
+    if (!door.getValue(OPEN) && !inside && lockHolds(world, lowerPos)) {
       return;
     }
     setOpen(world, lowerPos, true, false);
-  }
-
-  /** Whether a keypad holds the door shut against someone outside. */
-  boolean held(World world, BlockPos lowerPos) {
-    return DoorLocks.holds(world, lowerPos);
   }
 
   private static boolean insidePos(BlockPos p, BlockPos door, EnumFacing f) {
@@ -340,7 +335,7 @@ public class BlockAutoSlidingDoor extends BlockBuildingDoor implements ICsmGlass
       return;
     }
     IBlockState door = whole(worldIn, pos);
-    if (!door.getValue(OPEN) || worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(pos.up())) {
+    if (!door.getValue(OPEN) || redstoneHolds(worldIn, pos)) {
       return;
     }
     if (inTheWay(worldIn, pos, door)) {

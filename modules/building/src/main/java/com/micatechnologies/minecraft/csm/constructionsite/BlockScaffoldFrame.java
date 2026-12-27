@@ -270,7 +270,7 @@ public class BlockScaffoldFrame extends AbstractBlock implements ICsmSiteClimbab
       EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY,
       float hitZ) {
     if (hand != EnumHand.MAIN_HAND || !playerIn.isSneaking()
-        || !playerIn.getHeldItem(hand).isEmpty()) {
+        || !playerIn.getHeldItem(hand).isEmpty() || !playerIn.capabilities.allowEdit) {
       return false;
     }
     for (ScaffoldAddon addon : ScaffoldAddon.values()) {

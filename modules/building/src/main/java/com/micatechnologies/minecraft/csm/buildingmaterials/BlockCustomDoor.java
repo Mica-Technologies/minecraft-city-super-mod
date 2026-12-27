@@ -228,33 +228,25 @@ public class BlockCustomDoor extends BlockBuildingDoor {
   @Override
   public void getDrops(@Nonnull NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos,
       @Nonnull IBlockState state, int fortune) {
-    // Explosions and the like, while the tile entity is still there.
+    // Explosions, the upper half going first and the like, while the tile entity is still there.
     if (state.getValue(HALF) == Half.LOWER && world.getTileEntity(pos) != null) {
       drops.add(stack(settings(world, pos)));
     }
   }
 
   /**
-   * A player breaking either half gets the door with its settings. By now the half they broke is
-   * gone; the lower half's settings come with it as {@code te}, or are still on the lower half if
-   * they broke the upper one.
+   * A player breaking the lower half gets the door with its settings, which come with it as
+   * {@code te}. If they broke the upper half, the lower one has already gone with it and dropped
+   * the door ({@link #neighborChanged}).
    *
    * @since 1.0
    */
   @Override
   public void harvestBlock(@Nonnull World worldIn, EntityPlayer player, @Nonnull BlockPos pos,
       @Nonnull IBlockState state, @Nullable TileEntity te, @Nonnull ItemStack stack) {
-    CustomDoorSettings settings = null;
-    if (state.getValue(HALF) == Half.LOWER && te instanceof TileEntityCustomDoor) {
-      settings = ((TileEntityCustomDoor) te).getSettings();
-    } else if (state.getValue(HALF) == Half.UPPER) {
-      TileEntity below = worldIn.getTileEntity(pos.down());
-      if (below instanceof TileEntityCustomDoor) {
-        settings = ((TileEntityCustomDoor) below).getSettings();
-      }
-    }
-    if (settings != null && !worldIn.isRemote) {
-      spawnAsEntity(worldIn, pos, stack(settings));
+    if (state.getValue(HALF) == Half.LOWER && te instanceof TileEntityCustomDoor
+        && !worldIn.isRemote) {
+      spawnAsEntity(worldIn, pos, stack(((TileEntityCustomDoor) te).getSettings()));
     }
   }
 
@@ -373,9 +365,8 @@ public class BlockCustomDoor extends BlockBuildingDoor {
     }
     IBlockState door = whole(worldIn, pos);
     CustomDoorSettings s = settings(worldIn, pos);
-    boolean powered = worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(pos.up());
-    boolean held = powered && s.redstone() != Redstone.HAND_ONLY
-        && s.redstone() != Redstone.REDSTONE_LOCK;
+    boolean powered = powered(worldIn, pos);
+    boolean held = redstoneHolds(worldIn, pos);
     if (s.proximity()) {
       sense(worldIn, pos, door, s, powered, held);
       worldIn.scheduleUpdate(pos, this, SENSE_TICKS);
@@ -405,7 +396,10 @@ public class BlockCustomDoor extends BlockBuildingDoor {
     TileEntityCustomDoor data = (TileEntityCustomDoor) te;
     long now = world.getTotalWorldTime();
     EnumFacing f = door.getValue(FACING);
-    boolean locked = DoorLocks.get(world).isLocked(lowerPos);
+    boolean locked = false;
+    for (BlockPos leaf : leaves(world, lowerPos)) {
+      locked |= DoorLocks.get(world).isLocked(leaf);
+    }
     AxisAlignedBB zone = zone(lowerPos, f);
     BlockPos partner = partner(world, lowerPos, door);
     if (partner != null) {
@@ -423,7 +417,7 @@ public class BlockCustomDoor extends BlockBuildingDoor {
       }
     }
     boolean open = door.getValue(OPEN);
-    if (!open && anyone && !allowed && !DoorLocks.holds(world, lowerPos)) {
+    if (!open && anyone && !allowed && !lockHolds(world, lowerPos)) {
       // Kept out only by a lock whose keypad has gone, which holds() has just cleared.
       allowed = true;
     }
@@ -451,6 +445,14 @@ public class BlockCustomDoor extends BlockBuildingDoor {
     double hz = f.getAxis() == EnumFacing.Axis.Z ? out : across;
     return new AxisAlignedBB(cx - hx, lowerPos.getY(), cz - hz, cx + hx, lowerPos.getY() + 2,
         cz + hz);
+  }
+
+  /** Redstone holds open only a door it opens: not a hand-only one, nor one it locks. */
+  @Override
+  protected boolean leafHeldOpen(World world, BlockPos lowerPos) {
+    Redstone mode = settings(world, lowerPos).redstone();
+    return mode != Redstone.HAND_ONLY && mode != Redstone.REDSTONE_LOCK
+        && powered(world, lowerPos);
   }
 
   /**

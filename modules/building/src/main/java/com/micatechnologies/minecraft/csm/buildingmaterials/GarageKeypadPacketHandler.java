@@ -14,7 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * <p>The conventions every CSM packet follows (see "Network safety" in
  * {@code assets/docs/PERFORMANCE_AND_SECURITY.md}): the work is scheduled onto the server thread,
  * its first check is that the player can reach the keypad, and the block there must really be a
- * keypad. The code is checked, and the owner for setting one, by the tile entity, which also
+ * keypad. Setting a code also needs the player to be allowed to build there; entering one is for
+ * any visitor. The code is checked, and the owner for setting one, by the tile entity, which also
  * counts wrong tries; nothing the client says about who owns the keypad is believed.</p>
  *
  * @version 1.0
@@ -42,7 +43,9 @@ public class GarageKeypadPacketHandler implements IMessageHandler<GarageKeypadPa
       }
       TileEntityGarageDoorControl keypad = (TileEntityGarageDoorControl) te;
       if (message.getAction() == GarageKeypadPacket.SET) {
-        keypad.setCode(player, entry);
+        if (CsmPacketUtils.mayEdit(player, message.getPos())) {
+          keypad.setCode(player, entry);
+        }
       } else {
         keypad.enter(player, entry);
       }

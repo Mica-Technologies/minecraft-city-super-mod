@@ -125,7 +125,8 @@ public class TileEntityCraneHead extends AbstractTileEntity {
 
   /**
    * Records the mast the head stands on: its size, and for a 2x2 where the section's centre is.
-   * Called by the block on placement.
+   * Called by the block on placement. The jib keeps its length for its mast's size, so a head
+   * copied off a 2x2 mast with its settings is not doubled again on another.
    *
    * @param large   whether the mast is a 2x2
    * @param centreX the section centre's x offset from this block's centre, in blocks
@@ -135,11 +136,12 @@ public class TileEntityCraneHead extends AbstractTileEntity {
    * @since 1.0
    */
   public void setMast(boolean large, double centreX, double centreZ, CraneLivery livery) {
+    int before = getScale();
     this.large = large;
     this.centreX = centreX;
     this.centreZ = centreZ;
     this.livery = livery;
-    this.jibLength = MathHelper.clamp(jibLength * getScale(), MIN_JIB * getScale(),
+    this.jibLength = MathHelper.clamp(jibLength * getScale() / before, MIN_JIB * getScale(),
         MAX_JIB * getScale());
   }
 

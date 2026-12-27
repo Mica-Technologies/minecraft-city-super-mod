@@ -2,14 +2,12 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import java.util.ArrayDeque;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -66,10 +64,6 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
 
   /** The most blocks one click or signal moves together. */
   private static final int MAX_GROUP = 512;
-
-  /** Which blind blocks were last seen powered, per world, to act only when the signal changes. */
-  private static final Map<World, Set<BlockPos>> POWERED =
-      Collections.synchronizedMap(new WeakHashMap<>());
 
   private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
 
@@ -254,9 +248,9 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
 
   /**
    * Closes the joined blind when a signal arrives and opens it when the signal goes, acting only
-   * on a change, so a blind closed by hand is not opened by a neighbour being placed. What was
-   * powered is remembered only while the world is loaded; after a restart a blind left closed by
-   * a signal that has since gone stays closed until clicked.
+   * on a change, so a blind closed by hand is not opened by a neighbour being placed. The blind has
+   * one signal however many of its blocks are powered: it opens when the last of them loses it.
+   * What was powered is saved with the world ({@link DoorPower}).
    *
    * @since 1.0
    */
@@ -267,16 +261,18 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
     if (worldIn.isRemote) {
       return;
     }
-    boolean powered = worldIn.isBlockPowered(pos);
-    Set<BlockPos> seen = POWERED.computeIfAbsent(worldIn, w -> new HashSet<>());
-    boolean was = seen.contains(pos);
-    if (powered && !was) {
-      seen.add(pos.toImmutable());
-      setGroup(worldIn, pos, state, kind().closed);
-    } else if (!powered && was) {
-      seen.remove(pos);
-      setGroup(worldIn, pos, state, kind().open);
+    CsmRedstoneEdge.Change change =
+        DoorPower.look(worldIn, pos, () -> group(worldIn, pos, state.getValue(FACING)));
+    if (change != CsmRedstoneEdge.Change.NONE) {
+      setGroup(worldIn, pos, state,
+          change == CsmRedstoneEdge.Change.RISING ? kind().closed : kind().open);
     }
+  }
+
+  @Override
+  public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    DoorPower.forget(worldIn, pos);
+    super.breakBlock(worldIn, pos, state);
   }
 
   /**

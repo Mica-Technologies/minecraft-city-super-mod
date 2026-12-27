@@ -120,6 +120,12 @@ public class PlaqueBakedModel extends BakedModelWrapper<IBakedModel>
     return false;
   }
 
+  /** The one Forge's block renderer asks; the wrapper would otherwise pass it to the base model. */
+  @Override
+  public boolean isAmbientOcclusion(@Nonnull IBlockState state) {
+    return false;
+  }
+
   // --- baking --------------------------------------------------------------------------------
 
   static List<BakedQuad> bake(PlaqueStyle style, EnumFacing facing, AddressPlaque plaque) {

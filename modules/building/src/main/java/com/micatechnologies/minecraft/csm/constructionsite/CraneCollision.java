@@ -200,7 +200,7 @@ public final class CraneCollision {
           continue;
         }
         for (TileEntityCraneHead head : cell) {
-          if (!head.isInvalid()) {
+          if (!head.isInvalid() && near(head, box)) {
             new Query(head, entity, box, event.getCollisionBoxesList()).run();
           }
         }
@@ -208,7 +208,22 @@ public final class CraneCollision {
     }
   }
 
-  /** One crane against one queried box. */
+  /**
+   * Whether a queried box is anywhere near what a crane makes solid: within its reach, and between
+   * the bottom of the ballast and the cab roof. Asked before the crane's angle is worked out, since
+   * most cranes in the grid cells round an entity are out of its reach.
+   */
+  private static boolean near(TileEntityCraneHead head, AxisAlignedBB box) {
+    BlockPos p = head.getPos();
+    double s = head.getScale();
+    double cx = p.getX() + 0.5 + head.getCentreX();
+    double cz = p.getZ() + 0.5 + head.getCentreZ();
+    double r = head.getReach() + 1.0;
+    return box.maxX >= cx - r && box.minX <= cx + r && box.maxZ >= cz - r && box.minZ <= cz + r
+        && box.maxY >= p.getY() - 1.5 * s && box.minY <= p.getY() + 1.5 * s;
+  }
+
+  /** One crane against one queried box ({@link #near} it). */
   private static final class Query {
 
     private final TileEntityCraneHead head;
@@ -241,13 +256,6 @@ public final class CraneCollision {
     }
 
     void run() {
-      // Everything the crane stands on is within its reach, and between the bottom of the
-      // ballast and the cab roof.
-      double r = head.getReach() + 1.0;
-      if (box.maxX < cx - r || box.minX > cx + r || box.maxZ < cz - r || box.minZ > cz + r
-          || box.maxY < cy - 1.5 * s || box.minY > cy + 1.5 * s) {
-        return;
-      }
       deck();
       double y0 = 0.55 * s;
       boolean luffing = head.getModel() == CraneModel.LUFFING;

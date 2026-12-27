@@ -94,6 +94,7 @@ gui.csm.garage.keypad_no_code=Kodlåset har ingen kod ännu
 gui.csm.garage.keypad_set=Sätt Kod
 gui.csm.garage.keypad_wrong=Fel kod
 gui.csm.garage.link_done=Kopplad
+gui.csm.garage.link_not_owner=Låst av en annan spelare: bara den spelaren kan koppla en kontroll till den
 gui.csm.garage.link_start=Smyg-klicka nu på dörren, garageporten eller öppnaren, med tom hand
 gui.csm.garage.not_linked=Inte kopplad: smyg-klicka på denna och sedan på en dörr
 gui.csm.garage.not_owner=Bara kodlåsets ägare kan göra det

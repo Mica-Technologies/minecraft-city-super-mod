@@ -116,7 +116,8 @@ public class BlockStockpile extends AbstractBlock implements ICsmTrafficPoleByst
       float hitZ) {
     ItemStack held = playerIn.getHeldItem(hand);
     int layers = state.getValue(LAYERS);
-    if (held.isEmpty() || held.getItem() != Item.getItemFromBlock(this) || layers >= 8) {
+    if (held.isEmpty() || held.getItem() != Item.getItemFromBlock(this) || layers >= 8
+        || !playerIn.capabilities.allowEdit) {
       return false;
     }
     if (!worldIn.isRemote) {

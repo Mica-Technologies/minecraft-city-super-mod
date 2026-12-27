@@ -233,7 +233,15 @@ public final class CustomDoorSettings {
     if (block == null || block == Blocks.AIR || !CustomDoorMaterials.allowed(block)) {
       return fallback;
     }
-    return block.getStateFromMeta(tag.getByte(key + "m") & 15);
+    int meta = tag.getByte(key + "m") & 15;
+    try {
+      IBlockState state = block.getStateFromMeta(meta);
+      // Metadata the block never has reads as some other state, or throws in some blocks: the
+      // settings come from an item's tag, so it can be anything.
+      return block.getMetaFromState(state) == meta ? state : fallback;
+    } catch (RuntimeException e) {
+      return fallback;
+    }
   }
 
   /**

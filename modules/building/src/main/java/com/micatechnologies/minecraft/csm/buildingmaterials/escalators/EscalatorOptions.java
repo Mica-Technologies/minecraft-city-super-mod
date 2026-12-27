@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 
+import java.util.Locale;
 import java.util.Objects;
 import javax.annotation.Nullable;
 
@@ -31,7 +32,7 @@ public final class EscalatorOptions {
     RAMP;
 
     public String key() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
 
     /** Whether this is a moving walkway (level or inclined), which may run at express speed. */
@@ -81,7 +82,7 @@ public final class EscalatorOptions {
     }
 
     public String key() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
 
     /** Whether a run of this kind may go this fast. */
@@ -95,7 +96,7 @@ public final class EscalatorOptions {
     GLASS, STEEL, PANELLED;
 
     public String key() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -109,7 +110,7 @@ public final class EscalatorOptions {
     BLACK;
 
     public String key() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -118,7 +119,7 @@ public final class EscalatorOptions {
     BLACK, RED, BLUE;
 
     public String key() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 

@@ -47,6 +47,8 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
 
   private int width = 1;
   private int height = 1;
+  /** How many blocks of the door reach further anticlockwise than the anchor, on higher courses. */
+  private int before;
   /** The position at {@link #startTick}. */
   private double from;
   /** +1 opening, -1 closing, 0 stopped. */
@@ -60,15 +62,17 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
    *
    * @param width  the door's width in blocks
    * @param height its height
+   * @param before how much further anticlockwise than the anchor it reaches
    * @param from   where it starts: 0 closed, 1 open
    * @param dir    +1 to open, -1 to close
    * @param now    the world tick
    *
    * @since 1.1
    */
-  void begin(int width, int height, double from, int dir, long now) {
+  void begin(int width, int height, int before, double from, int dir, long now) {
     this.width = width;
     this.height = height;
+    this.before = before;
     this.from = from;
     this.dir = dir;
     this.lastDir = dir;
@@ -123,6 +127,16 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
 
   public int getHeight() {
     return height;
+  }
+
+  /**
+   * How many blocks of the door reach further anticlockwise than this one, the anchor: none but
+   * for a door whose bottom course stops short of that side.
+   *
+   * @return the blocks
+   */
+  public int getBefore() {
+    return before;
   }
 
   /**
@@ -252,7 +266,7 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
       IBlockState state = world.getBlockState(pos);
       if (state.getBlock() instanceof BlockGarageDoor) {
         ((BlockGarageDoor) state.getBlock()).finish(world, pos,
-            state.getValue(BlockGarageDoor.FACING), width, height, dir > 0);
+            state.getValue(BlockGarageDoor.FACING), dir > 0);
       }
     }
   }
@@ -272,6 +286,7 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
   // NBT keys, short as every CSM tile entity's are.
   private static final String KEY_W = "w";
   private static final String KEY_H = "h";
+  private static final String KEY_BEFORE = "b";
   private static final String KEY_FROM = "p";
   private static final String KEY_DIR = "d";
   private static final String KEY_LAST_DIR = "l";
@@ -279,8 +294,9 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    width = Math.max(1, Math.min(16, compound.getInteger(KEY_W)));
-    height = Math.max(1, Math.min(16, compound.getInteger(KEY_H)));
+    width = Math.max(1, Math.min(BlockGarageDoor.MAX_BLOCKS, compound.getInteger(KEY_W)));
+    height = Math.max(1, Math.min(BlockGarageDoor.MAX_BLOCKS, compound.getInteger(KEY_H)));
+    before = Math.max(0, Math.min(width - 1, compound.getInteger(KEY_BEFORE)));
     double f = compound.getDouble(KEY_FROM);
     from = Double.isFinite(f) ? Math.max(0.0, Math.min(1.0, f)) : 0.0;
     dir = Integer.signum(compound.getInteger(KEY_DIR));
@@ -292,6 +308,9 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(KEY_W, width);
     compound.setInteger(KEY_H, height);
+    if (before > 0) {
+      compound.setInteger(KEY_BEFORE, before);
+    }
     compound.setDouble(KEY_FROM, from);
     compound.setInteger(KEY_DIR, dir);
     compound.setInteger(KEY_LAST_DIR, lastDir);
@@ -311,8 +330,9 @@ public class TileEntityGarageDoor extends AbstractTickableTileEntity {
     IBlockState state = world.getBlockState(pos);
     EnumFacing f = state.getBlock() instanceof BlockGarageDoor
         ? state.getValue(BlockGarageDoor.FACING) : EnumFacing.NORTH;
-    BlockPos far = pos.offset(f.rotateY(), width).up(height + 1);
-    return new AxisAlignedBB(pos, far).union(new AxisAlignedBB(pos.offset(f, height + 1)))
+    BlockPos near = pos.offset(f.rotateYCCW(), before);
+    BlockPos far = near.offset(f.rotateY(), width).up(height + 1);
+    return new AxisAlignedBB(near, far).union(new AxisAlignedBB(near.offset(f, height + 1)))
         .grow(1.0);
   }
 }

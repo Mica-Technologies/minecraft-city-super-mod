@@ -16,7 +16,9 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
  * whether it was paid for. Data only: never ticked, drawn by the baked model, and the run's motion
  * is in the block state.
  *
- * <p>NBT: {@code lo}, {@code hi} (the plan's landings, packed positions), {@code op} (the packed
+ * <p>NBT: {@code lo}, {@code hi} (the plan's landings, packed positions), {@code dl}, {@code dh}
+ * (the same from this cell, which win: a run copied elsewhere is then a run of its own, and not
+ * more of the one it was copied from), {@code op} (the packed
  * {@link EscalatorOptions}), {@code sh} (the {@link CellShape}), {@code sd} (balustrade sides),
  * {@code rb} and {@code rm} (the replaced block's registry name and metadata, absent for air) and
  * {@code pd} (an Escalator Module was spent on it, so one drops when the run comes down).</p>
@@ -28,6 +30,8 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
 
   private static final String KEY_LOW = "lo";
   private static final String KEY_HIGH = "hi";
+  private static final String KEY_LOW_OFFSET = "dl";
+  private static final String KEY_HIGH_OFFSET = "dh";
   private static final String KEY_OPTIONS = "op";
   private static final String KEY_SHAPE = "sh";
   private static final String KEY_SIDES = "sd";
@@ -72,6 +76,15 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
   /** Whether the cell has been filled in (a cell placed by hand has not). */
   public boolean hasRun() {
     return low != null && high != null;
+  }
+
+  /**
+   * Whether this cell stands where its run has one. A copy saved before cells kept their landings
+   * as offsets, or one turned as it was pasted, names a run it is no part of, and must not act on
+   * that run.
+   */
+  boolean inOwnRun() {
+    return hasRun() && EscalatorPlanner.contains(low, high, options, pos);
   }
 
   /** The cell's run, planned again from its landings; empty for a cell placed by hand. */
@@ -149,6 +162,10 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
   public void readNBT(NBTTagCompound c) {
     low = c.hasKey(KEY_LOW) ? BlockPos.fromLong(c.getLong(KEY_LOW)) : null;
     high = c.hasKey(KEY_HIGH) ? BlockPos.fromLong(c.getLong(KEY_HIGH)) : null;
+    if (c.hasKey(KEY_LOW_OFFSET) && c.hasKey(KEY_HIGH_OFFSET)) {
+      low = pos.add(BlockPos.fromLong(c.getLong(KEY_LOW_OFFSET)));
+      high = pos.add(BlockPos.fromLong(c.getLong(KEY_HIGH_OFFSET)));
+    }
     EscalatorOptions o = EscalatorOptions.unpack(c.getInteger(KEY_OPTIONS));
     options = o != null ? o : EscalatorOptions.DEFAULT;
     shape = CellShape.byIndex(c.getByte(KEY_SHAPE));
@@ -163,6 +180,8 @@ public class TileEntityEscalatorCell extends AbstractTileEntity {
     if (low != null && high != null) {
       c.setLong(KEY_LOW, low.toLong());
       c.setLong(KEY_HIGH, high.toLong());
+      c.setLong(KEY_LOW_OFFSET, low.subtract(pos).toLong());
+      c.setLong(KEY_HIGH_OFFSET, high.subtract(pos).toLong());
     }
     c.setInteger(KEY_OPTIONS, options.pack());
     c.setByte(KEY_SHAPE, (byte) shape.ordinal());

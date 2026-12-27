@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorPlanner.Space;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -178,7 +179,7 @@ public final class EscalatorRuns {
     }
     TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
     RunPlan plan = self.plan();
-    if (!plan.ok() || !self.options().sameLayout(options)) {
+    if (!plan.ok() || !self.inOwnRun() || !self.options().sameLayout(options)) {
       return new RunPlan.Problem("csm.escalator.err.gone", null);
     }
     List<TileEntityEscalatorCell> cells = new ArrayList<>();
@@ -225,13 +226,14 @@ public final class EscalatorRuns {
     }
     TileEntityEscalatorCell self = (TileEntityEscalatorCell) te;
     RunPlan plan = self.plan();
-    if (!plan.ok()) {
+    if (!plan.ok() || !self.inOwnRun()) {
       return;
     }
     boolean powered = false;
     boolean whole = true;
     for (RunPlan.Cell cell : plan.cells()) {
-      if (!world.isBlockLoaded(cell.pos)) {
+      // Asking for power reads up to two blocks away, which would load the chunk next door.
+      if (!world.isAreaLoaded(cell.pos, 2)) {
         whole = false;
       } else if (world.isBlockPowered(cell.pos)) {
         powered = true;
@@ -260,7 +262,8 @@ public final class EscalatorRuns {
    * Takes down the run the cell at {@code broken} belongs to: every other loaded cell of it is
    * replaced by the block it replaced (or air), and the modules the run cost drop at
    * {@code broken}. {@code restoreBroken} puts back the broken cell's own block too (a player
-   * broke it; anything else breaking it has already replaced it).
+   * broke it; anything else breaking it has already replaced it). A cell that is no part of the
+   * run it names ({@link TileEntityEscalatorCell#inOwnRun}) goes alone.
    */
   public static void tearDown(World world, BlockPos broken, TileEntityEscalatorCell te,
       boolean restoreBroken) {
@@ -274,7 +277,8 @@ public final class EscalatorRuns {
       if (te.paid()) {
         modules++;
       }
-      for (RunPlan.Cell cell : plan.cells()) {
+      List<RunPlan.Cell> cells = te.inOwnRun() ? plan.cells() : Collections.emptyList();
+      for (RunPlan.Cell cell : cells) {
         if (cell.pos.equals(broken) || !world.isBlockLoaded(cell.pos)) {
           continue;
         }

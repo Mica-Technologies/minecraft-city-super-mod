@@ -93,6 +93,15 @@ public class BlockAutoDoorMat extends AbstractBlock {
     }
   }
 
+  @Override
+  public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    Map<BlockPos, Long> last = LAST.get(worldIn);
+    if (last != null) {
+      last.remove(pos);
+    }
+    super.breakBlock(worldIn, pos, state);
+  }
+
   // --- shape ------------------------------------------------------------------------------------
 
   @Override

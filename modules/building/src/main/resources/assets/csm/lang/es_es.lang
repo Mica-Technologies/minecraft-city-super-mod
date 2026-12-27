@@ -94,6 +94,7 @@ gui.csm.garage.keypad_no_code=Este teclado aún no tiene código
 gui.csm.garage.keypad_set=Fijar Código
 gui.csm.garage.keypad_wrong=Código incorrecto
 gui.csm.garage.link_done=Vinculado
+gui.csm.garage.link_not_owner=Cerrada por otro jugador: solo él puede vincular un control
 gui.csm.garage.link_start=Ahora pulsa agachado la puerta, la puerta de garaje o el abridor, con la mano vacía
 gui.csm.garage.not_linked=Sin vincular: pulsa esto agachado y luego una puerta
 gui.csm.garage.not_owner=Solo el dueño de este teclado puede hacerlo

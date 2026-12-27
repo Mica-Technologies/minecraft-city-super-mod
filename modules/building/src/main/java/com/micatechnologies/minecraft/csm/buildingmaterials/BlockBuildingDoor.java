@@ -2,20 +2,20 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorCard;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -218,16 +218,12 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   private static final Map<World, Map<BlockPos, Long>> CLOSE_AT =
       Collections.synchronizedMap(new WeakHashMap<>());
 
-  /** Which doors were last seen powered, per world, to act only when the signal changes. */
   /**
    * When each door's latest move ends, by the cell whose tick ends it (#352). A door clicked again
    * mid-swing asks for a second tick at a cell that already has one pending, which the server
    * drops; the pending tick finds the move still going and waits on for it ({@link #settleDue}).
    */
   private static final Map<World, Map<BlockPos, Long>> SETTLE_AT =
-      Collections.synchronizedMap(new WeakHashMap<>());
-
-  private static final Map<World, Set<BlockPos>> POWERED =
       Collections.synchronizedMap(new WeakHashMap<>());
 
   private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
@@ -796,10 +792,11 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     }
     IBlockState up = worldIn.getBlockState(pos.up());
     if (up.getBlock() != this) {
-      worldIn.setBlockToAir(pos);
       if (!worldIn.isRemote) {
+        // While it still stands: a custom door's drop is read from its tile entity.
         dropBlockAsItem(worldIn, pos, state, 0);
       }
+      worldIn.setBlockToAir(pos);
       return;
     }
     if (worldIn.isRemote) {
@@ -814,16 +811,88 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     if (blockIn == this) {
       return;
     }
-    boolean powered = worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(pos.up());
-    Set<BlockPos> seen = POWERED.computeIfAbsent(worldIn, w -> new HashSet<>());
-    if (powered != seen.contains(pos)) {
-      if (powered) {
-        seen.add(pos.toImmutable());
-      } else {
-        seen.remove(pos);
-      }
+    boolean powered = powered(worldIn, pos);
+    if (DoorPower.get(worldIn).set(pos, powered) && (powered || !redstoneHolds(worldIn, pos))) {
       onPower(worldIn, pos, powered);
     }
+  }
+
+  /** Whether either half of the leaf at {@code lowerPos} is powered; never loads a chunk to ask. */
+  protected static boolean powered(World world, BlockPos lowerPos) {
+    boolean last = DoorPower.get(world).wasPowered(lowerPos);
+    return CsmChunks.isBlockPoweredIfLoaded(world, lowerPos, last)
+        || CsmChunks.isBlockPoweredIfLoaded(world, lowerPos.up(), last);
+  }
+
+  /**
+   * Whether redstone at this one leaf holds the door open.
+   *
+   * @param world    the server's world
+   * @param lowerPos the leaf's lower half
+   *
+   * @return whether it does
+   *
+   * @since 2026.12
+   */
+  protected boolean leafHeldOpen(World world, BlockPos lowerPos) {
+    return powered(world, lowerPos);
+  }
+
+  /** Whether redstone at any leaf of the door the one at {@code lowerPos} is in holds it open. */
+  protected final boolean redstoneHolds(World world, BlockPos lowerPos) {
+    for (BlockPos p : leaves(world, lowerPos)) {
+      BlockBuildingDoor leaf = doorAt(world, p);
+      if (leaf != null && leaf.leafHeldOpen(world, p)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The leaves that open and shut with the one at {@code lowerPos}, by their lower halves, itself
+   * first.
+   *
+   * @param world    the server's world
+   * @param lowerPos the leaf's lower half
+   *
+   * @return the leaves
+   *
+   * @since 2026.12
+   */
+  protected List<BlockPos> leaves(World world, BlockPos lowerPos) {
+    List<BlockPos> out = new ArrayList<>(2);
+    out.add(lowerPos);
+    BlockPos p = partner(world, lowerPos, whole(world, lowerPos));
+    if (p != null) {
+      out.add(p);
+    }
+    return out;
+  }
+
+  /**
+   * Whether a keypad's lock stops someone outside opening the leaf at {@code lowerPos}: its own
+   * lock, or that of another leaf that would open with it. Clears a lock whose keypad has gone
+   * ({@link DoorLocks#holds}).
+   *
+   * @param world    the server's world
+   * @param lowerPos the leaf's lower half
+   *
+   * @return whether it is locked
+   *
+   * @since 2026.12
+   */
+  protected final boolean lockHolds(World world, BlockPos lowerPos) {
+    for (BlockPos p : leaves(world, lowerPos)) {
+      BlockBuildingDoor leaf = doorAt(world, p);
+      if (leaf != null && leaf.narrow() && !narrow()) {
+        continue; // a hand on the full leaf leaves the narrow one shut: see setOpen
+      }
+      if (DoorLocks.holds(world, p)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Whether {@code from} is the cell beside {@code pos}'s column along a wall facing {@code f}. */
@@ -837,6 +906,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
 
   /**
    * The redstone signal at a door changed: it opens while powered and shuts when the signal goes.
+   * Not told of a signal that ends while another leaf of the door is still held open by its own.
    *
    * @param world    the world
    * @param lowerPos the door's lower half
@@ -862,6 +932,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
     if (state.getValue(HALF) == Half.LOWER && !worldIn.isRemote) {
       DoorLocks.get(worldIn).unlock(pos);
+      DoorPower.forget(worldIn, pos);
     }
     if (state.getValue(HALF) == Half.UPPER && state.getValue(CLOSER) && !builtInCloser()
         && !worldIn.isRemote) {
@@ -1170,8 +1241,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     }
     IBlockState door = whole(worldIn, pos);
     if (door.getValue(OPEN) && (door.getValue(CLOSER) || shutsItself())
-        && !worldIn.isBlockPowered(pos)
-        && !worldIn.isBlockPowered(pos.up())) {
+        && !redstoneHolds(worldIn, pos)) {
       setOpen(worldIn, pos, false, false);
     }
   }
@@ -1223,7 +1293,7 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
     if (!worldIn.isRemote) {
       // The lock is looked at last, and only here, since it may find its keypad gone and clear.
       if (!door.getValue(OPEN) && !inside(playerIn, lowerPos, door.getValue(FACING))
-          && DoorLocks.holds(worldIn, lowerPos)) {
+          && lockHolds(worldIn, lowerPos)) {
         playerIn.sendStatusMessage(new TextComponentTranslation("gui.csm.door.locked"), true);
         worldIn.playSound(null, lowerPos, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
             SoundCategory.BLOCKS, 0.4F, 1.6F);
