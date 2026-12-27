@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.parks.landscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -78,9 +79,8 @@ public class BlockParkProp extends AbstractBlock implements ICsmTrafficPoleBysta
     }
   }
 
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Kind> KIND = new CsmPending<>();
 
-  private final String registryName;
   private final Kind kind;
   private final AxisAlignedBB box;
 
@@ -94,28 +94,17 @@ public class BlockParkProp extends AbstractBlock implements ICsmTrafficPoleBysta
    *                     box past the cell, as a gazebo roof's selection box is)
    */
   public BlockParkProp(String registryName, Kind kind, int height, int inset) {
-    super(stash(registryName, kind), kind.sound, kind.tool, 0, kind.hardness, kind.hardness * 2,
-        0.0F, kind.full ? 255 : 0);
-    this.registryName = registryName;
+    super(registryName, KIND.stash(kind, kind.material), kind.sound, kind.tool, 0, kind.hardness,
+        kind.hardness * 2, 0.0F, kind.full ? 255 : 0);
     this.kind = kind;
     this.box = new AxisAlignedBB(inset / 16.0, 0, inset / 16.0, 1 - inset / 16.0, height / 16.0,
         1 - inset / 16.0);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, Kind kind) {
-    PENDING.set(new Object[]{registryName, kind});
-    return kind.material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
+    KIND.clear();
   }
 
   /** The kind; also answers during the Block constructor, which asks before the field is set. */
   public Kind getKind() {
-    return kind != null ? kind : (Kind) PENDING.get()[1];
+    return KIND.resolve(kind);
   }
 
   @Override

@@ -80,9 +80,6 @@ public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBy
     }
   }
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final Kind kind;
   private final double height;
   private final double half;
@@ -96,25 +93,13 @@ public class BlockParkJoining extends AbstractBlock implements ICsmTrafficPoleBy
    * @param width        how wide a run of it is, in sixteenths (16 for a bed, which fills its cell)
    */
   public BlockParkJoining(String registryName, Kind kind, int height, int width) {
-    super(stash(registryName, kind), kind.sound, kind.tool, 0, kind.hardness,
+    super(registryName, kind.material, kind.sound, kind.tool, 0, kind.hardness,
         kind.hardness * 2, 0.0F, 0);
-    this.registryName = registryName;
     this.kind = kind;
     this.height = height / 16.0;
     this.half = width / 32.0;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false));
-  }
-
-  private static Material stash(String registryName, Kind kind) {
-    PENDING.set(registryName);
-    return kind.material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   public Kind getKind() {

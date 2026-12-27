@@ -37,32 +37,12 @@ public class BlockRubberSafetySurface extends AbstractBlock {
   static final float RESISTANCE = 4F;
 
   /**
-   * The registry name being constructed. The base constructor asks for it before this class's
-   * field is set, so the constructor parks it here first.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
-  /**
    * Constructs one colour of the full-block surface.
    *
    * @param registryName {@code ground_rubber_safety_<colour>_full}
    */
   public BlockRubberSafetySurface(String registryName) {
-    super(pending(registryName), SOUND, null, 0, HARDNESS, RESISTANCE, 0F, 255);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pending(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return MATERIAL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    super(registryName, MATERIAL, SOUND, null, 0, HARDNESS, RESISTANCE, 0F, 255);
   }
 
   @Override

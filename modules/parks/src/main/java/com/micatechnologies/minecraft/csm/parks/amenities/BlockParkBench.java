@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -58,9 +59,6 @@ public class BlockParkBench extends AbstractBlockRotatableNSEW implements ICsmTr
   /** Around each seat, how close another seat makes it taken, in blocks. */
   private static final double SEAT_ROOM = 0.25;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -70,21 +68,8 @@ public class BlockParkBench extends AbstractBlockRotatableNSEW implements ICsmTr
    * @param box          its box facing north, in sixteenths: {x0, y0, z0, x1, y1, z1}
    */
   public BlockParkBench(String registryName, int[] box) {
-    super(stash(registryName), SoundType.WOOD, "axe", 0, 1.5F, 3.0F, 0.0F, 0);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.WOOD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.WOOD, SoundType.WOOD, "axe", 0, 1.5F, 3.0F, 0.0F, 0);
+    this.box = RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
   }
 
   @Override

@@ -1,29 +1,26 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockBirdbath;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockIrrigationController;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockLargeFlowerPot;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkBench;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkBenchRun;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkSwingA;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkSwingB;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockParkTrashCan;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockRoundFlowerPot;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockRubberSafetySurface;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockRubberSafetySurfaceSlab;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockRubberSafetySurfaceStairs;
 import com.micatechnologies.minecraft.csm.parks.amenities.BlockSprinkler;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockTeeterTotter;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockWbs;
-import com.micatechnologies.minecraft.csm.parks.amenities.BlockWbt;
+import com.micatechnologies.minecraft.csm.parks.amenities.BlockWaterBubbler;
 import com.micatechnologies.minecraft.csm.parks.landscape.BlockParkColumn;
 import com.micatechnologies.minecraft.csm.parks.landscape.BlockParkFacing;
 import com.micatechnologies.minecraft.csm.parks.landscape.BlockParkJoining;
 import com.micatechnologies.minecraft.csm.parks.landscape.BlockParkProp;
+import com.micatechnologies.minecraft.csm.parks.planters.BlockPlanterPot;
 import com.micatechnologies.minecraft.csm.parks.zipline.BlockZiplineAnchor;
 import com.micatechnologies.minecraft.csm.parks.zipline.ItemZiplineLinker;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -35,6 +32,10 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 20)
 public class CsmTabParks extends CsmTab {
+
+  /** The playground pieces, water bubblers and bird bath: stone, whatever they look like. */
+  private static final CsmBlockSettings PLAYGROUND =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F);
 
   @Override
   public String getTabId() {
@@ -60,15 +61,22 @@ public class CsmTabParks extends CsmTab {
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
     // Playground, drinking fountains and planters, moved here from Furniture & Novelties with
     // their registry names unchanged.
-    initTabBlock(BlockParkSwingA.class, fmlPreInitializationEvent); // Park Swing A
-    initTabBlock(BlockParkSwingB.class, fmlPreInitializationEvent); // Park Swing B
-    initTabBlock(BlockTeeterTotter.class, fmlPreInitializationEvent); // Teeter Totter
-    initTabBlock(BlockParkTrashCan.class, fmlPreInitializationEvent); // Park Trash Can
-    initTabBlock(BlockWbs.class, fmlPreInitializationEvent); // Water Bubbler (Short)
-    initTabBlock(BlockWbt.class, fmlPreInitializationEvent); // Water Bubbler (Tall)
-    initTabBlock(BlockBirdbath.class, fmlPreInitializationEvent); // Bird Bath
-    initTabBlock(BlockLargeFlowerPot.class, fmlPreInitializationEvent); // Large Flower Pot
-    initTabBlock(BlockRoundFlowerPot.class, fmlPreInitializationEvent); // Round Flower Pot
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("parkswinga",
+        PLAYGROUND.box(-14.25, 0, -10.4208, 30.25, 44.5504, 26.4208))); // Park Swing A
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("parkswingb",
+        PLAYGROUND.box(-14.25, 0, -10.4208, 30.25, 44.5504, 26.4208))); // Park Swing B
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("teetertotter",
+        PLAYGROUND.box(-13.504, 0, 3, 29.824, 21.088, 13))); // Teeter Totter
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("parktrashcan",
+        PLAYGROUND.box(2.5, 0, 2.5, 13.5, 14.5, 13.5))); // Park Trash Can
+    initTabBlock(new BlockWaterBubbler("wbs",
+        PLAYGROUND.box(0, 0, -1, 16, 10, 16).fullCube())); // Water Bubbler (Short)
+    initTabBlock(new BlockWaterBubbler("wbt",
+        PLAYGROUND.box(0, 0, -1, 16, 16, 16).solidCell())); // Water Bubbler (Tall)
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("birdbath",
+        PLAYGROUND.box(2.8256, 0, 2.8256, 13.1744, 11.6992, 13.1744))); // Bird Bath
+    initTabBlock(new BlockPlanterPot("largeflowerpot")); // Large Flower Pot
+    initTabBlock(new BlockPlanterPot("roundflowerpot")); // Round Flower Pot
 
     // Benches, bins, playground, pergola, fountains and irrigation, written by
     // gen_park_amenities.py (--fragments).

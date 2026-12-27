@@ -43,12 +43,10 @@ public class BlockHangingFlag extends AbstractBlockRotatableNSEW
   public static final float SMALL_WIDTH = 1.8f;
   public static final float SMALL_HEIGHT = 3.0f;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   /** The rod, facing north: across the cell at its top. */
   private static final AxisAlignedBB ROD =
       new AxisAlignedBB(0.0, 14.0 / 16.0, 7.0 / 16.0, 1.0, 1.0, 9.0 / 16.0);
 
-  private final String registryName;
   private final boolean large;
 
   /**
@@ -56,25 +54,12 @@ public class BlockHangingFlag extends AbstractBlockRotatableNSEW
    * @param large        the 3 by 5 flag; the small one otherwise
    */
   public BlockHangingFlag(String registryName, boolean large) {
-    super(stash(registryName), SoundType.CLOTH, "pickaxe", 0, 0.8F, 3.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.CLOTH, "pickaxe", 0, 0.8F, 3.0F, 0F, 0);
     this.large = large;
-    PENDING.remove();
-  }
-
-  /** The registry name is asked for inside the super constructor, before the field is set. */
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
   }
 
   public boolean isLarge() {
     return large;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

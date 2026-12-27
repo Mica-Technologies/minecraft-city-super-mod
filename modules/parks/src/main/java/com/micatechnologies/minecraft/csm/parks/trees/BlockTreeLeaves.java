@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.parks.trees;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -16,7 +17,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.common.property.ExtendedBlockState;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 
@@ -36,31 +36,9 @@ public class BlockTreeLeaves extends AbstractBlock
     implements ICsmTrafficPoleBystander, ICsmTreeLeaves {
 
   /** {@link TreeLeavesGeometry#key}: open faces and variant, for the client model. */
-  public static final IUnlistedProperty<Integer> SHAPE = new IUnlistedProperty<Integer>() {
-    @Override
-    public String getName() {
-      return "shape";
-    }
+  public static final IUnlistedProperty<Integer> SHAPE =
+      new CsmUnlistedProperty<>("shape", Integer.class);
 
-    @Override
-    public boolean isValid(Integer value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<Integer> getType() {
-      return Integer.class;
-    }
-
-    @Override
-    public String valueToString(Integer value) {
-      return Integer.toString(value);
-    }
-  };
-
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final TreeLeafType type;
   private final String texture;
 
@@ -72,16 +50,9 @@ public class BlockTreeLeaves extends AbstractBlock
    * @param texture      its leaf-cluster sprite, e.g. {@code csm:blocks/parks/leaves_elm}
    */
   public BlockTreeLeaves(String registryName, TreeLeafType type, String texture) {
-    super(stash(registryName), SoundType.PLANT, null, 0, 0.2F, 1.0F, 0.0F, 1);
-    this.registryName = registryName;
+    super(registryName, Material.LEAVES, SoundType.PLANT, null, 0, 0.2F, 1.0F, 0.0F, 1);
     this.type = type;
     this.texture = texture;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.LEAVES;
   }
 
   public TreeLeafType getLeafType() {
@@ -90,11 +61,6 @@ public class BlockTreeLeaves extends AbstractBlock
 
   public String getTexture() {
     return texture;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   // --- state ---

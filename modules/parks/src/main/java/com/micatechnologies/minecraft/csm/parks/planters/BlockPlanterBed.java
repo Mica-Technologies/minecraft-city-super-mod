@@ -1,14 +1,12 @@
 package com.micatechnologies.minecraft.csm.parks.planters;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.parks.landscape.BlockParkJoining;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -23,8 +21,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockPlanterBed extends BlockParkJoining implements ICsmPlanter,
-    ICsmTileEntityProvider {
+public class BlockPlanterBed extends BlockParkJoining implements ICsmPlanter {
 
   private final PlanterSoil soil;
 
@@ -82,20 +79,5 @@ public class BlockPlanterBed extends BlockParkJoining implements ICsmPlanter,
   public void breakBlock(World world, BlockPos pos, IBlockState state) {
     Planters.dropPlant(world, pos);
     super.breakBlock(world, pos, state);
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlanter.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return "tileentityparkplanter";
-  }
-
-  @Override
-  public TileEntity createNewTileEntity(World world, int meta) {
-    return new TileEntityPlanter();
   }
 }

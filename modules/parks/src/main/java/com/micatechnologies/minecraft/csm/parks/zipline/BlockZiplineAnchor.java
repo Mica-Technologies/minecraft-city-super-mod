@@ -46,11 +46,6 @@ public class BlockZiplineAnchor extends AbstractBlock implements ICsmTileEntityP
   /** The registry name of the landing anchor. */
   public static final String LANDING = "zipline_anchor_landing";
 
-  /** The name being constructed: AbstractBlock asks the registry name before a field is set. */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * An anchor.
    *
@@ -59,23 +54,11 @@ public class BlockZiplineAnchor extends AbstractBlock implements ICsmTileEntityP
    * @since 1.0
    */
   public BlockZiplineAnchor(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
   }
 
   public boolean isLaunch() {
     return LAUNCH.equals(getBlockRegistryName());
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

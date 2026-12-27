@@ -1,13 +1,11 @@
 package com.micatechnologies.minecraft.csm.parks.tools;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.parks.ParksSounds;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
@@ -46,7 +44,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  *
  * @since 2026.10
  */
-public abstract class ItemFuelledTool extends AbstractItem {
+public abstract class ItemFuelledTool extends ItemTreeTool {
 
   private static final String NBT_FUEL = "csm_fuel";
   private static final String NBT_RUNNING = "csm_running";
@@ -65,9 +63,7 @@ public abstract class ItemFuelledTool extends AbstractItem {
   private static final int PULL_COOLDOWN = 8;
 
   protected ItemFuelledTool(int durability) {
-    super(durability, 1);
-    setNoRepair();
-    setFull3D();
+    super(durability);
   }
 
   /**
@@ -313,28 +309,6 @@ public abstract class ItemFuelledTool extends AbstractItem {
   public boolean shouldCauseReequipAnimation(ItemStack oldStack, @Nonnull ItemStack newStack,
       boolean slotChanged) {
     return slotChanged || oldStack.getItem() != newStack.getItem();
-  }
-
-  // --- no enchanting ---
-
-  @Override
-  public boolean isEnchantable(@Nonnull ItemStack stack) {
-    return false;
-  }
-
-  @Override
-  public int getItemEnchantability() {
-    return 0;
-  }
-
-  @Override
-  public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
-    return false;
-  }
-
-  @Override
-  public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-    return false;
   }
 
   // --- tooltip ---

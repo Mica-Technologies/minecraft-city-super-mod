@@ -1,14 +1,11 @@
 package com.micatechnologies.minecraft.csm.signage.flag;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * The hanging flag editor's save: the preset and the custom design. The lengths are capped while
@@ -16,11 +13,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.12
  */
-public class HangingFlagPacket implements IMessage {
+public class HangingFlagPacket extends CsmBlockPacket {
 
   private static final int MAX_PRESET = 32;
 
-  private BlockPos pos;
   private String preset = "";
   private String custom = "";
 
@@ -29,7 +25,7 @@ public class HangingFlagPacket implements IMessage {
   }
 
   public HangingFlagPacket(BlockPos pos, String preset, String custom) {
-    this.pos = pos;
+    super(pos);
     this.preset = preset;
     this.custom = custom;
   }
@@ -48,34 +44,30 @@ public class HangingFlagPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     preset = read(buf, MAX_PRESET);
     custom = read(buf, FlagDesign.MAX_LENGTH);
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     ByteBufUtils.writeUTF8String(buf, cap(preset, MAX_PRESET));
     ByteBufUtils.writeUTF8String(buf, cap(custom, FlagDesign.MAX_LENGTH));
   }
 
   /** Applies the save on the server thread, for a player who may edit the flag. */
-  public static class Handler implements IMessageHandler<HangingFlagPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<HangingFlagPacket, TileEntityHangingFlag> {
+
+    public Handler() {
+      super(TileEntityHangingFlag.class);
+    }
 
     @Override
-    public IMessage onMessage(HangingFlagPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> {
-        if (!CsmPacketUtils.mayEdit(player, message.pos)) {
-          return;
-        }
-        TileEntity te = player.world.getTileEntity(message.pos);
-        if (te instanceof TileEntityHangingFlag) {
-          ((TileEntityHangingFlag) te).set(message.preset, message.custom);
-        }
-      });
-      return null;
+    protected void apply(EntityPlayerMP player, TileEntityHangingFlag flag,
+        HangingFlagPacket message) {
+      flag.set(message.preset, message.custom);
     }
   }
 }

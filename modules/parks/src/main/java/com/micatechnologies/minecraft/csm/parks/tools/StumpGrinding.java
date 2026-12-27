@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.parks.tools;
 
+import com.micatechnologies.minecraft.csm.parks.trees.TreeFelling;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -61,22 +62,13 @@ public final class StumpGrinding {
     boolean isLog(BlockPos pos);
   }
 
-  /** Every offset to a cell sharing a face, an edge or a corner. */
-  private static final List<BlockPos> AROUND = new ArrayList<>();
   /** The nine cells over a cell. */
   private static final List<BlockPos> OVER = new ArrayList<>();
 
   static {
     for (int x = -1; x <= 1; x++) {
-      for (int y = -1; y <= 1; y++) {
-        for (int z = -1; z <= 1; z++) {
-          if (x != 0 || y != 0 || z != 0) {
-            AROUND.add(new BlockPos(x, y, z));
-          }
-          if (y == 1) {
-            OVER.add(new BlockPos(x, y, z));
-          }
-        }
+      for (int z = -1; z <= 1; z++) {
+        OVER.add(new BlockPos(x, 1, z));
       }
     }
   }
@@ -180,7 +172,7 @@ public final class StumpGrinding {
     Set<BlockPos> seen = new HashSet<>(found);
     while (!todo.isEmpty()) {
       BlockPos at = todo.poll();
-      for (BlockPos d : AROUND) {
+      for (BlockPos d : TreeFelling.JOINS) {
         BlockPos n = at.add(d);
         if (!seen.add(n) || !inBox(stump, ground, n)) {
           continue;

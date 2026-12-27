@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.signage;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -84,37 +85,22 @@ public abstract class AbstractBlockAdBoard extends AbstractBlock {
   /** Sheet metal that comes down by hand, as signs do. */
   private static final Material BOARD = new Material(MapColor.IRON);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AdBoardKind kind;
 
   protected AbstractBlockAdBoard(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 1.5F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, BOARD, SoundType.METAL, "pickaxe", 0, 1.5F, 10F, 0F, 0);
     this.kind = AdBoardKind.of(registryName);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.SOUTH)
         .withProperty(TAG, 0));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return BOARD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /**
-   * The kind of board this block belongs to. Read from the pending name while the constructor is
-   * still running: Block's own constructor asks whether the block is an opaque cube, which a
+   * The kind of board this block belongs to. Read from the name while the constructor is still
+   * running: Block's own constructor asks whether the block is an opaque cube, which a
    * cabinet board is.
    */
   public AdBoardKind kind() {
-    return kind != null ? kind : AdBoardKind.of(PENDING_REGISTRY_NAME.get());
+    return kind != null ? kind : AdBoardKind.of(getBlockRegistryName());
   }
 
   /** What this block is in its board. Safe while the constructor runs, as kind() is. */
@@ -293,19 +279,7 @@ public abstract class AbstractBlockAdBoard extends AbstractBlock {
 
   /** A box drawn with the face to the south, turned to the facing. */
   static AxisAlignedBB turn(AxisAlignedBB box, EnumFacing facing) {
-    switch (facing) {
-      case NORTH:
-        return new AxisAlignedBB(1 - box.maxX, box.minY, 1 - box.maxZ, 1 - box.minX, box.maxY,
-            1 - box.minZ);
-      case WEST:
-        return new AxisAlignedBB(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY,
-            box.maxX);
-      case EAST:
-        return new AxisAlignedBB(box.minZ, box.minY, 1 - box.maxX, box.maxZ, box.maxY,
-            1 - box.minX);
-      default:
-        return box;
-    }
+    return RotationUtils.rotateBoundingBoxByFacing(box, facing.getOpposite());
   }
 
   @Override

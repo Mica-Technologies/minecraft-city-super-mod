@@ -1,7 +1,7 @@
 package com.micatechnologies.minecraft.csm.parks.amenities;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockSlab;
-import net.minecraft.block.SoundType;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 
 /**
  * A slab of the full-block rubber safety surface ({@link BlockRubberSafetySurface}, #365), for the
@@ -13,11 +13,7 @@ import net.minecraft.block.SoundType;
  */
 public class BlockRubberSafetySurfaceSlab extends AbstractBlockSlab {
 
-  /**
-   * The registry name being constructed. The slab's base constructor asks for it before this
-   * class's field is set, so the constructor parks it here first.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
+  private static final CsmPending<String> NAME = new CsmPending<>();
 
   private final String registryName;
 
@@ -27,19 +23,15 @@ public class BlockRubberSafetySurfaceSlab extends AbstractBlockSlab {
    * @param registryName {@code ground_rubber_safety_<colour>_slab}
    */
   public BlockRubberSafetySurfaceSlab(String registryName) {
-    super(BlockRubberSafetySurface.MATERIAL, pending(registryName), null, 0,
+    super(BlockRubberSafetySurface.MATERIAL,
+        NAME.stash(registryName, BlockRubberSafetySurface.SOUND), null, 0,
         BlockRubberSafetySurface.HARDNESS, BlockRubberSafetySurface.RESISTANCE, 0F, 255);
     this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static SoundType pending(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return BlockRubberSafetySurface.SOUND;
+    NAME.clear();
   }
 
   @Override
   public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    return NAME.resolve(registryName);
   }
 }

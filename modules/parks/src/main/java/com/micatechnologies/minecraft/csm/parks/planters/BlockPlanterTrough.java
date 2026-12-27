@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.parks.planters;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -14,7 +13,6 @@ import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -46,8 +44,8 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
-    ICsmTileEntityProvider, ICsmTrafficPoleBystander {
+public class BlockPlanterTrough extends AbstractBlock
+    implements ICsmPlanter, ICsmTrafficPoleBystander {
 
   /**
    * Whether a trough joins troughs of the other material too (concrete to corten), each still
@@ -69,9 +67,6 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
   public static final PropertyBool SW = PropertyBool.create("sw");
   public static final PropertyBool NW = PropertyBool.create("nw");
 
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final PlanterSoil soil;
   private final double height;
 
@@ -84,26 +79,14 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
    */
   public BlockPlanterTrough(String registryName, boolean metal, int height, float soil,
       float scale) {
-    super(stash(registryName), metal ? SoundType.METAL : SoundType.STONE, "pickaxe", 0, 1.5F,
-        3.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.ROCK, metal ? SoundType.METAL : SoundType.STONE, "pickaxe", 0,
+        1.5F, 3.0F, 0.0F, 0);
     this.soil = new PlanterSoil(soil, scale, null);
     this.height = height / 16.0;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
         .withProperty(NE, false).withProperty(SE, false).withProperty(SW, false)
         .withProperty(NW, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(new Object[]{registryName});
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
   }
 
   // --- state ---
@@ -237,20 +220,5 @@ public class BlockPlanterTrough extends AbstractBlock implements ICsmPlanter,
   public void breakBlock(World world, BlockPos pos, IBlockState state) {
     Planters.dropPlant(world, pos);
     super.breakBlock(world, pos, state);
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlanter.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return "tileentityparkplanter";
-  }
-
-  @Override
-  public TileEntity createNewTileEntity(World world, int meta) {
-    return new TileEntityPlanter();
   }
 }

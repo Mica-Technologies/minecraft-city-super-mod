@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.signage;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -220,26 +221,8 @@ public final class ServerAds {
 
   /** What the picker calls a server ad: the file name, without its extension. */
   public static String nameFor(String fileName) {
-    String name = clean(fileName.replaceAll("(?i)\\.png$", ""));
+    String name = CsmText.clean(fileName.replaceAll("(?i)\\.png$", ""), MAX_NAME);
     return name.isEmpty() ? "Server ad" : name;
-  }
-
-  /**
-   * A name from the network or a file, made safe to draw: printable characters only, no
-   * formatting codes, at most {@link #MAX_NAME} long.
-   */
-  public static String clean(String s) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < s.length() && sb.length() < MAX_NAME; i++) {
-      char c = s.charAt(i);
-      if (c == '§') {
-        // A formatting code is the section sign and the character after it: drop both.
-        i++;
-      } else if (c >= 0x20 && c != 0x7F) {
-        sb.append(c);
-      }
-    }
-    return sb.toString().trim();
   }
 
   /** Whether an id from the network is one a server may use. */
