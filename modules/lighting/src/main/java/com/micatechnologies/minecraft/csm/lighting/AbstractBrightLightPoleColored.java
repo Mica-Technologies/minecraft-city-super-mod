@@ -20,6 +20,15 @@ public abstract class AbstractBrightLightPoleColored extends AbstractBrightLight
   public static final TRAFFIC_POLE_COLOR DEFAULT_COLOR = TRAFFIC_POLE_COLOR.BLACK;
 
   /**
+   * Constructs a bright light coloured to match the pole under it.
+   *
+   * @param registryName its registry name
+   */
+  public AbstractBrightLightPoleColored(String registryName) {
+    super(registryName);
+  }
+
+  /**
    * Creates a new {@link BlockStateContainer} for the block with the required properties for
    * rotation and state.
    *

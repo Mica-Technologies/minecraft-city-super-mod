@@ -1,14 +1,7 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
-import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.energy.CapabilityEnergy;
-import net.minecraftforge.energy.IEnergyStorage;
 
 /**
  * The cabinet heater, and the base of every heating and cooling unit.
@@ -24,15 +17,10 @@ import net.minecraftforge.energy.IEnergyStorage;
  * @author Mica Technologies
  * @since 2026.4
  */
-public class TileEntityHvacHeater extends AbstractTileEntity
-    implements IHvacUnit, IEnergyStorage, IHvacAnchorDevice, IHvacLinkedDevice {
+public class TileEntityHvacHeater extends AbstractTileEntityHvacPowered
+    implements IHvacUnit, IHvacAnchorDevice {
 
-  private static final String NBT_ENERGY_KEY = "energy";
   private static final String NBT_OUTPUT_KEY = "out";
-  /** The thermostat the unit belongs to; absent when it is not linked. */
-  static final String NBT_OWNER = "oP";
-  private static final int MAX_ENERGY = 1000;
-  private static final int MAX_RECEIVE = 100;
 
   /** Energy per game tick at full output. */
   private static final int ENERGY_PER_TICK = 10;
@@ -40,14 +28,8 @@ public class TileEntityHvacHeater extends AbstractTileEntity
   /** Heat per second at full output: enough for a 14 x 14 room against a -50°F winter. */
   public static final float CABINET_CAPACITY = 300.0f;
 
-  private int storedEnergy = 0;
-
   /** Output as a fraction of capacity, 0..1, as last run. Synced for display. */
   private float output;
-
-  /** The thermostat this unit is linked to, or null. */
-  @Nullable
-  private BlockPos ownerPos;
 
   /** Simulation step in which a system last claimed this unit; otherwise it runs standalone. */
   transient long claimStep = -1;
@@ -74,40 +56,19 @@ public class TileEntityHvacHeater extends AbstractTileEntity
     return output > 0.0f;
   }
 
-  /** Whether the unit has power: redstone, or stored energy. */
-  public boolean hasPower() {
-    return world != null && (world.isBlockPowered(pos) || storedEnergy > 0);
-  }
-
   /**
    * Sets the output for the coming second and draws the energy for it. Redstone power is free;
    * otherwise energy is drawn in proportion to output.
    */
   void applyOutput(float fraction) {
     float f = Math.max(0.0f, Math.min(1.0f, fraction));
-    if (f > 0.0f && world != null && !world.isBlockPowered(pos) && storedEnergy > 0) {
-      int use = (int) Math.ceil(ENERGY_PER_TICK * HvacThermalWorld.STEP_TICKS * f);
-      storedEnergy = Math.max(0, storedEnergy - use);
-      markDirty();
+    if (f > 0.0f) {
+      drawEnergy((int) Math.ceil(ENERGY_PER_TICK * HvacThermalWorld.STEP_TICKS * f));
     }
     boolean changed = Math.round(f * 20) != Math.round(output * 20);
     output = f;
     if (changed && world != null && !world.isRemote) {
       markDirtySync(world, pos, true);
-    }
-  }
-
-  @Nullable
-  @Override
-  public BlockPos getOwnerPos() {
-    return ownerPos;
-  }
-
-  @Override
-  public void setOwnerPos(@Nullable BlockPos owner) {
-    ownerPos = owner != null ? owner.toImmutable() : null;
-    if (world != null) {
-      markDirty();
     }
   }
 
@@ -158,10 +119,8 @@ public class TileEntityHvacHeater extends AbstractTileEntity
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    this.storedEnergy = compound.getInteger(NBT_ENERGY_KEY);
+    super.readNBT(compound);
     this.output = compound.getFloat(NBT_OUTPUT_KEY);
-    this.ownerPos = compound.hasKey(NBT_OWNER)
-        ? BlockPos.fromLong(compound.getLong(NBT_OWNER)) : null;
     // A write to a unit in place takes up its anchor again if it had lost it (#353).
     if (HvacThermal.isLive(this)) {
       register();
@@ -170,74 +129,9 @@ public class TileEntityHvacHeater extends AbstractTileEntity
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
-    compound.setInteger(NBT_ENERGY_KEY, storedEnergy);
+    super.writeNBT(compound);
     compound.setFloat(NBT_OUTPUT_KEY, output);
-    if (ownerPos != null) {
-      compound.setLong(NBT_OWNER, ownerPos.toLong());
-    }
     return compound;
-  }
-
-  /** No baked model reads this tile entity. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  // endregion
-
-  // region IEnergyStorage
-
-  @Override
-  public int receiveEnergy(int maxReceive, boolean simulate) {
-    int energyReceived = Math.min(MAX_RECEIVE, Math.min(MAX_ENERGY - storedEnergy, maxReceive));
-    // An energy mod may offer power every tick to a full store: nothing changed, nothing to save.
-    if (!simulate && energyReceived > 0) {
-      storedEnergy += energyReceived;
-      markDirty();
-    }
-    return energyReceived;
-  }
-
-  @Override
-  public int extractEnergy(int maxExtract, boolean simulate) {
-    return 0;
-  }
-
-  @Override
-  public int getEnergyStored() {
-    return storedEnergy;
-  }
-
-  @Override
-  public int getMaxEnergyStored() {
-    return MAX_ENERGY;
-  }
-
-  @Override
-  public boolean canExtract() {
-    return false;
-  }
-
-  @Override
-  public boolean canReceive() {
-    return true;
-  }
-
-  // endregion
-
-  // region Capabilities
-
-  @Override
-  public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing facing) {
-    return capability == CapabilityEnergy.ENERGY || super.hasCapability(capability, facing);
-  }
-
-  @Nullable
-  @Override
-  public <T> T getCapability(Capability<T> capability, @Nullable EnumFacing facing) {
-    return capability == CapabilityEnergy.ENERGY ? CapabilityEnergy.ENERGY.cast(this)
-        : super.getCapability(capability, facing);
   }
 
   // endregion

@@ -22,8 +22,8 @@ import net.minecraft.world.World;
  * against a wall, it turns its back to the wall the placer faces. A combination unit
  * ({@link TileEntityHvacPtac}): heats below 70°F and cools above 74°F on its own, or does what
  * its thermostat's system asks. Off-white or almond; one class, constructed by registry name.
- * Model from {@code dev-env-utils/scripts/gen_hvac_units.py}; the outside of the wall takes a
- * {@link BlockHvacPtacWallGrille}.
+ * Model from {@code dev-env-utils/scripts/gen_hvac_units.py}; the outside of the wall takes the
+ * decorative {@code hvac_ptac_wall_grille}.
  *
  * @author Mica Technologies
  * @since 2026.11
@@ -34,24 +34,8 @@ public class BlockHvacPtac extends AbstractBlockRotatableNSEW implements ICsmTil
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0.015625, 0.0, 0.609375, 0.984375,
       0.515625, 1.0);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockHvacPtac(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   @Override

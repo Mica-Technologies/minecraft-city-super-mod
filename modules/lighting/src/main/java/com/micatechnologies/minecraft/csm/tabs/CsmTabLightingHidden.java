@@ -1,15 +1,13 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
+import com.micatechnologies.minecraft.csm.lighting.BlockConcretePolePiece;
 import com.micatechnologies.minecraft.csm.lighting.BlockFloodlight;
-import com.micatechnologies.minecraft.csm.lighting.BlockOCPB;
-import com.micatechnologies.minecraft.csm.lighting.BlockOCPM;
-import com.micatechnologies.minecraft.csm.lighting.BlockOCPT;
-import com.micatechnologies.minecraft.csm.lighting.BlockRCPB;
-import com.micatechnologies.minecraft.csm.lighting.BlockRCPB2;
-import com.micatechnologies.minecraft.csm.lighting.BlockRCPM;
-import com.micatechnologies.minecraft.csm.lighting.BlockRCPT;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -27,6 +25,15 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = -9)
 public class CsmTabLightingHidden extends CsmTab {
+
+  private static final CsmBlockSettings POLE_PIECE =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 1F, 10F).fullCube()
+          .layer(BlockRenderLayer.SOLID);
+
+  /** The round pole's middle piece was always harder than the others, and drawn cut out. */
+  private static final CsmBlockSettings ROUND_SHAFT =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F).fullCube()
+          .box(2, 2, 0, 14, 14, 16);
 
   /**
    * Gets the ID (unique identifier) of the tab.
@@ -87,13 +94,13 @@ public class CsmTabLightingHidden extends CsmTab {
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
     // The hand-placed concrete pole pieces, retiring into the concrete poles in the Traffic
     // Accessories tab (BlockTrafficPoleConcrete), which draw their own base and top.
-    initTabBlock(BlockOCPB.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOCPM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOCPT.class, fmlPreInitializationEvent);
-    initTabBlock(BlockRCPB.class, fmlPreInitializationEvent);
-    initTabBlock(BlockRCPB2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockRCPM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockRCPT.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockConcretePolePiece("ocpb", POLE_PIECE));
+    initTabBlock(new BlockConcretePolePiece("ocpm", POLE_PIECE.box(2, 2, 0, 14, 14, 16)));
+    initTabBlock(new BlockConcretePolePiece("ocpt", POLE_PIECE.box(1, 1, -2.5, 15, 15, 16).solidCell()));
+    initTabBlock(new BlockConcretePolePiece("rcpb", POLE_PIECE.box(1, 1, 0, 15, 15, 16).solidCell()));
+    initTabBlock(new BlockConcretePolePiece("rcpb2", POLE_PIECE));
+    initTabBlock(new BlockConcretePolePiece("rcpm", ROUND_SHAFT));
+    initTabBlock(new BlockConcretePolePiece("rcpt", POLE_PIECE.box(1, 1, -4, 15, 15, 16).solidCell()));
     // The floodlights' blocks for the other surfaces (BlockFloodlight): placed by the visible
     // block's item on the top or underside of a block, or against a RealGrid crossarm
     initTabBlock(new BlockFloodlight("lithdsxf1kn_g", BlockFloodlight.Surface.GROUND, new AxisAlignedBB(0.328125, 0.000000, 0.312500, 0.671875, 0.437500, 0.687500), 16));

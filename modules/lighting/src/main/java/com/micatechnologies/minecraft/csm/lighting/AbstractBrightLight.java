@@ -32,8 +32,13 @@ public abstract class AbstractBrightLight extends AbstractBlockRotatableNSEW imp
   private static final int STATE_MAN_OFF = 2;
   private static final int STATE_MAN_ON = 3;
 
-  public AbstractBrightLight() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0, false);
+  /**
+   * Constructs a bright light.
+   *
+   * @param registryName its registry name
+   */
+  public AbstractBrightLight(String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0, false);
     this.setDefaultState(this.blockState.getBaseState()
         .withProperty(FACING, EnumFacing.NORTH)
         .withProperty(STATE, STATE_RS_OFF));

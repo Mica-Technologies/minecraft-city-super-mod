@@ -1,11 +1,13 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitShape;
 import java.io.Reader;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -38,14 +40,14 @@ class PackagedRtuTest {
   private static BlockHvacPackagedRtu master;
   private static BlockHvacPackagedRtu masterBlack;
   private static BlockHvacPackagedRtuPart part;
-  private static final BlockHvacPackagedRtu.Size SIZE = BlockHvacPackagedRtu.LARGE;
+  private static final CsmUnitShape SHAPE = BlockHvacPackagedRtu.SHAPE;
 
   @BeforeAll
   static void bootstrap() {
     Bootstrap.register();
     master = new BlockHvacPackagedRtu("hvac_rtu_large_test");
     masterBlack = new BlockHvacPackagedRtu("hvac_rtu_large_test_black");
-    part = new BlockHvacPackagedRtuPart("hvac_rtu_large_part_test");
+    part = new BlockHvacPackagedRtuPart();
   }
 
   private static IBlockAccess world(Map<BlockPos, IBlockState> blocks) {
@@ -64,23 +66,22 @@ class PackagedRtuTest {
   /** A whole unit, as its master fills it, into {@code blocks}. */
   private static void unit(Map<BlockPos, IBlockState> blocks, BlockHvacPackagedRtu m,
       BlockPos at, EnumFacing facing) {
-    blocks.put(at, m.getDefaultState().withProperty(BlockHvacPackagedRtu.FACING, facing));
-    IBlockState ps = part.getDefaultState().withProperty(BlockHvacPackagedRtuPart.FACING, facing)
-        .withProperty(BlockHvacPackagedRtuPart.FINISH,
-            BlockHvacPackagedRtuPart.Finish.values()[m.getFinish()]);
-    for (BlockPos c : BlockHvacPackagedRtu.partCells(SIZE, at, facing)) {
-      blocks.put(c, ps);
+    IBlockState state = m.getDefaultState().withProperty(BlockHvacPackagedRtu.FACING, facing);
+    blocks.put(at, state);
+    List<BlockPos> cells = m.unitCells(at, state);
+    for (int i = 0; i < cells.size(); i++) {
+      blocks.put(cells.get(i), m.unitPart(state, i));
     }
   }
 
   @Test
   void theFootprintIsThreeByTwoByFive() {
-    assertEquals(29, SIZE.cells.size());
+    assertEquals(29, SHAPE.cellCount());
     for (EnumFacing f : EnumFacing.HORIZONTALS) {
       Set<BlockPos> seen = new HashSet<>();
       seen.add(BlockPos.ORIGIN);
       int minX = 0, maxX = 0, minY = 0, maxY = 0, minZ = 0, maxZ = 0;
-      for (BlockPos c : BlockHvacPackagedRtu.partCells(SIZE, BlockPos.ORIGIN, f)) {
+      for (BlockPos c : SHAPE.cells(BlockPos.ORIGIN, f)) {
         assertTrue(seen.add(c), "every cell once");
         minX = Math.min(minX, c.getX());
         maxX = Math.max(maxX, c.getX());
@@ -101,10 +102,10 @@ class PackagedRtuTest {
   @Test
   void theUnitReachesAwayFromItsFront() {
     // facing north (front toward -z, the placer), the unit runs back to +z
-    for (BlockPos c : BlockHvacPackagedRtu.partCells(SIZE, BlockPos.ORIGIN, EnumFacing.NORTH)) {
+    for (BlockPos c : SHAPE.cells(BlockPos.ORIGIN, EnumFacing.NORTH)) {
       assertTrue(c.getZ() >= 0);
     }
-    for (BlockPos c : BlockHvacPackagedRtu.partCells(SIZE, BlockPos.ORIGIN, EnumFacing.EAST)) {
+    for (BlockPos c : SHAPE.cells(BlockPos.ORIGIN, EnumFacing.EAST)) {
       assertTrue(c.getX() <= 0, "facing east it runs back to -x");
     }
   }
@@ -116,12 +117,12 @@ class PackagedRtuTest {
       BlockPos at = new BlockPos(10, 64, -7);
       unit(blocks, master, at, f);
       IBlockAccess w = world(blocks);
-      List<BlockPos> cells = BlockHvacPackagedRtu.partCells(SIZE, at, f);
+      List<BlockPos> cells = SHAPE.cells(at, f);
       for (int i = 0; i < cells.size(); i++) {
         BlockPos c = cells.get(i);
-        assertEquals(at, BlockHvacPackagedRtu.findMaster(w, c), f + " cell " + i);
+        assertEquals(at, part.findMaster(w, c), f + " cell " + i);
         IBlockState actual = part.getActualState(blocks.get(c), w, c);
-        assertEquals(i, (int) actual.getValue(SIZE.cell), f + " cell " + i);
+        assertEquals(i, (int) actual.getValue(BlockHvacPackagedRtuPart.CELL), f + " cell " + i);
       }
     }
   }
@@ -131,15 +132,15 @@ class PackagedRtuTest {
     for (EnumFacing f : EnumFacing.HORIZONTALS) {
       Map<BlockPos, IBlockState> blocks = new HashMap<>();
       BlockPos a = BlockPos.ORIGIN;
-      BlockPos b = a.add(BlockHvacPackagedRtu.turn(3, 0, 0, f));   // the next one along
-      BlockPos c = a.add(BlockHvacPackagedRtu.turn(0, 0, 5, f));   // the next one behind
+      BlockPos b = a.offset(f.rotateY(), 3);          // the next one along
+      BlockPos c = a.offset(f.getOpposite(), 5);      // the next one behind
       unit(blocks, master, a, f);
       unit(blocks, master, b, f);
       unit(blocks, masterBlack, c, f);
       IBlockAccess w = world(blocks);
       for (BlockPos m : new BlockPos[]{a, b, c}) {
-        for (BlockPos p : BlockHvacPackagedRtu.partCells(SIZE, m, f)) {
-          assertEquals(m, BlockHvacPackagedRtu.findMaster(w, p), f + " " + p);
+        for (BlockPos p : SHAPE.cells(m, f)) {
+          assertEquals(m, part.findMaster(w, p), f + " " + p);
         }
       }
     }
@@ -151,19 +152,18 @@ class PackagedRtuTest {
     BlockPos p = new BlockPos(0, 64, 0);
     blocks.put(p, part.getDefaultState());
     IBlockAccess w = world(blocks);
-    assertEquals(null, BlockHvacPackagedRtu.findMaster(w, p));
-    assertEquals(SIZE.none(), (int) part.getActualState(blocks.get(p), w, p)
-        .getValue(SIZE.cell));
+    assertEquals(null, part.findMaster(w, p));
+    assertEquals(BlockHvacPackagedRtuPart.NO_CELL, (int) part.getActualState(blocks.get(p), w, p)
+        .getValue(BlockHvacPackagedRtuPart.CELL));
   }
 
   @Test
   void everyCellHasItsShareOfTheUnit() {
     for (EnumFacing f : EnumFacing.HORIZONTALS) {
-      AxisAlignedBB m = BlockHvacPackagedRtu.share(SIZE, BlockPos.ORIGIN, f, BlockPos.ORIGIN);
-      assertNotNull(m);
-      for (BlockPos c : BlockHvacPackagedRtu.partCells(SIZE, BlockPos.ORIGIN, f)) {
-        AxisAlignedBB s = BlockHvacPackagedRtu.share(SIZE, BlockPos.ORIGIN, f, c);
+      for (BlockPos c : SHAPE.cells(BlockPos.ORIGIN, f)) {
+        AxisAlignedBB s = SHAPE.cellBox(BlockPos.ORIGIN, f, c);
         assertNotNull(s, f + " " + c);
+        assertNotEquals(CsmUnitShape.SLAB, s, "the unit fills " + c);
         assertTrue(s.minX >= -1e-9 && s.maxX <= 1 + 1e-9 && s.minY >= -1e-9
             && s.maxY <= 1 + 1e-9 && s.minZ >= -1e-9 && s.maxZ <= 1 + 1e-9, "inside its cell");
       }
@@ -195,10 +195,11 @@ class PackagedRtuTest {
       cellMap = new JsonParser().parse(r).getAsJsonObject().getAsJsonObject("variants")
           .getAsJsonObject("cell");
     }
-    assertEquals(SIZE.cells.size() + 1, cellMap.size(), "a model for every cell, and none");
-    for (int i = 0; i < SIZE.cells.size(); i++) {
-      int[] c = SIZE.cells.get(i);
-      String want = String.format("rtu_large_x%s_y%s_z%s.obj", n(c[0]), n(c[1]), n(c[2]));
+    assertEquals(SHAPE.cellCount() + 1, cellMap.size(), "a model for every cell, and none");
+    for (int i = 0; i < SHAPE.cellCount(); i++) {
+      BlockPos c = SHAPE.offset(i, EnumFacing.NORTH);
+      String want = String.format("rtu_large_x%s_y%s_z%s.obj", n(c.getX()), n(c.getY()),
+          n(c.getZ()));
       String model = cellMap.getAsJsonObject(String.valueOf(i)).get("model").getAsString();
       assertTrue(model.endsWith("/" + want), "cell " + i + ": " + model + " is not " + want);
     }

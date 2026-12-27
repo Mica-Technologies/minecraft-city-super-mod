@@ -81,13 +81,6 @@ public class BlockFloodlight extends AbstractBrightLight {
     }
   }
 
-  /**
-   * The registry name on its way to the superclass constructor, which asks for it before this
-   * class's fields are set ({@link BlockBrightLightFactory} does the same).
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final String mainName;
   private final Surface surface;
   private final AxisAlignedBB boundingBox;
@@ -103,29 +96,14 @@ public class BlockFloodlight extends AbstractBrightLight {
    * @param beamRange    how far its beam reaches, in blocks
    */
   public BlockFloodlight(String registryName, Surface surface, AxisAlignedBB box, int beamRange) {
-    this(pending(registryName), surface, box, beamRange, true);
-  }
-
-  private BlockFloodlight(String registryName, Surface surface, AxisAlignedBB box, int beamRange,
-      boolean ignored) {
+    super(registryName);
     if (!registryName.endsWith(surface.suffix())) {
       throw new IllegalArgumentException(registryName + " is not a " + surface + " block");
     }
-    this.registryName = registryName;
     this.mainName = registryName.substring(0, registryName.length() - surface.suffix().length());
     this.surface = surface;
     this.boundingBox = box;
     this.beamRange = beamRange;
-  }
-
-  private static String pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return name;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

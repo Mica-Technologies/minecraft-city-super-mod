@@ -27,28 +27,12 @@ import net.minecraft.world.World;
  */
 public class BlockHvacCrac extends AbstractBlockRotatableNSEW implements ICsmTileEntityProvider {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
   /** The cabinet, 30 px tall and 15 deep, facing north. */
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0.03125, 0.0, 0.0625, 0.96875,
       1.875, 1.0);
 
-  private final String registryName;
-
   public BlockHvacCrac(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0);
   }
 
   @Override
