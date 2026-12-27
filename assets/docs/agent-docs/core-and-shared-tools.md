@@ -7,6 +7,15 @@ release checks, the MCMCP orchestrator client, and Core's wayfinding panel asset
 Moved out of the repository `CLAUDE.md`, which links here; read this file when working on what it
 covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run directly.
 
+- `gen_common.py`, `gen_cli.py`, `sound_common.py` -- what the generators share; import from them
+  instead of copying a helper. `gen_common.py`: PNG and JSON contents, colour clamping, vectors,
+  UVs. `gen_cli.py`: the command line (write, `--check`, `--fragments`) for a generator that writes
+  one folder per kind (`folders_main`, with `write_folders`), writes a whole `assets/csm` tree
+  (`tree_main`) or returns `{path: bytes}` (`outputs_main`); `test_gen_cli.py` tests that a check
+  catches drift. `sound_common.py`: the OGG writer and command line of the sound generators. What
+  only one subsystem shares stays with it: `gen_furniture_residential.py`,
+  `gen_healthcare_wards.py`, `gen_venues_common.py` and `venues_units.py`, `gen_cmu.py`,
+  `life_safety_gen_common.py`
 - `gen_part_textures.py` -- crafting part textures, item models and recipes; validates ingredients before writing
 - `gen_fabricator_textures.py` -- CSM Fabricator block textures
 - `csm_block_index.py` -- resolves every block to its registry name, package and creative tab by parsing the sources; importable as a module by other scripts
@@ -109,11 +118,6 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
 - `audit_asset_ownership.py` -- resolves every blockstate to its owning creative tab and follows it
   to the models and textures it reaches, then lists every reach into a folder named for a different
   subsystem (the shared assets), unreached models, unreferenced textures, and sound/lang ownership
-- `partition_assets.py` -- works out which module ships each resource and moves it there with
-  `git mv`, keeping every `assets/csm` path unchanged so no JSON, OBJ or MTL is rewritten. Owner is
-  the creative tab for a blockstate, reachability for what it names, the subsystem folder for files
-  nothing reaches, the module sound enums for `sounds.json`, and the key's owner for lang. A file
-  two modules reach stays in Core. `--dry-run` prints the whole plan first
 - `check_module_assets.py` -- resolves every model, texture and sound a module ships against that
   module plus Core and nothing else, which is what a partial install would have. Run it after
   anything that moves an asset between trees

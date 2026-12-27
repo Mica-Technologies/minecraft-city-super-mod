@@ -630,7 +630,7 @@ blocks up reaches the pavement dim; a light arriving lit places its air a tick l
 an empty hand, or a change of redstone power (on when power comes, off when it goes; `powered`
 remembers), switches every light under the same canopy, downlights and strips alike: it walks
 the decks joined to the one above it, up to 4096 tiles, and sets each light under them
-(`CanopyLights.switchCanopy`; both lights implement `ICanopyLight`). Under a vault, lights hang
+(`CanopyLights.switchCanopy`; both lights extend `AbstractBlockCanopyLight`). Under a vault, lights hang
 only where the soffit is low (the springing), never in mid-air under the crown.
 
 The **light strip** is the continuous LED bar of a bus bay: a white diffuser 1.5 px wide in a
@@ -1082,7 +1082,7 @@ meant for the edge itself: a one-pixel overlay, below any car.
 | Gap Warning Sign | `csm:platform_gap_sign` | `BlockPlatformFixture` |
 | Station Name Sign | `csm:station_name_sign` | `BlockStationNameSign` |
 | Network Map Board | `csm:station_network_map` | `BlockPlatformFixture` |
-| Station Wall Tile (White, and a Band in each agency's colour) | `csm:station_tile_white`, `csm:station_tile_band_<agency>` | `BlockStationTile` |
+| Station Wall Tile (White, and a Band in each agency's colour) | `csm:station_tile_white`, `csm:station_tile_band_<agency>` | `BlockFactory` (`STATION_TILE`) |
 | Platform Column (Tiled, Steel) | `csm:platform_column_tile`, `csm:platform_column_steel` | `BlockPlatformColumn` |
 | Platform Column (Number Band) | `csm:platform_column_number` | `BlockPlatformColumnNumber` |
 | Platform Canopy | `csm:platform_canopy` | `BlockPlatformCanopy` |
@@ -1175,7 +1175,7 @@ Every piece faces the player who places it; a wall piece has the wall behind it.
 
 ### Architecture
 
-- **Station wall tile** (`BlockStationTile`): full blocks of glazed subway tile in running bond,
+- **Station wall tile** (`STATION_TILE` in `CsmTabTransit`): full blocks of glazed subway tile in running bond,
   plain white, or with a frieze course in CITYLINE teal, RIVERWAY orange, VERDANT green or
   EMBERLINE red between two dark liners, on the sides at the same height on every block, so a
   row is one unbroken band.
@@ -1460,7 +1460,7 @@ calls a frame (its own list and the clock's):
 - **Pages.** Boards of the same kind facing the same way side by side and stacked are a bank, read
   like text: left to right along a row, then the next row down. Each board lists seven flights
   from its page, the number of boards to its reader's left plus the whole rows above it, so a bank
-  of six lists the next 42 flights. `TileEntityFlightBoard` looks the page and facing up once a
+  of six lists the next 42 flights. `AbstractTileEntityBankBoard` looks the page and facing up once a
   second, up to eight boards each way.
 
 The screen's place and the bands (`SCREEN_*`, `HEADER_H`, `COLHEAD_H`, `ROW_PITCH`, `ROWS` and the

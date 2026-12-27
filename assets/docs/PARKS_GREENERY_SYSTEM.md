@@ -872,7 +872,7 @@ of its soil; right-click with an empty hand, or sneak-click, and it comes out in
 | `planter_half_barrel` | `BlockPlanter` | 10 | 0.85 |
 | `raised_bed_concrete`, `_wood`, `_corten` | `BlockPlanterBed` | 10 | 1.0, one plant a cell |
 | `planter_trough_concrete`, `_corten` | `BlockPlanterTrough` | 9 | 0.7, one plant a cell |
-| `largeflowerpot`, `roundflowerpot` | `AbstractBlockPlanterFacing` | 14 | 1.0, upright only |
+| `largeflowerpot`, `roundflowerpot` | `BlockPlanterPot` | 14 | 1.0, upright only |
 
 The soil is the top of the model's soil (or rim) element, measured by `gen_park_plantings.py`,
 which writes it and the scale into each tab line; `PlanterSoilTest` holds every tab line's soil to
@@ -1003,10 +1003,10 @@ unchanged: the swings, teeter totter, park trash can, water bubblers, bird bath 
 The two swing sets, the teeter totter, the slatted trash can and the bird bath are drawn by
 `gen_park_legacy_amenities.py` (the swing sets as OBJ, since at 2.78 m to the beam they pass
 the two blocks a JSON model can reach); everything else there is written by
-`gen_park_amenities.py`. The two flower pots keep their own classes (a six-way facing, which
+`gen_park_amenities.py`. The two flower pots keep a class of their own (a six-way facing, which
 saved worlds store) but draw the Trees & Plants tab's `planter_concrete` and
 `planter_corten` models, with their box, and are plantable like them while they stand upright
-(`AbstractBlockPlanterFacing`; see "Planting in planters").
+(`BlockPlanterPot`; see "Planting in planters").
 
 - **Benches and picnic tables** (`BlockParkBench`) are one block of seat each, placed side by side
   into a run. The multipart blockstate draws the legs and arms only where the run ends, so three in

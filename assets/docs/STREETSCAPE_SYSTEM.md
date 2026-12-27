@@ -45,10 +45,10 @@ anywhere. A part stores nothing: it finds its root by scanning the few cells a r
 
 - Placement is **all or nothing**. If any cell is blocked, the root is removed, the item is given
   back and the player is told where it was blocked.
-- Breaking **any** cell removes the unit and drops one item. `DEMOLISHING` stops the parts'
-  removal from starting a second demolition.
+- Breaking **any** cell removes the unit and drops one item. Both this and the placing are Core's
+  (`ICsmUnitMaster`, `AbstractBlockUnitPart`, `CsmUnits`).
 - `mayBreakUnit(world, root, player)` is asked from every cell. Mailboxes and meters use it for
-  owner-only breaking. `prepareBreak` runs after it, on the server, and can still refuse.
+  owner-only breaking. `prepareUnitBreak` runs after it, on the server, and can still refuse.
 - `isUnitProtected(world, root)` says whether anything but an allowed player may destroy the unit
   now. While it is true the unit survives explosions, and `canEntityDestroy` keeps out the Wither
   and the dragon, which ignore blast resistance. A part asks its root for all of these, since a

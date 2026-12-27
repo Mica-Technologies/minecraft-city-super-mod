@@ -29,7 +29,8 @@ have taken the empty-hand click that hangs sale tags.
 
 A shop gondola joins and stacks with every gondola and end cap, so a shop is one more bay in a run
 of ordinary shelving. `BlockGondola.continues` and `BlockShopGondola.continues` each accept the
-other. The shop gondola extends `BlockBookcase` directly, not `BlockGondola`, because
+other. The shop gondola and the shop wall shelf share `AbstractBlockShopShelving`, and
+the gondola adds the bookcase's `UP`/`DOWN` to it. It does not extend `BlockGondola`, because
 `BlockGondola`'s constructor sets `TAGS` on the default state, and a subclass that leaves `TAGS`
 out of its state container crashes there.
 

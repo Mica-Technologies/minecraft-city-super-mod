@@ -159,7 +159,8 @@ asked from the cell's collision); the blocks the grille still stands across stay
 a half moves, its pocket's block on the grille's bottom course is `moving=true`, which gives it a
 `TileEntityFoldingGrille`, and every block of the half is `motion=moving`, which draws only the
 track. The tile entity holds the half's path (the pocket, the half's blocks out from it, and the
-block beyond them) and its position from the world time, as `TileEntityGarageDoor` does; when the
+block beyond them) and its position from the world time, as a garage door does (both extend
+`AbstractTileEntityMovingDoor`); when the
 move ends it sets the half to rest, and the pocket with it. `TileEntityFoldingGrilleRenderer` draws
 the half along the track's centre line, one grille texture per block of the half, squeezed
 together as it folds so the pickets bunch up, with the lead post at the leading edge. Closed, each
@@ -232,7 +233,7 @@ the button a Wiring Harness.
   moves 256 ticks at a time, so every client drew a moving door frozen for thirteen seconds and
   then somewhere else, while the server -- which has no partial tick and never left `long` --
   ran the real door correctly underneath. It cannot be seen in a dev world, which is always young.
-  Take the clock from `TileEntityGarageDoor.clock`, which casts first; the custom door's renderer
+  Take the clock from `AbstractTileEntityMovingDoor.clock`, which casts first; the custom door's renderer
   does too. `GarageDoorClockTest` holds it at a real server's world time (issue #214).
 - **A rule on "door" catches every door in its tab.** The Building Materials cost rules match whole
   words in the display name; the opener, the hanger and the controls are matched first because

@@ -471,7 +471,7 @@ the arch, with the stone beside the arch (the spandrel) in the leaf's plane, in 
 ashlar or cast stone veneer (below). Two leaves
 latch to latch are a **pair**, and their heads make one arch four blocks across; a single leaf's
 head is a lancet two across. Both rise three blocks. `BlockCathedralTympanum` fills the same arch,
-fixed, over a square-headed door, and `BlockCarvedPanelling` is a block of linenfold for the
+fixed, over a square-headed door, and `panelling_carved_dark_oak` is a block of linenfold for the
 surround. Every asset comes from `gen_cathedral_doors.py`, which `gen_doors.py` imports and writes
 and checks with the rest (no religious symbols: the tympanum's carving is plain blind tracery,
 two lancets and a ring).

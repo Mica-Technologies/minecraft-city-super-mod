@@ -587,7 +587,7 @@ each model is written once.
   a service panel with its badge and rating plate on the front-right corner, the line set and
   electrical whip low on the back, on a composite pad). Told apart only by name. Finishes:
   sandstone (the warm beige-grey of the standard cabinet, replacing the old blue and orange),
-  black, silver. `AbstractBlockHvacUnit` is the base of these and the rooftop units: they keep
+  black, silver. `BlockHvacUnit` is all of these and the rooftop units: they keep
   their six-way facing so old worlds load, but are placed only on the compass now, and one placed
   up or down before stands upright facing north (model and box).
 - **Rooftop unit**: a packaged rooftop unit in the old footprint (2 1/8 x 2 x 3, drawn and
@@ -606,17 +606,17 @@ each model is written once.
   **A slice is open where it was cut, on purpose (#406).** `audit_model_closure.py` flags the
   upper middle slices (`rtu_large_x0_y1_z1..3`) at 100% from below: they are the unit's inside,
   the cells under them draw the rest. No slice is ever seen alone: the item
-  (`BlockHvacPackagedRtu.ItemUnit.placeBlockAt`) places the unit only when every cell is free,
-  breaking a part breaks the master (`BlockHvacPackagedRtuPart.removedByPlayer`, and
+  (`ItemMultiCellUnit.placeBlockAt`) places the unit only when every cell is free,
+  breaking a part breaks the master (`AbstractBlockUnitPart.removedByPlayer`, and
   `breakBlock` for a command or an explosion), and the master's `breakBlock` clears every part.
-  (`fillParts` skips a taken cell, which only matters for a master put down by command into an
+  (`CsmUnits.fillParts` skips a taken cell, which only matters for a master put down by command into an
   occupied footprint.) Capping the cut planes would draw a wall inside every unit. Judge the
   unit whole: the unsliced model measures under 1% open. Both rooftop units' roof curb draws its
   underside, so a unit on a slab, glass or a beam is not open below.
 - **PTAC** (`BlockHvacPtac`): on the floor against the outside wall, back to the wall the placer
   faces: intake grille in front, discharge grille on top, the control door top right. The box is
   the model's (15.5 x 8.25 x 6.25 px), so the room's air passes its cell. **Wall sleeve grille**
-  (`BlockHvacPtacWallGrille`): the architectural louvre on the outside of the wall, at the
+  (`hvac_ptac_wall_grille`): the architectural louvre on the outside of the wall, at the
   height of a PTAC inside.
 
 ## Exhaust and room pressure (#314)

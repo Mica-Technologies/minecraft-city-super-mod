@@ -34,7 +34,8 @@ from steel to wood, without ever stopping being one wall.
 | `…/FramingInsulation.java`, `…/ItemBlockFramingWall.java` | the insulation state and the item that carries it |
 | `…/BlockFramingSpan.java` | joists, deck and structural steel: one axis, two states |
 | `…/BlockWoodRafter.java` | the 45° rafter, which needs four facings rather than two axes |
-| `…/AbstractBlockSteelFraming`, `…WoodFraming`, `AbstractBlockSteel*` | material properties per family, so each member is a registry name and its own quirks |
+| `…/BlockSteelFraming`, `…WoodFraming`, `…/FramingMember.java` | material properties per wall family, and what part of a wall a member is (stud wall, door or window opening, runner), so each member is a registry name and a part |
+| `…/BlockSteelBeam`, `…Column`, `…Connection` | the structural steel that looks at its neighbours; the other spans are `BlockFramingSpan` itself, with their material and box on the tab line |
 | `modules/building/.../tabs/CsmTabStructureFraming.java` | the tab, `@CsmTab.Load(order = 15)` |
 
 Nothing under `models/block/buildingmaterials/shared_models/framing/`, nothing named

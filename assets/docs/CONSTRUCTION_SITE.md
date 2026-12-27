@@ -80,7 +80,7 @@ because every part of it is the full length and height of its cell. The post sho
 stack: a real shore is two or three blocks tall, so each block works out its part (the outer
 tube where the stack carries on; the adjusting collar, inner tube and U-head where it ends; a base
 plate at its foot) and nothing is stored. The column form, rebar mat, dowels and cage are one
-class, `BlockSiteProp`, constructed by registry name -- a ThreadLocal hands the name to the constructor, as `BlockBrickTrim` does.
+class, `BlockSiteProp`, constructed by registry name.
 
 ## Fencing
 
@@ -208,7 +208,7 @@ stored facing, as it did when it was one fixed model.
 ## Site logistics
 
 Nine loads that make a site look occupied rather than staged, all `BlockSiteAxialProp`: one class
-by registry name (like `BlockSiteProp`, whose ThreadLocal hand-off it repeats) on
+by registry name (like `BlockSiteProp`) on
 `AbstractBlockSiteAxial`, laid along the placer's line of sight. Pallets of brick, concrete block,
 drywall and bagged concrete, each a load on a pine pallet under two steel bands; a lumber stack on
 dunnage, end grain on its ends; insulation rolls; a PVC pipe bundle and a conduit bundle; a wire

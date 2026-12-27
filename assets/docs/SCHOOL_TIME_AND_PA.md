@@ -81,6 +81,7 @@ paste the new `--fragments` line into `CsmTabTechnology`.
 
 ### Time: `ClockTime`
 
+The class is in Core (`codeutils`): the platform and residential clocks read the time through it too.
 A day is 24,000 ticks starting at 6:00, as the vanilla clock's does. A game minute is 16 2/3
 ticks, under a second, so a second hand true to game time would spin more than once a second.
 The sweep hand therefore turns once every 1,200 ticks of total world time (a real minute, and it

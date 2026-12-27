@@ -316,9 +316,9 @@ list before adding it, so an overlap move cannot leave a dual-member head in two
   takes the old single-query path with no set allocated, and the boxes' `AxisAlignedBB`s are
   built once per change rather than every poll. Wrong-way detection
   (`scanEntitiesWithPositions`) covers every main-zone box, each entity once.
-- Concrete implementations: `BlockTrafficLightSensor`, `BlockTrafficLightSensorBell`,
-  `BlockTrafficLightSensorBelowGround`, `BlockTrafficLightSensorModern`,
-  `BlockTrafficLightSensorShort`.
+- Concrete implementations: `BlockTrafficLightSensor`, its `PoleIgnored` flavour for the ones
+  small enough to stand on an arm, and `BlockTrafficLightSensorAngled`. The models are instances
+  of these with their own name, box and mount axis, listed in `CsmTabTrafficSignals`.
 
 #### Tilting a Sensor or Preempt Detector (`DeviceTilt`)
 
@@ -779,15 +779,14 @@ AbstractBlock
         │   ├── BlockControllableVerticalLeftSignal / RightSignal
         │   ├── BlockControllableHorizontalSolidSignal / LeftSignal
         │   └── Doghouse-style signals
+        ├── BlockRetiringCrosswalkSignal (the retired crosswalk mount variants)
         └── AbstractBlockControllableCrosswalkAccessory
             ├── AbstractBlockTrafficSignalRequester (ICsmTileEntityProvider)
             │   └── AbstractBlockTrafficSignalAPS
-            │       ├── Campbell APS variants
-            │       └── Polara APS variants
-            └── AbstractBlockControllableCrosswalkSignal
-                ├── BlockControllableCrosswalk
-                ├── BlockControllableCrosswalkButton* (Audible, Automated, etc.)
-                └── Crosswalk mount variants
+            │       ├── BlockTrafficSignalAPSCampbell
+            │       ├── BlockTrafficSignalAPSPolara
+            │       └── BlockTrafficSignalAPSEuro
+            └── BlockControllableCrosswalkTweeter
 ```
 
 ## Signal Head In-Block Configuration
@@ -1718,7 +1717,7 @@ onto the top of an arm.
 each of the four has a version that hangs from the wire: `preempt_detector_span`
 (`BlockPreemptDetectorSpan`, Traffic Signals tab) and `preempt_confirm_par_white_span`,
 `preempt_confirm_par_blue_span`, `preempt_confirm_dome_red_span`
-(`BlockPreemptConfirm*Span`, Traffic Accessories, beside the arm ones). Each is a subclass of the
+(`BlockPreemptConfirmationLight.SpanHung`, Traffic Accessories, beside the arm ones). Each is a subclass of the
 arm-mounted block, so the tile entity, linking, detection, flash and lighting are the arm one's
 code, unchanged. All they add is `IPreemptSpanHung` (an `ISpanWireHangable`), their own model and
 box, and, for the lights, their own lens boxes (`*_SPAN_*` in `BlockPreemptConfirmationLight`).
@@ -1744,7 +1743,7 @@ By command, under a mount at `x y+1 z` (detector metadata is the horizontal inde
 neither arm nor wire, and the arm-top devices stacked on a bare pole tip sat above and behind the
 heads. So each of the four also clamps to the side of a vertical pole: `preempt_detector_pole`
 (`BlockPreemptDetectorPole`, Traffic Signals tab) and `preempt_confirm_par_white_pole`,
-`preempt_confirm_par_blue_pole`, `preempt_confirm_dome_red_pole` (`BlockPreemptConfirm*Pole`,
+`preempt_confirm_par_blue_pole`, `preempt_confirm_dome_red_pole` (`BlockPreemptConfirmationLight.PoleMounted`,
 Traffic Accessories). As with the span versions each subclasses the arm block, so the tile entity,
 linking (Signal Link Tool, DET on the PREEMPT screen, `td`, `tst`, redstone), detection along its
 facing, flash and lighting are unchanged; they add `IPreemptPoleMounted`, a model, a box and, for
@@ -2067,7 +2066,7 @@ overlaps in ADVANCED (an overlap follows its parent's green steadily, then its y
 ## European Push Button
 
 `controllablecrosswalkbuttoneuro` (pedestrian) and `controllablecrosswalkbuttoneurobike`
-(bicycle), `AbstractBlockTrafficSignalAPSEuro` over the ordinary APS: linked as a pedestrian
+(bicycle), `BlockTrafficSignalAPSEuro` over the ordinary APS: linked as a pedestrian
 accessory, with the APS's locator, press and walk sounds and the same request count. What it adds
 is the **request lamp**, the yellow LED panel that lights on a press and stays lit until the walk
 ("Signal kommt"). The request count is server-side only, so the lamp is its own flag on
@@ -2237,6 +2236,26 @@ So, for any geometry compiled into a display list:
    always sees false and will happily serve a list compiled against the previous configuration.
 5. **A display list does not capture the model-view matrix**, so one list can be replayed under
    several transforms — the street sign draws both faces of a double-sided blade from one list.
+
+#### Writing one
+
+`CsmDisplayListCache` (a list per position) and `CsmSharedDisplayLists` (a list per appearance) hold
+the compile, replay and fallback, so a renderer writes the geometry once:
+
+```java
+bindTexture(TEXTURE);                     // and blend, depth mask, colour: outside, every frame
+if (!LISTS.call(pos, key)) {              // draws the list if there is one
+  int list = LISTS.begin(pos, key);       // NO_LIST if the driver refused: what follows then draws
+  drawGeometry();
+  LISTS.end(list);                        // finishes the list and draws it
+}
+```
+
+A list compiled again in place as its board changes uses `callOrDefer(pos, 0, stale)` and
+`beginTimed`, which keep to the frame's `CsmCompileBudget`. Every replay is followed by
+`GlStateManager.resetColor()`, since the list's vertex colours leave GL's current colour where the
+state manager does not know it. `CsmLitFace` holds what a lit board or screen needs round its lists:
+the move into the screen, the GL state, quads, text and the atlas picture.
 
 #### Verifying a bake
 
@@ -2562,7 +2581,7 @@ it swings out of alignment. When `getTiltPivotOffset` is non-zero **and** body t
 stages (emitted in reverse order, since GL matrices compose last-applied-first):
 
 ```java
-float baseFacingAngle = getBaseFacingAngle(facing);
+float baseFacingAngle = RotationUtils.getAngleFromNorth(facing);
 float tiltAngle       = bodyDirection.getRotation() - baseFacingAngle;
 float pivotX = 8 + tiltPivotOffset[0] * 16.0f;   // main signal center in this block's model space
 float pivotZ = 8 + tiltPivotOffset[2] * 16.0f;
@@ -2583,12 +2602,12 @@ existing ±2 (tilt) / ±4 (angle) model-unit lateral compensation shift is appli
 
 ### Dual-color visor rendering & RAL yellow
 
-The visor renders with **dual-color** helpers — `RenderHelper.addBoxesToBufferDualColor` /
-`addTiltedBoxesToBufferDualColor` (and their `*Lit` shader-compatible variants) color each
-box face by its position relative to the visor center: **outside** faces take the configured
-visor color, **inside** faces (those facing the visor center) take a flat black, matching
-real visor construction. `addBoxesInnerFacesToBuffer*` overlay only the inner faces at
-fullbright for the lit reflected-light effect. The `addon` body color `YELLOW` ships as
+The visor renders with **dual-color** helpers — `RenderHelper.addBoxesToBufferDualColorLit` /
+`addTiltedBoxesToBufferDualColorLit` color each box face by its position relative to the visor
+center: **outside** faces take the configured visor color, **inside** faces (those facing the
+visor center) take a flat black, matching real visor construction.
+`addBoxesInnerFacesToBufferLit` and `addTiltedBoxesInnerFacesToBufferLit` overlay only the inner
+faces at fullbright for the lit reflected-light effect. The `addon` body color `YELLOW` ships as
 `(0.957, 0.667, 0.0)` in `TrafficSignalBodyColor` (a traffic-yellow tuned toward RAL 1023;
 earlier iterations used `(0.969, 0.710, 0.0)` and `(0.996, 0.749, 0.008)`).
 

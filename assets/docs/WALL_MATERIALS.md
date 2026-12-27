@@ -34,9 +34,7 @@ to add later (see below); a creative tab full of near-identical swatches is not 
 | `dev-env-utils/scripts/gen_cmu.py` | The CMU sets, and the set blockstates and models every other generator here reuses |
 | `dev-env-utils/scripts/gen_masonry.py` | Brick and its trims |
 | `dev-env-utils/scripts/gen_stucco.py`, `gen_siding.py`, `gen_cladding.py`, `gen_stone.py` | One material each |
-| `modules/building/.../buildingmaterials/BlockSet<Material><Name>.java` | One class per set, named by `gen_cmu.class_name` |
-| `…/BlockBrickTrim.java` | Every brick trim block: one class, constructed with its registry name |
-| `…/tabs/CsmTabBuildingMaterials.java` | Registration order, which is creative order |
+| `modules/building/.../tabs/CsmTabBuildingMaterials.java` | Each set (`BlockSetFactory`) and brick trim (`BlockFactory`) with its material settings, in registration order, which is creative order |
 | `src/main/java/…/materials/CsmFabricatorCosts.java` | `buildingMaterialCost`, the pricing described below |
 
 Every generator has the same three modes: no flag writes, `--check` writes nothing and fails on
@@ -102,9 +100,8 @@ lay into a wall in bond:
 The trims are **blocks, not a state** on the brick. A state is free to render and not free to
 obtain: the Fabricator enumerates blocks, not metadata, so a trim carried as a state would be
 creative-only, and the set's stairs, slab and fence could not carry it anyway. They differ from
-each other in nothing but a name and a texture, so there is one class, `BlockBrickTrim`, built from
-its registry name through the same `ThreadLocal` hand-off `BlockRotatableNSEWUDFactory` uses:
-`AbstractBlock`'s constructor asks for the registry name before a subclass's fields are assigned.
+each other in nothing but a name and a texture, so they are Core's `BlockFactory`, made on the tab
+line from a registry name and the masonry settings.
 
 ## Stucco
 
@@ -403,12 +400,10 @@ show a block priced wrong, only one not priced at all.
 ## Adding a colour or a finish
 
 1. Add an entry to the generator's catalogue with its own explicit seed, and add it to `ORDER`.
-2. Add the set class: copy a sibling, change the class name (`gen_cmu.class_name` of the registry
-   name) and the registry name.
-3. Run the generator, then `--fragments`, and paste the lang lines (the lang files are sorted, C
-   order, CRLF) and the tab line after its siblings.
-4. Check the display name against the pricing table: a name decides the price.
-5. `python dev-env-utils/scripts/gen_wiki_reference.py`, build, and look at it in game.
+2. Run the generator, then `--fragments`, and paste the lang lines (the lang files are sorted, C
+   order, CRLF) and the tab line, which makes the set, after its siblings.
+3. Check the display name against the pricing table: a name decides the price.
+4. `python dev-env-utils/scripts/gen_wiki_reference.py`, build, and look at it in game.
 
 ## Traps
 

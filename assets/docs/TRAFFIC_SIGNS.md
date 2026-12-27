@@ -954,8 +954,8 @@ How it is enforced:
   only, since sharpening the colour under a cutout's soft edge pulls a dark rim into it.
 - **Every generator** that writes a face calls `fit` before it saves or compares, so its
   `--check` holds the reduced output: `gen_official_faces.py`, `gen_gap_signs.py`,
-  `gen_led_signs.py`, and the retired one-off scripts (`upscale_signs.py`, `clean_signs.py`,
-  `render_ladot.py`, `render_steep_edge.py`, `render_tolled_bike.py`) if they are ever re-run.
+  `gen_led_signs.py`, and the one-off scripts (`render_steep_edge.py`,
+  `render_tolled_bike.py`) if they are ever re-run.
   The generators still *draw* at 256 where they did (plaques, paddles, composed faces): the
   legend is set crisply and then reduced, which is what was reviewed.
 - **`gen_route_markers.py`** keeps the faces at 128 (their 64 px atlas cell magnified with

@@ -427,14 +427,9 @@ has gone.
 | `sensorRange` | `S:` (a decimal) | `2.5` | 1–6 | How far in front of or behind a door, in blocks, a player opens it |
 | `sensorIntervalTicks` | `I:` | `4` | 1–20 | How often the sensor looks, in ticks (20 a second). Higher is cheaper on a busy server, and a door a little slower to notice someone |
 
-### wiki
-
-`generateWikiFiles` (default `false`) and `wikiFilesFolder` (default `csmWiki`) belong to a wiki
-export that the mod no longer has. The current version reads neither, so leave them as they are.
-
 !!! tip "Entries that aren't listed here"
     A `csm.cfg` written by an older version can hold entries that have since been retired, such as
-    `shaderCompatibilityMode` under `general`, with no comment above them. Nothing reads them any
+    `shaderCompatibilityMode` under `general` or the whole `wiki` category. Nothing reads them any
     more and they do no harm. Delete them if you want a tidy file.
 
 ## csm_pack.cfg (for modpacks)

@@ -47,7 +47,7 @@ block and grows nothing of its own.
 | Path | Role |
 |---|---|
 | `modules/roads/.../trafficaccessories/AbstractBlockTrafficPoleFooted.java` | the `foot` property, the metadata, the actual state |
-| `modules/roads/.../trafficaccessories/BlockTrafficPoleLarge*.java`, `BlockTrafficPoleSmall*.java` | the ten painted poles, now subclasses of it |
+| `modules/roads/.../trafficaccessories/BlockTrafficPolePainted.java` | the ten painted poles, a subclass of it |
 | `modules/roads/.../trafficaccessories/BlockTrafficPoleImpact.java` | the impact resistant pole: one class, constructed per finish from the tab |
 | `modules/roads/.../trafficaccessories/ItemStreetLightConfigTool.java` | `cycleFoot` |
 | `dev-env-utils/scripts/gen_pole_bases.py` | every asset below |

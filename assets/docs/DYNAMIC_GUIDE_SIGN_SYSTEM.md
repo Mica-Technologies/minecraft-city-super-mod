@@ -63,11 +63,11 @@ safe default for out-of-range values, so deserialized data can never produce an 
 | Component | File | Notes |
 |---|---|---|
 | Block | `trafficaccessories/BlockDynamicGuideSign.java` | Extends `AbstractBlockRotatableNSEW` + `ICsmTileEntityProvider`. Material IRON, SoundType METAL, `CUTOUT_MIPPED` render layer, not opaque/full cube. `onBlockActivated` opens GUI 14. Returns a thin 1.5/16-block-thick AABB on the face the TESR actually renders the panel on: south/east/north/west face for FACING SOUTH/WEST/NORTH/EAST — the east/west pair is crossed because the panel sits on the side *opposite* the direction it reads toward. **That box is in world orientation and must not be rotated again**, which is why the block overrides `getBoundingBox` to return it unrotated; see the bug table. |
-| TileEntity | `trafficaccessories/TileEntityDynamicGuideSign.java` | Extends `AbstractTileEntity`. Stores JSON in NBT key `"signData"`. Lazy deserialization: `cachedData` is built on first `getSignData()` and invalidated on any write; `stateDirty` flag tracks change. `setSignDataJson` calls `markDirtySync` for client sync. `getRenderBoundingBox` is expanded to `pos −8/−4/−8 … +9/+5/+9` so large signs are not culled. |
+| TileEntity | `trafficaccessories/TileEntityDynamicGuideSign.java` | Extends `AbstractDynamicSignTileEntity`, shared with the street sign, which stores JSON in NBT key `"signData"`. Lazy deserialization: `cachedData` is built on first `getSignData()` and invalidated on any write; `stateDirty` flag tracks change. `setSignDataJson` calls `markDirtySync` for client sync. `getRenderBoundingBox` is expanded to `pos −8/−4/−8 … +9/+5/+9` so large signs are not culled. |
 | Renderer | `trafficaccessories/TileEntityDynamicGuideSignRenderer.java` | `TileEntitySpecialRenderer`. Direct immediate-mode rendering (no display-list cache). Translates to block center, rotates by FACING, scales by `0.0625` (1/16) so all renderer constants are in pixel units. |
 | Update packet | `codeutils/packets/DynamicGuideSignUpdatePacket.java` | Carries `BlockPos` (as long) + `signDataJson` (UTF-8). |
 | Packet handler | `codeutils/packets/DynamicGuideSignUpdateHandler.java` | Server-side. Validates reach + JSON length, then applies to the TE (see Network/edit path). |
-| GUI | `trafficaccessories/DynamicGuideSignGui.java` | 4-tab `GuiScreen`. |
+| GUI | `trafficaccessories/DynamicGuideSignGui.java` | 4 tabs on `AbstractScrollingSignGui`, shared with the street sign editor. |
 
 Registration touch-points: GUI case 14 in `CsmGuiHandler.java`; packet registered in `Csm.java`;
 TESR bound in `CsmClientProxy.java`; block registered in `CsmTabTrafficAccessories.java`; lang key
@@ -204,7 +204,7 @@ drawing must follow the same rules.
 `SignLightType` selects the hardware, `SignLightMode` selects when it is energized, and both live
 in `GuideSignData` (JSON, not block meta — meta is full with FACING).
 
-`resolveLightOn` runs once per render, before any geometry:
+`DynamicSignParts.isLit` (shared with the street sign) runs once per render, before any geometry:
 
 - `ON` → always lit. `OFF` / type `NONE` → never.
 - `REDSTONE` → `TileEntityDynamicGuideSign.isPowered()`. The block's `neighborChanged` /
@@ -316,7 +316,7 @@ The band is subject to the same lockstep rule as rows: the render loop spends ex
 `computeTotalSignHeight` adds exactly `APL_HEIGHT + ROW_SPACING` for every panel with APL on. Change
 one and you must change the other, or the sign's content drifts off its face.
 
-**ROUND corners.** `addRectBoxes` approximates a rounded corner as two overlapping boxes — a
+**ROUND corners.** `DynamicSignParts.addRectBoxes` approximates a rounded corner as two overlapping boxes — a
 horizontal strip and a vertical strip — that leave a `CORNER_STEP`-sized square notch at each of the
 four outer corners. It falls back to a single SHARP box when the style is SHARP or the rectangle is
 too small to notch (≤ `2 × CORNER_STEP` on either axis). Applied to both the sign body and the exit
@@ -335,7 +335,8 @@ FontRenderer / atlas pass, because shaders ignore `disableTexture2D` global stat
 
 ### GUI (`DynamicGuideSignGui`)
 
-A 4-tab `GuiScreen`. A tab strip (buttons 100–103) switches `currentTab`; the active tab's button is
+Four tabs on `AbstractScrollingSignGui`, the frame it shares with the street sign editor: tabs,
+scrolling, Save/Cancel and the live preview. A tab strip (buttons 100–103) switches `currentTab`; the active tab's button is
 disabled. Content between the tab strip and the Save/Cancel buttons scrolls with the mouse wheel
 (`Mouse.getEventDWheel()`); buttons and text fields are hidden (`visible = false`) unless they fit
 **entirely** between the fixed strips (`CsmScrollViewport.isRowVisible`), so they don't intercept

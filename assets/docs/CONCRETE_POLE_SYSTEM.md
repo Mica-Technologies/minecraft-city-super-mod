@@ -105,7 +105,7 @@ and pole fit already moves the plate to the pole behind it.
 | Path | Role |
 |---|---|
 | `modules/roads/.../trafficaccessories/BlockTrafficPoleConcrete.java` | the pole: one class, constructed per profile and width from the tab |
-| `modules/roads/.../trafficaccessories/BlockTrafficPoleHorizontalAngleConcrete.java` | the angled thin pole in concrete |
+| `modules/roads/.../trafficaccessories/BlockTrafficPoleHorizontalAngle.java` | the angled thin pole, concrete and painted |
 | `src/main/.../codeutils/ICsmPostTopFixture.java` | the Core marker a fixture carries so a pole under it shows a tenon |
 | `modules/lighting/.../BlockBrightLightFactory.java` (`PostTop`), `BlockBrightLightPoleColoredFactory.java` | the fixtures that carry it |
 | `dev-env-utils/scripts/gen_concrete_poles.py` | every asset below |

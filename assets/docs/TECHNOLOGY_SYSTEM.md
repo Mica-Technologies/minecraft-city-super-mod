@@ -540,7 +540,7 @@ give a low one when no repeater and no radio on the channel is in range.
 
 **Typed messages and Morse.** Key `B` opens `RadioMessageGui`: Enter sends, Tab (or the mode
 button) switches between text and Morse. One message a second, 100 characters, formatting codes
-stripped (`RadioServer.clean`). A text message shows on the radio display and, with the TTS
+stripped (`CsmText.clean`). A text message shows on the radio display and, with the TTS
 module, is read aloud on one's own radio (config `speakMessages`). A Morse message travels as its
 text and **every receiver keys it itself** (`RadioMorse`: international code, 18 WPM, 700 Hz,
 standard 1/3/1/3/7 timing), the display filling in each letter as its last element ends. The
