@@ -1,7 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import java.util.Random;
-import javax.annotation.Nonnull;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -67,11 +66,11 @@ public class BlockCandle extends BlockCounterLight {
     }
     IBlockState actual = state.getActualState(world, pos);
     double[] wick = wicks[rand.nextInt(wicks.length)];
-    double[] w = BlockFireplace.toWorld(actual.getValue(FACING), wick[0], wick[2]);
+    double[] w = ModelPoints.turn(wick[0], wick[2], actual.getValue(FACING));
     double y = pos.getY() + (wick[1] - actual.getValue(REST).getDrop()) / 16.0;
     if (rand.nextInt(3) == 0) {
-      world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, pos.getX() + w[0], y + 0.03,
-          pos.getZ() + w[1], 0.0, 0.0, 0.0);
+      world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, pos.getX() + w[0] / 16.0, y + 0.03,
+          pos.getZ() + w[1] / 16.0, 0.0, 0.0, 0.0);
     }
   }
 }

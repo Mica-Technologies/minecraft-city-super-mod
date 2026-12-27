@@ -83,27 +83,9 @@ public class BlockUprightPiano extends BlockResidentialWide {
    */
   static int noteAt(IBlockState state, double wx, double wy, double wz) {
     // Into the model's frame, facing north, undoing the blockstate's turn.
-    double mx;
-    double mz;
-    switch (state.getValue(FACING)) {
-      case EAST:
-        mx = wz;
-        mz = 16 - wx;
-        break;
-      case SOUTH:
-        mx = 16 - wx;
-        mz = 16 - wz;
-        break;
-      case WEST:
-        mx = 16 - wz;
-        mz = wx;
-        break;
-      default:
-        mx = wx;
-        mz = wz;
-        break;
-    }
-    mx += 16 * state.getValue(WidePieces.PART);
+    double[] at = ModelPoints.turnBack(wx, wz, state.getValue(FACING));
+    double mx = at[0] + 16 * state.getValue(WidePieces.PART);
+    double mz = at[1];
     if (mx < KEYS_X0 || mx > KEYS_X1 || mz < KEYS_FRONT - 0.3 || mz > KEYS_BACK + 0.3
         || wy < KEYS_TOP - 3 || wy > KEYS_TOP + 1.5) {
       return -1;

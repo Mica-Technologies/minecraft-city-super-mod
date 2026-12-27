@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -51,7 +52,6 @@ public class TileEntityResidentialClockRenderer
   private static final double HOUR_HALF_WIDTH = 0.36;
   private static final double MINUTE_HALF_WIDTH = 0.24;
 
-  private static final long TICKS_PER_DAY = 24000L;
   private static final long DROP_REFRESH_TICKS = 20L;
 
   @Override
@@ -67,7 +67,7 @@ public class TileEntityResidentialClockRenderer
       return;
     }
     EnumFacing facing = EnumFacing.byHorizontalIndex(te.getBlockMetadata() & 3);
-    long time = world.getWorldTime() % TICKS_PER_DAY;
+    long time = world.getWorldTime();
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(x + 0.5, y, z + 0.5);
@@ -88,12 +88,10 @@ public class TileEntityResidentialClockRenderer
       te.drop = SurfaceRest.under(world, te.getPos()).getDrop();
     }
     FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-    long minute = time * 60 / 1000;
+    int minute = ClockTime.minuteOfDay(time);
     if (minute != te.textMinute) {
       te.textMinute = minute;
-      int hours = (int) ((time / 1000 + 6) % 24);
-      int minutes = (int) ((time % 1000) * 60 / 1000);
-      te.text = String.format("%02d:%02d", hours, minutes);
+      te.text = ClockTime.format(minute);
       te.textWidth = font.getStringWidth(te.text);
     }
     // The model's point (mx, my, mz) is (8 - mx, my, 8 - mz) / 16 here.
@@ -109,10 +107,8 @@ public class TileEntityResidentialClockRenderer
   }
 
   private static void drawHands(long time) {
-    double hours = ((time / 1000.0) + 6.0) % 12.0;
-    double minutes = (time % 1000) * 60.0 / 1000.0;
-    double hourAngle = Math.toRadians(hours * 30.0);
-    double minuteAngle = Math.toRadians(minutes * 6.0);
+    double hourAngle = ClockTime.hourHandDegrees(time);
+    double minuteAngle = ClockTime.minuteHandDegrees(time);
 
     GlStateManager.translate((8 - DIAL_X) / 16.0, DIAL_Y / 16.0, (8 - DIAL_FACE_Z) / 16.0);
     GlStateManager.scale(1 / 16.0, 1 / 16.0, 1 / 16.0);
@@ -130,19 +126,13 @@ public class TileEntityResidentialClockRenderer
 
   /**
    * One hand, as a quad a little in front of the dial, turned clockwise (seen from the front)
-   * from twelve by {@code angle}.
+   * from twelve by {@code degrees}.
    */
-  private static void hand(BufferBuilder buffer, double angle, double length, double halfWidth,
+  private static void hand(BufferBuilder buffer, double degrees, double length, double halfWidth,
       double lift) {
-    double c = Math.cos(angle);
-    double s = Math.sin(angle);
-    double[][] corners = {{-halfWidth, -HAND_TAIL}, {halfWidth, -HAND_TAIL},
-        {halfWidth * 0.55, length}, {-halfWidth * 0.55, length}};
-    for (double[] p : corners) {
-      // Clockwise seen from the front, where +x is to the viewer's right and +y is up.
-      double hx = p[0] * c + p[1] * s;
-      double hy = -p[0] * s + p[1] * c;
-      buffer.pos(hx, hy, lift).color(24, 22, 20, 255).endVertex();
+    double[] c = ClockTime.handCorners(degrees, length, HAND_TAIL, halfWidth, 0.55);
+    for (int i = 0; i < c.length; i += 2) {
+      buffer.pos(c[i], c[i + 1], lift).color(24, 22, 20, 255).endVertex();
     }
   }
 }

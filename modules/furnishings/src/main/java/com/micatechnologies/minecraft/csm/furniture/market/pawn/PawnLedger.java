@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.market.pawn;
 
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -7,7 +8,6 @@ import javax.annotation.Nonnull;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
@@ -55,13 +55,8 @@ public class PawnLedger extends WorldSavedData {
 
   /** The ledger, from the save's global storage. */
   public static PawnLedger get(World world) {
-    MapStorage storage = world.getMapStorage();
-    PawnLedger data = (PawnLedger) storage.getOrLoadData(PawnLedger.class, NAME);
-    if (data == null) {
-      data = new PawnLedger(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getMapStorage(), PawnLedger.class, NAME,
+        PawnLedger::new);
   }
 
   Entry entry(UUID player) {

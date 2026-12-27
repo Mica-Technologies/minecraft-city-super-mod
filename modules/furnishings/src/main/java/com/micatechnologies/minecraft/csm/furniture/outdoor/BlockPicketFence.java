@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.outdoor;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockFence;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -17,7 +18,7 @@ import net.minecraft.block.state.IBlockState;
  */
 public class BlockPicketFence extends AbstractBlockFence {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
+  private static final CsmPending<String> NAME = new CsmPending<>();
 
   private final String registryName;
 
@@ -27,19 +28,14 @@ public class BlockPicketFence extends AbstractBlockFence {
    * @param registryName its registry name, ending in its paint
    */
   public BlockPicketFence(String registryName) {
-    super(stash(registryName), SoundType.WOOD, "axe", 0, 2.0F, 5.0F, 0.0F, 0);
+    super(NAME.stash(registryName, Material.WOOD), SoundType.WOOD, "axe", 0, 2.0F, 5.0F, 0.0F, 0);
     this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.WOOD;
+    NAME.clear();
   }
 
   @Override
   public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    return NAME.resolve(registryName);
   }
 
   @Override

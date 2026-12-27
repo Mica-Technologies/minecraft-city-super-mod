@@ -1,21 +1,16 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.furniture.BlockBillardTable;
-import com.micatechnologies.minecraft.csm.furniture.BlockCardDeck;
-import com.micatechnologies.minecraft.csm.furniture.BlockDartBoard;
-import com.micatechnologies.minecraft.csm.novelties.BlockACAsteroids;
-import com.micatechnologies.minecraft.csm.novelties.BlockACBattleZone;
-import com.micatechnologies.minecraft.csm.novelties.BlockACCentipede;
-import com.micatechnologies.minecraft.csm.novelties.BlockACGalaga;
-import com.micatechnologies.minecraft.csm.novelties.BlockACMisCmd;
-import com.micatechnologies.minecraft.csm.novelties.BlockACPacMan;
-import com.micatechnologies.minecraft.csm.novelties.BlockACTempest;
-import com.micatechnologies.minecraft.csm.novelties.BlockAirHockeyTable;
 import com.micatechnologies.minecraft.csm.novelties.BlockArcadeMultiGame;
-import com.micatechnologies.minecraft.csm.novelties.BlockPingPongTable;
+import com.micatechnologies.minecraft.csm.novelties.BlockSoundNovelty;
+import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /**
@@ -25,6 +20,20 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 13)
 public class CsmTabGaming extends CsmTab {
+
+  /** A plain decorative piece. */
+  private static final CsmBlockSettings DECOR =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F);
+  /** The air hockey and ping pong tables. */
+  private static final CsmBlockSettings TABLE =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 1F, 10F);
+  /**
+   * An arcade cabinet: one column, two blocks tall. The box must not reach into the block in
+   * front, where the player stands to use it.
+   */
+  private static final CsmBlockSettings CABINET =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 1F, 10F)
+          .light(1F, 0).box(0, 0, 0, 16, 32, 16).layer(BlockRenderLayer.SOLID);
 
   @Override
   public String getTabId() {
@@ -49,25 +58,37 @@ public class CsmTabGaming extends CsmTab {
   @Override
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
     // Arcade Cabinets
-    initTabBlock(BlockACAsteroids.class, fmlPreInitializationEvent); // AC Asteroids
-    initTabBlock(BlockACBattleZone.class, fmlPreInitializationEvent); // AC Battle Zone
-    initTabBlock(BlockACCentipede.class, fmlPreInitializationEvent); // AC Centipede
-    initTabBlock(BlockACGalaga.class, fmlPreInitializationEvent); // AC Galaga
-    initTabBlock(BlockACMisCmd.class, fmlPreInitializationEvent); // AC Missile Command
-    initTabBlock(BlockACPacMan.class, fmlPreInitializationEvent); // AC PacMan
-    initTabBlock(BlockACTempest.class, fmlPreInitializationEvent); // AC Tempest
+    initTabBlock(new BlockSoundNovelty("acasteroids", CABINET,
+        FurnishingsSounds.ASTEROIDS_CABINET)); // AC Asteroids
+    initTabBlock(new BlockSoundNovelty("acbattlezone", CABINET,
+        FurnishingsSounds.BZ_CABINET)); // AC Battle Zone
+    initTabBlock(new BlockSoundNovelty("accentipede", CABINET,
+        FurnishingsSounds.CP_CABINET)); // AC Centipede
+    initTabBlock(new BlockSoundNovelty("acgalaga", CABINET,
+        FurnishingsSounds.GALAGA_CABINET)); // AC Galaga
+    initTabBlock(new BlockSoundNovelty("acmiscmd", CABINET,
+        FurnishingsSounds.MISCMD_CABINET)); // AC Missile Command
+    initTabBlock(new BlockSoundNovelty("acpacman", CABINET,
+        FurnishingsSounds.PACMAN_CABINET)); // AC PacMan
+    initTabBlock(new BlockSoundNovelty("actempest", CABINET,
+        FurnishingsSounds.TEMPEST_CABINET)); // AC Tempest
 
     // Playable Cabinets
     initTabBlock(BlockArcadeMultiGame.class,
         fmlPreInitializationEvent); // Multi-Game Arcade Cabinet
 
     // Game Tables
-    initTabBlock(BlockAirHockeyTable.class, fmlPreInitializationEvent); // Air Hockey Table
-    initTabBlock(BlockBillardTable.class, fmlPreInitializationEvent); // Billiard Table
-    initTabBlock(BlockPingPongTable.class, fmlPreInitializationEvent); // Ping Pong Table
+    initTabBlock(new BlockRotatableNSEWFactory.Bystander("airhockeytable",
+        TABLE.box(-16, 0, -6, 32, 19, 22.01))); // Air Hockey Table
+    initTabBlock(new BlockRotatableNSEWFactory.Bystander("billardtable",
+        DECOR.box(-14, 0, -4, 30, 13, 20))); // Billiard Table
+    initTabBlock(new BlockRotatableNSEWFactory.Bystander("pingpongtable",
+        TABLE.box(-16, 0, -6, 32, 22, 22.01))); // Ping Pong Table
 
     // Games & Toys
-    initTabBlock(BlockCardDeck.class, fmlPreInitializationEvent); // Card Deck
-    initTabBlock(BlockDartBoard.class, fmlPreInitializationEvent); // Dart Board
+    initTabBlock(new BlockRotatableNSEWFactory.Bystander("carddeck",
+        DECOR.box(5, 0, 5, 13, 1, 13))); // Card Deck
+    initTabBlock(new BlockRotatableNSEWFactory.Bystander("dartboard",
+        DECOR.box(2.4, 2.9, 12.8, 13.6, 14.1, 16))); // Dart Board
   }
 }

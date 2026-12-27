@@ -26,9 +26,6 @@ public class BlockSunLounger extends BlockResidentialWide {
   private static final double SEAT_TOP = 7.0 / 16.0;
   /** Where the sitter's middle is, past the middle of part 0 toward the foot, in blocks. */
   private static final double SEAT_ALONG = 6.0 / 16.0;
-  /** The seat entity's height and how far below the seat's top a rider sits, in blocks. */
-  private static final double SEAT_Y = 0.1;
-  private static final double RIDER_BELOW_SEAT = 0.12;
 
   /**
    * Constructs a sun lounger.
@@ -57,7 +54,7 @@ public class BlockSunLounger extends BlockResidentialWide {
     double z = head.getZ() + 0.5 + along.getZOffset() * SEAT_ALONG;
     BlockPos out = head.offset(front);
     EntityCsmSeat.sit(world, head, new AxisAlignedBB(head).union(new AxisAlignedBB(foot)),
-        "csm.furnishings.seat.taken", x, head.getY() + SEAT_Y, z,
+        SEAT_TAKEN, x, head.getY() + SEAT_Y, z,
         SEAT_TOP - RIDER_BELOW_SEAT - SEAT_Y, along, out.getX() + 0.5, out.getY(),
         out.getZ() + 0.5, player);
     return true;

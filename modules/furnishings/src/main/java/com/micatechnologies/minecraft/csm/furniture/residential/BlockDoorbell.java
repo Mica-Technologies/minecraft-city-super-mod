@@ -10,7 +10,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.BlockRenderLayer;
@@ -64,14 +63,6 @@ public class BlockDoorbell extends BlockResidentialFurniture {
   @Override
   public int getMetaFromState(IBlockState state) {
     return super.getMetaFromState(state) | (state.getValue(POWERED) ? 4 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(POWERED, false);
   }
 
   @Override

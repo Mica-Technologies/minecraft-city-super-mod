@@ -155,27 +155,21 @@ public class BlockToiletPartitionDoor extends BlockToiletPartition {
 
   @Override
   public boolean canPlaceBlockAt(World world, @Nonnull BlockPos pos) {
-    return pos.getY() < world.getHeight() - 1 && super.canPlaceBlockAt(world, pos)
-        && world.getBlockState(pos.up()).getBlock().isReplaceable(world, pos.up());
+    return super.canPlaceBlockAt(world, pos) && TallPieces.hasRoomAbove(world, pos);
   }
 
   @Override
   public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
       EntityLivingBase placer, ItemStack stack) {
     super.onBlockPlacedBy(world, pos, state, placer, stack);
-    world.setBlockState(pos.up(), state.withProperty(UPPER, true), 3);
+    TallPieces.placeUpper(world, pos, state);
   }
 
   /** A creative player breaking the upper half takes the lower with it, dropping nothing. */
   @Override
   public void onBlockHarvested(World world, BlockPos pos, IBlockState state,
       EntityPlayer player) {
-    if (state.getValue(UPPER) && player.capabilities.isCreativeMode) {
-      BlockPos below = pos.down();
-      if (world.getBlockState(below).getBlock() == this) {
-        world.setBlockToAir(below);
-      }
-    }
+    TallPieces.harvested(world, pos, state, player);
     super.onBlockHarvested(world, pos, state, player);
   }
 
@@ -183,14 +177,7 @@ public class BlockToiletPartitionDoor extends BlockToiletPartition {
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (state.getValue(UPPER)) {
-      BlockPos below = pos.down();
-      if (world.getBlockState(below).getBlock() == this) {
-        world.destroyBlock(below, true);
-      }
-    } else if (world.getBlockState(pos.up()).getBlock() == this) {
-      world.setBlockToAir(pos.up());
-    }
+    TallPieces.broken(world, pos, state);
     super.breakBlock(world, pos, state);
   }
 

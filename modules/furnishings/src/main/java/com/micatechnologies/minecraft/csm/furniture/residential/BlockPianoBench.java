@@ -19,10 +19,6 @@ import net.minecraft.world.World;
  */
 public class BlockPianoBench extends BlockResidentialFurniture {
 
-  /** Where the seat entity sits, and how far below the seat top the rider is: a chair's. */
-  private static final double SEAT_Y = 0.1;
-  private static final double RIDER_BELOW_SEAT = 0.12;
-
   private final double seatTop;
 
   /**
@@ -48,7 +44,7 @@ public class BlockPianoBench extends BlockResidentialFurniture {
   protected boolean sit(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
     EnumFacing front = state.getValue(FACING);
     BlockPos out = pos.offset(front.getOpposite());
-    EntityCsmSeat.sit(world, pos, new AxisAlignedBB(pos), "csm.furnishings.seat.taken",
+    EntityCsmSeat.sit(world, pos, new AxisAlignedBB(pos), SEAT_TAKEN,
         pos.getX() + 0.5, pos.getY() + SEAT_Y, pos.getZ() + 0.5,
         seatTop - RIDER_BELOW_SEAT - SEAT_Y, front, out.getX() + 0.5, out.getY(),
         out.getZ() + 0.5, player);

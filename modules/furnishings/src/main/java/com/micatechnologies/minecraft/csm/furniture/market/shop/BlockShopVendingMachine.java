@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockResidentialTall;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.world.IBlockAccess;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;

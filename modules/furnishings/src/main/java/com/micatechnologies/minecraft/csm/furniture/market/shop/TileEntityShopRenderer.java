@@ -199,21 +199,10 @@ public class TileEntityShopRenderer extends TileEntitySpecialRenderer<TileEntity
   private static void replay(TileEntityShop te, long key, RenderItem renderItem,
       IBakedModel model, float[] extent, ItemStack item, ShopDisplay display, int shown,
       int mode) {
-    int list = CACHE.get(te.getPos(), key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = CACHE.allocate(te.getPos(), key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        drawPlaces(renderItem, model, extent, item, display, shown, mode);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-      // A direct draw resets the colour cache after its colour array; a replay does not.
-      GlStateManager.resetColor();
-    } else {
+    if (!CACHE.call(te.getPos(), key)) {
+      int list = CACHE.begin(te.getPos(), key);
       drawPlaces(renderItem, model, extent, item, display, shown, mode);
+      CACHE.end(list);
     }
   }
 

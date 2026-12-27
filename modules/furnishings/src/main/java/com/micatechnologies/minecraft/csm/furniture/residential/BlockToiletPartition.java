@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -142,7 +143,8 @@ public class BlockToiletPartition extends BlockResidentialFurniture {
   private static final double RAIL_TOP = 14.5;
   private static final double CAP_TOP = 13.75;
 
-  private static final ThreadLocal<Kind> PENDING_KIND = new ThreadLocal<>();
+  /** The kind, for {@link #createBlockState}, which runs before the constructor's body. */
+  private static final CsmPending<Kind> KIND = new CsmPending<>();
 
   private final Kind kind;
 
@@ -153,17 +155,11 @@ public class BlockToiletPartition extends BlockResidentialFurniture {
    * @param kind         which it is ({@link Kind#DOOR} is {@link BlockToiletPartitionDoor})
    */
   public BlockToiletPartition(String registryName, Kind kind) {
-    super(stashKind(registryName, kind), new int[]{0, 0, 0, 16, 16, 2},
+    super(KIND.stash(kind, registryName), new int[]{0, 0, 0, 16, 16, 2},
         FixtureMaterial.METAL.getMaterial(), FixtureMaterial.METAL.getSound(),
         FixtureMaterial.METAL.getHardness());
-    PENDING_KIND.remove();
     this.kind = kind;
-  }
-
-  /** Holds the kind for {@link #createBlockState}, which runs before the constructor's body. */
-  private static String stashKind(String registryName, Kind kind) {
-    PENDING_KIND.set(kind);
-    return registryName;
+    KIND.clear();
   }
 
   /**
@@ -186,7 +182,7 @@ public class BlockToiletPartition extends BlockResidentialFurniture {
     props.add(BACK);
     props.add(TOP);
     props.add(BOTTOM);
-    if (PENDING_KIND.get() == Kind.PANEL) {
+    if (KIND.resolve(kind) == Kind.PANEL) {
       props.add(FRONT);
     }
     return new CsmBlockStateContainer(this, props.toArray(new IProperty<?>[0]));

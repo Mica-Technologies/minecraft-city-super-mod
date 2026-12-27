@@ -32,9 +32,6 @@ public class BlockCafeteriaTable extends BlockResidentialWide {
   private static final double STOOL_OUT = 5.5 / 16.0;
   /** How far along from the block's middle a stool is, either way, in blocks. */
   private static final double STOOL_ALONG = 4.0 / 16.0;
-  /** The seat entity's height and how far below the seat's top a rider sits, in blocks. */
-  private static final double SEAT_Y = 0.1;
-  private static final double RIDER_BELOW_SEAT = 0.12;
   /** How far round a stool another sitter makes it taken, in blocks. */
   private static final double STOOL_REACH = 0.2;
 
@@ -71,7 +68,7 @@ public class BlockCafeteriaTable extends BlockResidentialWide {
     AxisAlignedBB stool = new AxisAlignedBB(x - STOOL_REACH, pos.getY(), z - STOOL_REACH,
         x + STOOL_REACH, pos.getY() + 1, z + STOOL_REACH);
     BlockPos exit = pos.offset(out);
-    EntityCsmSeat.sit(world, pos, stool, "csm.furnishings.seat.taken", x, pos.getY() + SEAT_Y, z,
+    EntityCsmSeat.sit(world, pos, stool, SEAT_TAKEN, x, pos.getY() + SEAT_Y, z,
         SEAT_TOP - RIDER_BELOW_SEAT - SEAT_Y, out.getOpposite(), exit.getX() + 0.5, exit.getY(),
         exit.getZ() + 0.5, player);
     return true;

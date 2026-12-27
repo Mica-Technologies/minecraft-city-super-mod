@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.furniture.residential;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSound;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -92,8 +93,8 @@ public class BlockResidentialTall extends BlockResidentialFurniture
   }
 
   private static AxisAlignedBB upperBox(int[] box) {
-    return new AxisAlignedBB(box[0] / 16.0, Math.max(box[1] - 16, 0) / 16.0, box[2] / 16.0,
-        box[3] / 16.0, Math.max(box[4] - 16, 1) / 16.0, box[5] / 16.0);
+    return RotationUtils.box16(box[0], Math.max(box[1] - 16, 0), box[2], box[3],
+        Math.max(box[4] - 16, 1), box[5]);
   }
 
   private static int[] lowerBox(int[] box) {
@@ -149,8 +150,7 @@ public class BlockResidentialTall extends BlockResidentialFurniture
 
   @Override
   public boolean canPlaceBlockAt(World world, @Nonnull BlockPos pos) {
-    return pos.getY() < world.getHeight() - 1 && super.canPlaceBlockAt(world, pos)
-        && world.getBlockState(pos.up()).getBlock().isReplaceable(world, pos.up());
+    return super.canPlaceBlockAt(world, pos) && TallPieces.hasRoomAbove(world, pos);
   }
 
   @Override
@@ -165,19 +165,14 @@ public class BlockResidentialTall extends BlockResidentialFurniture
   public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
       EntityLivingBase placer, ItemStack stack) {
     super.onBlockPlacedBy(world, pos, state, placer, stack);
-    world.setBlockState(pos.up(), state.withProperty(UPPER, true), 3);
+    TallPieces.placeUpper(world, pos, state);
   }
 
   /** A creative player breaking the upper half takes the lower with it, dropping nothing. */
   @Override
   public void onBlockHarvested(World world, BlockPos pos, IBlockState state,
       EntityPlayer player) {
-    if (state.getValue(UPPER) && player.capabilities.isCreativeMode) {
-      BlockPos below = pos.down();
-      if (world.getBlockState(below).getBlock() == this) {
-        world.setBlockToAir(below);
-      }
-    }
+    TallPieces.harvested(world, pos, state, player);
     super.onBlockHarvested(world, pos, state, player);
   }
 
@@ -188,17 +183,10 @@ public class BlockResidentialTall extends BlockResidentialFurniture
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (state.getValue(UPPER)) {
-      BlockPos below = pos.down();
-      if (world.getBlockState(below).getBlock() == this) {
-        world.destroyBlock(below, true);
-      }
-    } else {
+    if (!state.getValue(UPPER)) {
       ResidentialStorageHelper.dropContents(world, pos);
-      if (world.getBlockState(pos.up()).getBlock() == this) {
-        world.setBlockToAir(pos.up());
-      }
     }
+    TallPieces.broken(world, pos, state);
     super.breakBlock(world, pos, state);
   }
 

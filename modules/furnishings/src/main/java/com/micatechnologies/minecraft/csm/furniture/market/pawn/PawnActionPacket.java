@@ -1,15 +1,13 @@
 package com.micatechnologies.minecraft.csm.furniture.market.pawn;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * A button on a pawn counter's screens. The server runs it on its own thread only if the player
@@ -20,7 +18,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.10
  */
-public class PawnActionPacket implements IMessage {
+public class PawnActionPacket extends CsmBlockPacket {
 
   /** Pawn what is in the offer slots. */
   public static final int ACCEPT = 0;
@@ -33,7 +31,6 @@ public class PawnActionPacket implements IMessage {
   /** Buy from resale slot {@code slot}: one item, or the whole stack with {@code whole}. */
   public static final int BUY = 4;
 
-  private BlockPos pos;
   private int action;
   private int slot;
   private boolean whole;
@@ -44,7 +41,7 @@ public class PawnActionPacket implements IMessage {
   }
 
   public PawnActionPacket(BlockPos pos, int action, int slot, boolean whole) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.slot = slot;
     this.whole = whole;
@@ -59,7 +56,7 @@ public class PawnActionPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     slot = buf.readByte();
     whole = buf.readBoolean();
@@ -69,7 +66,7 @@ public class PawnActionPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeByte(slot);
     buf.writeBoolean(whole);
@@ -78,24 +75,22 @@ public class PawnActionPacket implements IMessage {
   }
 
   /** Server side. */
-  public static class Handler implements IMessageHandler<PawnActionPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<PawnActionPacket, TileEntityPawnCounter> {
 
-    @Override
-    public IMessage onMessage(PawnActionPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> handle(player, message));
-      return null;
+    public Handler() {
+      super(TileEntityPawnCounter.class);
     }
 
-    private static void handle(EntityPlayerMP player, PawnActionPacket m) {
-      if (!CsmPacketUtils.canPlayerReach(player, m.pos)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(m.pos);
-      if (!(te instanceof TileEntityPawnCounter)) {
-        return;
-      }
-      TileEntityPawnCounter counter = (TileEntityPawnCounter) te;
+    /** Any visitor may use the block; what changes it is checked below. */
+    @Override
+    protected boolean mayApply(EntityPlayerMP player, PawnActionPacket m) {
+      return CsmPacketUtils.canPlayerReach(player, m.getPos());
+    }
+
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntityPawnCounter counter,
+        PawnActionPacket m) {
       Container open = player.openContainer;
       switch (m.action) {
         case ACCEPT:
@@ -105,7 +100,7 @@ public class PawnActionPacket implements IMessage {
           }
           return;
         case TOGGLE_RESALE:
-          if (PawnPermissions.isAdmin(player) && CsmPacketUtils.mayEdit(player, m.pos)) {
+          if (PawnPermissions.isAdmin(player) && CsmPacketUtils.mayEdit(player, m.getPos())) {
             counter.setResale(!counter.isResale());
             if (open instanceof ContainerPawnCounter) {
               ((ContainerPawnCounter) open).requote();
@@ -114,11 +109,11 @@ public class PawnActionPacket implements IMessage {
           return;
         case OPEN_RESALE:
           if (counter.isResale()) {
-            BlockPawnCounter.open(player, m.pos, BlockPawnCounter.GUI_RESALE);
+            BlockPawnCounter.open(player, m.getPos(), BlockPawnCounter.GUI_RESALE);
           }
           return;
         case OPEN_PAWN:
-          BlockPawnCounter.open(player, m.pos, BlockPawnCounter.GUI_PAWN);
+          BlockPawnCounter.open(player, m.getPos(), BlockPawnCounter.GUI_PAWN);
           return;
         case BUY:
           if (open instanceof ContainerPawnResale

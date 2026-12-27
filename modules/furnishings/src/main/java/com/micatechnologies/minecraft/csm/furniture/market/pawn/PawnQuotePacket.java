@@ -101,8 +101,8 @@ public class PawnQuotePacket implements IMessage {
         return;
       }
       Container open = mc.player.openContainer;
-      if (open != null && open.windowId == message.windowId && open instanceof IPawnQuoted) {
-        ((IPawnQuoted) open).setQuote(message);
+      if (open instanceof AbstractContainerPawn && open.windowId == message.windowId) {
+        ((AbstractContainerPawn) open).setQuote(message);
       }
     }
   }

@@ -38,16 +38,9 @@ public final class SensorFaucet {
       return;
     }
     WorldServer server = (WorldServer) world;
-    double x = spout[0] / 16.0 - 0.5;
-    double z = spout[2] / 16.0 - 0.5;
-    // Turn (x, z) from north to the block's facing, as the blockstate's y does.
-    for (int i = 0; i < (facing.getHorizontalIndex() + 2) % 4; i++) {
-      double t = x;
-      x = -z;
-      z = t;
-    }
-    double wx = pos.getX() + 0.5 + x;
-    double wz = pos.getZ() + 0.5 + z;
+    double[] at = ModelPoints.turn(spout[0], spout[2], facing);
+    double wx = pos.getX() + at[0] / 16.0;
+    double wz = pos.getZ() + at[1] / 16.0;
     double wy = pos.getY() + spout[1] / 16.0;
     int water = Block.getStateId(Blocks.WATER.getDefaultState());
     server.spawnParticle(EnumParticleTypes.BLOCK_DUST, wx, wy - 0.05, wz, 12, 0.015, 0.06,

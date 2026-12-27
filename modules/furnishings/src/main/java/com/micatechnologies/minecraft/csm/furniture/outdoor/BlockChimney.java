@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.furniture.outdoor;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.furniture.residential.LampSwitching;
+import com.micatechnologies.minecraft.csm.furniture.residential.ModelPoints;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.PropertyBool;
@@ -89,7 +90,7 @@ public class BlockChimney extends BlockFirePit {
     }
     EnumFacing facing = state.getValue(FACING);
     for (double[] pot : POTS) {
-      double[] w = BounceCastleLayout.point(pot[0], pot[2], facing);
+      double[] w = ModelPoints.turn(pot[0], pot[2], facing);
       for (int i = 0; i < 3; i++) {
         double x = pos.getX() + (w[0] + (rand.nextDouble() - 0.5) * 1.5) / 16.0;
         double z = pos.getZ() + (w[1] + (rand.nextDouble() - 0.5) * 1.5) / 16.0;

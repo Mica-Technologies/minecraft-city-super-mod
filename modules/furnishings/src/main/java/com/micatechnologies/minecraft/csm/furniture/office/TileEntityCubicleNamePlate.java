@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.furniture.office;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
@@ -45,37 +46,16 @@ public class TileEntityCubicleNamePlate extends AbstractTileEntity {
   }
 
   /**
-   * Sets a line, cleaned by {@link #clamp}.
+   * Sets a line, cut to what a line may hold: printable ASCII (the font has nothing else), at
+   * most {@link #MAX_LINE_LENGTH} characters, trimmed.
    *
    * @param index the line, from 0
    * @param text  the text
    */
   public void setLine(int index, String text) {
     if (index >= 0 && index < MAX_LINES) {
-      lines[index] = clamp(text);
+      lines[index] = CsmText.cleanAscii(text, MAX_LINE_LENGTH);
     }
-  }
-
-  /**
-   * What a line may hold: printable ASCII (the font has nothing else), at most
-   * {@link #MAX_LINE_LENGTH} characters, trimmed.
-   *
-   * @param text the text
-   *
-   * @return the cleaned text
-   */
-  public static String clamp(String text) {
-    if (text == null) {
-      return "";
-    }
-    StringBuilder out = new StringBuilder(Math.min(text.length(), MAX_LINE_LENGTH));
-    for (int i = 0; i < text.length() && out.length() < MAX_LINE_LENGTH; i++) {
-      char c = text.charAt(i);
-      if (c >= 32 && c < 127) {
-        out.append(c);
-      }
-    }
-    return out.toString().trim();
   }
 
   @Override
@@ -100,7 +80,7 @@ public class TileEntityCubicleNamePlate extends AbstractTileEntity {
   @Override
   public void readNBT(NBTTagCompound compound) {
     for (int i = 0; i < MAX_LINES; i++) {
-      lines[i] = clamp(compound.getString(KEYS[i]));
+      lines[i] = CsmText.cleanAscii(compound.getString(KEYS[i]), MAX_LINE_LENGTH);
     }
   }
 

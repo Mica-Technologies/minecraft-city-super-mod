@@ -4,22 +4,9 @@ import com.micatechnologies.minecraft.csm.furniture.market.opensign.BlockShopSig
 import com.micatechnologies.minecraft.csm.furniture.market.opensign.ShopSignKind;
 import com.micatechnologies.minecraft.csm.furniture.market.opensign.ShopSignMount;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.furniture.BlockAppleCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockBananaCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockBeetCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockCarrotBarrel;
-import com.micatechnologies.minecraft.csm.furniture.BlockCarrotCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockCornCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockGoldenApples;
-import com.micatechnologies.minecraft.csm.furniture.BlockGreenAppleCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockLargeCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockLettuceCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockOnionCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockOrangeCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockPearCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockPotatoeCrate;
-import com.micatechnologies.minecraft.csm.furniture.BlockTomatoeCrate;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockAisleSign;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockCashRegister;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockDisplayCase;
@@ -85,6 +72,10 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 26)
 public class CsmTabMarketStore extends CsmTab {
+
+  /** A plain decorative piece. */
+  private static final CsmBlockSettings DECOR =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F);
 
   @Override
   public String getTabId() {
@@ -210,21 +201,36 @@ public class CsmTabMarketStore extends CsmTab {
 
     // ---- Produce ----
     // Produce crates (moved from the Furniture tab)
-    initTabBlock(BlockAppleCrate.class, fmlPreInitializationEvent); // Apple Crate
-    initTabBlock(BlockBananaCrate.class, fmlPreInitializationEvent); // Banana Crate
-    initTabBlock(BlockBeetCrate.class, fmlPreInitializationEvent); // Beet Crate
-    initTabBlock(BlockCarrotBarrel.class, fmlPreInitializationEvent); // Carrot Barrel
-    initTabBlock(BlockCarrotCrate.class, fmlPreInitializationEvent); // Carrot Crate
-    initTabBlock(BlockCornCrate.class, fmlPreInitializationEvent); // Corn Crate
-    initTabBlock(BlockGoldenApples.class, fmlPreInitializationEvent); // Golden Apples
-    initTabBlock(BlockGreenAppleCrate.class, fmlPreInitializationEvent); // Green Apple Crate
-    initTabBlock(BlockLargeCrate.class, fmlPreInitializationEvent); // Large Crate
-    initTabBlock(BlockLettuceCrate.class, fmlPreInitializationEvent); // Lettuce Crate
-    initTabBlock(BlockOnionCrate.class, fmlPreInitializationEvent); // Onion Crate
-    initTabBlock(BlockOrangeCrate.class, fmlPreInitializationEvent); // Orange Crate
-    initTabBlock(BlockPearCrate.class, fmlPreInitializationEvent); // Pear Crate
-    initTabBlock(BlockPotatoeCrate.class, fmlPreInitializationEvent); // Potato Crate
-    initTabBlock(BlockTomatoeCrate.class, fmlPreInitializationEvent); // Tomato Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("applecrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Apple Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("bananacrate",
+        DECOR.box(1, 0, 2.5, 15, 8, 13.5))); // Banana Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("beetcrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Beet Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("carrotbarrel",
+        DECOR.box(2, 0, 2, 14, 13, 14))); // Carrot Barrel
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("carrotcrate",
+        DECOR.box(1, 0, 2.5, 15, 8, 13.5))); // Carrot Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("corncrate",
+        DECOR.box(1, 0, 2.5, 15, 9, 13.5))); // Corn Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("goldenapples",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Golden Apples
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("greenapplecrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Green Apple Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("largecrate",
+        DECOR.box(0, 0, 0.5, 32, 15, 15.5))); // Large Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("lettucecrate",
+        DECOR.box(1, 0, 2.5, 15, 9, 13.5))); // Lettuce Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("onioncrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Onion Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("orangecrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Orange Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("pearcrate",
+        DECOR.box(1, 0, 2.5, 15, 12, 13.5))); // Pear Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("potatoecrate",
+        DECOR.box(1, 0, 2.5, 15, 9, 13.5))); // Potato Crate
+    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("tomatoecrate",
+        DECOR.box(1, 0, 2.5, 15, 10, 13.5))); // Tomato Crate
 
     // Produce Stand
     initTabBlock(new BlockMarketRun("produce_stand_apple", new int[]{0, 0, 0, 16, 16, 15}, "produce_stand", BlockRenderLayer.CUTOUT));

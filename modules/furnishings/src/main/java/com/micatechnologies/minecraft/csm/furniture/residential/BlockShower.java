@@ -10,7 +10,6 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
@@ -43,15 +42,15 @@ public class BlockShower extends BlockResidentialTall implements ICsmGlassFronte
 
   /** What collides in the lower half, facing north, in sixteenths: the tray and the glass. */
   private static final AxisAlignedBB[] LOWER = {
-      box(0.5, 0, 0.5, 15.5, 1.5, 15.5),
-      box(0.5, 1.5, 0.5, 1, 16, 15.5),
-      box(15, 1.5, 0.5, 15.5, 16, 15.5),
-      box(0.5, 1.5, 0.5, 5, 16, 1)};
+      RotationUtils.box16(0.5, 0, 0.5, 15.5, 1.5, 15.5),
+      RotationUtils.box16(0.5, 1.5, 0.5, 1, 16, 15.5),
+      RotationUtils.box16(15, 1.5, 0.5, 15.5, 16, 15.5),
+      RotationUtils.box16(0.5, 1.5, 0.5, 5, 16, 1)};
   /** What collides in the upper half: the glass, to the top of the screens. */
   private static final AxisAlignedBB[] UPPER_PANES = {
-      box(0.5, 0, 0.5, 1, 14, 15.5),
-      box(15, 0, 0.5, 15.5, 14, 15.5),
-      box(0.5, 0, 0.5, 5, 14, 1)};
+      RotationUtils.box16(0.5, 0, 0.5, 1, 14, 15.5),
+      RotationUtils.box16(15, 0, 0.5, 15.5, 14, 15.5),
+      RotationUtils.box16(0.5, 0, 0.5, 5, 14, 1)};
 
   /**
    * Constructs a shower enclosure.
@@ -63,11 +62,6 @@ public class BlockShower extends BlockResidentialTall implements ICsmGlassFronte
     super(registryName, box, FixtureMaterial.GLASS.getMaterial(),
         FixtureMaterial.GLASS.getSound(), FixtureMaterial.GLASS.getHardness());
     setDefaultState(getDefaultState().withProperty(ShowerSpray.ON, false));
-  }
-
-  private static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1,
-      double z1) {
-    return new AxisAlignedBB(x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16);
   }
 
   @Override
@@ -85,14 +79,6 @@ public class BlockShower extends BlockResidentialTall implements ICsmGlassFronte
   @Override
   public int getMetaFromState(IBlockState state) {
     return super.getMetaFromState(state) | (state.getValue(ShowerSpray.ON) ? 8 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(ShowerSpray.ON, false);
   }
 
   @Override

@@ -111,13 +111,11 @@ public class BlockCubiclePanel extends AbstractBlock implements ICsmTrafficPoleB
   /** The shelf, if it has one (stored). */
   public static final PropertyEnum<Shelf> SHELF = PropertyEnum.create("shelf", Shelf.class);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   /** Half the panel's thickness, in blocks. */
   private static final double HALF = 1.0 / 16.0;
   /** How far a shelf stands out from the panel's face, in blocks. */
   private static final double SHELF_DEPTH = 6.0 / 16.0;
 
-  private final String registryName;
   /** The panel's height, in sixteenths. */
   private final int height;
 
@@ -128,10 +126,8 @@ public class BlockCubiclePanel extends AbstractBlock implements ICsmTrafficPoleB
    * @param height       its height in sixteenths: 16 for a full panel, 8 for a half
    */
   public BlockCubiclePanel(String registryName, int height) {
-    super(stash(registryName), SoundType.CLOTH, "axe", 0, 1.0F, 2.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CLOTH, SoundType.CLOTH, "axe", 0, 1.0F, 2.0F, 0.0F, 0);
     this.height = height;
-    PENDING.remove();
     setDefaultState(defaultPanelState(blockState.getBaseState().withProperty(NORTH, Side.NONE)
         .withProperty(EAST, Side.NONE).withProperty(SOUTH, Side.NONE)
         .withProperty(WEST, Side.NONE).withProperty(UP, false)));
@@ -181,16 +177,6 @@ public class BlockCubiclePanel extends AbstractBlock implements ICsmTrafficPoleB
       default:
         return null;
     }
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.CLOTH;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   /**

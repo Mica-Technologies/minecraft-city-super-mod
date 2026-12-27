@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceRecipe;
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceRecipeBook;
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceSpec;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
-import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
@@ -48,9 +47,6 @@ public final class KitchenAppliances {
   /** What the coffee machine makes. */
   public static final String COFFEE = "coffee";
 
-  /** How much of a tool's durability a wash restores: one twenty-fifth. */
-  private static final int REPAIR_PARTS = 25;
-
   public static final ApplianceRecipeBook OVEN_BOOK = ApplianceRecipeBook.get("oven")
       .add(ApplianceRecipe.of(KitchenAppliances::cooksToFood, 1,
           stack -> FurnaceRecipes.instance().getSmeltingResult(stack).copy(), 160));
@@ -69,7 +65,7 @@ public final class KitchenAppliances {
       .add(ApplianceRecipe.of(KitchenAppliances::isCocoa, 1,
           stack -> ItemResidentialFood.stack(COFFEE, 1), 80));
   public static final ApplianceRecipeBook DISHWASHER_BOOK = ApplianceRecipeBook.get("dishwasher")
-      .add(new ToolWash());
+      .add(new RepairWash(KitchenAppliances::isDishwasherItem));
 
   public static final ApplianceSpec OVEN = new ApplianceSpec(OVEN_BOOK)
       .doneSound(FurnishingsSounds.OVEN_TIMER, 1.0F).light(8);
@@ -123,36 +119,8 @@ public final class KitchenAppliances {
     return false;
   }
 
-  /**
-   * The dishwasher's wash: a damaged tool or weapon (anything that wears but armour and the
-   * elytra) comes out of each wash a twenty-fifth less worn, and stays in until it is whole.
-   */
-  private static final class ToolWash implements ApplianceRecipe {
-
-    @Override
-    public boolean matches(@Nonnull ItemStack input) {
-      Item item = input.getItem();
-      return input.getCount() == 1 && input.isItemStackDamageable() && input.isItemDamaged()
-          && !(item instanceof ItemArmor) && !(item instanceof ItemElytra);
-    }
-
-    @Nonnull
-    @Override
-    public ItemStack getResult(@Nonnull ItemStack input) {
-      ItemStack out = input.copy();
-      int part = Math.max(1, (out.getMaxDamage() + REPAIR_PARTS - 1) / REPAIR_PARTS);
-      out.setItemDamage(Math.max(0, out.getItemDamage() - part));
-      return out;
-    }
-
-    @Override
-    public int getTicks(@Nonnull ItemStack input) {
-      return 240;
-    }
-
-    @Override
-    public boolean staysInInput(@Nonnull ItemStack result) {
-      return result.isItemDamaged();
-    }
+  /** The dishwasher washes a tool or weapon: anything that wears but armour and the elytra. */
+  private static boolean isDishwasherItem(Item item) {
+    return !(item instanceof ItemArmor) && !(item instanceof ItemElytra);
   }
 }

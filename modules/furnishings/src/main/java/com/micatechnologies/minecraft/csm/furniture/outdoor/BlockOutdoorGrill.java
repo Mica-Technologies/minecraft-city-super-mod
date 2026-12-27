@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.furniture.outdoor;
 
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceSpec;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockBuiltInAppliance;
+import com.micatechnologies.minecraft.csm.furniture.residential.ModelPoints;
 import java.util.Random;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
@@ -45,7 +46,7 @@ public class BlockOutdoorGrill extends BlockBuiltInAppliance {
       return;
     }
     EnumFacing facing = state.getValue(FACING);
-    double[] w = BounceCastleLayout.point(vent[0], vent[2], facing);
+    double[] w = ModelPoints.turn(vent[0], vent[2], facing);
     for (int i = 0; i < 4; i++) {
       double x = pos.getX() + (w[0] + (rand.nextDouble() - 0.5) * 2.5) / 16.0;
       double z = pos.getZ() + (w[1] + (rand.nextDouble() - 0.5) * 2.5) / 16.0;

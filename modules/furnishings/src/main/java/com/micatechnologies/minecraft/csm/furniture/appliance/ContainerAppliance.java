@@ -1,12 +1,10 @@
 package com.micatechnologies.minecraft.csm.furniture.appliance;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IContainerListener;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -25,7 +23,7 @@ import net.minecraftforge.items.ItemStackHandler;
  * @version 1.0
  * @since 2026.9
  */
-public class ContainerAppliance extends Container {
+public class ContainerAppliance extends CsmContainer {
 
   private static final int PROP_PROGRESS = 0;
   private static final int PROP_TOTAL = 1;
@@ -36,7 +34,6 @@ public class ContainerAppliance extends Container {
 
   private final TileEntityAppliance appliance;
   private final ApplianceSpec spec;
-  private final int machineSlots;
   /** The last values sent (server) or received (client). */
   private final int[] values = new int[PROPS];
 
@@ -50,6 +47,7 @@ public class ContainerAppliance extends Container {
    */
   public ContainerAppliance(InventoryPlayer playerInventory, TileEntityAppliance appliance,
       ApplianceSpec spec, boolean server) {
+    super(appliance);
     this.appliance = appliance;
     this.spec = spec;
     ItemStackHandler handler = server ? appliance.getItems() : new ApplianceInventory(() -> spec);
@@ -63,15 +61,7 @@ public class ContainerAppliance extends Container {
       addSlotToContainer(new CsmSlotItemHandler(handler, ApplianceInventory.FUEL, 56, 53,
           changed));
     }
-    machineSlots = inventorySlots.size();
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 9; c++) {
-        addSlotToContainer(new Slot(playerInventory, c + r * 9 + 9, 8 + c * 18, 84 + r * 18));
-      }
-    }
-    for (int c = 0; c < 9; c++) {
-      addSlotToContainer(new Slot(playerInventory, c, 8 + c * 18, 142));
-    }
+    addPlayerSlots(playerInventory, 8, 84);
     for (int i = 0; i < PROPS; i++) {
       values[i] = -1;
     }
@@ -168,47 +158,13 @@ public class ContainerAppliance extends Container {
     return value(PROP_WATER);
   }
 
+  /** Into the input slot if it takes it, else into the fuel slot if there is one. */
   @Override
-  public boolean canInteractWith(@Nonnull EntityPlayer player) {
-    return !appliance.isInvalid() && player.getDistanceSq(appliance.getPos().getX() + 0.5,
-        appliance.getPos().getY() + 0.5, appliance.getPos().getZ() + 0.5) <= 64.0;
-  }
-
-  /** Shift-click: out of the appliance into the inventory, or into the input or fuel slot. */
-  @Override
-  @Nonnull
-  public ItemStack transferStackInSlot(@Nonnull EntityPlayer player, int index) {
-    Slot slot = inventorySlots.get(index);
-    if (slot == null || !slot.getHasStack()) {
-      return ItemStack.EMPTY;
+  protected boolean moveIn(ItemStack stack) {
+    if (inventorySlots.get(0).isItemValid(stack)) {
+      return mergeItemStack(stack, 0, 1, false);
     }
-    ItemStack stack = slot.getStack();
-    ItemStack copy = stack.copy();
-    if (index < machineSlots) {
-      if (!mergeItemStack(stack, machineSlots, inventorySlots.size(), true)) {
-        return ItemStack.EMPTY;
-      }
-      slot.onSlotChange(stack, copy);
-    } else if (inventorySlots.get(0).isItemValid(stack)) {
-      if (!mergeItemStack(stack, 0, 1, false)) {
-        return ItemStack.EMPTY;
-      }
-    } else if (machineSlots > 2 && inventorySlots.get(2).isItemValid(stack)) {
-      if (!mergeItemStack(stack, 2, 3, false)) {
-        return ItemStack.EMPTY;
-      }
-    } else {
-      return ItemStack.EMPTY;
-    }
-    if (stack.isEmpty()) {
-      slot.putStack(ItemStack.EMPTY);
-    } else {
-      slot.onSlotChanged();
-    }
-    if (stack.getCount() == copy.getCount()) {
-      return ItemStack.EMPTY;
-    }
-    slot.onTake(player, stack);
-    return copy;
+    return getBlockSlots() > 2 && inventorySlots.get(2).isItemValid(stack)
+        && mergeItemStack(stack, 2, 3, false);
   }
 }

@@ -1,7 +1,9 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -59,7 +61,7 @@ public class BlockLargeTelevision extends BlockResidentialFurniture
 
   private static final ThreadLocal<int[]> PENDING = new ThreadLocal<>();
   /** Set while a TV's other blocks are being cleared, so they do not clear it again. */
-  private static final ThreadLocal<Boolean> CLEARING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard CLEARING = new CsmUnitGuard();
 
   private final int cols;
   private final int rows;
@@ -122,8 +124,7 @@ public class BlockLargeTelevision extends BlockResidentialFurniture
       y0 = 0;
       y1 = 16;
     }
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, whole[2] / 16.0, x1 / 16.0, y1 / 16.0,
-        whole[5] / 16.0);
+    return RotationUtils.box16(x0, y0, whole[2], x1, y1, whole[5]);
   }
 
   @Override
@@ -348,12 +349,11 @@ public class BlockLargeTelevision extends BlockResidentialFurniture
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (!CLEARING.get()) {
+    if (!CLEARING.isActive()) {
       // The rest of the TV, found while its blocks under this one are all still there.
       BlockPos origin = origin(world, pos, state);
       EnumFacing along = along(state);
-      CLEARING.set(true);
-      try {
+      CLEARING.run(() -> {
         int i = 0;
         for (BlockPos p : cellsFrom(origin, along)) {
           if (!p.equals(pos) && sameColumn(world.getBlockState(p), state.getValue(FACING),
@@ -362,9 +362,7 @@ public class BlockLargeTelevision extends BlockResidentialFurniture
           }
           i++;
         }
-      } finally {
-        CLEARING.set(false);
-      }
+      });
     }
     super.breakBlock(world, pos, state);
   }

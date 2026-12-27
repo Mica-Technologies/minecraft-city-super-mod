@@ -13,7 +13,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
@@ -25,7 +24,6 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -46,7 +44,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class BlockFirePit extends BlockResidentialFurniture implements ISwitchable {
 
   /** Whether the fire is burning. */
-  public static final PropertyBool LIT = PropertyBool.create("lit");
+  public static final PropertyBool LIT = LampSwitching.LIT;
 
   private final int lightLevel;
   /** The height of the fire's bed above the block's floor, in sixteenths. */
@@ -80,34 +78,18 @@ public class BlockFirePit extends BlockResidentialFurniture implements ISwitchab
   @Override
   @Nonnull
   public IBlockState getStateFromMeta(int meta) {
-    return super.getStateFromMeta(meta & 3).withProperty(LIT, (meta & 4) != 0)
-        .withProperty(LampSwitching.POWERED, (meta & 8) != 0);
+    return LampSwitching.fromMeta(super.getStateFromMeta(meta & 3), meta);
   }
 
   @Override
   public int getMetaFromState(IBlockState state) {
-    return super.getMetaFromState(state) | (state.getValue(LIT) ? 4 : 0)
-        | (state.getValue(LampSwitching.POWERED) ? 8 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(LIT, false).withProperty(LampSwitching.POWERED, false);
+    return super.getMetaFromState(state) | LampSwitching.toMeta(state);
   }
 
   @Override
   @SuppressWarnings("deprecation")
   public int getLightValue(@Nonnull IBlockState state) {
     return state.getValue(LIT) ? lightLevel : 0;
-  }
-
-  @Override
-  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
-      @Nonnull BlockPos pos) {
-    return getLightValue(state);
   }
 
   @Override
@@ -156,17 +138,7 @@ public class BlockFirePit extends BlockResidentialFurniture implements ISwitchab
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
       BlockPos fromPos) {
     super.neighborChanged(state, world, pos, block, fromPos);
-    if (world.isRemote) {
-      return;
-    }
-    boolean powered = world.isBlockPowered(pos);
-    if (powered != state.getValue(LampSwitching.POWERED)) {
-      IBlockState next = state.withProperty(LampSwitching.POWERED, powered);
-      world.setBlockState(pos, next, 3);
-      if (powered != state.getValue(LIT)) {
-        setLit(world, pos, next, powered);
-      }
-    }
+    LampSwitching.follow(world, pos, state, this::setLit);
   }
 
   /** Flames and smoke over the logs, and now and then the crackle. */

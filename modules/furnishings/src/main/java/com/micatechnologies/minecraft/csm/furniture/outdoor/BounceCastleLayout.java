@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.outdoor;
 
+import com.micatechnologies.minecraft.csm.furniture.residential.ModelPoints;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.EnumFacing;
@@ -133,34 +134,11 @@ public final class BounceCastleLayout {
 
   /** A box in the castle's frame (facing north), in sixteenths, turned to face {@code facing}. */
   private static AxisAlignedBB turn(double[] b, EnumFacing facing) {
-    double[] p = point(b[0], b[2], facing);
-    double[] q = point(b[3], b[5], facing);
+    double[] p = ModelPoints.turn(b[0], b[2], facing);
+    double[] q = ModelPoints.turn(b[3], b[5], facing);
     return new AxisAlignedBB(Math.min(p[0], q[0]) / 16.0, b[1] / 16.0,
         Math.min(p[1], q[1]) / 16.0, Math.max(p[0], q[0]) / 16.0, b[4] / 16.0,
         Math.max(p[1], q[1]) / 16.0);
-  }
-
-  /**
-   * A point in a block drawn facing north, turned about the block's middle to face
-   * {@code facing}, as a blockstate's y rotation turns the model.
-   *
-   * @param x      x in sixteenths
-   * @param z      z in sixteenths
-   * @param facing the facing
-   *
-   * @return {x, z} in sixteenths
-   */
-  public static double[] point(double x, double z, EnumFacing facing) {
-    switch (facing) {
-      case EAST:
-        return new double[]{16 - z, x};
-      case SOUTH:
-        return new double[]{16 - x, 16 - z};
-      case WEST:
-        return new double[]{z, 16 - x};
-      default:
-        return new double[]{x, z};
-    }
   }
 
   /**

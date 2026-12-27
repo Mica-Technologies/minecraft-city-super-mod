@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.office;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.furniture.residential.BlockResidentialRun;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.PropertyBool;
@@ -47,8 +48,8 @@ public class BlockWallBoard extends BlockResidentialRun {
     for (int i = 0; i < 4; i++) {
       boolean up = (i & 2) != 0;
       boolean down = (i & 1) != 0;
-      boxes[i] = new AxisAlignedBB(box[0] / 16.0, down ? 0 : box[1] / 16.0, box[2] / 16.0,
-          box[3] / 16.0, up ? 1 : box[4] / 16.0, box[5] / 16.0);
+      boxes[i] = RotationUtils.box16(box[0], down ? 0 : box[1], box[2], box[3],
+          up ? 16 : box[4], box[5]);
     }
     setDefaultState(getDefaultState().withProperty(UP, false).withProperty(DOWN, false));
   }

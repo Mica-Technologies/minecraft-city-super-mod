@@ -1,11 +1,11 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumFacing;
@@ -41,8 +41,8 @@ public class BlockFoldingFixture extends BlockBathroomFixture {
   public BlockFoldingFixture(String registryName, int[] closedBox, int[] openBox,
       FixtureMaterial material) {
     super(registryName, closedBox, material);
-    this.openBox = new AxisAlignedBB(openBox[0] / 16.0, openBox[1] / 16.0, openBox[2] / 16.0,
-        openBox[3] / 16.0, openBox[4] / 16.0, openBox[5] / 16.0);
+    this.openBox = RotationUtils.box16(openBox[0], openBox[1], openBox[2], openBox[3],
+        openBox[4], openBox[5]);
     setDefaultState(getDefaultState().withProperty(OPEN, false));
   }
 
@@ -61,14 +61,6 @@ public class BlockFoldingFixture extends BlockBathroomFixture {
   @Override
   public int getMetaFromState(IBlockState state) {
     return super.getMetaFromState(state) | (state.getValue(OPEN) ? 4 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(OPEN, false);
   }
 
   @Override

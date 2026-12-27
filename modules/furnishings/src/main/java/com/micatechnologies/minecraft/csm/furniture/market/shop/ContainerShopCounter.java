@@ -1,9 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
-import javax.annotation.Nonnull;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.Container;
-import net.minecraft.item.ItemStack;
+import com.micatechnologies.minecraft.csm.codeutils.CsmContainer;
 
 /**
  * The counter screen's container: no slots at all. It exists because FML opens a screen from the
@@ -11,27 +8,16 @@ import net.minecraft.item.ItemStack;
  *
  * @since 2026.10
  */
-public class ContainerShopCounter extends Container {
+public class ContainerShopCounter extends CsmContainer {
 
   private final TileEntityShop shop;
 
   public ContainerShopCounter(TileEntityShop shop) {
+    super(shop);
     this.shop = shop;
   }
 
   public TileEntityShop getShop() {
     return shop;
-  }
-
-  @Override
-  public boolean canInteractWith(@Nonnull EntityPlayer player) {
-    return !shop.isInvalid() && player.getDistanceSq(shop.getPos().getX() + 0.5,
-        shop.getPos().getY() + 0.5, shop.getPos().getZ() + 0.5) <= 64.0;
-  }
-
-  @Override
-  @Nonnull
-  public ItemStack transferStackInSlot(@Nonnull EntityPlayer player, int index) {
-    return ItemStack.EMPTY;
   }
 }

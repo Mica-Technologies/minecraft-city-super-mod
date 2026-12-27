@@ -4,11 +4,9 @@ import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.furnishings.CsmFurnishings;
 import com.micatechnologies.minecraft.csm.furniture.market.pawn.PawnValuation.Quote;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IContainerListener;
 import net.minecraft.inventory.InventoryBasic;
 import net.minecraft.inventory.Slot;
@@ -25,40 +23,21 @@ import net.minecraft.util.text.TextComponentTranslation;
  *
  * @since 2026.10
  */
-public class ContainerPawnCounter extends Container implements IPawnQuoted {
+public class ContainerPawnCounter extends AbstractContainerPawn {
 
   /** How many offer slots. */
   public static final int OFFER_SLOTS = 9;
   /** Where the offer row sits. */
   public static final int OFFER_Y = 18;
 
-  private final TileEntityPawnCounter counter;
   private final InventoryBasic offer = new InventoryBasic("pawn", false, OFFER_SLOTS);
 
-  /** Server: the offer last quoted, so a quote goes out only when it changes. */
-  @Nullable
-  private String quoted;
-  /** Client: the latest quote. */
-  @Nullable
-  private PawnQuotePacket quote;
-
   public ContainerPawnCounter(InventoryPlayer playerInventory, TileEntityPawnCounter counter) {
-    this.counter = counter;
+    super(counter);
     for (int c = 0; c < OFFER_SLOTS; c++) {
       addSlotToContainer(new Slot(offer, c, 8 + c * 18, OFFER_Y));
     }
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 9; c++) {
-        addSlotToContainer(new Slot(playerInventory, c + r * 9 + 9, 8 + c * 18, 84 + r * 18));
-      }
-    }
-    for (int c = 0; c < 9; c++) {
-      addSlotToContainer(new Slot(playerInventory, c, 8 + c * 18, 142));
-    }
-  }
-
-  public TileEntityPawnCounter getCounter() {
-    return counter;
+    addPlayerSlots(playerInventory, 8, 84);
   }
 
   /** Server: pawns the offer and sends the player what happened. */
@@ -75,17 +54,8 @@ public class ContainerPawnCounter extends Container implements IPawnQuoted {
     detectAndSendChanges();
   }
 
-  /** Server: quotes again at the next change check, even if the offer is the same. */
-  void requote() {
-    quoted = null;
-  }
-
   @Override
-  public void detectAndSendChanges() {
-    super.detectAndSendChanges();
-    if (counter.getWorld() == null || counter.getWorld().isRemote) {
-      return;
-    }
+  protected String quoteKey() {
     StringBuilder key = new StringBuilder();
     for (int i = 0; i < OFFER_SLOTS; i++) {
       ItemStack s = offer.getStackInSlot(i);
@@ -93,10 +63,11 @@ public class ContainerPawnCounter extends Container implements IPawnQuoted {
           .append(s.hasTagCompound() ? s.getTagCompound().hashCode() : 0).append(';');
     }
     key.append(counter.isResale()).append(PawnEconomy.isMoneyMode());
-    if (key.toString().equals(quoted)) {
-      return;
-    }
-    quoted = key.toString();
+    return key.toString();
+  }
+
+  @Override
+  protected void sendQuotes() {
     for (IContainerListener listener : listeners) {
       if (listener instanceof EntityPlayerMP) {
         CsmFurnishings.NETWORK.sendTo(quote((EntityPlayerMP) listener), (EntityPlayerMP) listener);
@@ -160,23 +131,6 @@ public class ContainerPawnCounter extends Container implements IPawnQuoted {
     return ITextComponent.Serializer.componentToJson(text);
   }
 
-  @Override
-  public void setQuote(PawnQuotePacket quote) {
-    this.quote = quote;
-  }
-
-  @Nullable
-  @Override
-  public PawnQuotePacket getQuote() {
-    return quote;
-  }
-
-  @Override
-  public boolean canInteractWith(@Nonnull EntityPlayer player) {
-    return !counter.isInvalid() && player.getDistanceSq(counter.getPos().getX() + 0.5,
-        counter.getPos().getY() + 0.5, counter.getPos().getZ() + 0.5) <= 64.0;
-  }
-
   /** What is still on offer goes back to the player. */
   @Override
   public void onContainerClosed(@Nonnull EntityPlayer player) {
@@ -184,29 +138,5 @@ public class ContainerPawnCounter extends Container implements IPawnQuoted {
     if (!player.world.isRemote) {
       clearContainer(player, player.world, offer);
     }
-  }
-
-  /** Shift-click: between the offer and the inventory. */
-  @Override
-  @Nonnull
-  public ItemStack transferStackInSlot(@Nonnull EntityPlayer player, int index) {
-    Slot slot = inventorySlots.get(index);
-    if (slot == null || !slot.getHasStack()) {
-      return ItemStack.EMPTY;
-    }
-    ItemStack stack = slot.getStack();
-    ItemStack copy = stack.copy();
-    boolean moved = index < OFFER_SLOTS
-        ? mergeItemStack(stack, OFFER_SLOTS, inventorySlots.size(), true)
-        : mergeItemStack(stack, 0, OFFER_SLOTS, false);
-    if (!moved) {
-      return ItemStack.EMPTY;
-    }
-    if (stack.isEmpty()) {
-      slot.putStack(ItemStack.EMPTY);
-    } else {
-      slot.onSlotChanged();
-    }
-    return copy;
   }
 }

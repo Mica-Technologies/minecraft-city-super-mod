@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import com.micatechnologies.minecraft.csm.furnishings.CsmFurnishings;
 import io.netty.buffer.ByteBuf;
@@ -21,13 +22,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  *
  * @since 2026.10
  */
-public class ShopStatusPacket implements IMessage {
+public class ShopStatusPacket extends CsmBlockPacket {
 
   private static final int CAN_MANAGE = 1;
   private static final int CAN_INFINITE = 2;
   private static final int CAN_SERVER = 4;
 
-  private BlockPos pos;
   /** The player's money, or NaN if it cannot be read (or emerald mode). */
   private double balance;
   private int emeralds;
@@ -39,10 +39,13 @@ public class ShopStatusPacket implements IMessage {
   public ShopStatusPacket() {
   }
 
+  private ShopStatusPacket(BlockPos pos) {
+    super(pos);
+  }
+
   /** Sends {@code player} the status of {@code shop}. */
   public static void send(EntityPlayerMP player, TileEntityShop shop) {
-    ShopStatusPacket p = new ShopStatusPacket();
-    p.pos = shop.getPos();
+    ShopStatusPacket p = new ShopStatusPacket(shop.getPos());
     OptionalDouble wallet = ShopEconomy.isMoneyMode() ? ShopEconomy.SUM.balance(player)
         : OptionalDouble.empty();
     p.balance = wallet.isPresent() ? wallet.getAsDouble() : Double.NaN;
@@ -62,7 +65,7 @@ public class ShopStatusPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     balance = buf.readDouble();
     emeralds = buf.readInt();
     stock = buf.readInt();
@@ -73,17 +76,13 @@ public class ShopStatusPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeDouble(balance);
     buf.writeInt(emeralds);
     buf.writeInt(stock);
     buf.writeDouble(tillMoney);
     buf.writeLong(tillEmeralds);
     buf.writeByte(flags);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public double getBalance() {

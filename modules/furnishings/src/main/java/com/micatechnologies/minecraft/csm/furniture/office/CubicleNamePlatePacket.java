@@ -1,23 +1,22 @@
 package com.micatechnologies.minecraft.csm.furniture.office;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * The words on a cubicle panel's name plate or sign, sent from its editor. The server cleans
- * every line again ({@link TileEntityCubicleNamePlate#clamp}); what arrives here is only trusted
+ * every line again ({@link TileEntityCubicleNamePlate#setLine}); what arrives here is only trusted
  * to be short and to be at most {@link TileEntityCubicleNamePlate#MAX_LINES} lines.
  *
  * @since 2026.10
  */
-public class CubicleNamePlatePacket implements IMessage {
+public class CubicleNamePlatePacket extends CsmBlockPacket {
 
   /** A line longer than this is cut on arrival, before anything else looks at it. */
   private static final int MAX_WIRE_LENGTH = 64;
 
-  private BlockPos pos;
   private String[] lines;
 
   public CubicleNamePlatePacket() {
@@ -30,7 +29,7 @@ public class CubicleNamePlatePacket implements IMessage {
    * @param lines its lines, from the top
    */
   public CubicleNamePlatePacket(BlockPos pos, String[] lines) {
-    this.pos = pos;
+    super(pos);
     int n = Math.min(lines.length, TileEntityCubicleNamePlate.MAX_LINES);
     this.lines = new String[n];
     for (int i = 0; i < n; i++) {
@@ -40,7 +39,7 @@ public class CubicleNamePlatePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     int n = Math.max(0, Math.min(buf.readByte(), TileEntityCubicleNamePlate.MAX_LINES));
     lines = new String[n];
     for (int i = 0; i < n; i++) {
@@ -51,15 +50,11 @@ public class CubicleNamePlatePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(lines.length);
     for (String line : lines) {
       ByteBufUtils.writeUTF8String(buf, line);
     }
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public String[] getLines() {
