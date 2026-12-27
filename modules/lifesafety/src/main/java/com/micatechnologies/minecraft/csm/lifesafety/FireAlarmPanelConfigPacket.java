@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockActionPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Network packet that carries a fire alarm panel configuration action from client to server.
@@ -14,10 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @since 2026.4
  */
 
-public class FireAlarmPanelConfigPacket implements IMessage {
+public class FireAlarmPanelConfigPacket extends CsmBlockActionPacket {
 
-  private BlockPos pos;
-  private int actionOrdinal;
   private int value;
 
   public FireAlarmPanelConfigPacket() {
@@ -28,31 +26,20 @@ public class FireAlarmPanelConfigPacket implements IMessage {
   }
 
   public FireAlarmPanelConfigPacket(BlockPos pos, int actionOrdinal, int value) {
-    this.pos = pos;
-    this.actionOrdinal = actionOrdinal;
+    super(pos, actionOrdinal);
     this.value = value;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
-    this.actionOrdinal = buf.readInt();
+    super.fromBytes(buf);
     this.value = buf.readInt();
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
-    buf.writeInt(this.actionOrdinal);
+    super.toBytes(buf);
     buf.writeInt(this.value);
-  }
-
-  public BlockPos getPos() {
-    return pos;
-  }
-
-  public int getActionOrdinal() {
-    return actionOrdinal;
   }
 
   public int getValue() {

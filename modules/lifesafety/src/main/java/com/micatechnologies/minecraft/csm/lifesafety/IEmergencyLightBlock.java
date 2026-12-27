@@ -11,43 +11,15 @@ import net.minecraft.world.IBlockAccess;
  * Interface for emergency light blocks that have light bulb elements which should render
  * a glow/halo effect via {@link TileEntityEmergencyLightRenderer} when active (no power).
  *
- * <p>Emergency lights have two directional bulbs that face forward. Each bulb's position
- * is specified in the 0-16 model coordinate system matching the Blockbench model.
+ * <p>Each bulb's position is specified in the 0-16 model coordinate system matching the Blockbench
+ * model.
  *
  * <p>The defaults describe the emergency light blocks: a {@link AbstractPoweredBlockRotatableNSEWUD}
- * with the two bulbs above. A block whose bulbs depend on its setup -- an exit sign with
- * emergency heads -- overrides the four methods that take a world and position, and the renderer
+ * whose bulbs never change. A block whose bulbs depend on its setup -- an exit sign with
+ * emergency heads -- overrides the methods that take a world and position, and the renderer
  * keeps one glow display list per {@link #getGlowVariant variant}.
  */
 public interface IEmergencyLightBlock {
-
-  /**
-   * Returns the "from" corner of the left bulb element in model coordinates (0-16).
-   */
-  default float[] getLeftBulbFrom() {
-    return new float[]{1.0f, 4.0f, 13.0f};
-  }
-
-  /**
-   * Returns the "to" corner of the left bulb element in model coordinates (0-16).
-   */
-  default float[] getLeftBulbTo() {
-    return new float[]{5.0f, 8.0f, 15.0f};
-  }
-
-  /**
-   * Returns the "from" corner of the right bulb element in model coordinates (0-16).
-   */
-  default float[] getRightBulbFrom() {
-    return new float[]{11.0f, 4.0f, 13.0f};
-  }
-
-  /**
-   * Returns the "to" corner of the right bulb element in model coordinates (0-16).
-   */
-  default float[] getRightBulbTo() {
-    return new float[]{15.0f, 8.0f, 15.0f};
-  }
 
   /**
    * Whether the bulbs are lit: an emergency light lights when it loses mains power, which is
@@ -77,14 +49,7 @@ public interface IEmergencyLightBlock {
    * Every bulb as {@code {fromX, fromY, fromZ, toX, toY, toZ}} in model coordinates, facing north.
    * The glow's bright face is drawn just in front of each bulb's low-z face.
    */
-  default float[][] getBulbs(IBlockAccess world, BlockPos pos, IBlockState state) {
-    float[] lf = getLeftBulbFrom();
-    float[] lt = getLeftBulbTo();
-    float[] rf = getRightBulbFrom();
-    float[] rt = getRightBulbTo();
-    return new float[][]{{lf[0], lf[1], lf[2], lt[0], lt[1], lt[2]},
-        {rf[0], rf[1], rf[2], rt[0], rt[1], rt[2]}};
-  }
+  float[][] getBulbs(IBlockAccess world, BlockPos pos, IBlockState state);
 
   /**
    * Whether the light cone is narrow: less than half the spread, for bulbs beside a surface the

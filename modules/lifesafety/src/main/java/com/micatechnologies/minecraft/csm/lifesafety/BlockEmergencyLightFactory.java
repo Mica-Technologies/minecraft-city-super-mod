@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractPoweredBlockRotatableNSEWUD;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -31,8 +32,8 @@ import net.minecraft.world.World;
 public class BlockEmergencyLightFactory extends AbstractPoweredBlockRotatableNSEWUD
     implements ICsmTileEntityProvider, IEmergencyLightBlock {
 
-  /** The registry name, for the constructor calls that run before the fields are set. */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
+  /** The registry name: the powered base class takes none. */
+  private static final CsmPending<String> NAME = new CsmPending<>();
 
   private final String registryName;
   private final AxisAlignedBB boundingBox;
@@ -48,28 +49,19 @@ public class BlockEmergencyLightFactory extends AbstractPoweredBlockRotatableNSE
    */
   public BlockEmergencyLightFactory(String registryName, AxisAlignedBB boundingBox,
       float[][] bulbs) {
-    this(initRegistryName(registryName), registryName, boundingBox, bulbs);
-  }
-
-  private BlockEmergencyLightFactory(Void ignored, String registryName,
-      AxisAlignedBB boundingBox, float[][] bulbs) {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0, false);
+    super(NAME.stash(registryName, Material.ROCK), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0,
+        false);
     this.registryName = registryName;
     this.boundingBox = boundingBox;
     this.bulbs = bulbs;
-    PENDING_REGISTRY_NAME.remove();
+    NAME.clear();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(POWERED, false));
   }
 
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
   @Override
   public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    return NAME.resolve(registryName);
   }
 
   @Override

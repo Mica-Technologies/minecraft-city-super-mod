@@ -43,8 +43,8 @@ public abstract class AbstractBlockFireAlarmActivator extends AbstractBlockRotat
   // TODO: Why is this here because it concerns me
   public static final PropertyDirection FACING = BlockDirectional.FACING;
 
-  public AbstractBlockFireAlarmActivator() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+  public AbstractBlockFireAlarmActivator(String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   @Override

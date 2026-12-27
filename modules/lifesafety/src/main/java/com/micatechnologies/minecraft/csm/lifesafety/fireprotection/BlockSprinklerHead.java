@@ -31,35 +31,17 @@ public class BlockSprinklerHead extends AbstractBlockFireSprinkler {
   public static final PropertyInteger REACH = PropertyInteger.create("reach", 0, 9);
   public static final int NONE = 9;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   private static final AxisAlignedBB PENDANT = new AxisAlignedBB(5.5 / 16, 9.5 / 16, 5.5 / 16,
       10.5 / 16, 1, 10.5 / 16);
   private static final AxisAlignedBB UPRIGHT = new AxisAlignedBB(5.5 / 16, 0, 5.5 / 16,
       10.5 / 16, 6.5 / 16, 10.5 / 16);
 
-  private final String registryName;
   private final boolean upright;
 
   public BlockSprinklerHead(String registryName, boolean upright) {
-    this(stash(registryName), registryName, upright);
-  }
-
-  private BlockSprinklerHead(Void ignored, String registryName, boolean upright) {
-    super();
-    this.registryName = registryName;
+    super(registryName);
     this.upright = upright;
-    PENDING.remove();
     setDefaultState(getDefaultState().withProperty(REACH, NONE));
-  }
-
-  private static Void stash(String registryName) {
-    PENDING.set(registryName);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Nonnull

@@ -51,9 +51,6 @@ public class BlockStandpipePipe extends AbstractBlock implements ICsmPipe {
   /** Set where the pipe goes up through a ceiling. */
   public static final PropertyBool CEILING = PropertyBool.create("ceiling");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final float radius;
 
   /**
@@ -61,24 +58,12 @@ public class BlockStandpipePipe extends AbstractBlock implements ICsmPipe {
    * @param radius       the pipe's radius, in pixels (4 for a main, 3 for a branch)
    */
   public BlockStandpipePipe(String registryName, float radius) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
     this.radius = radius;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(SOUTH, false).withProperty(EAST, false).withProperty(WEST, false)
         .withProperty(UP, false).withProperty(DOWN, false).withProperty(JOINT, false)
         .withProperty(FLOOR, false).withProperty(CEILING, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   public float getRadius() {

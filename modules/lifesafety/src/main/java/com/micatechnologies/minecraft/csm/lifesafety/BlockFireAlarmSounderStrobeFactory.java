@@ -17,14 +17,6 @@ import net.minecraft.world.World;
 public class BlockFireAlarmSounderStrobeFactory extends AbstractBlockFireAlarmSounder
     implements ICsmTileEntityProvider, IStrobeBlock {
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final String soundResource;
   private final AxisAlignedBB boundingBox;
   private final float[] strobeLensFrom;
@@ -57,8 +49,8 @@ public class BlockFireAlarmSounderStrobeFactory extends AbstractBlockFireAlarmSo
   public BlockFireAlarmSounderStrobeFactory(String registryName, String soundResource,
       AxisAlignedBB boundingBox, float[] strobeLensFrom, float[] strobeLensTo,
       boolean redSlowToggle, StrobeLensShape strobeLensShape) {
-    this(initRegistryName(registryName), registryName, soundResource, boundingBox,
-        strobeLensFrom, strobeLensTo, redSlowToggle, strobeLensShape, null);
+    this(registryName, soundResource, boundingBox, strobeLensFrom, strobeLensTo, redSlowToggle,
+        strobeLensShape, null);
   }
 
   /**
@@ -67,15 +59,14 @@ public class BlockFireAlarmSounderStrobeFactory extends AbstractBlockFireAlarmSo
   public BlockFireAlarmSounderStrobeFactory(String registryName, String soundResource,
       AxisAlignedBB boundingBox, float[] strobeLensFrom, float[] strobeLensTo,
       float[] strobeColor) {
-    this(initRegistryName(registryName), registryName, soundResource, boundingBox,
-        strobeLensFrom, strobeLensTo, false, StrobeLensShape.RECTANGULAR, strobeColor);
+    this(registryName, soundResource, boundingBox, strobeLensFrom, strobeLensTo, false,
+        StrobeLensShape.RECTANGULAR, strobeColor);
   }
 
-  private BlockFireAlarmSounderStrobeFactory(Void ignored, String registryName,
-      String soundResource, AxisAlignedBB boundingBox, float[] strobeLensFrom,
-      float[] strobeLensTo, boolean redSlowToggle, StrobeLensShape strobeLensShape,
-      float[] strobeColor) {
-    this.registryName = registryName;
+  private BlockFireAlarmSounderStrobeFactory(String registryName, String soundResource,
+      AxisAlignedBB boundingBox, float[] strobeLensFrom, float[] strobeLensTo,
+      boolean redSlowToggle, StrobeLensShape strobeLensShape, float[] strobeColor) {
+    super(registryName);
     this.soundResource = soundResource;
     this.boundingBox = boundingBox;
     this.strobeLensFrom = strobeLensFrom;
@@ -88,19 +79,6 @@ public class BlockFireAlarmSounderStrobeFactory extends AbstractBlockFireAlarmSo
   @Override
   public StrobeLensShape getStrobeLensShape() {
     return strobeLensShape;
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   @Override

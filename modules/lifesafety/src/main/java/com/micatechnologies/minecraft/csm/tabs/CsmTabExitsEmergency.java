@@ -3,9 +3,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockEmergencyLightBlack;
 import com.micatechnologies.minecraft.csm.lifesafety.BlockEmergencyLightFactory;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockEmergencyLightWhite;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.BlockExitSignCombo;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.BlockExitSignDieCast;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.BlockExitSignExplosionProof;
@@ -52,8 +50,8 @@ public class CsmTabExitsEmergency extends CsmTab {
 
   @Override
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
-    initTabBlock(BlockEmergencyLightWhite.class, fmlPreInitializationEvent);
-    initTabBlock(BlockEmergencyLightBlack.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockEmergencyLightFactory("elight", new AxisAlignedBB(0.062500, 0.187500, 0.812500, 0.937500, 0.562500, 1.000000), new float[][]{{1F, 4F, 13F, 5F, 8F, 15F}, {11F, 4F, 13F, 15F, 8F, 15F}}));
+    initTabBlock(new BlockEmergencyLightFactory("elightblack", new AxisAlignedBB(0.062500, 0.187500, 0.812500, 0.937500, 0.562500, 1.000000), new float[][]{{1F, 4F, 13F, 5F, 8F, 15F}, {11F, 4F, 13F, 15F, 8F, 15F}}));
     initTabBlock(new BlockEmergencyLightFactory("emergency_light_twin_head_white", new AxisAlignedBB(0.156250, 0.250000, 0.625000, 0.843750, 0.906250, 1.000000), new float[][]{new float[]{3.8F, 10.8F, 10F, 7.2F, 14.2F, 11F}, new float[]{8.8F, 10.8F, 10F, 12.2F, 14.2F, 11F}}));
     initTabBlock(new BlockEmergencyLightFactory("emergency_light_twin_head_black", new AxisAlignedBB(0.156250, 0.250000, 0.625000, 0.843750, 0.906250, 1.000000), new float[][]{new float[]{3.8F, 10.8F, 10F, 7.2F, 14.2F, 11F}, new float[]{8.8F, 10.8F, 10F, 12.2F, 14.2F, 11F}}));
     initTabBlock(new BlockEmergencyLightFactory("emergency_light_twin_head_gray", new AxisAlignedBB(0.156250, 0.250000, 0.625000, 0.843750, 0.906250, 1.000000), new float[][]{new float[]{3.8F, 10.8F, 10F, 7.2F, 14.2F, 11F}, new float[]{8.8F, 10.8F, 10F, 12.2F, 14.2F, 11F}}));

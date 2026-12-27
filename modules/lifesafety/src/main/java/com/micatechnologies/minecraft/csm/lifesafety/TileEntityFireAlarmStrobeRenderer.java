@@ -509,7 +509,8 @@ public class TileEntityFireAlarmStrobeRenderer
         .lightmap(LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK).endVertex();
   }
 
-  private static void applyFacingRotation(EnumFacing facing) {
+  /** Turns what is drawn facing north to a NSEWUD facing. The emergency lights use it too. */
+  static void applyFacingRotation(EnumFacing facing) {
     switch (facing) {
       case NORTH:
         break;

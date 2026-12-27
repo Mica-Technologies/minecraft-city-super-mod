@@ -107,7 +107,7 @@ public class TileEntityEmergencyLightRenderer
 
     GlStateManager.pushMatrix();
     GlStateManager.translate((float) x + 0.5f, (float) y + 0.5f, (float) z + 0.5f);
-    applyFacingRotation(facing);
+    TileEntityFireAlarmStrobeRenderer.applyFacingRotation(facing);
 
     // Bind a 1x1 white pixel texture instead of disableTexture2D — shaders ignore
     // disableTexture2D and sample whatever was last bound. Fullbright lightmap is baked
@@ -120,32 +120,14 @@ public class TileEntityEmergencyLightRenderer
     GlStateManager.depthMask(false);
     GlStateManager.disableLighting();
 
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    // one list per block class and bulb layout
+    long key = ((long) Block.getIdFromBlock(block) << 8)
+        | (lightBlock.getGlowVariant(te.getWorld(), te.getPos(), state) & 0xFF);
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !GLOW_LISTS.call(key)) {
+      int list = bake ? GLOW_LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       drawGlow(bulbs, lightBlock.hasNarrowCone());
-    } else {
-      // one list per block class and bulb layout
-      long key = ((long) Block.getIdFromBlock(block) << 8)
-          | (lightBlock.getGlowVariant(te.getWorld(), te.getPos(), state) & 0xFF);
-      int list = GLOW_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = GLOW_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawGlow(bulbs, lightBlock.hasNarrowCone());
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // The list's vertex colours leave GL's current colour at the last vertex's, which
-        // GlStateManager does not know about (a direct draw resets its cache afterwards; a replay
-        // does not). Without this a later color(1, 1, 1, 1) can be skipped as redundant and tint
-        // whatever draws next with this glow's colour and near-zero alpha.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawGlow(bulbs, lightBlock.hasNarrowCone());
-      }
+      GLOW_LISTS.end(list);
     }
 
     GlStateManager.depthMask(true);
@@ -295,28 +277,6 @@ public class TileEntityEmergencyLightRenderer
       emit(buffer, cenX + fw, cenY - fh, farZ, COLOR_R, COLOR_G, COLOR_B, capAlpha);
       emit(buffer, cenX + fw, cenY + fh, farZ, COLOR_R, COLOR_G, COLOR_B, capAlpha);
       emit(buffer, cenX - fw, cenY + fh, farZ, COLOR_R, COLOR_G, COLOR_B, capAlpha);
-    }
-  }
-
-  private static void applyFacingRotation(EnumFacing facing) {
-    switch (facing) {
-      case NORTH:
-        break;
-      case SOUTH:
-        GlStateManager.rotate(180f, 0f, 1f, 0f);
-        break;
-      case EAST:
-        GlStateManager.rotate(-90f, 0f, 1f, 0f);
-        break;
-      case WEST:
-        GlStateManager.rotate(90f, 0f, 1f, 0f);
-        break;
-      case UP:
-        GlStateManager.rotate(90f, 1f, 0f, 0f);
-        break;
-      case DOWN:
-        GlStateManager.rotate(-90f, 1f, 0f, 0f);
-        break;
     }
   }
 }

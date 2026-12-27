@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.lifesafety.BlockFireAlarmSounderFactory;
+import com.micatechnologies.minecraft.csm.lifesafety.BlockFireSprinklerFactory;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockFireProtectionCabinet;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockFireProtectionProp;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockMagneticDoorHolder;
@@ -12,15 +13,6 @@ import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockSprinkl
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockSprinklerHead;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockStandpipeWallPipe;
 import net.minecraft.util.math.AxisAlignedBB;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockFireAlarmSprinklerBlack;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockFireAlarmSprinklerSilver;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockFireAlarmSprinklerWhite;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler2;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler3;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler4;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler5;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler6;
-import com.micatechnologies.minecraft.csm.lifesafety.BlockOldFireSprinkler;
 import net.minecraft.block.Block;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -130,15 +122,15 @@ public class CsmTabFireProtection extends CsmTab {
     initTabBlock(new BlockFireProtectionProp("eyewash_station_wall", new int[]{2, 2, 4, 13, 16, 16}, true));
     initTabBlock(new BlockFireProtectionProp("eyewash_station_deck", new int[]{5, 0, 4, 15, 10, 15}, false));
     // --- Sprinklers, moved here from the one Life Safety tab ---
-    initTabBlock(BlockFireAlarmSprinklerBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockFireAlarmSprinklerSilver.class, fmlPreInitializationEvent);
-    initTabBlock(BlockFireAlarmSprinklerWhite.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler3.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler4.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler5.class, fmlPreInitializationEvent);
-    initTabBlock(BlockOldFireSprinkler6.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockFireSprinklerFactory("firealarmsprinklerblack", new AxisAlignedBB(0.500000, 0.437500, 0.890625, 0.593750, 0.562500, 1.000000)));
+    initTabBlock(new BlockFireSprinklerFactory("firealarmsprinklersilver", new AxisAlignedBB(0.500000, 0.437500, 0.890625, 0.593750, 0.562500, 1.000000)));
+    initTabBlock(new BlockFireSprinklerFactory("firealarmsprinklerwhite", new AxisAlignedBB(0.500000, 0.437500, 0.890625, 0.593750, 0.562500, 1.000000)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler", new AxisAlignedBB(0.312500, 0.500000, 0.312500, 0.700000, 1.000000, 0.687500)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler2", new AxisAlignedBB(0.250000, 0.500000, 0.250000, 0.750000, 1.000000, 0.750000)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler3", new AxisAlignedBB(0.250000, 0.500000, 0.250000, 0.750000, 1.000000, 0.750000)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler4", new AxisAlignedBB(0.312500, 0.500000, 0.312500, 0.687500, 1.000000, 0.687500)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler5", new AxisAlignedBB(0.375000, 0.843750, 0.375000, 0.625000, 1.000000, 0.625000)));
+    initTabBlock(new BlockFireSprinklerFactory("oldfiresprinkler6", new AxisAlignedBB(0.312500, 0.640625, 0.312500, 0.687500, 1.000000, 0.687500)));
     // Sprinkler heads that join an exposed pipe above or below, and the drop (#304;
     // gen_standpipe_system.py --fragments)
     initTabBlock(new BlockSprinklerHead("sprinkler_pendant_white", false));

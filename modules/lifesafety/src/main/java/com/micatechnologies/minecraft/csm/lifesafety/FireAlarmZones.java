@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.lifesafety;
 
 import java.util.Collection;
 import java.util.Map;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -152,5 +153,51 @@ public final class FireAlarmZones {
   public static String describeZone(int zone) {
     int z = clamp(zone);
     return z == GENERAL ? "zone 0 (general)" : "zone " + z;
+  }
+
+  /**
+   * Writes the zones of a panel's or booster's appliances as x, y, z, zone quads, if there are any.
+   *
+   * @param compound the compound to write to
+   * @param key      the key
+   * @param zones    each appliance's zone
+   *
+   * @since 2026.12
+   */
+  static void writeNbt(NBTTagCompound compound, String key, Map<BlockPos, Integer> zones) {
+    if (zones.isEmpty()) {
+      return;
+    }
+    int[] quads = new int[zones.size() * 4];
+    int i = 0;
+    for (Map.Entry<BlockPos, Integer> e : zones.entrySet()) {
+      quads[i++] = e.getKey().getX();
+      quads[i++] = e.getKey().getY();
+      quads[i++] = e.getKey().getZ();
+      quads[i++] = e.getValue();
+    }
+    compound.setIntArray(key, quads);
+  }
+
+  /**
+   * Reads what {@link #writeNbt} writes, skipping zone 0 and any appliance that is not linked.
+   *
+   * @param compound   the compound to read from
+   * @param key        the key
+   * @param appliances the linked appliances
+   * @param to         where to put each appliance's zone
+   *
+   * @since 2026.12
+   */
+  static void readNbt(NBTTagCompound compound, String key, Collection<BlockPos> appliances,
+      Map<BlockPos, Integer> to) {
+    int[] quads = compound.getIntArray(key);
+    for (int i = 0; i + 3 < quads.length; i += 4) {
+      BlockPos appliance = new BlockPos(quads[i], quads[i + 1], quads[i + 2]);
+      int zone = clamp(quads[i + 3]);
+      if (zone != GENERAL && appliances.contains(appliance)) {
+        to.put(appliance, zone);
+      }
+    }
   }
 }

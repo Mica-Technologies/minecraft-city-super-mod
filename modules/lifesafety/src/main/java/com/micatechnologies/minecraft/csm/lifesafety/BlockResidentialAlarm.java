@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.List;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.block.state.IBlockState;
@@ -50,13 +51,6 @@ public class BlockResidentialAlarm extends AbstractBlockFireAlarmDetector {
     COMBINATION
   }
 
-  /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final Kind kind;
   private final int lightValue;
@@ -69,26 +63,10 @@ public class BlockResidentialAlarm extends AbstractBlockFireAlarmDetector {
    */
   public BlockResidentialAlarm(String registryName, AxisAlignedBB boundingBox, Kind kind,
       int lightValue) {
-    this(initRegistryName(registryName), registryName, boundingBox, kind, lightValue);
-  }
-
-  private BlockResidentialAlarm(Void ignored, String registryName, AxisAlignedBB boundingBox,
-      Kind kind, int lightValue) {
-    this.registryName = registryName;
+    super(registryName);
     this.boundingBox = boundingBox;
     this.kind = kind;
     this.lightValue = lightValue;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   public Kind getKind() {
@@ -181,8 +159,8 @@ public class BlockResidentialAlarm extends AbstractBlockFireAlarmDetector {
       return true;
     }
     if (panel != null) {
-      player.sendMessage(new TextComponentString("This alarm reports to the fire alarm panel at ("
-          + panel.getX() + "," + panel.getY() + "," + panel.getZ() + "), "
+      player.sendMessage(new TextComponentString("This alarm reports to the fire alarm panel at "
+          + CsmText.brackets(panel) + ", "
           + FireAlarmZones.describeZone(sensor.getZone())
           + ". Test the home from the panel (DRILL)."));
     } else if (ResidentialInterconnect.testOrHush(world, group, getPattern())) {

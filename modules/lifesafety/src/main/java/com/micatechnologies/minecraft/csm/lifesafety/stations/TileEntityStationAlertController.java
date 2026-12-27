@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.lifesafety.stations;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.lifesafety.LifeSafetySounds;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -260,45 +260,20 @@ public class TileEntityStationAlertController extends AbstractTickableTileEntity
     zone = compound.getInteger(ZONE_KEY);
     elapsed = compound.hasKey(ELAPSED_KEY) ? compound.getInteger(ELAPSED_KEY) : -1;
     devices.clear();
-    for (long l : readLongs(compound, DEVICES_KEY)) {
-      devices.add(BlockPos.fromLong(l));
-    }
+    devices.addAll(SerializationUtils.getPositionLongs(compound, DEVICES_KEY));
     unreached.clear();
-    for (long l : readLongs(compound, UNREACHED_KEY)) {
-      unreached.add(BlockPos.fromLong(l));
-    }
-  }
-
-  private static long[] readLongs(NBTTagCompound compound, String key) {
-    int[] packed = compound.getIntArray(key);
-    long[] out = new long[packed.length / 2];
-    for (int i = 0; i < out.length; i++) {
-      out[i] = ((long) packed[2 * i] << 32) | (packed[2 * i + 1] & 0xFFFFFFFFL);
-    }
-    return out;
+    unreached.addAll(SerializationUtils.getPositionLongs(compound, UNREACHED_KEY));
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(ZONE_KEY, zone);
     compound.setInteger(ELAPSED_KEY, elapsed);
-    writeLongs(compound, DEVICES_KEY, devices);
+    SerializationUtils.setPositionLongs(compound, DEVICES_KEY, devices);
     if (!unreached.isEmpty()) {
-      writeLongs(compound, UNREACHED_KEY, unreached);
+      SerializationUtils.setPositionLongs(compound, UNREACHED_KEY, unreached);
     }
     return compound;
-  }
-
-  private static void writeLongs(NBTTagCompound compound, String key,
-      Collection<BlockPos> positions) {
-    int[] packed = new int[positions.size() * 2];
-    int i = 0;
-    for (BlockPos pos : positions) {
-      long l = pos.toLong();
-      packed[i++] = (int) (l >>> 32);
-      packed[i++] = (int) l;
-    }
-    compound.setIntArray(key, packed);
   }
 
   @Override

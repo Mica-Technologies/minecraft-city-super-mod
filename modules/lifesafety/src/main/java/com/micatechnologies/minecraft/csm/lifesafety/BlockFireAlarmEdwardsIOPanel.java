@@ -16,12 +16,6 @@ import net.minecraft.world.IBlockAccess;
 public class BlockFireAlarmEdwardsIOPanel extends BlockFireAlarmControlPanel {
 
   /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  /**
    * The cabinet: 15.6 wide by 26 tall (1.625 blocks, rising into the block above) by 3 deep,
    * centred on the wall. A real iO64 is 0.6 as wide as it is tall; any taller at that ratio would
    * be wider than the block.
@@ -29,25 +23,8 @@ public class BlockFireAlarmEdwardsIOPanel extends BlockFireAlarmControlPanel {
   private static final AxisAlignedBB BOX =
       new AxisAlignedBB(0.0125, 0.0, 0.8125, 0.9875, 1.625, 1.0);
 
-  private final String registryName;
-
   public BlockFireAlarmEdwardsIOPanel(String registryName) {
-    this(initRegistryName(registryName), registryName);
-  }
-
-  private BlockFireAlarmEdwardsIOPanel(Void ignored, String registryName) {
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    super(registryName);
   }
 
   @Override

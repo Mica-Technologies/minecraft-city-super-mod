@@ -25,8 +25,8 @@ import net.minecraft.world.World;
 
 public abstract class AbstractBlockFireAlarmSounder extends AbstractBlockRotatableNSEWUD {
 
-  public AbstractBlockFireAlarmSounder() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+  public AbstractBlockFireAlarmSounder(String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   /**

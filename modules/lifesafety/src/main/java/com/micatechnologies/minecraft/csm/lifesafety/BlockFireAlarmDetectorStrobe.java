@@ -19,40 +19,16 @@ import net.minecraft.world.World;
 public class BlockFireAlarmDetectorStrobe extends AbstractBlockFireAlarmDetector
     implements IStrobeBlock {
 
-  /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final float[] strobeLensFrom;
   private final float[] strobeLensTo;
 
   public BlockFireAlarmDetectorStrobe(String registryName, AxisAlignedBB boundingBox,
       float[] strobeLensFrom, float[] strobeLensTo) {
-    this(initRegistryName(registryName), registryName, boundingBox, strobeLensFrom,
-        strobeLensTo);
-  }
-
-  private BlockFireAlarmDetectorStrobe(Void ignored, String registryName,
-      AxisAlignedBB boundingBox, float[] strobeLensFrom, float[] strobeLensTo) {
-    this.registryName = registryName;
+    super(registryName);
     this.boundingBox = boundingBox;
     this.strobeLensFrom = strobeLensFrom;
     this.strobeLensTo = strobeLensTo;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

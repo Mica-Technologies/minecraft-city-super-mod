@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.client.util.ITooltipFlag;
@@ -51,7 +52,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
       }
       setSelectedPanel(stack, pos, world);
       setCorner(stack, null);
-      say(world, player, "Area linking to the fire alarm control panel at " + describe(pos)
+      say(world, player, "Area linking to the fire alarm control panel at " + CsmText.brackets(pos)
           + ". Click two opposite corners of the building.");
       return EnumActionResult.SUCCESS;
     }
@@ -84,7 +85,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
         && world.getBlockState(pos).getBlock() instanceof BlockResidentialAlarm) {
       setSelectedPanel(stack, pos, world);
       say(world, player, "Area interconnecting smoke and CO alarms with the alarm at "
-          + describe(pos) + ". Click two opposite corners of the home.");
+          + CsmText.brackets(pos) + ". Click two opposite corners of the home.");
       return EnumActionResult.SUCCESS;
     }
     boolean residential = panelPos != null && panelTe instanceof TileEntityFireAlarmSensor
@@ -99,7 +100,7 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     BlockPos corner = getCorner(stack);
     if (corner == null) {
       setCorner(stack, pos);
-      say(world, player, "First corner at " + describe(pos)
+      say(world, player, "First corner at " + CsmText.brackets(pos)
           + ". Click the opposite corner; sneak-click it to unlink instead.");
       return EnumActionResult.SUCCESS;
     }
@@ -139,8 +140,9 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
                   + FireAlarmZones.describeZone(zone);
         }
         say(world, player, text
-            + " (" + FireAlarmAreaLink.volume(corner, pos) + " blocks from " + describe(corner)
-            + " to " + describe(pos) + ")");
+            + " (" + FireAlarmAreaLink.volume(corner, pos) + " blocks from "
+            + CsmText.brackets(corner)
+            + " to " + CsmText.brackets(pos) + ")");
       } catch (IllegalArgumentException tooBig) {
         say(world, player, tooBig.getMessage());
       }
@@ -173,10 +175,11 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     list.add("Or click a smoke or CO alarm first to interconnect a home");
     list.add("Zone: " + FireAlarmZones.describeZone(getZone(stack)));
     BlockPos selected = getSelectedPanel(stack);
-    list.add(selected == null ? "No panel selected" : "Panel selected at " + describe(selected));
+    list.add(selected == null ? "No panel selected"
+        : "Panel selected at " + CsmText.brackets(selected));
     BlockPos corner = getCorner(stack);
     if (corner != null) {
-      list.add("First corner at " + describe(corner));
+      list.add("First corner at " + CsmText.brackets(corner));
     }
   }
 
@@ -200,10 +203,6 @@ public class ItemFireAlarmAreaLinker extends ItemFireAlarmLinker {
     if (!world.isRemote) {
       player.sendMessage(new TextComponentString(text));
     }
-  }
-
-  private static String describe(BlockPos pos) {
-    return "(" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")";
   }
 
   @Override

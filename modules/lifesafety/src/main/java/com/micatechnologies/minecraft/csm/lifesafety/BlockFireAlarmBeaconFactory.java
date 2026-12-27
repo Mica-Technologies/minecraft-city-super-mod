@@ -23,14 +23,6 @@ import net.minecraft.world.World;
 public class BlockFireAlarmBeaconFactory extends AbstractBlockFireAlarmSounder
     implements ICsmTileEntityProvider, IStrobeBlock {
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final float[] strobeLensFrom;
   private final float[] strobeLensTo;
@@ -38,31 +30,11 @@ public class BlockFireAlarmBeaconFactory extends AbstractBlockFireAlarmSounder
 
   public BlockFireAlarmBeaconFactory(String registryName, AxisAlignedBB boundingBox,
       float[] strobeLensFrom, float[] strobeLensTo, float[] strobeColor) {
-    this(initRegistryName(registryName), registryName, boundingBox, strobeLensFrom, strobeLensTo,
-        strobeColor);
-  }
-
-  private BlockFireAlarmBeaconFactory(Void ignored, String registryName,
-      AxisAlignedBB boundingBox, float[] strobeLensFrom, float[] strobeLensTo,
-      float[] strobeColor) {
-    this.registryName = registryName;
+    super(registryName);
     this.boundingBox = boundingBox;
     this.strobeLensFrom = strobeLensFrom;
     this.strobeLensTo = strobeLensTo;
     this.strobeColor = strobeColor;
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   @Override

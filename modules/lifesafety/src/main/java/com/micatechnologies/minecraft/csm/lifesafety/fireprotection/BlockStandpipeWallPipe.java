@@ -132,9 +132,6 @@ public class BlockStandpipeWallPipe extends AbstractBlockRotatableNSEW {
     }
   }
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final float radius;
   private final Fitting fitting;
   /** The fitting's body, facing north, in blocks; {@code null} for plain pipe. */
@@ -149,27 +146,15 @@ public class BlockStandpipeWallPipe extends AbstractBlockRotatableNSEW {
    */
   public BlockStandpipeWallPipe(String registryName, float radius, Fitting fitting,
       @Nullable AxisAlignedBB fittingBox) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2.0F, 6.0F, 0.0F, 0);
     this.radius = radius;
     this.fitting = fitting;
     this.fittingBox = fittingBox;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(UP, false).withProperty(DOWN, false).withProperty(LEFT, false)
         .withProperty(RIGHT, false).withProperty(FRONT, false).withProperty(JOINT, false)
         .withProperty(FLOOR, false).withProperty(CEILING, false)
         .withProperty(CORNER, Corner.NONE));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   public Fitting getFitting() {

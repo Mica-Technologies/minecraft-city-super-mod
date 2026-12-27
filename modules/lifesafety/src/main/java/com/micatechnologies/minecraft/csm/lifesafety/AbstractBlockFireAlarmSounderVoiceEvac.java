@@ -12,6 +12,10 @@ import net.minecraft.block.state.IBlockState;
 
 public abstract class AbstractBlockFireAlarmSounderVoiceEvac extends AbstractBlockFireAlarmSounder {
 
+  protected AbstractBlockFireAlarmSounderVoiceEvac(String registryName) {
+    super(registryName);
+  }
+
   @Override
   public String getSoundResourceName(IBlockState blockState) {
     return null;

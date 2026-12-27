@@ -7,8 +7,8 @@ import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -250,10 +250,11 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     trouble = compound.getBoolean(troubleKey);
     acknowledgedUnknown = Math.max(0, compound.getInteger(troubleAcknowledgedKey));
     acknowledgedMissing.clear();
-    readPositions(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
+    acknowledgedMissing.addAll(
+        SerializationUtils.getPositionInts(compound, troubleAcknowledgedPosKey));
     reportedDevices.clear();
     if (alarm) {
-      readPositions(compound, reportedDevicesKey, reportedDevices);
+      reportedDevices.addAll(SerializationUtils.getPositionInts(compound, reportedDevicesKey));
     }
 
     int[] origin = compound.getIntArray(alarmOriginPosKey);
@@ -261,7 +262,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     alarmOriginName = compound.getString(alarmOriginNameKey);
 
     initiatingDevices.clear();
-    readPositions(compound, initiatingDevicesKey, initiatingDevices);
+    initiatingDevices.addAll(SerializationUtils.getPositionInts(compound, initiatingDevicesKey));
 
     connectedAppliances.clear();
     String appliancesBlob = null;
@@ -273,7 +274,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     if (appliancesBlob != null) {
       readAppliancesText(appliancesBlob);
     } else {
-      readPositions(compound, connectedAppliancesKey, connectedAppliances);
+      connectedAppliances.addAll(
+          SerializationUtils.getPositionInts(compound, connectedAppliancesKey));
     }
     compound.removeTag(connectedAppliancesTextKey);
 
@@ -284,20 +286,10 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     compound.removeTag(appliancesListKey);
 
     linkedBoosters.clear();
-    int[] boosters = compound.getIntArray(boostersKey);
-    for (int i = 0; i + 2 < boosters.length; i += 3) {
-      linkedBoosters.add(new BlockPos(boosters[i], boosters[i + 1], boosters[i + 2]));
-    }
+    linkedBoosters.addAll(SerializationUtils.getPositionInts(compound, boostersKey));
 
     applianceZones.clear();
-    int[] zones = compound.getIntArray(applianceZonesKey);
-    for (int i = 0; i + 3 < zones.length; i += 4) {
-      BlockPos bp = new BlockPos(zones[i], zones[i + 1], zones[i + 2]);
-      int zone = FireAlarmZones.clamp(zones[i + 3]);
-      if (zone != FireAlarmZones.GENERAL && connectedAppliances.contains(bp)) {
-        applianceZones.put(bp, zone);
-      }
-    }
+    FireAlarmZones.readNbt(compound, applianceZonesKey, connectedAppliances, applianceZones);
     // An alarm saved before zones sounded everything, so it still does
     alarmZones = compound.hasKey(alarmZonesKey) ? compound.getInteger(alarmZonesKey)
         & FireAlarmZones.ALL : 0;
@@ -351,25 +343,6 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
           "Fire alarm control panel at {} had {} appliance positions that could not be read; "
               + "they were skipped", getPos(), malformed);
     }
-  }
-
-  private static void readPositions(NBTTagCompound compound, String key, Collection<BlockPos> to) {
-    int[] flat = compound.getIntArray(key);
-    for (int i = 0; i + 2 < flat.length; i += 3) {
-      to.add(new BlockPos(flat[i], flat[i + 1], flat[i + 2]));
-    }
-  }
-
-  private static void writePositions(NBTTagCompound compound, String key,
-      Collection<BlockPos> positions) {
-    int[] flat = new int[positions.size() * 3];
-    int i = 0;
-    for (BlockPos bp : positions) {
-      flat[i++] = bp.getX();
-      flat[i++] = bp.getY();
-      flat[i++] = bp.getZ();
-    }
-    compound.setIntArray(key, flat);
   }
 
   /**
@@ -521,7 +494,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       compound.setInteger(troubleAcknowledgedKey, acknowledgedUnknown);
     }
     if (!acknowledgedMissing.isEmpty()) {
-      writePositions(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
+      SerializationUtils.setPositionInts(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
     }
     if (alarmOriginPos != null) {
       compound.setIntArray(alarmOriginPosKey, new int[] {alarmOriginPos.getX(),
@@ -529,33 +502,16 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       compound.setString(alarmOriginNameKey, alarmOriginName);
     }
     if (!initiatingDevices.isEmpty()) {
-      writePositions(compound, initiatingDevicesKey, initiatingDevices);
+      SerializationUtils.setPositionInts(compound, initiatingDevicesKey, initiatingDevices);
     }
 
-    writePositions(compound, connectedAppliancesKey, connectedAppliances);
+    SerializationUtils.setPositionInts(compound, connectedAppliancesKey, connectedAppliances);
 
     if (!linkedBoosters.isEmpty()) {
-      int[] boosters = new int[linkedBoosters.size() * 3];
-      for (int i = 0; i < linkedBoosters.size(); i++) {
-        BlockPos bp = linkedBoosters.get(i);
-        boosters[i * 3] = bp.getX();
-        boosters[i * 3 + 1] = bp.getY();
-        boosters[i * 3 + 2] = bp.getZ();
-      }
-      compound.setIntArray(boostersKey, boosters);
+      SerializationUtils.setPositionInts(compound, boostersKey, linkedBoosters);
     }
 
-    if (!applianceZones.isEmpty()) {
-      int[] zones = new int[applianceZones.size() * 4];
-      int i = 0;
-      for (Map.Entry<BlockPos, Integer> e : applianceZones.entrySet()) {
-        zones[i++] = e.getKey().getX();
-        zones[i++] = e.getKey().getY();
-        zones[i++] = e.getKey().getZ();
-        zones[i++] = e.getValue();
-      }
-      compound.setIntArray(applianceZonesKey, zones);
-    }
+    FireAlarmZones.writeNbt(compound, applianceZonesKey, applianceZones);
     if (alarm) {
       compound.setInteger(alarmZonesKey, alarmZones);
       if (alarmOriginZone != FireAlarmZones.GENERAL) {
@@ -565,7 +521,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
         compound.setBoolean(carbonMonoxideKey, true);
       }
       if (!reportedDevices.isEmpty()) {
-        writePositions(compound, reportedDevicesKey, reportedDevices);
+        SerializationUtils.setPositionInts(compound, reportedDevicesKey, reportedDevices);
       }
     }
     return compound;
