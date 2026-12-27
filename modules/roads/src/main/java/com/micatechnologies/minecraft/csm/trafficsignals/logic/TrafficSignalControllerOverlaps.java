@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Class representation of a traffic signal controller's overlaps. Overlaps are used to determine
@@ -25,6 +27,9 @@ import net.minecraft.util.math.BlockPos;
 public class TrafficSignalControllerOverlaps {
 
   // region: Static/Constant Fields
+
+  private static final Logger LOGGER =
+      LogManager.getLogger(TrafficSignalControllerOverlaps.class);
 
   // endregion
 
@@ -60,8 +65,21 @@ public class TrafficSignalControllerOverlaps {
 
     // Deserialize overlaps
     for (String key : nbt.getKeySet()) {
-      overlaps.overlaps.put(BlockPos.fromLong(Long.parseLong(key)),
-          SerializationUtils.getBlockPosListFromBlockPosNBTArray(nbt.getTag(key)));
+      BlockPos source;
+      try {
+        source = BlockPos.fromLong(Long.parseLong(key));
+      } catch (NumberFormatException e) {
+        // One stray key must not stop the whole controller from loading.
+        LOGGER.warn("Traffic signal controller overlaps: ignoring key \"" + key
+            + "\", which is not a block position.");
+        continue;
+      }
+      List<BlockPos> targets =
+          SerializationUtils.getBlockPosListFromBlockPosNBTArray(nbt.getTag(key));
+      // An entry with no targets does nothing; older versions could leave one behind.
+      if (!targets.isEmpty()) {
+        overlaps.overlaps.put(source, targets);
+      }
     }
 
     // Return the overlaps object
@@ -193,6 +211,9 @@ public class TrafficSignalControllerOverlaps {
     for (Map.Entry<BlockPos, List<BlockPos>> entry : overlaps.entrySet()) {
       entry.getValue().remove(overlapSource);
     }
+
+    // A source whose last target went is no longer an overlap
+    overlaps.values().removeIf(List::isEmpty);
 
     return removedOverlaps;
   }

@@ -10,9 +10,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
- * Server-side handler for {@link MileMarkerConfigPacket}: checks reach, then hands every value to
- * the tile entity, which clamps each to the plate the block is -- so a crafted packet can only
- * ever produce a legend the plate has room for.
+ * Server-side handler for {@link MileMarkerConfigPacket}: checks the player may edit
+ * here, then hands every value to the tile entity, which clamps each to the plate the block is --
+ * so a crafted packet can only ever produce a legend the plate has room for.
  *
  * @since 2026.9
  */
@@ -23,7 +23,7 @@ public class MileMarkerConfigPacketHandler
   public IMessage onMessage(MileMarkerConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       Block block = player.world.getBlockState(message.getPos()).getBlock();

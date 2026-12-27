@@ -119,14 +119,18 @@ public class BlockPreemptBeacon extends AbstractPoweredBlockRotatableNSEWUD
     return "tileentitytrafficbeaconpreempt";
   }
 
+  /** The lens box's corners, shared: the renderer asks for them on every lit frame. */
+  private static final float[] LENS_FROM = {6.0f, -1.5f, 6.5f};
+  private static final float[] LENS_TO = {9.0f, 2.5f, 9.5f};
+
   @Override
   public float[] getBeaconLensFrom() {
-    return new float[]{6.0f, -1.5f, 6.5f};
+    return LENS_FROM;
   }
 
   @Override
   public float[] getBeaconLensTo() {
-    return new float[]{9.0f, 2.5f, 9.5f};
+    return LENS_TO;
   }
 
   @Override

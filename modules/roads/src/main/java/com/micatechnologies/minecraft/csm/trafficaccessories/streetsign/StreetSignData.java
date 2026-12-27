@@ -235,7 +235,9 @@ public class StreetSignData extends StreetSignLegend {
   }
 
   public void setTextScale(float textScale) {
-    this.textScale = Math.max(MIN_TEXT_SCALE, Math.min(MAX_TEXT_SCALE, textScale));
+    // NaN passes straight through min and max, and cannot be written back to JSON.
+    this.textScale = Float.isNaN(textScale) ? 1.0f
+        : Math.max(MIN_TEXT_SCALE, Math.min(MAX_TEXT_SCALE, textScale));
   }
 
   // ------------------------------------------------------------------- size floors ----
@@ -320,9 +322,13 @@ public class StreetSignData extends StreetSignLegend {
       if (data == null) {
         return new StreetSignData();
       }
-      // Gson bypasses the setters: repair an out-of-range colour index here, so the stored
-      // value reads back as the colour actually drawn.
+      // Gson bypasses the setters: repair out-of-range values here, so what is stored reads
+      // back as what is actually drawn.
       data.signColor = GuideSignColor.sanitize(data.signColor);
+      data.setBorderWidth(data.borderWidth);
+      data.setTextScale(data.textScale);
+      data.setMinWidth(data.minWidth);
+      data.setMinHeight(data.minHeight);
       data.sanitizeLegend();
       if (data.lowerBlade != null) {
         data.lowerBlade.sanitizeLegend();

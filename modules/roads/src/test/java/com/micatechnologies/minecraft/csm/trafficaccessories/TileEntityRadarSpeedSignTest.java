@@ -53,6 +53,21 @@ class TileEntityRadarSpeedSignTest {
   }
 
   @Test
+  void aLoadRemembersTheRedstoneOutputTheSignWasSavedWith() {
+    // Otherwise an empty zone after a load looks like no change, and wire saved lit stays lit.
+    TileEntityRadarSpeedSign sign = new TileEntityRadarSpeedSign();
+    NBTTagCompound compound = sign.writeNBT(new NBTTagCompound());
+    compound.setInteger("rdg", 90);
+    sign.readNBT(compound);
+    assertTrue(sign.isOverLimit());
+    assertTrue(sign.lastPowered);
+
+    compound.setInteger("rdg", 0);
+    sign.readNBT(compound);
+    assertFalse(sign.lastPowered);
+  }
+
+  @Test
   void multiplierIndexOutOfRangeIsClampedRatherThanThrowing() {
     // The index reaches this from NBT, so a hand-edited or corrupt value must not crash a
     // chunk load.

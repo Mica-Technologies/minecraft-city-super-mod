@@ -141,25 +141,27 @@ class TrafficSignalControllerCircuitsTest {
 
   // endregion
 
-  // region: getCircuit out-of-bounds creates new circuit
+  // region: getCircuit out-of-bounds
 
   @Test
-  void getCircuitOutOfBoundsCreatesNew() {
+  void getCircuitOutOfBoundsChangesNothing() {
     TrafficSignalControllerCircuits circuits = new TrafficSignalControllerCircuits();
-    assertEquals(0, circuits.getCircuitCount());
-
-    TrafficSignalControllerCircuit created = circuits.getCircuit(5);
-    assertNotNull(created);
-    // The new circuit gets added to the list
-    assertEquals(1, circuits.getCircuitCount());
+    assertNotNull(circuits.getCircuit(5));
+    assertNotNull(circuits.getCircuit(-1));
+    assertEquals(0, circuits.getCircuitCount(), "reading a circuit must not add one");
   }
 
   @Test
-  void getCircuitNegativeIndexCreatesNew() {
+  void getOrAddCircuitAddsTheNextOne() {
     TrafficSignalControllerCircuits circuits = new TrafficSignalControllerCircuits();
-    TrafficSignalControllerCircuit created = circuits.getCircuit(-1);
-    assertNotNull(created);
-    assertEquals(1, circuits.getCircuitCount());
+    TrafficSignalControllerCircuit first = circuits.getOrAddCircuit(0);
+    assertSame(first, circuits.getOrAddCircuit(0));
+    assertEquals(2, circuits.resolveCircuitNumber(7), "a number past the end makes the next one");
+    TrafficSignalControllerCircuit second = circuits.getOrAddCircuit(6);
+    assertEquals(2, circuits.getCircuitCount());
+    assertSame(second, circuits.getCircuit(1));
+    assertEquals(2, circuits.resolveCircuitNumber(2));
+    assertEquals(1, circuits.resolveCircuitNumber(1));
   }
 
   // endregion

@@ -247,4 +247,30 @@ class SignalVisibilityTest {
   private static Direction dir(double azimuthDeg, double elevationDeg) {
     return new Direction(azimuthDeg, elevationDeg, 10.0, false);
   }
+
+  @Test
+  void rotateAboutTurnsTheWayTheHeadIsDrawn() {
+    // A quarter turn is the west facing: the front of a head (-Z) ends up at -X.
+    double[] front = SignalVisibility.rotateAbout(8.0, 0.0, 8.0, 8.0, WEST);
+    assertEquals(0.0, front[0], EPS);
+    assertEquals(8.0, front[1], EPS);
+
+    // The pivot itself never moves, and a turn and its opposite cancel.
+    double[] pivot = SignalVisibility.rotateAbout(3.0, 5.0, 3.0, 5.0, 37.0);
+    assertEquals(3.0, pivot[0], EPS);
+    assertEquals(5.0, pivot[1], EPS);
+    double[] there = SignalVisibility.rotateAbout(1.0, 2.0, 8.0, 8.0, 22.5);
+    double[] back = SignalVisibility.rotateAbout(there[0], there[1], 8.0, 8.0, -22.5);
+    assertEquals(1.0, back[0], EPS);
+    assertEquals(2.0, back[1], EPS);
+  }
+
+  @Test
+  void twoTurnsAboutOneCentreAreOneTurn() {
+    double[] once = SignalVisibility.rotateAbout(2.0, 1.0, 8.0, 8.0, SOUTH + 45.0);
+    double[] twice = SignalVisibility.rotateAbout(2.0, 1.0, 8.0, 8.0, SOUTH);
+    twice = SignalVisibility.rotateAbout(twice[0], twice[1], 8.0, 8.0, 45.0);
+    assertEquals(once[0], twice[0], EPS);
+    assertEquals(once[1], twice[1], EPS);
+  }
 }

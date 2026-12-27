@@ -105,7 +105,7 @@ class TileEntityTrafficSignalSensorNbtTest {
     assertFalse(te.hasStandardZone());
   }
 
-  // --- Regression: a one-box sensor saves and scans exactly as before multi-box zones ---
+  // --- Regression: a one-box sensor saves exactly as before multi-box zones ---
 
   /** What the single-box writeNBT wrote: the eight corner longs and nothing else. */
   private static NBTTagCompound oldFormatOneBoxPerType() {
@@ -145,7 +145,7 @@ class TileEntityTrafficSignalSensorNbtTest {
   }
 
   @Test
-  void oneBoxScanQueriesTheSameBoxOnceAsTheOldCode() {
+  void oneBoxScanQueriesItsBoxOnce() {
     NBTTagCompound old = oldFormatOneBoxPerType();
     TileEntityTrafficSignalSensor te = new TileEntityTrafficSignalSensor();
     te.readNBT(old.copy());
@@ -153,20 +153,20 @@ class TileEntityTrafficSignalSensorNbtTest {
     String[][] keys = {{"m1", "m2"}, {"l1", "l2"}, {"p1", "p2"}, {"r1", "r2"}};
     ZoneType[] types = {ZoneType.STANDARD, ZoneType.LEFT, ZoneType.PROTECTED, ZoneType.RIGHT};
     for (int i = 0; i < types.length; i++) {
-      // The old scan: new AxisAlignedBB(corner1, corner2), one query, its size
-      AxisAlignedBB oldBox = new AxisAlignedBB(BlockPos.fromLong(old.getLong(keys[i][0])),
-          BlockPos.fromLong(old.getLong(keys[i][1])));
+      // Both corner blocks are inside on X and Z; the zone tool has already raised Y
+      AxisAlignedBB expected = new AxisAlignedBB(BlockPos.fromLong(old.getLong(keys[i][0])),
+          BlockPos.fromLong(old.getLong(keys[i][1])).add(1, 0, 1));
       AxisAlignedBB[] boxes = te.getScanBoxes(types[i]);
       assertEquals(1, boxes.length);
-      assertEquals(oldBox, boxes[0]);
+      assertEquals(expected, boxes[0]);
 
       List<AxisAlignedBB> queried = new ArrayList<>();
       int count = TileEntityTrafficSignalSensor.countDistinct(boxes, box -> {
         queried.add(box);
         return Arrays.asList(1, 2, 2, 3); // a list size, as getEntitiesWithinAABB returns
       });
-      assertEquals(4, count, "one box counts the query's size, as the old code did");
-      assertEquals(Collections.singletonList(oldBox), queried);
+      assertEquals(4, count, "one box counts the query's size");
+      assertEquals(Collections.singletonList(expected), queried);
     }
   }
 

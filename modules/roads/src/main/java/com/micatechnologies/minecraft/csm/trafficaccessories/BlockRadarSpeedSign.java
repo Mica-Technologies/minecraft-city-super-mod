@@ -16,8 +16,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * Radar speed feedback sign: the "YOUR SPEED 32" board that measures an approaching vehicle and
@@ -70,7 +68,6 @@ public class BlockRadarSpeedSign extends AbstractBlockRoadSurfaceRotatableNSEW
    * without the exemption a sign could never be selected for zone programming — the GUI would
    * open over the top of it every time.</p>
    */
-  @SideOnly(Side.CLIENT)
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing,
@@ -78,7 +75,10 @@ public class BlockRadarSpeedSign extends AbstractBlockRoadSurfaceRotatableNSEW
     if (player.getHeldItem(hand).getItem() instanceof ItemSensorZoneTool) {
       return false;
     }
-    player.openGui(Csm.instance, GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
+    // Both sides consume the click, or the server would go on to use the held item.
+    if (world.isRemote) {
+      player.openGui(Csm.instance, GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
+    }
     return true;
   }
 

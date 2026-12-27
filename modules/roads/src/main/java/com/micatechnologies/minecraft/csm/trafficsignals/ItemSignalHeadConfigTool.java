@@ -34,7 +34,7 @@ import net.minecraft.world.World;
  * @author Mica Technologies
  * @since 1.0
  */
-public class ItemSignalHeadConfigTool extends AbstractItem {
+public class ItemSignalHeadConfigTool extends AbstractItem implements ICsmSignalTool {
 
   private static final String NBT_MODE_KEY = "csm_tool_mode";
 
@@ -177,13 +177,11 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
             player.sendMessage(new TextComponentString("Sign type: " + next.getFriendlyName()));
             break;
           }
-          case CYCLE_DOOR_COLOR:
-          case CYCLE_BULB_STYLE:
-          case CYCLE_BODY_STYLE:
-          case CYCLE_ALTERNATE_FLASH:
-            player.sendMessage(new TextComponentString("Not applicable to blankout boxes."));
-            break;
           case OPEN_GUI:
+            // Handled on client side above
+            break;
+          default:
+            player.sendMessage(new TextComponentString("Not applicable to blankout boxes."));
             break;
         }
         return EnumActionResult.SUCCESS;
@@ -242,15 +240,11 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
             }
             break;
           }
-          case CYCLE_BULB_STYLE:
-          case CYCLE_BODY_STYLE:
-            player.sendMessage(new TextComponentString("Not applicable to crosswalk signals."));
-            break;
-          case CYCLE_ALTERNATE_FLASH:
-            player.sendMessage(new TextComponentString("Not applicable to crosswalk signals."));
-            break;
           case OPEN_GUI:
             // Handled on client side above
+            break;
+          default:
+            player.sendMessage(new TextComponentString("Not applicable to crosswalk signals."));
             break;
         }
         return EnumActionResult.SUCCESS;
@@ -261,7 +255,7 @@ public class ItemSignalHeadConfigTool extends AbstractItem {
         // Special case: CYCLE_SIGNAL_COLOR works on any controllable signal
         if (mode == ItemSignalHeadConfigToolMode.CYCLE_SIGNAL_COLOR
             && clickedBlock instanceof AbstractBlockControllableSignal) {
-          worldIn.setBlockState(pos, state.cycleProperty(AbstractBlockControllableSignal.COLOR));
+          AbstractBlockControllableSignal.cycleSignalColor(worldIn, pos, state);
           int newColor = worldIn.getBlockState(pos).getValue(AbstractBlockControllableSignal.COLOR);
           player.sendMessage(new TextComponentString("Signal color set to " + colorName(newColor)));
           return EnumActionResult.SUCCESS;

@@ -21,7 +21,7 @@ public class MountColorPastePacketHandler implements
   public IMessage onMessage(MountColorPastePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       TileEntity te = player.world.getTileEntity(message.getPos());

@@ -25,7 +25,7 @@ public class AdvancedSignalControllerConfigPacketHandler implements
     player.server.addScheduledTask(() -> {
       // Gate advanced programming behind reach + op/creative, consistent with opening the GUI
       // from the block. The config tool path already restricts who can reach this GUI.
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())
           || !CsmPacketUtils.isOperatorOrCreative(player)) {
         return;
       }

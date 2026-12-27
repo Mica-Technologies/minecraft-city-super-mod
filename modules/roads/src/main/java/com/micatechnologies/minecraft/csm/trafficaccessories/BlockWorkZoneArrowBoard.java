@@ -75,7 +75,7 @@ public class BlockWorkZoneArrowBoard extends BlockWorkZoneDeviceDiagonal
       ArrowBoardPattern next = player.isSneaking()
           ? board.getPattern().previous() : board.getPattern().next();
       board.setPattern(next);
-      board.markDirtySync(world, pos, state);
+      board.markDirtySync(world, pos, true);
       player.sendMessage(new TextComponentString(
           TextFormatting.YELLOW + "Arrow board: " + TextFormatting.WHITE + next.getFriendlyName()));
     }

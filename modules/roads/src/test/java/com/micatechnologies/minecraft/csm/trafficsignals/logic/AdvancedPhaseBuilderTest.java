@@ -199,6 +199,79 @@ class AdvancedPhaseBuilderTest {
     }
   }
 
+  @Nested
+  @DisplayName("right-turn compound head: the lens follows the green-arrow add-on")
+  class RightCompoundHeadTest {
+
+    private final BlockPos lens = new BlockPos(30, 0, 0);
+    private final BlockPos arrow = new BlockPos(31, 0, 0);
+    private final BlockPos bimodal = new BlockPos(32, 0, 0);
+
+    private TrafficSignalPhase build(TrafficSignalPhaseMovement movement, boolean byOverlap,
+        VehInterval interval) {
+      TrafficSignalControllerCircuits circuits = new TrafficSignalControllerCircuits();
+      TrafficSignalControllerCircuit head = new TrafficSignalControllerCircuit();
+      head.getFlashingRightSignals().add(lens);
+      head.getFlashingRightSignals().add(bimodal);
+      head.getRightSignals().add(arrow);
+      head.getRightSignals().add(bimodal);
+      circuits.addCircuit(head);
+      circuits.addCircuit(new TrafficSignalControllerCircuit());
+      TrafficSignalProgrammedPhasePlan plan = TrafficSignalProgrammedPhasePlan.createDefault();
+      plan.getPhase(2).setCircuitIndex(byOverlap ? 1 : 0);
+      plan.getPhase(2).setMovement(movement);
+      plan.getPhase(2).setEnabled(true);
+      if (byOverlap) {
+        TrafficSignalProgrammedOverlap ov = new TrafficSignalProgrammedOverlap();
+        ov.setEnabled(true);
+        ov.setOutputCircuitIndex(0);
+        ov.setOutputMovement(TrafficSignalPhaseMovement.RIGHT);
+        ov.setIncludedPhases(new int[] {2});
+        plan.getVehicleOverlaps().add(ov);
+      }
+      return AdvancedPhaseBuilder.build(null, plan, circuits,
+          new TrafficSignalControllerOverlaps(), new ServedMovementShortcut(2, interval).m, null);
+    }
+
+    private void check(TrafficSignalPhaseMovement movement, boolean byOverlap) {
+      TrafficSignalPhase green = build(movement, byOverlap, VehInterval.GREEN);
+      assertTrue(green.getOffSignals().contains(lens), "the lens is dark under a green arrow");
+      assertFalse(green.getRedSignals().contains(lens));
+      assertTrue(green.getGreenSignals().contains(arrow));
+      assertTrue(TrafficSignalPhase.isGreenIndication(
+          green.resolveVehicleSignalStates().get(bimodal)));
+
+      TrafficSignalPhase yellow = build(movement, byOverlap, VehInterval.YELLOW);
+      assertTrue(yellow.getYellowSignals().contains(lens), "the lens shows the yellow arrow");
+      assertTrue(yellow.getRedSignals().contains(arrow));
+      assertTrue(yellow.getYellowSignals().contains(bimodal));
+
+      TrafficSignalPhase red = build(movement, byOverlap, VehInterval.RED);
+      assertTrue(red.getRedSignals().contains(lens));
+      assertTrue(red.getRedSignals().contains(arrow));
+      assertTrue(TrafficSignalPhase.isRedIndication(
+          red.resolveVehicleSignalStates().get(bimodal)));
+    }
+
+    @Test
+    @DisplayName("served by a RIGHT phase")
+    void rightPhase() {
+      check(TrafficSignalPhaseMovement.RIGHT, false);
+    }
+
+    @Test
+    @DisplayName("riding with a THROUGH phase")
+    void throughPhase() {
+      check(TrafficSignalPhaseMovement.THROUGH, false);
+    }
+
+    @Test
+    @DisplayName("driven by an overlap with no permissive phases")
+    void plainOverlap() {
+      check(TrafficSignalPhaseMovement.THROUGH, true);
+    }
+  }
+
   /** Small holder so tests can build a ServedMovement without repeating the PedInterval. */
   private static final class ServedMovementShortcut {
     final RingBarrierState.ServedMovement m;

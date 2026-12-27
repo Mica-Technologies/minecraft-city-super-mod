@@ -3,7 +3,6 @@ package com.micatechnologies.minecraft.csm.streetscape;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmRoadSurfaceAware;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
-import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -114,15 +113,5 @@ public class BlockFireHydrant extends AbstractBlockRotatableNSEWUD
     AxisAlignedBB box = super.getBoundingBox(state, source, pos);
     double offset = getRoadSurfaceOffset(source, pos);
     return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
-  }
-
-  /**
-   * Redraws the hydrant when the surface below it changes.
-   */
-  @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

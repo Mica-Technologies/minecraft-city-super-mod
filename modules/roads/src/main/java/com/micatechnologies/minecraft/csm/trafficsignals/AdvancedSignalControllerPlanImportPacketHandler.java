@@ -26,7 +26,7 @@ public class AdvancedSignalControllerPlanImportPacketHandler implements
       MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (message.getPos() == null || !CsmPacketUtils.canPlayerReach(player, message.getPos())
+      if (message.getPos() == null || !CsmPacketUtils.mayEdit(player, message.getPos())
           || !CsmPacketUtils.isOperatorOrCreative(player)) {
         return;
       }

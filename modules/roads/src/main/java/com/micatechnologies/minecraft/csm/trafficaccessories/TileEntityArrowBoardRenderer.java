@@ -189,6 +189,8 @@ public class TileEntityArrowBoardRenderer
     }
     if (list != CsmDisplayListCache.NO_LIST) {
       GL11.glCallList(list);
+      // A direct draw resets the colour cache after its colour array; a replay does not.
+      GlStateManager.resetColor();
     } else {
       // The driver refused a list name: draw directly rather than calling list 0.
       drawBody(pattern, stage, combinedLight);
@@ -225,6 +227,7 @@ public class TileEntityArrowBoardRenderer
       }
       if (list != CsmDisplayListCache.NO_LIST) {
         GL11.glCallList(list);
+        GlStateManager.resetColor();
       } else {
         // The driver refused a list name: draw directly rather than calling list 0.
         drawGlow(pattern, stage);

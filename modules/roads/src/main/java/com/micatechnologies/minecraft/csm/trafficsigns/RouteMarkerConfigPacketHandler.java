@@ -23,7 +23,7 @@ public class RouteMarkerConfigPacketHandler
   public IMessage onMessage(RouteMarkerConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       TileEntity te = player.world.getTileEntity(message.getPos());
@@ -31,8 +31,8 @@ public class RouteMarkerConfigPacketHandler
         return;
       }
       TileEntityDynamicRouteMarkerSign sign = (TileEntityDynamicRouteMarkerSign) te;
-      sign.setShield(GuideSignShieldType.fromOrdinal(message.getShieldOrdinal()));
-      sign.setRouteNumber(message.getRouteNumber());
+      sign.configure(GuideSignShieldType.fromOrdinal(message.getShieldOrdinal()),
+          message.getRouteNumber());
     });
     return null;
   }

@@ -10,8 +10,6 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBody
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 
 /**
@@ -29,7 +27,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
     private CrosswalkMountType mountType = CrosswalkMountType.BASE;
     private TrafficSignalBodyTilt bodyTilt = TrafficSignalBodyTilt.NONE;
     private CrosswalkBulbType bulbType = CrosswalkBulbType.WORDED;
-    private boolean dirty = true;
     private boolean powerLossOff = true;
 
     // endregion
@@ -85,7 +82,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     @Override
     public void readNBT( NBTTagCompound compound ) {
-        long appearanceBefore = appearanceKey();
         bodyColor = TrafficSignalBodyColor.fromNBT(
             readInt( compound, NBT_BODY_COLOR, LEGACY_NBT_BODY_COLOR ) );
         visorColor = TrafficSignalBodyColor.fromNBT(
@@ -121,28 +117,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         compound.removeTag( LEGACY_NBT_MEASURE_TICKS );
         compound.removeTag( LEGACY_NBT_VERIFYING );
         compound.removeTag( LEGACY_NBT_VERIFY_TICKS );
-
-        // The dirty flag discards all three of the renderer's caches for this position. The
-        // countdown and the face are already keyed on the value and aspect they show, so the flag
-        // is needed only when the housing, visor or bulb type changed -- not for the countdown
-        // packet that arrives once a second through every clearance.
-        if ( appearanceKey() != appearanceBefore ) {
-            dirty = true;
-        }
-    }
-
-    /** Packs every field the compiled geometry depends on beyond what the render keys hold. */
-    private long appearanceKey() {
-        return ordinalOf( bodyColor )
-            | ( ordinalOf( visorColor ) << 8 )
-            | ( ordinalOf( visorType ) << 16 )
-            | ( ordinalOf( mountType ) << 24 )
-            | ( ordinalOf( bodyTilt ) << 32 )
-            | ( ordinalOf( bulbType ) << 40 );
-    }
-
-    private static long ordinalOf( Enum<?> value ) {
-        return value == null ? 0xFFL : value.ordinal() & 0xFFL;
     }
 
     private static int readInt( NBTTagCompound compound, String key, String legacyKey ) {
@@ -190,16 +164,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         compound.setBoolean( NBT_VERIFYING, verifying );
         compound.setInteger( NBT_VERIFY_TICKS, verifyTicks );
         return compound;
-    }
-
-    // endregion
-
-    // region Data Packet Handling
-
-    @Override
-    public void onDataPacket( NetworkManager networkManager, SPacketUpdateTileEntity pkt ) {
-        // readNBT sets the dirty flag when, and only when, the compiled geometry changed.
-        super.onDataPacket( networkManager, pkt );
     }
 
     // endregion
@@ -259,7 +223,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setBodyColor( TrafficSignalBodyColor color ) {
         this.bodyColor = color;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -267,7 +230,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setVisorColor( TrafficSignalBodyColor color ) {
         this.visorColor = color;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -275,7 +237,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setVisorType( CrosswalkVisorType type ) {
         this.visorType = type;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -283,7 +244,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setMountType( CrosswalkMountType type ) {
         this.mountType = type;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -291,7 +251,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setBodyTilt( TrafficSignalBodyTilt tilt ) {
         this.bodyTilt = tilt;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -299,7 +258,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setBulbType( CrosswalkBulbType type ) {
         this.bulbType = type;
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -331,7 +289,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         if ( isDouble ) {
             this.bulbType = bulbType;
         }
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -350,7 +307,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public TrafficSignalBodyColor getNextBodyPaintColor() {
         bodyColor = bodyColor.getNextColor();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -359,7 +315,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public TrafficSignalBodyColor getNextVisorPaintColor() {
         visorColor = visorColor.getNextColor();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -368,7 +323,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public CrosswalkVisorType getNextVisorType() {
         visorType = visorType.getNextVisorType();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -377,7 +331,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public CrosswalkMountType getNextMountType() {
         mountType = mountType.getNextMountType();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -386,7 +339,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public TrafficSignalBodyTilt getNextBodyTilt() {
         bodyTilt = bodyTilt.getNextTilt();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -395,7 +347,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public CrosswalkBulbType getNextBulbType() {
         bulbType = bulbType.getNextBulbType();
-        dirty = true;
         if ( world != null && !world.isRemote ) {
             markDirtySync( world, pos, true );
         }
@@ -404,11 +355,7 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     // endregion
 
-    // region Dirty Flag (for renderer display list caching)
-
-    public boolean isStateDirty() {
-        return dirty;
-    }
+    // region Power Loss
 
     public boolean isPowerLossOff() {
         return powerLossOff;
@@ -416,10 +363,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public void setPowerLossOff( boolean powerLossOff ) {
         this.powerLossOff = powerLossOff;
-    }
-
-    public void clearDirtyFlag() {
-        dirty = false;
     }
 
     // endregion
@@ -550,34 +493,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     // endregion
 
-
-  /**
-   * Releases this position's cached display list when the tile entity goes away -- block broken,
-   * block replaced, or the tile entity otherwise invalidated.
-   *
-   * <p>Without this (and {@link #onChunkUnload()}), the renderer's cache kept the entry and its
-   * OpenGL list handle for the rest of the session: the handle holds driver and GPU memory, not
-   * just heap, so touring a large city accumulated one per block ever rendered.</p>
-   */
-  @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityCrosswalkSignalNewRenderer.cleanupDisplayList(pos);
-    }
-  }
-
-  /**
-   * Releases this position's cached display list when the chunk unloads. This is the common case
-   * -- a player walking away from a block, rather than breaking it.
-   */
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityCrosswalkSignalNewRenderer.cleanupDisplayList(pos);
-    }
-  }
 
     /**
      * No baked model reads this tile entity -- only its special renderer, which reads it every

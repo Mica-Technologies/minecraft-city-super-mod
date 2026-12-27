@@ -388,8 +388,8 @@ public class BlockControllableSignal extends AbstractBlockControllableSignalHead
     if (!(state.getBlock() instanceof AbstractBlockControllableSignalHead)) return false;
     AbstractBlockControllableSignalHead block =
         (AbstractBlockControllableSignalHead) state.getBlock();
-    // Must be horizontal and NOT an addon itself
-    return block.isHorizontal()
+    // Must be horizontal, by its block or by its own setting, and NOT an addon itself
+    return neighbourIsHorizontal(block, world, pos)
         && !(block instanceof BlockControllableSignal && ((BlockControllableSignal) block).addon);
   }
 

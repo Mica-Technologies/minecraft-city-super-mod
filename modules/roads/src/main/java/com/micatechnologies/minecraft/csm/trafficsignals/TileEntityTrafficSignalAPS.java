@@ -169,6 +169,12 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
   private int currentWalkSoundLen = 0;
 
   /**
+   * The world time the walk (or clearance) sound was started, which its repeats are counted from.
+   * Not saved: a button that loads mid-phase starts the sound again.
+   */
+  private long walkCycleStart = 0L;
+
+  /**
    * Whether the locate tone is currently active (sent per-interval for sync).
    */
   private boolean locateToneActive = false;
@@ -238,7 +244,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       if (storedCrosswalkSoundIndex >= 0 && storedCrosswalkSoundIndex < soundSchemes.length) {
         crosswalkSoundIndex = storedCrosswalkSoundIndex;
       } else {
-        LOGGER.error("Invalid crosswalk sound index: " + crosswalkSoundIndex
+        LOGGER.error("Invalid crosswalk sound index: " + storedCrosswalkSoundIndex
             + " for crosswalk button tile entity " + "at [X: " + pos.getX() + ", Y: " + pos.getY()
             + ", Z: " + pos.getZ() + "]. Reverting to default (0).");
         crosswalkSoundIndex = 0;
@@ -254,7 +260,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
         crosswalkSoundLastPlayedTime = storedCrosswalkSoundLastPlayedTime;
       } else {
         LOGGER.error(
-            "Invalid crosswalk sound last played time: " + crosswalkSoundLastPlayedTime
+            "Invalid crosswalk sound last played time: " + storedCrosswalkSoundLastPlayedTime
                 + " for crosswalk button tile entity " + "at [X: " + pos.getX() + ", Y: "
                 + pos.getY() + ", Z: " + pos.getZ() + "]. Reverting to default (0).");
         crosswalkSoundLastPlayedTime = 0;
@@ -269,7 +275,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       if (storedCrosswalkLastPressTime >= 0) {
         crosswalkLastPressTime = storedCrosswalkLastPressTime;
       } else {
-        LOGGER.error("Invalid crosswalk last pressed time: " + crosswalkLastPressTime
+        LOGGER.error("Invalid crosswalk last pressed time: " + storedCrosswalkLastPressTime
             + " for crosswalk button tile entity " + "at [X: " + pos.getX() + ", Y: " + pos.getY()
             + ", Z: " + pos.getZ() + "]. Reverting to default (0).");
         crosswalkLastPressTime = 0;
@@ -285,7 +291,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
           && storedCrosswalkArrowOrientation <= CROSSWALK_ARROW_ORIENTATION_MAX) {
         crosswalkArrowOrientation = storedCrosswalkArrowOrientation;
       } else {
-        LOGGER.error("Invalid crosswalk arrow orientation: " + crosswalkArrowOrientation
+        LOGGER.error("Invalid crosswalk arrow orientation: " + storedCrosswalkArrowOrientation
             + " for crosswalk button tile entity " + "at [X: " + pos.getX() + ", Y: " + pos.getY()
             + ", Z: " + pos.getZ() + "]. Reverting to default (0).");
         crosswalkArrowOrientation = 0;
@@ -635,6 +641,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       }
       locateToneActive = false;
       lastSoundColorState = blockColor;
+      walkCycleStart = world.getTotalWorldTime();
 
       // Start walk sound on transition to GREEN (one-shot, server controls cycle timing)
       if (blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_GREEN) {
@@ -660,14 +667,14 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
 
     // Server-controlled walk sound cycling: resend the one-shot start packet at each
     // lenOfWalkSound interval. The client handler stops the old sound (which is in its
-    // baked-silence tail by now) and starts a fresh one. This gives precise loop timing
-    // from the server tick counter, avoids client-side repeat timing drift, and ensures
-    // newly loaded clients pick up the sound within one cycle. A clearance sound loops the
-    // same way.
+    // baked-silence tail by now) and starts a fresh one. Cycles count from the start of the
+    // phase, so the first message is never cut off, and buttons whose phase changed together
+    // stay together. This gives precise loop timing from the server tick counter, avoids
+    // client-side repeat timing drift, and ensures newly loaded clients pick up the sound
+    // within one cycle. A clearance sound loops the same way.
     if ((blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_GREEN || clearanceLoop)
         && currentWalkSound != null
-        && currentWalkSoundLen > 0
-        && world.getTotalWorldTime() % currentWalkSoundLen == 0) {
+        && isWalkRepeatDue(world.getTotalWorldTime(), walkCycleStart, currentWalkSoundLen)) {
       playSoundOnChannel(getChannel(), currentWalkSound, false);
     }
 
@@ -684,6 +691,20 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
             getCrosswalkSound().getLocateSound().getSoundLocation().toString(), false);
       }
     }
+  }
+
+  /**
+   * Whether the walk or clearance sound is to be played again on this tick: once every
+   * {@code length} ticks after it was started, and not on the tick that started it.
+   *
+   * @param now    the world time
+   * @param start  the world time the sound was started
+   * @param length the sound's length in ticks; zero or less never repeats
+   *
+   * @return {@code true} when a repeat is due
+   */
+  static boolean isWalkRepeatDue(long now, long start, int length) {
+    return length > 0 && now > start && (now - start) % length == 0;
   }
 
   /**

@@ -2,16 +2,15 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPSEuro;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
@@ -34,12 +33,12 @@ import net.minecraft.world.World;
  * @author Mica Technologies
  * @since 1.0
  */
-public class ItemSignalConfigurationTool extends AbstractItem {
+public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSignalTool {
 
   private static final String NBT_MODE_KEY = "csm_tool_mode";
 
-  private final Map<UUID, BlockPos> posMap1 = new HashMap<>();
-  private final Map<UUID, BlockPos> posMap2 = new HashMap<>();
+  private final CsmLinkerSelection overlapControllerSelection = new CsmLinkerSelection();
+  private final CsmLinkerSelection overlapSourceSelection = new CsmLinkerSelection();
 
   @Override
   public EnumActionResult onItemUse(EntityPlayer player,
@@ -67,7 +66,8 @@ public class ItemSignalConfigurationTool extends AbstractItem {
     // OPEN_GUI mode must run on client side (GuiScreen has no server Container)
     if (worldIn.isRemote && !player.isSneaking()
         && getMode(heldStack) == ItemSignalConfigurationToolMode.OPEN_GUI
-        && worldIn.getBlockState(pos).getBlock() instanceof BlockTrafficSignalController) {
+        && worldIn.getBlockState(pos).getBlock() instanceof BlockTrafficSignalController
+        && CsmPacketUtils.isOperatorOrCreative(player)) {
       // Open visual timeline editor (GUI ID 5)
       player.openGui(Csm.instance, 5, worldIn, pos.getX(), pos.getY(), pos.getZ());
       return EnumActionResult.SUCCESS;
@@ -76,6 +76,11 @@ public class ItemSignalConfigurationTool extends AbstractItem {
       IBlockState state = worldIn.getBlockState(pos);
       Block clickedBlock = state.getBlock();
       ItemSignalConfigurationToolMode mode = getMode(heldStack);
+
+      if (!player.isSneaking() && clickedBlock instanceof BlockTrafficSignalController
+          && BlockTrafficSignalController.refusesConfiguring(player)) {
+        return EnumActionResult.FAIL;
+      }
 
       // If sneaking, change mode
       EnumActionResult expectedResult = EnumActionResult.PASS;
@@ -96,7 +101,7 @@ public class ItemSignalConfigurationTool extends AbstractItem {
         // Check if clicked block is a signal
         if (clickedBlock instanceof AbstractBlockControllableSignal) {
           // Cycle signal color
-          worldIn.setBlockState(pos, state.cycleProperty(AbstractBlockControllableSignal.COLOR));
+          AbstractBlockControllableSignal.cycleSignalColor(worldIn, pos, state);
 
           // Notify player
           player.sendMessage(new TextComponentString("Cycling traffic signal color/state!"));
@@ -450,13 +455,13 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           result = EnumActionResult.PASS;
         }
       } else if (mode == ItemSignalConfigurationToolMode.CREATE_SIGNAL_OVERLAPS) {
-        BlockPos controllerPos = posMap1.getOrDefault(player.getUniqueID(), null);
-        BlockPos overlapSourcePos = posMap2.getOrDefault(player.getUniqueID(), null);
+        BlockPos controllerPos = overlapControllerSelection.get(player);
+        BlockPos overlapSourcePos = overlapSourceSelection.get(player);
 
         // Check if clicked block is a signal controller
         if (clickedBlock instanceof BlockTrafficSignalController) {
           // Store controller position
-          posMap1.put(player.getUniqueID(), pos);
+          overlapControllerSelection.select(player, pos);
 
           // Notify player
           player.sendMessage(new TextComponentString("Controller position set to " +
@@ -482,7 +487,7 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           // Check if overlap source position is set
           else if (overlapSourcePos == null) {
             // Store overlap source position
-            posMap2.put(player.getUniqueID(), pos);
+            overlapSourceSelection.select(player, pos);
 
             // Notify player
             player.sendMessage(new TextComponentString("Overlap source signal position set to " +
@@ -503,21 +508,26 @@ public class ItemSignalConfigurationTool extends AbstractItem {
           // positions
           else {
             // Get controller tile entity
-            TileEntity tileEntity = worldIn.getTileEntity(controllerPos);
+            TileEntity tileEntity =
+                worldIn.isBlockLoaded(controllerPos) ? worldIn.getTileEntity(controllerPos) : null;
 
             // Double-check that tile entity is controller
             if (tileEntity instanceof TileEntityTrafficSignalController) {
               TileEntityTrafficSignalController tileEntityTrafficSignalController
                   = (TileEntityTrafficSignalController) tileEntity;
 
-              // Create overlap
-              boolean created =
-                  tileEntityTrafficSignalController.createOverlap(overlapSourcePos, pos);
-
-              // Notify player whether overlap was created and mark result as success if so
-              if (created) {
-                // Reset pos2
-                posMap2.remove(player.getUniqueID());
+              // The same pair again removes the overlap, which is the only way to undo one
+              // without unlinking a signal
+              if (tileEntityTrafficSignalController.removeOverlap(overlapSourcePos, pos)) {
+                overlapSourceSelection.clear(player);
+                player.sendMessage(new TextComponentString("Overlap removed on controller at " +
+                    controllerPos +
+                    " from source signal at " +
+                    overlapSourcePos +
+                    " to target signal at " +
+                    pos));
+              } else if (tileEntityTrafficSignalController.createOverlap(overlapSourcePos, pos)) {
+                overlapSourceSelection.clear(player);
 
                 // Notify player
                 player.sendMessage(new TextComponentString("Overlap created on controller at " +
@@ -526,10 +536,14 @@ public class ItemSignalConfigurationTool extends AbstractItem {
                     overlapSourcePos +
                     " to target signal at " +
                     pos));
-
-                // Mark result as success
-                result = EnumActionResult.PASS;
               } else {
+                boolean sourceLinked = tileEntityTrafficSignalController.getCircuits()
+                    .isDeviceLinked(overlapSourcePos);
+                if (!sourceLinked) {
+                  // Every target would be refused with it, so start again from the source
+                  overlapSourceSelection.clear(player);
+                }
+
                 // Notify player
                 player.sendMessage(new TextComponentString("Unable to create overlap on " +
                     "controller at " +
@@ -538,16 +552,24 @@ public class ItemSignalConfigurationTool extends AbstractItem {
                     overlapSourcePos +
                     " to target signal at " +
                     pos +
-                    ". Overlap already exists!"));
+                    ". The " +
+                    (sourceLinked ? "target" : "source") +
+                    " signal is not linked to that controller."));
               }
-
+            } else {
+              player.sendMessage(new TextComponentString("Unable to create overlap. The " +
+                  "controller at " +
+                  controllerPos +
+                  " is gone or too far away."));
             }
+
+            // Mark result as success
+            result = EnumActionResult.PASS;
           }
         }
-        // If clicked block is not a signal or controller, reset pos1 and pos2
+        // If clicked block is not a signal or controller, reset the source signal
         else {
-          // Reset pos2
-          posMap2.remove(player.getUniqueID());
+          overlapSourceSelection.clear(player);
 
           // Notify player
           player.sendMessage(new TextComponentString(

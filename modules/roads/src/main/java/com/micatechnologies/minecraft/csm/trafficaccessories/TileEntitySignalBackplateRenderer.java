@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.util.EnumFacing;
@@ -89,6 +90,89 @@ public class TileEntitySignalBackplateRenderer
     DISPLAY_LISTS.invalidate(pos);
   }
 
+  /** Most ticks a {@link HeadScan} is used for; each plate adds up to seven of its own. */
+  private static final long SCAN_TICKS = 20L;
+
+  /**
+   * Everything a plate takes from the head it is on, read once and kept: finding the head and
+   * asking it takes ten or more world lookups, and the answer only changes when somebody adjusts
+   * the signal or its mounting. {@link SignalMountEpoch} says when that has happened; the short
+   * expiry is a net under it.
+   */
+  private static final class HeadScan {
+
+    /** The plate's own state this was read for: another state is another plate. */
+    final IBlockState state;
+    final int stamp;
+    final long tick;
+
+    final EnumFacing facing;
+    /** The state drawn: the plate's actual state with the tilt taken out of its model. */
+    final IBlockState renderState;
+    /** The head's position, or {@code null} for a plate on its own. */
+    @Nullable
+    final BlockPos signalPos;
+    final Vec3d spanOffset;
+    final TrafficSignalBodyTilt tilt;
+    /** The way the head faces; the plate's own facing where the head has none. */
+    final EnumFacing headFacing;
+    /** The head's pitch, or {@code null} when it is not pitched. */
+    @Nullable
+    final SignalHeadPitch.Pose pitch;
+    final float headYOffset;
+
+    HeadScan(IBlockAccess world, BlockPos pos, IBlockState state, int stamp, long tick) {
+      this.state = state;
+      this.stamp = stamp;
+      this.tick = tick;
+      final IBlockState actual = state.getActualState(world, pos);
+      facing = actual.getValue(AbstractBlockSignalBackplate.FACING);
+      renderState = actual.withProperty(AbstractBlockSignalBackplate.MODEL_VARIANT,
+          actual.getValue(AbstractBlockSignalBackplate.MODEL_VARIANT).untilted());
+      signalPos = AbstractBlockSignalBackplate.findSignalFor(world, pos, facing);
+      EnumFacing theHeadFaces = facing;
+      SignalHeadPitch.Pose pose = null;
+      float yOffset = 0.0f;
+      if (signalPos == null) {
+        spanOffset = Vec3d.ZERO;
+        tilt = TrafficSignalBodyTilt.NONE;
+      } else {
+        spanOffset = AbstractBlockSignalBackplate.spanOffsetOf(world, signalPos);
+        tilt = AbstractBlockSignalBackplate.tiltOf(world, signalPos);
+        final IBlockState headState = world.getBlockState(signalPos);
+        if (headState.getPropertyKeys().contains(AbstractBlockControllableSignalHead.FACING)) {
+          theHeadFaces = headState.getValue(AbstractBlockControllableSignalHead.FACING);
+        }
+        if (headState.getBlock() instanceof AbstractBlockControllableSignalHead) {
+          pose = SignalHeadPitch.at(world, signalPos);
+          yOffset = ((AbstractBlockControllableSignalHead) headState.getBlock())
+              .getSignalYOffset(world, signalPos);
+        }
+      }
+      headFacing = theHeadFaces;
+      pitch = pose;
+      headYOffset = yOffset;
+    }
+  }
+
+  /** The plate's kept {@link HeadScan} while it is good, or a new one. */
+  private static HeadScan scanFor(TileEntitySignalBackplate te, BlockPos pos, IBlockState state) {
+    final long now = te.getWorld().getTotalWorldTime();
+    final Object kept = te.getRenderScan();
+    if (kept instanceof HeadScan) {
+      final HeadScan scan = (HeadScan) kept;
+      if (scan.state == state && SignalMountEpoch.isFresh(scan.stamp, scan.tick, now, pos)
+          && now - scan.tick < SCAN_TICKS + (pos.hashCode() & 7)) {
+        return scan;
+      }
+    }
+    // The stamp is taken before the world is read, so a change that lands meanwhile ends it.
+    final HeadScan scan =
+        new HeadScan(te.getWorld(), pos, state, SignalMountEpoch.current(), now);
+    te.setRenderScan(scan);
+    return scan;
+  }
+
   @Override
   public void render(TileEntitySignalBackplate te, double x, double y, double z,
       float partialTicks, int destroyStage, float alpha) {
@@ -100,28 +184,20 @@ public class TileEntitySignalBackplateRenderer
     if (!(state.getBlock() instanceof AbstractBlockSignalBackplate)) {
       return;
     }
-    final IBlockState actual = state.getActualState(te.getWorld(), pos);
+    final HeadScan scan = scanFor(te, pos, state);
 
     // How far the head next door has been lifted by a span wire, if there is one. This is the
     // whole reason a plate is drawn from here rather than baked into the chunk with everything
     // else: a plate is a block model and cannot follow a head a fraction of a block on its own.
-    final BlockPos signalPos = AbstractBlockSignalBackplate.findSignalFor(te.getWorld(), pos,
-        actual.getValue(AbstractBlockSignalBackplate.FACING));
-    final Vec3d spanOffset = signalPos == null
-        ? Vec3d.ZERO
-        : AbstractBlockSignalBackplate.spanOffsetOf(te.getWorld(), signalPos);
+    final Vec3d spanOffset = scan.spanOffset;
     final float rise = (float) spanOffset.y;
 
     // The plate is drawn from the untilted model and turned here. The tilted variants stay in
     // getActualState -- they are how the tilt reaches this renderer -- but they no longer choose
     // geometry, so a tilt is now an exact transform rather than a model authored to approximate one.
-    final EnumFacing facing = actual.getValue(AbstractBlockSignalBackplate.FACING);
-    final IBlockState renderState = actual.withProperty(AbstractBlockSignalBackplate.MODEL_VARIANT,
-        actual.getValue(AbstractBlockSignalBackplate.MODEL_VARIANT).untilted());
-
-    final TrafficSignalBodyTilt tilt = signalPos == null
-        ? TrafficSignalBodyTilt.NONE
-        : AbstractBlockSignalBackplate.tiltOf(te.getWorld(), signalPos);
+    final EnumFacing facing = scan.facing;
+    final IBlockState renderState = scan.renderState;
+    final TrafficSignalBodyTilt tilt = scan.tilt;
 
     // The light is baked into the compiled vertices, so a change in it has to compile a new list.
     // Day and night do not need this -- those move the lightmap texture under a fixed coordinate --
@@ -144,8 +220,8 @@ public class TileEntitySignalBackplateRenderer
       GlStateManager.translate(spanOffset.x / MODEL_UNITS_PER_BLOCK, 0.0,
           spanOffset.z / MODEL_UNITS_PER_BLOCK);
     }
-    applyPitch(te.getWorld(), pos, signalPos, facing, tilt);
-    applyTilt(te.getWorld(), pos, signalPos, facing, tilt);
+    applyPitch(pos, scan);
+    applyTilt(pos, scan);
 
     int displayList = DISPLAY_LISTS.get(pos, key);
     if (displayList == CsmDisplayListCache.NO_LIST) {
@@ -164,6 +240,8 @@ public class TileEntitySignalBackplateRenderer
       emit(te, pos, renderState, rise);
     } else {
       GL11.glCallList(displayList);
+      // A direct draw resets the colour cache after its colour array; a replay does not.
+      GlStateManager.resetColor();
     }
 
     emitRetroreflection(te, pos, renderState, rise, partialTicks, facing, tilt);
@@ -355,24 +433,19 @@ public class TileEntitySignalBackplateRenderer
    * <p>Everything about the pitch comes from {@link SignalHeadPitch}, as the head's own renderer
    * takes it, so the two cannot disagree about the angle or the pivot.</p>
    */
-  private void applyPitch(IBlockAccess world, BlockPos pos, BlockPos signalPos,
-      EnumFacing facing, TrafficSignalBodyTilt tilt) {
-    if (signalPos == null || facing.getAxis() == EnumFacing.Axis.Y) {
+  private void applyPitch(BlockPos pos, HeadScan scan) {
+    final SignalHeadPitch.Pose pitch = scan.pitch;
+    final BlockPos signalPos = scan.signalPos;
+    if (pitch == null || signalPos == null || scan.facing.getAxis() == EnumFacing.Axis.Y) {
       return;
     }
-    final SignalHeadPitch.Pose pitch = SignalHeadPitch.at(world, signalPos);
-    final IBlockState headState = world.getBlockState(signalPos);
-    if (pitch == null
-        || !(headState.getBlock() instanceof AbstractBlockControllableSignalHead)) {
-      return;
-    }
-    final EnumFacing headFacing = headState.getValue(AbstractBlockControllableSignalHead.FACING);
-    final float headAngle = AbstractBlockControllableSignalHead.getTiltedRotation(tilt, headFacing);
+    final TrafficSignalBodyTilt tilt = scan.tilt;
+    final float headAngle =
+        AbstractBlockControllableSignalHead.getTiltedRotation(tilt, scan.headFacing);
     final double nudge =
         TileEntityTrafficSignalHeadRenderer.getLateralTiltOffset(tilt) / MODEL_UNITS_PER_BLOCK;
     // The pivot is measured inside the head's height offset, in the head's own block.
-    final double pivotY = (pitch.pivotY + ((AbstractBlockControllableSignalHead)
-        headState.getBlock()).getSignalYOffset(world, signalPos)) / MODEL_UNITS_PER_BLOCK;
+    final double pivotY = (pitch.pivotY + scan.headYOffset) / MODEL_UNITS_PER_BLOCK;
     final double pivotZ = pitch.pivotZ / MODEL_UNITS_PER_BLOCK;
     final double headX = signalPos.getX() - pos.getX();
     final double headY = signalPos.getY() - pos.getY();
@@ -412,8 +485,10 @@ public class TileEntitySignalBackplateRenderer
    * <p>Only horizontal facings tilt. A plate lying flat has no left or right for a tilt to mean,
    * and the head's own facing-angle table reads UP and DOWN as zero, so it is left alone.
    */
-  private void applyTilt(IBlockAccess world, BlockPos pos, BlockPos signalPos, EnumFacing facing,
-      TrafficSignalBodyTilt tilt) {
+  private void applyTilt(BlockPos pos, HeadScan scan) {
+    final BlockPos signalPos = scan.signalPos;
+    final EnumFacing facing = scan.facing;
+    final TrafficSignalBodyTilt tilt = scan.tilt;
     if (signalPos == null || tilt == TrafficSignalBodyTilt.NONE
         || facing.getAxis() == EnumFacing.Axis.Y) {
       return;
@@ -429,13 +504,8 @@ public class TileEntitySignalBackplateRenderer
     // The nudge is along the head's own frame, so it takes the head's heading. A plate behind its
     // head faces the other way: its own heading is 180 degrees off, which would push the plate
     // sideways against the head's nudge and leave it twice the nudge off centre.
-    final IBlockState headState = world.getBlockState(signalPos);
-    final EnumFacing headFacing =
-        headState.getPropertyKeys().contains(AbstractBlockControllableSignalHead.FACING)
-            ? headState.getValue(AbstractBlockControllableSignalHead.FACING)
-            : facing;
     final float headAngle =
-        AbstractBlockControllableSignalHead.getTiltedRotation(tilt, headFacing);
+        AbstractBlockControllableSignalHead.getTiltedRotation(tilt, scan.headFacing);
 
     // The head's centre, in blocks relative to this plate's own corner. Only X and Z matter to a
     // rotation about Y.

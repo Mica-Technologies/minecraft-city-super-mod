@@ -55,6 +55,9 @@ public class TileEntityRailroadCrossingGate extends AbstractTickableTileEntity {
 
   @Override
   public void onTick() {
+    if (!getWorld().isRemote) {
+      return; // the angle is only drawn, never read by the server
+    }
     float target = AbstractBlockRailroadCrossing.isActive(getWorld(), getPos()) ? LOWERED : RAISED;
     if (!settled) {
       // First tick after load: be where the state says, without a swing

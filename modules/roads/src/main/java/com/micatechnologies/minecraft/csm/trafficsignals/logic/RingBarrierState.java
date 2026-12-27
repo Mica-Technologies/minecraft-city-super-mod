@@ -528,8 +528,14 @@ public class RingBarrierState {
   /** Whether each plan's transit call is being honoured this tick. */
   private final boolean[] priorityGranted =
       new boolean[TrafficSignalProgrammedPhasePlan.MAX_PRIORITY_PLANS];
-  /** How much of each plan's extension budget is left in its current grant. */
+  /** How much of each plan's extension budget is left in its current grant, in game ticks. */
   private final long[] priorityExtensionLeft =
+      new long[TrafficSignalProgrammedPhasePlan.MAX_PRIORITY_PLANS];
+  /**
+   * How far past its normal maximum the transit phase's present green has run under each plan's
+   * grant, in game ticks. Taken off the budget when that green ends.
+   */
+  private final long[] priorityExtensionUsed =
       new long[TrafficSignalProgrammedPhasePlan.MAX_PRIORITY_PLANS];
   /** The cycle each plan last granted in, so the rate limit has something to count from. */
   private final long[] priorityLastGrantCycle =
@@ -561,6 +567,7 @@ public class RingBarrierState {
     private final World world;
     private final TrafficSignalControllerCircuits circuits;
     private final Map<Integer, TrafficSignalSensorSummary> cache = new HashMap<>();
+    private final Map<Integer, Boolean> pedestrianCache = new HashMap<>();
 
     WorldDemandSource(World world, TrafficSignalControllerCircuits circuits) {
       this.world = world;
@@ -581,7 +588,8 @@ public class RingBarrierState {
       if (world == null || circuits == null || ci < 0 || ci >= circuits.getCircuitCount()) {
         return false;
       }
-      return circuits.getCircuit(ci).getPedestrianAccessoriesRequestCount(world) > 0;
+      return pedestrianCache.computeIfAbsent(ci,
+          idx -> circuits.getCircuit(idx).getPedestrianAccessoriesRequestCount(world) > 0);
     }
   }
 
@@ -1444,6 +1452,7 @@ public class RingBarrierState {
             phase.getMinGreen(), addedInit, phase.getBikeMinGreen(), ring.bikeCall);
         long effMaxGreen = AdvancedActuationTiming.effectiveMaxGreen(
             phase.getMaxGreen(), phase.getMax2(), coordinated || patternMax2(phaseNum));
+        long normalMaxGreen = Math.max(0L, effMaxGreen - greenFlashTicks);
         effMaxGreen = applyPriorityToMaxGreen(plan, phaseNum, phase, ringNum, effMaxGreen,
             effMinGreen);
         // Green flash: the flash is the last part of the green, so the green is told to end that
@@ -1508,6 +1517,9 @@ public class RingBarrierState {
         // its rest exemption below; it is timed against the cycle, not against a call.
         boolean maxOut = !isCoord && ring.maxStart >= 0L
             && (now - ring.maxStart) >= effMaxGreen && pedDone;
+        if (ring.maxStart >= 0L) {
+          recordPriorityExtension(plan, phaseNum, now - ring.maxStart - normalMaxGreen);
+        }
         boolean gapOut = (now - ring.lastActuation) >= effPassage;
         // Coordinated force-off: a non-coordinated phase must end at its yield point — its window
         // end less its own clearance — so the next phase's green starts at its window start rather
@@ -2830,21 +2842,48 @@ public class RingBarrierState {
       if (priority.mayGrant(cycle, priorityLastGrantCycle[i])) {
         priorityGranted[i] = true;
         priorityExtensionLeft[i] = priority.getMaxExtension();
+        priorityExtensionUsed[i] = 0L;
         priorityLastGrantCycle[i] = cycle;
       } else {
         priorityGranted[i] = false;
       }
     }
-    if (priorityGranted[i] && priorityExtensionLeft[i] > 0L) {
-      priorityExtensionLeft[i]--;
-    }
     int transit = priority.getTransitPhase();
+    // Only green held past the normal maximum spends the budget, and only once that green is
+    // over: the ceiling must not come down while the green it applies to is still running.
+    if (priorityExtensionUsed[i] > 0L && !isShowingGreen(ring1, transit)
+        && !isShowingGreen(ring2, transit)) {
+      priorityExtensionLeft[i] = Math.max(0L, priorityExtensionLeft[i] - priorityExtensionUsed[i]);
+      priorityExtensionUsed[i] = 0L;
+    }
     if (priorityGranted[i] && priority.getQueueJump() > 0L
         && hasQueueJumpHeads(plan.getPhase(transit))) {
       // Only a phase that starts its green while this holds runs the jump (startGreen): a bus
       // arriving on a green already running has nothing to jump.
       queueJumpTicksByPhase[transit] =
           Math.max(queueJumpTicksByPhase[transit], priority.getQueueJump());
+    }
+  }
+
+  /** Whether {@code ring} is serving {@code phaseNumber} in its green interval. */
+  private static boolean isShowingGreen(RingRuntime ring, int phaseNumber) {
+    return ring.activePhase == phaseNumber && ring.interval == VehInterval.GREEN;
+  }
+
+  /**
+   * Notes how far past its normal maximum the running green of {@code phaseNum} is, for every
+   * granted plan that extends it.
+   */
+  private void recordPriorityExtension(TrafficSignalProgrammedPhasePlan plan, int phaseNum,
+      long pastMaximum) {
+    if (pastMaximum <= 0L) {
+      return;
+    }
+    List<TrafficSignalPriorityPlan> plans = plan.getPriorities();
+    for (int i = 0; i < plans.size() && i < priorityGranted.length; i++) {
+      if (priorityGranted[i] && plans.get(i).getTransitPhase() == phaseNum) {
+        priorityExtensionUsed[i] = Math.max(priorityExtensionUsed[i], pastMaximum);
+      }
     }
   }
 

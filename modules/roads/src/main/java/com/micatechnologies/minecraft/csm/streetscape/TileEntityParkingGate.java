@@ -1,8 +1,11 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -36,7 +39,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * was only ever kept by redstone).</p>
  *
  * <p>Saved: {@code md} the mode, {@code al} the arm's length in blocks (3 to 6), {@code op} whether
- * the arm is up (only when it is), so the client's first look at a chunk has it.</p>
+ * the arm is up (only when it is), so the client's first look at a chunk has it, {@code ow} who
+ * placed it (absent on a gate placed before that was kept, which anyone may still change).</p>
  *
  * @since 2026.10
  */
@@ -71,9 +75,13 @@ public class TileEntityParkingGate extends AbstractTickableTileEntity {
 
   private Mode mode = Mode.AUTO;
   private int armLength = 4;
+  @Nullable
+  private UUID owner;
 
   // server: until when the arm is held up (world time)
   private long holdUntil = Long.MIN_VALUE;
+  // server: the redstone power last seen, kept while a neighbouring chunk is not loaded
+  private boolean powered;
   private long grantUntil = Long.MIN_VALUE;
 
   // server: the answer; client: what the server last said
@@ -86,6 +94,17 @@ public class TileEntityParkingGate extends AbstractTickableTileEntity {
   // client: what the renderer needs from the world, read once a tick rather than every frame
   private EnumFacing armDirection;
   private int armLight;
+
+  /** Records who placed the gate. */
+  public void setOwner(UUID owner) {
+    this.owner = owner;
+    markDirty();
+  }
+
+  /** Whether the gate may be changed by a player: its owner, an operator, or anyone if unowned. */
+  boolean mayConfigure(UUID player, boolean operator) {
+    return owner == null || owner.equals(player) || operator;
+  }
 
   public Mode getMode() {
     return mode;
@@ -152,14 +171,23 @@ public class TileEntityParkingGate extends AbstractTickableTileEntity {
       return;
     }
     boolean occupied = mode != Mode.REDSTONE && occupied(state);
-    if ((mode == Mode.AUTO && occupied) || (occupied && now < grantUntil + HOLD_TICKS)) {
+    if (occupied && holdsUp(mode, open, now, grantUntil)) {
       holdUntil = Math.max(holdUntil, now + HOLD_TICKS);
     }
-    boolean up = world.isBlockPowered(pos) || now < holdUntil;
+    powered = CsmChunks.isBlockPoweredIfLoaded(world, pos, powered);
+    boolean up = powered || now < holdUntil;
     if (up != open) {
       open = up;
       markDirtySync(world, pos, true);
     }
+  }
+
+  /**
+   * Whether something in the lane keeps the arm up: always in automatic, and with tickets while
+   * the ticket lasts or the arm is already up, so it never comes down on a car waiting under it.
+   */
+  static boolean holdsUp(Mode mode, boolean open, long now, long grantUntil) {
+    return mode == Mode.AUTO || open || now < grantUntil + HOLD_TICKS;
   }
 
   /** Reads the arm's direction and the light it is drawn at, for the renderer. Client only. */
@@ -245,6 +273,7 @@ public class TileEntityParkingGate extends AbstractTickableTileEntity {
         ? Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, compound.getByte("al"))) : 4;
     // absent in a world saved while open was a block property, and whenever the arm is down
     open = compound.getBoolean("op");
+    owner = compound.hasUniqueId("ow") ? compound.getUniqueId("ow") : null;
   }
 
   @Override
@@ -255,6 +284,9 @@ public class TileEntityParkingGate extends AbstractTickableTileEntity {
     compound.setByte("al", (byte) armLength);
     if (open) {
       compound.setBoolean("op", true);
+    }
+    if (owner != null) {
+      compound.setUniqueId("ow", owner);
     }
     return compound;
   }

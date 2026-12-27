@@ -15,8 +15,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class BlockOverheadMessageSign extends AbstractBlockRotatableNSEW
     implements ICsmTileEntityProvider {
@@ -45,12 +43,14 @@ public class BlockOverheadMessageSign extends AbstractBlockRotatableNSEW
     return new TileEntityOverheadMessageSign();
   }
 
-  @SideOnly(Side.CLIENT)
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing,
       float hitX, float hitY, float hitZ) {
-    player.openGui(Csm.instance, 10, world, pos.getX(), pos.getY(), pos.getZ());
+    // Both sides consume the click, or the server would go on to use the held item.
+    if (world.isRemote) {
+      player.openGui(Csm.instance, 10, world, pos.getX(), pos.getY(), pos.getZ());
+    }
     return true;
   }
 

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityDynamicStreetSign;
+import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignData;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
@@ -24,7 +25,7 @@ public class DynamicStreetSignUpdateHandler implements
   public IMessage onMessage(DynamicStreetSignUpdatePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       String json = message.getSignDataJson();
@@ -34,7 +35,8 @@ public class DynamicStreetSignUpdateHandler implements
       World serverWorld = player.world;
       TileEntity tileEntity = serverWorld.getTileEntity(message.getPos());
       if (tileEntity instanceof TileEntityDynamicStreetSign) {
-        ((TileEntityDynamicStreetSign) tileEntity).setSignDataJson(json);
+        // Stored as this server reads it, never as the client wrote it.
+        ((TileEntityDynamicStreetSign) tileEntity).setSignData(StreetSignData.fromJson(json));
       }
     });
     return null;

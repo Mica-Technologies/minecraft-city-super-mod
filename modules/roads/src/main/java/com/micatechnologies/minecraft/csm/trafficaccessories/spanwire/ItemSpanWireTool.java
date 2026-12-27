@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +26,12 @@ import net.minecraft.world.World;
  * signals and the cable is fitted to them, rather than the other way round.
  *
  * <p>The pending first click is held per player, following the same pattern as the signal link
- * tool. It lives only for the session; a player who logs out mid-link simply starts again.
+ * tool. It lives only for the session; a player who logs out mid-link simply starts again. A pick
+ * made in another dimension does not count here.
  */
 public class ItemSpanWireTool extends AbstractItem {
 
-  private final Map<UUID, BlockPos> pendingAnchorMap = new HashMap<>();
+  private final CsmLinkerSelection pendingAnchor = new CsmLinkerSelection();
 
   /**
    * Whether the next span this player strings carries a lower tether. Held per player alongside
@@ -36,6 +39,10 @@ public class ItemSpanWireTool extends AbstractItem {
    * the same "click something else to change the mode" idiom the signal link tool uses.
    */
   private final Map<UUID, Boolean> boxSpanModeMap = new HashMap<>();
+
+  public ItemSpanWireTool() {
+    CsmLifecycleHooks.onPlayerLoggedOut(boxSpanModeMap::remove);
+  }
 
   @Override
   public EnumActionResult onItemUse(EntityPlayer player,
@@ -80,17 +87,18 @@ public class ItemSpanWireTool extends AbstractItem {
 
     // Clicking anything else clears a half-finished link, so a stale first anchor cannot sit
     // around waiting to surprise the player several minutes later.
-    if (pendingAnchorMap.remove(player.getUniqueID()) != null) {
+    if (pendingAnchor.get(player) != null) {
+      pendingAnchor.clear(player);
       player.sendMessage(new TextComponentString("Span wire selection cleared."));
     }
     return EnumActionResult.SUCCESS;
   }
 
   private EnumActionResult linkAt(EntityPlayer player, World world, BlockPos pos) {
-    final BlockPos pending = pendingAnchorMap.get(player.getUniqueID());
+    final BlockPos pending = pendingAnchor.get(player);
 
     if (pending == null || pending.equals(pos)) {
-      pendingAnchorMap.put(player.getUniqueID(), pos);
+      pendingAnchor.select(player, pos);
       player.sendMessage(new TextComponentString(
           "Span wire anchored at " + describe(pos) + ". Click the far anchor to string it."));
       return EnumActionResult.SUCCESS;
@@ -103,7 +111,7 @@ public class ItemSpanWireTool extends AbstractItem {
     // Only a successful link consumes the pending anchor. A rejected one leaves it selected so
     // the player can correct the far end without re-picking the near one.
     if (result.isSuccess()) {
-      pendingAnchorMap.remove(player.getUniqueID());
+      pendingAnchor.clear(player);
     }
     return EnumActionResult.SUCCESS;
   }
@@ -116,25 +124,26 @@ public class ItemSpanWireTool extends AbstractItem {
    * the builder did not ask for.
    */
   private EnumActionResult attachGuy(EntityPlayer player, World world, BlockPos pos) {
-    final BlockPos pending = pendingAnchorMap.get(player.getUniqueID());
+    final BlockPos pending = pendingAnchor.get(player);
     if (pending == null) {
       player.sendMessage(new TextComponentString(
           "Click a span wire anchor first, then this ground anchor, to run a back-guy to it."));
       return EnumActionResult.SUCCESS;
     }
-    if (!(world.getTileEntity(pending) instanceof TileEntitySpanWireAnchor)) {
-      pendingAnchorMap.remove(player.getUniqueID());
-      player.sendMessage(new TextComponentString("That anchor is gone. Start again."));
-      return EnumActionResult.SUCCESS;
-    }
-    if (!SpanWireGuyFinder.isInGuyRange(pending, pos)) {
+    // Range first: looking at an anchor far away would load its chunk only to refuse it.
+    if (!SpanWireGuyFinder.isInGuyRange(pending, pos) || !world.isBlockLoaded(pending)) {
       player.sendMessage(new TextComponentString(
           "That ground anchor is too far from " + describe(pending) + " to guy to. It must be "
               + SpanWireGuyFinder.describeRange() + "."));
       return EnumActionResult.SUCCESS;
     }
-    ((TileEntitySpanWireAnchor) world.getTileEntity(pending)).setGuyAnchor(pos);
-    pendingAnchorMap.remove(player.getUniqueID());
+    pendingAnchor.clear(player);
+    final TileEntity anchor = world.getTileEntity(pending);
+    if (!(anchor instanceof TileEntitySpanWireAnchor)) {
+      player.sendMessage(new TextComponentString("That anchor is gone. Start again."));
+      return EnumActionResult.SUCCESS;
+    }
+    ((TileEntitySpanWireAnchor) anchor).setGuyAnchor(pos);
     player.sendMessage(new TextComponentString(
         "Back-guy run from " + describe(pending) + " down to " + describe(pos) + "."));
     return EnumActionResult.SUCCESS;
@@ -175,8 +184,8 @@ public class ItemSpanWireTool extends AbstractItem {
               + " blocks ABOVE the cable. Nothing hangs upward -- lower this mount."));
       return EnumActionResult.SUCCESS;
     }
-    final String verdict = drop > SpanWireManager.MAX_HANGER_DROP
-        ? " -- too far to reach; raise this mount."
+    final String verdict = drop > hanger.getMountStyle().getMaximumDrop()
+        ? " -- too far for this mount's style to reach; raise this mount."
         : ".";
     player.sendMessage(new TextComponentString(
         "Mount " + describe(pos) + " hangs " + String.format("%.2f", drop)

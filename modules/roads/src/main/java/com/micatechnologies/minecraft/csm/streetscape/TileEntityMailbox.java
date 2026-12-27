@@ -241,6 +241,23 @@ public class TileEntityMailbox extends AbstractTileEntity {
     }
   }
 
+  /** Empties every compartment. */
+  void clearMail() {
+    for (MailHandler h : compartments) {
+      for (int s = 0; s < h.getSlots(); s++) {
+        if (!h.getStackInSlot(s).isEmpty()) {
+          h.setStackInSlot(s, ItemStack.EMPTY);
+        }
+      }
+    }
+  }
+
+  /** A copied item brings its settings along only when an operator places it. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   /** Every item in every compartment, for dropping when the box is broken. */
   public void forEachItem(java.util.function.Consumer<ItemStack> action) {
     for (MailHandler h : compartments) {

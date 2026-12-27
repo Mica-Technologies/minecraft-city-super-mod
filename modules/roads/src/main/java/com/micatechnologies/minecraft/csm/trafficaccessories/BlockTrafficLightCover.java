@@ -1,7 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
-import com.micatechnologies.minecraft.csm.codeutils.CsmDeferredSync;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
@@ -141,14 +140,7 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
     super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
     TileEntity te = worldIn.getTileEntity(pos);
     if (te instanceof TileEntityTrafficLightCover) {
-      ((TileEntityTrafficLightCover) te).invalidateCachedBB();
-      // The client never gets neighborChanged, and its renderer caches the neighbour scan, so
-      // tell it: its readNBT drops the scan, and a head placed or broken beside this block shows
-      // on the next frame rather than at the scan's once-a-second recheck. Sent at the end of the
-      // tick, so it arrives after the neighbour's block change rather than before it.
-      if (!worldIn.isRemote) {
-        CsmDeferredSync.syncAfterBlockChanges((TileEntityTrafficLightCover) te);
-      }
+      ((TileEntityTrafficLightCover) te).onNeighbourChanged();
     }
   }
 
@@ -219,11 +211,7 @@ public class BlockTrafficLightCover extends AbstractBlockRotatableNSEWUD
   @Override
   public RayTraceResult collisionRayTrace(IBlockState state, World worldIn, BlockPos pos,
       Vec3d start, Vec3d end) {
-    AxisAlignedBB bb = getBoundingBox(state, worldIn, pos);
-    AxisAlignedBB clamped = new AxisAlignedBB(
-        Math.max(0.0, bb.minX), Math.max(0.0, bb.minY), Math.max(0.0, bb.minZ),
-        Math.min(1.0, bb.maxX), Math.min(1.0, bb.maxY), Math.min(1.0, bb.maxZ));
-    return rayTrace(pos, start, end, clamped);
+    return rayTrace(pos, start, end, BlockUtils.clipToBlock(getBoundingBox(state, worldIn, pos)));
   }
 
   @Override

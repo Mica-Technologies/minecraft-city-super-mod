@@ -109,7 +109,8 @@ public class BlockUtilityBoxPart extends AbstractBlock
     BlockPos root = BlockUtilityBox.findRoot(world, pos);
     if (root != null) {
       BlockUtilityBox box = (BlockUtilityBox) world.getBlockState(root).getBlock();
-      if (!box.mayBreakUnit(world, root, player)) {
+      if (!box.mayBreakUnit(world, root, player)
+          || (!world.isRemote && !box.prepareBreak(world, root, player))) {
         return false;
       }
       if (!world.isRemote) {
@@ -145,6 +146,18 @@ public class BlockUtilityBoxPart extends AbstractBlock
     }
     return world.getBlockState(root).getBlock().getExplosionResistance(world, root, exploder,
         explosion);
+  }
+
+  /** The Wither and the dragon may take a cell only if they may take its unit. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    BlockPos root = BlockUtilityBox.findRoot(world, pos);
+    if (root == null) {
+      return super.canEntityDestroy(state, world, pos, entity);
+    }
+    IBlockState rootState = world.getBlockState(root);
+    return rootState.getBlock().canEntityDestroy(rootState, world, root, entity);
   }
 
   /**

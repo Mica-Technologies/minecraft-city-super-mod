@@ -244,11 +244,7 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
   @Override
   public RayTraceResult collisionRayTrace(IBlockState state, World worldIn, BlockPos pos,
       Vec3d start, Vec3d end) {
-    AxisAlignedBB bb = getBoundingBox(state, worldIn, pos);
-    AxisAlignedBB clamped = new AxisAlignedBB(
-        Math.max(0.0, bb.minX), Math.max(0.0, bb.minY), Math.max(0.0, bb.minZ),
-        Math.min(1.0, bb.maxX), Math.min(1.0, bb.maxY), Math.min(1.0, bb.maxZ));
-    return rayTrace(pos, start, end, clamped);
+    return rayTrace(pos, start, end, BlockUtils.clipToBlock(getBoundingBox(state, worldIn, pos)));
   }
 
   public DirectionSixteen getTiltedFacing(

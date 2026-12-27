@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -85,6 +86,9 @@ public class BlockParkingMeter extends BlockUtilityBox implements ICsmTileEntity
     TileEntity te = world.getTileEntity(pos);
     if (te instanceof TileEntityParkingMeter) {
       TileEntityParkingMeter meter = (TileEntityParkingMeter) te;
+      // A copied meter must not bring another meter's takings with it
+      meter.clearEmeralds();
+      meter.clearMoney();
       meter.setOwner(placer.getUniqueID(), placer.getName());
       meter.setSpaces(kind == Kind.STATION ? TileEntityParkingMeter.DEFAULT_SPACES
           : heads.length);
@@ -213,20 +217,56 @@ public class BlockParkingMeter extends BlockUtilityBox implements ICsmTileEntity
     }
   }
 
-  /** The takings in emeralds are not lost with the meter: they drop where it stood. */
+  /** A meter holding its owner's takings is theirs, or an operator's, to break. */
+  @Override
+  public boolean mayBreakUnit(World world, BlockPos root, EntityPlayer player) {
+    TileEntity te = world.getTileEntity(root);
+    return !isUnitProtected(world, root)
+        || ParkingPayments.mayConfigure(player, (TileEntityParkingMeter) te);
+  }
+
+  /** Whether the meter holds takings that belong to somebody. */
+  @Override
+  protected boolean isUnitProtected(IBlockAccess world, BlockPos root) {
+    TileEntity te = world.getTileEntity(root);
+    return te instanceof TileEntityParkingMeter && ((TileEntityParkingMeter) te).holdsTakings();
+  }
+
+  /**
+   * Money cannot drop as emeralds do, so it is paid to the owner first. When it cannot be, the
+   * meter stays, unless the player sneaks to give the money up.
+   */
+  @Override
+  protected boolean prepareBreak(World world, BlockPos root, EntityPlayer player) {
+    TileEntity te = world.getTileEntity(root);
+    if (!(te instanceof TileEntityParkingMeter)) {
+      return true;
+    }
+    TileEntityParkingMeter meter = (TileEntityParkingMeter) te;
+    if (ParkingPayments.payOwner(world, root, meter) || player.isSneaking()) {
+      return true;
+    }
+    ParkingPayments.tell(player, ParkingPayments.money(meter.getStoredMoney()) + " is owed to "
+        + meter.getOwnerName() + ": collect it first, or sneak to break the meter and lose it");
+    // The client may already have taken the block away, and its tile entity with it.
+    meter.markDirtyQueueSync(world, root);
+    return false;
+  }
+
+  /**
+   * The takings are not lost with the meter: emeralds drop where it stood, and money goes to its
+   * owner if they are online.
+   */
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
     if (!world.isRemote) {
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntityParkingMeter) {
-        long left = ((TileEntityParkingMeter) te).getStoredEmeralds();
-        while (left > 0) {
-          int n = (int) Math.min(64, left);
-          world.spawnEntity(new EntityItem(world, pos.getX() + 0.5, pos.getY() + 0.5,
-              pos.getZ() + 0.5, new ItemStack(Items.EMERALD, n)));
-          left -= n;
-        }
+        ParkingPayments.payOwner(world, pos, (TileEntityParkingMeter) te);
+        CsmEmeralds.forEachStack(((TileEntityParkingMeter) te).getStoredEmeralds(),
+            stack -> world.spawnEntity(new EntityItem(world, pos.getX() + 0.5,
+                pos.getY() + 0.5, pos.getZ() + 0.5, stack)));
       }
     }
     super.breakBlock(world, pos, state);

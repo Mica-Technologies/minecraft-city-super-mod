@@ -3,14 +3,10 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.World;
 
 /**
  * Tile entity for the tattle-tale beacon block. Stores the configurable signal side (left, ahead,
@@ -20,7 +16,7 @@ import net.minecraft.world.World;
  * @author Mica Technologies
  * @since 1.0
  */
-public class TileEntityTattleTaleBeacon extends TileEntity {
+public class TileEntityTattleTaleBeacon extends AbstractTileEntity {
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {
@@ -32,7 +28,7 @@ public class TileEntityTattleTaleBeacon extends TileEntity {
   /** Mirrors a signal head's state, so it stays in view as long as the head it mirrors. */
   @Override
   public double getMaxRenderDistanceSquared() {
-    return CsmPerformance.capRenderDistanceSq(AbstractTileEntity.LONG_RANGE_RENDER_DISTANCE_SQUARED);
+    return CsmPerformance.capRenderDistanceSq(LONG_RANGE_RENDER_DISTANCE_SQUARED);
   }
 
   private static final int LEFT_VAL = 0;
@@ -45,31 +41,20 @@ public class TileEntityTattleTaleBeacon extends TileEntity {
   private int currVal;
 
   @Override
-  public void readFromNBT(NBTTagCompound p_readFromNBT_1_) {
-    super.readFromNBT(p_readFromNBT_1_);
-
-    if (p_readFromNBT_1_.hasKey(VAL_KEY)) {
-      currVal = p_readFromNBT_1_.getInteger(VAL_KEY);
-    } else {
-      currVal = 0;
-    }
+  public void readNBT(NBTTagCompound compound) {
+    currVal = compound.getInteger(VAL_KEY);
   }
 
   @Override
-  public NBTTagCompound writeToNBT(NBTTagCompound p_writeToNBT_1_) {
-    p_writeToNBT_1_.setInteger(VAL_KEY, currVal);
-    return super.writeToNBT(p_writeToNBT_1_);
+  public NBTTagCompound writeNBT(NBTTagCompound compound) {
+    compound.setInteger(VAL_KEY, currVal);
+    return compound;
   }
 
-  /**
-   * Kept while the beacon only changes its own state (the colour it shows), and dropped when
-   * another block replaces it: returning false always left this tile entity, with its renderer,
-   * behind on whatever block took the beacon's place.
-   */
+  /** No baked model reads the mode, so a sync never needs the chunk section rebuilt. */
   @Override
-  public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState,
-      IBlockState newState) {
-    return oldState.getBlock() != newState.getBlock();
+  protected long getBakedModelKey() {
+    return 0;
   }
 
   public AbstractBlockControllableSignal.SIGNAL_SIDE getSignalSide() {

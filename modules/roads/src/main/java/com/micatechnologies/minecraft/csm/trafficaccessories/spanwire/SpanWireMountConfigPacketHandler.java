@@ -20,7 +20,7 @@ public class SpanWireMountConfigPacketHandler
   public IMessage onMessage(SpanWireMountConfigPacket message, MessageContext ctx) {
     final EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       final TileEntity te = player.world.getTileEntity(message.getPos());

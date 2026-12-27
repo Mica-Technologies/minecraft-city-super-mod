@@ -234,11 +234,12 @@ class RrfbRequestableEngineTest {
       // no cached phases and no phase format, as a hand-written compound has.
       TrafficSignalControllerCircuits circuits = new TrafficSignalControllerCircuits();
       for (int i = 0; i < RRFBS.size(); i++) {
-        circuits.getCircuit(wiring.rrfbCircuit[i] - 1).linkDevice(RRFBS.get(i),
+        circuits.getOrAddCircuit(wiring.rrfbCircuit[i] - 1).linkDevice(RRFBS.get(i),
             SIGNAL_SIDE.PEDESTRIAN_BEACON);
       }
       for (BlockPos b : BUTTONS) {
-        circuits.getCircuit(wiring.buttonCircuit - 1).linkDevice(b, SIGNAL_SIDE.PEDESTRIAN_ACCESSORY);
+        circuits.getOrAddCircuit(wiring.buttonCircuit - 1)
+            .linkDevice(b, SIGNAL_SIDE.PEDESTRIAN_ACCESSORY);
       }
       NBTTagCompound nbt = new NBTTagCompound();
       nbt.setInteger(TrafficSignalControllerNBTKeys.MODE,

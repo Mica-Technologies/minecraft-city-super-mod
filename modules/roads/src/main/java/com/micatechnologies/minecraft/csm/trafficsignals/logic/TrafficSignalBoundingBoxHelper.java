@@ -93,13 +93,6 @@ public final class TrafficSignalBoundingBoxHelper {
       AbstractBlockControllableSignalHead signalBlock,
       @Nullable IBlockAccess world,
       @Nullable BlockPos pos) {
-    int sectionCount = signalBlock.getDefaultTrafficSignalSectionInfo().length;
-    float[] yPositions = (world != null && pos != null)
-        ? signalBlock.getSectionYPositions(sectionCount, world, pos)
-        : signalBlock.getSectionYPositions(sectionCount);
-    float[] xPositions = (world != null && pos != null)
-        ? signalBlock.getSectionXPositions(sectionCount, world, pos)
-        : signalBlock.getSectionXPositions(sectionCount);
     float yOffset = (world != null && pos != null)
         ? signalBlock.getSignalYOffset(world, pos)
         : signalBlock.getSignalYOffset();

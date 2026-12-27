@@ -24,6 +24,14 @@ public class SignalControllerCircuitsGui extends GuiScreen {
   private static final int GUI_HEIGHT = 250;
   private static final int ROW_HEIGHT = 12;
   private static final int HEADER_HEIGHT = 22;
+  private static final int DEVICE_ROWS = 7;
+  private static final int CIRCUIT_GAP = 6;
+  private static final int CIRCUIT_HEIGHT =
+      ROW_HEIGHT + 2 + DEVICE_ROWS * ROW_HEIGHT + CIRCUIT_GAP;
+  private static final int CONTENT_HEIGHT = GUI_HEIGHT - 20 - (HEADER_HEIGHT + 4);
+
+  /** How long a clicked Clear button waits for the click that confirms it, in ticks. */
+  private static final int CONFIRM_TICKS = 60;
 
   private static final int COLOR_HEADER = 0xFFFFFFFF;
   private static final int COLOR_LABEL = 0xFFCCCCCC;
@@ -37,6 +45,13 @@ public class SignalControllerCircuitsGui extends GuiScreen {
   private int guiLeft;
   private int guiTop;
   private int scrollOffset = 0;
+
+  /** How many circuits the Clear buttons were made for. */
+  private int buttonCircuitCount;
+
+  /** The circuit whose Clear button was clicked once, or -1. */
+  private int confirmCircuit = -1;
+  private int confirmTicksLeft;
 
   public SignalControllerCircuitsGui(TileEntityTrafficSignalController controller) {
     this.controller = controller;
@@ -53,12 +68,31 @@ public class SignalControllerCircuitsGui extends GuiScreen {
     buttonList.add(new GuiButton(BTN_BACK, guiLeft + 6, guiTop + 6, 50, 14, "< Back"));
 
     // Clear buttons for each circuit (will be positioned in drawScreen)
-    TrafficSignalControllerCircuits circuits = controller.getCircuits();
-    for (int i = 0; i < circuits.getCircuitCount(); i++) {
+    confirmCircuit = -1;
+    buttonCircuitCount = controller.getCircuits().getCircuitCount();
+    for (int i = 0; i < buttonCircuitCount; i++) {
       GuiButton clearBtn = new GuiButton(BTN_CLEAR_BASE + i, 0, 0, 36, 12, "Clear");
       clearBtn.visible = false;
       buttonList.add(clearBtn);
     }
+    clampScroll();
+  }
+
+  @Override
+  public void updateScreen() {
+    super.updateScreen();
+    // Circuits come and go while the screen is open, from here and from the link tool.
+    if (controller.getCircuits().getCircuitCount() != buttonCircuitCount) {
+      initGui();
+    }
+    if (confirmCircuit >= 0 && --confirmTicksLeft <= 0) {
+      confirmCircuit = -1;
+    }
+  }
+
+  private void clampScroll() {
+    int furthest = Math.max(0, buttonCircuitCount * CIRCUIT_HEIGHT - CONTENT_HEIGHT);
+    scrollOffset = Math.max(0, Math.min(furthest, scrollOffset));
   }
 
   @Override
@@ -77,6 +111,14 @@ public class SignalControllerCircuitsGui extends GuiScreen {
 
     TrafficSignalControllerCircuits circuits = controller.getCircuits();
     int circuitCount = circuits.getCircuitCount();
+
+    // Every Clear button starts hidden and is shown only beside a circuit drawn below, so one
+    // scrolled out of view cannot be clicked where it last stood.
+    for (GuiButton btn : buttonList) {
+      if (btn.id >= BTN_CLEAR_BASE) {
+        btn.visible = false;
+      }
+    }
 
     if (circuitCount == 0) {
       drawCenteredString(fontRenderer, "No circuits linked",
@@ -108,6 +150,7 @@ public class SignalControllerCircuitsGui extends GuiScreen {
         if (clearBtn != null) {
           clearBtn.x = contentRight - 38;
           clearBtn.y = y;
+          clearBtn.displayString = i == confirmCircuit ? "Sure?" : "Clear";
           clearBtn.visible = circuit.getSize() > 0 && y >= contentTop && y + 12 <= contentBottom;
         }
       }
@@ -140,14 +183,7 @@ public class SignalControllerCircuitsGui extends GuiScreen {
       if (y >= contentTop && y < contentBottom && i < circuitCount - 1) {
         drawRect(contentLeft, y + 1, contentRight, y + 2, 0xFF333333);
       }
-      y += 6;
-    }
-
-    // Hide clear buttons for circuits that no longer exist
-    for (GuiButton btn : buttonList) {
-      if (btn.id >= BTN_CLEAR_BASE + circuitCount) {
-        btn.visible = false;
-      }
+      y += CIRCUIT_GAP;
     }
 
     super.drawScreen(mouseX, mouseY, partialTicks);
@@ -182,8 +218,16 @@ public class SignalControllerCircuitsGui extends GuiScreen {
     if (button.id == BTN_BACK) {
       mc.displayGuiScreen(new SignalControllerVisualGui(controller));
     } else if (button.id >= BTN_CLEAR_BASE) {
+      // Clearing unlinks every device in the circuit, so it takes a second click.
       int circuitIndex = button.id - BTN_CLEAR_BASE;
-      CsmRoads.NETWORK.sendToServer(new SignalControllerSetValuePacket(blockPos, "clearCircuit", circuitIndex));
+      if (circuitIndex != confirmCircuit) {
+        confirmCircuit = circuitIndex;
+        confirmTicksLeft = CONFIRM_TICKS;
+      } else {
+        confirmCircuit = -1;
+        CsmRoads.NETWORK.sendToServer(
+            new SignalControllerSetValuePacket(blockPos, "clearCircuit", circuitIndex));
+      }
     }
   }
 
@@ -193,7 +237,8 @@ public class SignalControllerCircuitsGui extends GuiScreen {
     int scroll = org.lwjgl.input.Mouse.getEventDWheel();
     if (scroll != 0) {
       scrollOffset -= Integer.signum(scroll) * ROW_HEIGHT * 3;
-      if (scrollOffset < 0) scrollOffset = 0;
+      clampScroll();
+      confirmCircuit = -1;
     }
   }
 

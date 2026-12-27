@@ -162,6 +162,13 @@ public class BlockOverheightDetectionSensor extends AbstractBlockRotatableNSEW
       // Clicked the same sensor again — deselect
       pairingFirstSensor.remove(playerId);
       playerIn.sendMessage(new TextComponentString("Pairing selection cleared."));
+    } else if (firstPos.distanceSq(pos) > TileEntityOverheightDetectionSensor.MAX_PAIR_DISTANCE
+        * TileEntityOverheightDetectionSensor.MAX_PAIR_DISTANCE) {
+      pairingFirstSensor.remove(playerId);
+      playerIn.sendMessage(new TextComponentString(
+          "The two sensors are too far apart (the limit is "
+              + TileEntityOverheightDetectionSensor.MAX_PAIR_DISTANCE
+              + " blocks). Pairing cancelled."));
     } else {
       // Second click — pair the two sensors
       TileEntity firstTE = worldIn.getTileEntity(firstPos);

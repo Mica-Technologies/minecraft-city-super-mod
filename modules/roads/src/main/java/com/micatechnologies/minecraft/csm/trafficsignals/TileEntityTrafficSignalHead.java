@@ -29,6 +29,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalSect
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBoundingBoxHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVertexData;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVisorType;
+import java.util.Arrays;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -956,10 +957,30 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   @Override
   public void onLoad() {
     super.onLoad();
+    if (world != null && !world.isRemote) {
+      fillMissingSections();
+      advanceAging();
+    }
     // A head appearing can make an add-on near it horizontal, or pair a mount bracket end.
     dropNearbyLayouts();
     // And it is what a hanger over it, a pedestal beside it and the heads of its column read.
     SignalMountEpoch.advance();
+  }
+
+  /**
+   * Gives a head saved with no sections the ones its block is placed with, so it draws and every
+   * tool can edit it. Done on load rather than on read, because the block is needed for it.
+   */
+  private void fillMissingSections() {
+    if (sectionInfos != null && sectionInfos.length > 0) {
+      return;
+    }
+    Block block = getBlockType();
+    if (block instanceof AbstractBlockControllableSignalHead) {
+      sectionInfos = ((AbstractBlockControllableSignalHead) block)
+          .getDefaultTrafficSignalSectionInfo();
+      markDirty();
+    }
   }
 
   /**
@@ -1246,6 +1267,12 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   private static final double CHANCE_FAILING_TO_DEAD = 0.005;     // 0.5% per day
   private static final int MAX_CATCHUP_DAYS = 365;
 
+  /**
+   * The most sections a head is read with. The longest real head has five; the count comes from
+   * saved data, which a placed item can carry, so it is capped before anything is allocated.
+   */
+  static final int MAX_SECTIONS = 16;
+
   private boolean agingEnabled = false;
   private long lastAgingDay = -1L;
   private int[] bulbAgingStates = new int[0];
@@ -1288,18 +1315,15 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     // Get the body tilt
     if (compound.hasKey(BODY_TILT_KEY)) {
       bodyTilt = TrafficSignalBodyTilt.fromNBT(compound.getInteger(BODY_TILT_KEY));
-    }
-    // Both are written only when set, so a missing tag is the default, not "keep what was there".
-    bodyPitch = TrafficSignalBodyPitch.fromNBT(compound.getInteger(BODY_PITCH_KEY));
-    visorsLevel = compound.getBoolean(VISOR_LEVEL_KEY);
-    if (compound.hasKey(NUDGE_FORWARD_KEY)) {
-      nudgeForward = clampNudge(compound.getInteger(NUDGE_FORWARD_KEY));
-    }
-    if (compound.hasKey(NUDGE_SIDE_KEY)) {
-      nudgeSide = clampNudge(compound.getInteger(NUDGE_SIDE_KEY));
     } else if (compound.hasKey(LEGACY_BODY_TILT_KEY)) {
       bodyTilt = TrafficSignalBodyTilt.fromNBT(compound.getInteger(LEGACY_BODY_TILT_KEY));
     }
+    // All four are written only when set, so a missing tag is the default, not "keep what was
+    // there": a head nudged back to the middle syncs with no nudge tag at all.
+    bodyPitch = TrafficSignalBodyPitch.fromNBT(compound.getInteger(BODY_PITCH_KEY));
+    visorsLevel = compound.getBoolean(VISOR_LEVEL_KEY);
+    nudgeForward = clampNudge(compound.getInteger(NUDGE_FORWARD_KEY));
+    nudgeSide = clampNudge(compound.getInteger(NUDGE_SIDE_KEY));
 
     // Get the flash pattern. Signals saved before the pattern existed carry a boolean that
     // only distinguished the normal flash from its wig-wag counterpart, under either the short
@@ -1365,6 +1389,9 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     } else if (compound.hasKey(LEGACY_AGING_STATES_KEY)) {
       bulbAgingStates = compound.getIntArray(LEGACY_AGING_STATES_KEY);
     }
+    if (bulbAgingStates.length > MAX_SECTIONS) {
+      bulbAgingStates = Arrays.copyOf(bulbAgingStates, MAX_SECTIONS);
+    }
     if (compound.hasKey(AGING_SEED_KEY)) {
       agingSeed = compound.getLong(AGING_SEED_KEY);
     } else if (compound.hasKey(LEGACY_AGING_SEED_KEY)) {
@@ -1421,8 +1448,13 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     }
     if (keyToUse != null) {
       NBTTagCompound sectionInfoCompound = compound.getCompoundTag(keyToUse);
-      sectionInfos = new TrafficSignalSectionInfo[sectionInfoCompound.getInteger(
-          SECTION_INFO_COMPOUND_COUNT_KEY)];
+      int count = Math.min(sectionInfoCompound.getInteger(SECTION_INFO_COMPOUND_COUNT_KEY),
+          MAX_SECTIONS);
+      if (count <= 0) {
+        // No head has no sections: keep the ones it was placed with (onLoad fills an empty one).
+        return;
+      }
+      sectionInfos = new TrafficSignalSectionInfo[count];
       for (int i = 0; i < sectionInfos.length; i++) {
         int[] sectionData = sectionInfoCompound.getIntArray(SECTION_INFO_COMPOUND_KEY_PREFIX + i);
         sectionInfos[i] = TrafficSignalSectionInfo.fromNBTArray(sectionData);
@@ -1517,8 +1549,6 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalSectionInfo[] getSectionInfos(int currentBulbColor) {
-    // Evaluate aging progression (server-side, lazy — only when a new day has passed)
-    tickAging();
 
     // Hoist every per-frame decision that doesn't vary per-section to local constants so
     // the section loop below can stay a single pass. Before this consolidation the method
@@ -1760,6 +1790,10 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalBodyColor getNextDoorPaintColor() {
+    if (sectionInfos.length == 0) {
+      LOGGER.error("No section infos available to get the next door paint color.");
+      return TrafficSignalBodyColor.FLAT_BLACK; // Default fallback color
+    }
     TrafficSignalBodyColor nextPaintColor = sectionInfos[0].getDoorColor().getNextColor();
     // Update the door color for all sections
     for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
@@ -1777,6 +1811,10 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalBodyColor getNextVisorPaintColor() {
+    if (sectionInfos.length == 0) {
+      LOGGER.error("No section infos available to get the next visor paint color.");
+      return TrafficSignalBodyColor.FLAT_BLACK; // Default fallback color
+    }
     TrafficSignalBodyColor nextPaintColor = sectionInfos[0].getVisorColor().getNextColor();
     // Update the visor color for all sections
     for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
@@ -1995,6 +2033,10 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalVisorType getNextVisorType() {
+    if (sectionInfos.length == 0) {
+      LOGGER.error("No section infos available to get the next visor type.");
+      return TrafficSignalVisorType.TUNNEL; // Default fallback visor
+    }
     TrafficSignalVisorType nextVisorType = sectionInfos[0].getVisorType().getNextVisorType();
     // Update the visor type for all sections
     for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
@@ -2389,6 +2431,8 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
       return;
     }
     int clamped = (state < AGING_HEALTHY || state > AGING_DEAD) ? AGING_HEALTHY : state;
+    // Catch up first, or the days still owed would be rolled over the player's choice.
+    advanceAging();
     ensureBulbAgingStatesSize();
     if (bulbAgingStates[sectionIndex] == clamped) {
       return;
@@ -2405,50 +2449,67 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
     if (sectionIndex < 0 || sectionIndex >= sectionInfos.length) {
       return AGING_HEALTHY;
     }
+    advanceAging();
     ensureBulbAgingStatesSize();
     int next = (bulbAgingStates[sectionIndex] + 1) % AGING_STATE_COUNT;
     setBulbAgingState(sectionIndex, next);
     return next;
   }
 
-  private void tickAging() {
-    if (world == null || !agingEnabled) return;
-    long currentDay = world.getTotalWorldTime() / 24000L;
-    if (currentDay <= lastAgingDay) return;
-
-    // Ensure state array matches section count
-    if (bulbAgingStates.length != sectionInfos.length) {
-      int[] resized = new int[sectionInfos.length];
-      System.arraycopy(bulbAgingStates, 0, resized, 0,
-          Math.min(bulbAgingStates.length, sectionInfos.length));
-      bulbAgingStates = resized;
+  /**
+   * Rolls the bulb aging forward to today. Server only: the server saves the result and syncs it,
+   * so a bulb that died stays dead after a restart. Called when the head loads and whenever a
+   * controller sets it, and does nothing until a new day has passed.
+   */
+  public void advanceAging() {
+    if (world == null || world.isRemote || !agingEnabled) {
+      return;
     }
+    long currentDay = world.getTotalWorldTime() / 24000L;
+    if (currentDay <= lastAgingDay) {
+      return;
+    }
+    ensureBulbAgingStatesSize();
+    boolean stateChanged = rollAging(bulbAgingStates, agingSeed, lastAgingDay, currentDay);
+    lastAgingDay = currentDay;
+    markDirty();
+    if (stateChanged) {
+      markDirtySync(world, pos, true);
+    }
+  }
 
-    // Cap catch-up to avoid long loops for signals unloaded for a very long time
-    long startDay = Math.max(lastAgingDay + 1, currentDay - MAX_CATCHUP_DAYS);
+  /**
+   * Rolls each bulb once for every day after {@code lastDay} up to {@code currentDay}, at most the
+   * last {@link #MAX_CATCHUP_DAYS} of them. The same seed and days always give the same result.
+   *
+   * @param states     the bulbs' states, changed in place
+   * @param seed       the head's aging seed
+   * @param lastDay    the last day already rolled
+   * @param currentDay today
+   *
+   * @return {@code true} if any bulb changed state
+   */
+  static boolean rollAging(int[] states, long seed, long lastDay, long currentDay) {
+    long startDay = Math.max(lastDay + 1, currentDay - MAX_CATCHUP_DAYS);
     Random rng = new Random();
     boolean stateChanged = false;
     for (long day = startDay; day <= currentDay; day++) {
-      rng.setSeed(agingSeed ^ day);
-      for (int i = 0; i < bulbAgingStates.length; i++) {
-        if (bulbAgingStates[i] == AGING_HEALTHY) {
+      rng.setSeed(seed ^ day);
+      for (int i = 0; i < states.length; i++) {
+        if (states[i] == AGING_HEALTHY) {
           if (rng.nextDouble() < CHANCE_HEALTHY_TO_FAILING) {
-            bulbAgingStates[i] = AGING_FAILING;
+            states[i] = AGING_FAILING;
             stateChanged = true;
           }
-        } else if (bulbAgingStates[i] == AGING_FAILING) {
+        } else if (states[i] == AGING_FAILING) {
           if (rng.nextDouble() < CHANCE_FAILING_TO_DEAD) {
-            bulbAgingStates[i] = AGING_DEAD;
+            states[i] = AGING_DEAD;
             stateChanged = true;
           }
         }
       }
     }
-    lastAgingDay = currentDay;
-    // Only persist on server side; client computes the same result via deterministic seed
-    if (!world.isRemote && stateChanged) {
-      markDirtySync(world, pos, true);
-    }
+    return stateChanged;
   }
 
   // Call dirty = true; in methods that change state (e.g., set color, lit)

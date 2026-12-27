@@ -5,7 +5,6 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.InventoryHelper;
@@ -18,7 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.Explosion;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -28,7 +27,7 @@ import net.minecraft.world.World;
  * The player who places the box owns every compartment, and from any compartment's screen hands
  * it to a named player or frees it; a free compartment is claimed by the next player to open it.
  * Only the placer or an operator can break the box, from any cell of it, and what it holds
- * drops. It cannot be blown up.</p>
+ * drops. Neither explosions nor the Wither or the dragon can break it.</p>
  *
  * <p>Which compartment a click opens is the door nearest the point on the front the player is
  * looking at. Each door is given facing north, as {x0, y0, x1, y1} in pixels on the front face,
@@ -147,6 +146,8 @@ public class BlockMailbox extends BlockUtilityBox implements ICsmTileEntityProvi
     if (te instanceof TileEntityMailbox) {
       TileEntityMailbox box = (TileEntityMailbox) te;
       box.init(slots);
+      // A copied box must not bring another box's mail with it
+      box.clearMail();
       box.setPlacer(placer.getUniqueID(), placer.getName());
       box.markDirtyQueueSync(world, pos);
     }
@@ -226,29 +227,10 @@ public class BlockMailbox extends BlockUtilityBox implements ICsmTileEntityProvi
     return best;
   }
 
-  /** Only the placer or an operator can break it; everyone else cannot even crack it. */
+  /** Mail is not lost to a creeper, a Wither or a dragon: the box shrugs them all off. */
   @Override
-  public boolean removedByPlayer(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos,
-      @Nonnull EntityPlayer player, boolean willHarvest) {
-    if (!mayBreakUnit(world, pos, player)) {
-      return false;
-    }
-    return super.removedByPlayer(state, world, pos, player, willHarvest);
-  }
-
-  @Override
-  @SuppressWarnings("deprecation")
-  public float getPlayerRelativeBlockHardness(@Nonnull IBlockState state,
-      @Nonnull EntityPlayer player, @Nonnull World world, @Nonnull BlockPos pos) {
-    return mayBreakUnit(world, pos, player)
-        ? super.getPlayerRelativeBlockHardness(state, player, world, pos) : 0.0F;
-  }
-
-  /** Mail is not lost to a creeper: the box, and so every cell of it, shrugs off explosions. */
-  @Override
-  public float getExplosionResistance(@Nonnull World world, @Nonnull BlockPos pos,
-      @Nullable Entity exploder, @Nonnull Explosion explosion) {
-    return 6000000.0F;
+  protected boolean isUnitProtected(IBlockAccess world, BlockPos root) {
+    return true;
   }
 
   /** What the compartments hold drops where the box stood. */

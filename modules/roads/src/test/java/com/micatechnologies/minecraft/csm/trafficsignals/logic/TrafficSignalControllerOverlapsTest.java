@@ -49,6 +49,37 @@ class TrafficSignalControllerOverlapsTest {
 
   // endregion
 
+  // region: damaged and empty entries
+
+  @Test
+  void strayKeyIsSkippedAndTheRestLoads() {
+    TrafficSignalControllerOverlaps overlaps = new TrafficSignalControllerOverlaps();
+    BlockPos source = new BlockPos(10, 20, 30);
+    BlockPos target = new BlockPos(40, 50, 60);
+    overlaps.addOverlap(source, target);
+    NBTTagCompound nbt = overlaps.toNBT();
+    nbt.setTag("notAPosition", nbt.getTag(String.valueOf(source.toLong())).copy());
+
+    TrafficSignalControllerOverlaps loaded = TrafficSignalControllerOverlaps.fromNBT(nbt);
+
+    assertEquals(1, loaded.getOverlapCount());
+    assertEquals(java.util.Collections.singletonList(target), loaded.getOverlapsForSource(source));
+  }
+
+  @Test
+  void removingTheLastTargetRemovesTheOverlap() {
+    TrafficSignalControllerOverlaps overlaps = new TrafficSignalControllerOverlaps();
+    BlockPos target = new BlockPos(40, 50, 60);
+    overlaps.addOverlap(new BlockPos(10, 20, 30), target);
+
+    overlaps.removeOverlaps(target);
+
+    assertEquals(0, overlaps.getOverlapCount());
+    assertTrue(overlaps.toNBT().isEmpty());
+  }
+
+  // endregion
+
   // region: fromNBT null throws
 
   @Test

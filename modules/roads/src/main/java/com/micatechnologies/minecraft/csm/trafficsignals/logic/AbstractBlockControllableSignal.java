@@ -52,6 +52,31 @@ public abstract class AbstractBlockControllableSignal extends AbstractBlockRotat
   }
 
   /**
+   * Steps the signal at the given position to its next color, for the tools that cycle it by hand.
+   *
+   * @param world    the world
+   * @param blockPos the signal position
+   * @param state    the signal's current state
+   */
+  public static void cycleSignalColor(World world, BlockPos blockPos, IBlockState state) {
+    IBlockState next = state.cycleProperty(COLOR);
+    world.setBlockState(blockPos, next);
+    ((AbstractBlockControllableSignal) state.getBlock())
+        .onSignalColorChanged(world, blockPos, next.getValue(COLOR));
+  }
+
+  /**
+   * Called after this signal's color changed, for a device that acts on the change itself, such as
+   * a crosswalk tweeter. Does nothing by default.
+   *
+   * @param world    the world
+   * @param pos      the signal position
+   * @param newColor the color it now shows
+   */
+  protected void onSignalColorChanged(World world, BlockPos pos, int newColor) {
+  }
+
+  /**
    * Sets the color state of the signal at the given position, and — for signal heads — whether
    * the permissive flashing yellow arrow (FYA) is being commanded. The FYA flag lives on the
    * head tile entity ({@code TileEntityTrafficSignalHead#setFyaActive}) rather than in block
@@ -124,6 +149,9 @@ public abstract class AbstractBlockControllableSignal extends AbstractBlockRotat
         // And the green flash, which keeps COLOR at green.
         ((com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) fyaTe)
             .setGreenFlashActive(greenFlash && !fya && signalColor == SIGNAL_GREEN);
+        // The controller's own work is what carries a head through the days while it stays loaded.
+        ((com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) fyaTe)
+            .advanceAging();
       }
 
       // Skip if color already matches — avoids redundant setBlockState calls
@@ -131,6 +159,8 @@ public abstract class AbstractBlockControllableSignal extends AbstractBlockRotat
         return true;
       }
       world.setBlockState(blockPos, blockState.withProperty(COLOR, signalColor));
+      ((AbstractBlockControllableSignal) blockState.getBlock())
+          .onSignalColorChanged(world, blockPos, signalColor);
 
       // Clear power loss flag when the controller actively sets a color (it's running)
       if (signalColor != SIGNAL_OFF) {
@@ -284,6 +314,12 @@ public abstract class AbstractBlockControllableSignal extends AbstractBlockRotat
    * @since 1.0
    */
   public boolean getBlockIsFullCube(IBlockState state) {
+    return true;
+  }
+
+  /** Signals and buttons are smaller than their cell: a player beside one is not in a solid block. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
     return true;
   }
 

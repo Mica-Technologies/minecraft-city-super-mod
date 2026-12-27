@@ -4,6 +4,7 @@ import com.google.common.base.Predicate;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DetectionBoxes;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.DeviceTilt;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficEntitySelectors;
@@ -114,13 +115,13 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity
     private final List<BlockPos[]> boxes = new ArrayList<>(1);
     private AxisAlignedBB[] scanBoxes;
 
-    AxisAlignedBB[] scanBoxes() {
+    AxisAlignedBB[] scanBoxes(BlockPos sensor) {
       AxisAlignedBB[] cached = scanBoxes;
       if (cached == null) {
         cached = new AxisAlignedBB[boxes.size()];
         for (int i = 0; i < cached.length; i++) {
           BlockPos[] box = boxes.get(i);
-          cached[i] = new AxisAlignedBB(box[0], box[1]);
+          cached[i] = DetectionBoxes.forScan(sensor, box[0], box[1]);
         }
         scanBoxes = cached;
       }
@@ -266,8 +267,8 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity
    */
   public int addBox(ZoneType type, BlockPos blockPos1, BlockPos blockPos2) {
     Zone zone = zone(type);
-    AxisAlignedBB added = new AxisAlignedBB(blockPos1, blockPos2);
-    for (AxisAlignedBB existing : zone.scanBoxes()) {
+    AxisAlignedBB added = DetectionBoxes.forScan(getPos(), blockPos1, blockPos2);
+    for (AxisAlignedBB existing : zone.scanBoxes(getPos())) {
       if (existing.equals(added)) {
         return ADD_REFUSED_DUPLICATE;
       }
@@ -389,7 +390,7 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity
     // still walks every chunk overlapping the box and every entity list within it. Since a
     // sensor scans four zones and the controller polls every sensor on its circuit, a second
     // sweep per box would double the cost of the whole demand poll for no extra information.
-    return countDistinct(zone.scanBoxes(),
+    return countDistinct(zone.scanBoxes(getPos()),
         box -> world.getEntitiesWithinAABB(Entity.class, box, ELIGIBLE_ENTITY));
   }
 
@@ -424,7 +425,7 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity
    * @return the boxes a scan of the zone type queries, one per box, in the order they were drawn
    */
   AxisAlignedBB[] getScanBoxes(ZoneType type) {
-    return zone(type).scanBoxes().clone();
+    return zone(type).scanBoxes(getPos()).clone();
   }
 
   /**
@@ -544,7 +545,7 @@ public class TileEntityTrafficSignalSensor extends AbstractTileEntity
     if (world == null) {
       return results;
     }
-    AxisAlignedBB[] boxes = zone(ZoneType.STANDARD).scanBoxes();
+    AxisAlignedBB[] boxes = zone(ZoneType.STANDARD).scanBoxes(getPos());
     // Single predicate sweep per box -- see countEntities for why two class-filtered calls
     // cost twice as much as one predicate call for the same set of entities.
     Set<Integer> seen = boxes.length > 1 ? new HashSet<>() : null;

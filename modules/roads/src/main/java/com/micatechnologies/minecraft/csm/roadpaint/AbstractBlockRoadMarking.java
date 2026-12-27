@@ -187,8 +187,7 @@ public abstract class AbstractBlockRoadMarking extends AbstractBlock
   }
 
   /**
-   * Comes off with whatever it was painted on, and redraws (with whatever stands on it) when that
-   * changes height.
+   * Comes off with whatever it was painted on.
    */
   @Override
   @SuppressWarnings("deprecation")
@@ -198,9 +197,7 @@ public abstract class AbstractBlockRoadMarking extends AbstractBlock
     if (!world.isRemote && fromPos.equals(pos.down()) && !canPaintAt(world, pos)) {
       dropBlockAsItem(world, pos, state, 0);
       world.setBlockToAir(pos);
-      return;
     }
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 
   // --- clicking what stands on it ----------------------------------------------------------------

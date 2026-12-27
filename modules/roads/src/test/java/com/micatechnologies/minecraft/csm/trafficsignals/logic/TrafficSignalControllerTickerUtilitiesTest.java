@@ -421,6 +421,62 @@ class TrafficSignalControllerTickerUtilitiesTest {
   }
 
   // ========================================================================
+  // No-turn blankout signs among the walk signals
+  // ========================================================================
+  @Nested
+  @DisplayName("no-turn blankout signs in the pedestrian intervals")
+  class BlankoutSignIntervalTest {
+
+    private final BlockPos sign = new BlockPos(1, 64, 1);
+    private final BlockPos walk = new BlockPos(2, 64, 2);
+    private final java.util.Set<BlockPos> signs = Collections.singleton(sign);
+
+    private TrafficSignalPhase phase(BlockPos... walks) {
+      TrafficSignalPhase phase = new TrafficSignalPhase(1, null,
+          TrafficSignalPhaseApplicability.ALL_THROUGHS_RIGHTS);
+      phase.addWalkSignals(Arrays.asList(walks));
+      return phase;
+    }
+
+    @Test
+    @DisplayName("a lit sign alone needs no flashing don't walk")
+    void signAloneNeedsNoClearance() {
+      assertNull(TrafficSignalControllerTickerUtilities
+          .getFlashDontWalkTransitionPhaseForUpcoming(phase(sign), phase(), signs));
+    }
+
+    @Test
+    @DisplayName("a lit sign stays lit while a crosswalk clears")
+    void signStaysLitThroughClearance() {
+      TrafficSignalPhase clearance = TrafficSignalControllerTickerUtilities
+          .getFlashDontWalkTransitionPhaseForUpcoming(phase(sign, walk), phase(), signs);
+      assertNotNull(clearance);
+      assertEquals(Collections.singletonList(sign), clearance.getWalkSignals());
+      assertEquals(Collections.singletonList(walk), clearance.getFlashDontWalkSignals());
+    }
+
+    @Test
+    @DisplayName("a sign alone gets no lead pedestrian interval, a crosswalk does")
+    void signAloneGetsNoLeadInterval() {
+      TrafficSignalPhase signOnly = phase(sign);
+      assertSame(signOnly, TrafficSignalControllerTickerUtilities.maybeWrapWithLpi(phase(),
+          signOnly, true, 100, signs));
+      assertEquals(TrafficSignalPhaseApplicability.LEAD_PEDESTRIAN_INTERVAL,
+          TrafficSignalControllerTickerUtilities.maybeWrapWithLpi(phase(), phase(sign, walk),
+              true, 100, signs).getApplicability());
+    }
+
+    @Test
+    @DisplayName("only a crosswalk losing its WALK counts as cut")
+    void cutsWalkIgnoresSigns() {
+      assertFalse(TrafficSignalControllerTickerUtilities.cutsWalk(phase(sign), phase(), signs));
+      assertFalse(TrafficSignalControllerTickerUtilities.cutsWalk(phase(walk), phase(walk), signs));
+      assertTrue(TrafficSignalControllerTickerUtilities.cutsWalk(phase(sign, walk), phase(sign),
+          signs));
+    }
+  }
+
+  // ========================================================================
   // maybeWrapWithLpi
   // ========================================================================
   @Nested

@@ -17,8 +17,7 @@ public class TileEntityTrafficLightMountKit extends AbstractTileEntity {
 
   private static final String NBT_KEY_COLOR_SCHEME = "colorScheme";
 
-  @Nullable
-  private AxisAlignedBB cachedBoundingBox;
+  private final SignalHeadNeighbours heads = new SignalHeadNeighbours();
 
   private MountKitColorScheme colorScheme = MountKitColorScheme.DEFAULT;
 
@@ -27,14 +26,26 @@ public class TileEntityTrafficLightMountKit extends AbstractTileEntity {
    */
   @Nullable
   public AxisAlignedBB getCachedBoundingBox() {
-    return cachedBoundingBox;
+    return heads.getBox(now());
   }
 
   /**
-   * Stores a computed bounding box for reuse until invalidated.
+   * Stores a computed bounding box for reuse until invalidated or too old.
    */
   public void setCachedBoundingBox(AxisAlignedBB bb) {
-    this.cachedBoundingBox = bb;
+    heads.setBox(bb, now());
+  }
+
+  private long now() {
+    return getWorld() != null ? getWorld().getTotalWorldTime() : 0L;
+  }
+
+  /** Tells the clients, at the end of the tick, if the signal heads beside this block changed. */
+  void onNeighbourChanged() {
+    invalidateCachedBB();
+    if (getWorld() != null && !getWorld().isRemote) {
+      heads.syncIfHeadsChanged(this);
+    }
   }
 
   /**
@@ -42,7 +53,7 @@ public class TileEntityTrafficLightMountKit extends AbstractTileEntity {
    * Called from {@link BlockTrafficLightMountKit#neighborChanged} when adjacent blocks change.
    */
   public void invalidateCachedBB() {
-    this.cachedBoundingBox = null;
+    heads.dropBox();
     this.boomCheckedAt = Long.MIN_VALUE;
     this.renderScan = null;
   }

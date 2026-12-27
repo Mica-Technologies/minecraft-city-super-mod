@@ -18,6 +18,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSi
 import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignSlotPosition;
 import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignVerticalPos;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.BlockHorizontal;
@@ -454,9 +455,14 @@ public class TileEntityDynamicStreetSignRenderer
       if (memo.hangRails == null || now - memo.hangRailsTime >= HANG_RAILS_REFRESH_TICKS
           || now < memo.hangRailsTime) {
         Layout layout = memo.layout;
-        memo.hangRails = StreetSignHangerRails.find(te.getWorld(), te.getPos(), rotY,
+        float[] rails = StreetSignHangerRails.find(te.getWorld(), te.getPos(), rotY,
             layout.signWidth / 2.0f + layout.borderInset + layout.frameOverhangX
                 + layout.mountOverhangX);
+        if (!Arrays.equals(memo.hangRails, rails)) {
+          // The hangers' height is compiled into the frame, and the frame's key does not carry it.
+          FRAME_LISTS.invalidate(te.getPos());
+        }
+        memo.hangRails = rails;
         memo.hangRailsTime = now;
       }
       hangRails = memo.hangRails;

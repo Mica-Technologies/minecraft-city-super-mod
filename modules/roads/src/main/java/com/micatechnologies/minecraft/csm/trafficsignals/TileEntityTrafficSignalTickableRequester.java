@@ -66,7 +66,10 @@ public abstract class TileEntityTrafficSignalTickableRequester extends AbstractT
    * @since 1.0
    */
   public void resetRequestCount() {
-    requestCount = 0;
+    if (requestCount != 0) {
+      requestCount = 0;
+      markDirty();
+    }
   }
 
   /**
@@ -87,5 +90,7 @@ public abstract class TileEntityTrafficSignalTickableRequester extends AbstractT
    */
   public void incrementRequestCount() {
     requestCount++;
+    // Or a waiting call is lost when the chunk unloads with nothing else in it changed.
+    markDirty();
   }
 }

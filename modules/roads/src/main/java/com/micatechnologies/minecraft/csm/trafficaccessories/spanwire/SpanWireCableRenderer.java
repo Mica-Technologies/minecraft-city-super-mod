@@ -73,6 +73,18 @@ public abstract class SpanWireCableRenderer<T extends AbstractTileEntitySpanWire
     DISPLAY_LISTS.invalidate(pos);
   }
 
+  /**
+   * Drawn wherever it is on screen once it reaches past its own chunk section. Vanilla draws an
+   * ordinary tile entity only while its section is visible, so a segment out to a mount in the
+   * next section would vanish with the anchor off screen. Vanilla asks when it rebuilds the
+   * section, which every sync of the attachment does; a short segment stays with its section.
+   */
+  @Override
+  public boolean isGlobalRenderer(T te) {
+    return AbstractTileEntitySpanWireAttachment.leavesSection(te.getRenderBoundingBox(),
+        te.getPos());
+  }
+
   @Override
   public void render(T te, double x, double y, double z, float partialTicks, int destroyStage,
       float alpha) {

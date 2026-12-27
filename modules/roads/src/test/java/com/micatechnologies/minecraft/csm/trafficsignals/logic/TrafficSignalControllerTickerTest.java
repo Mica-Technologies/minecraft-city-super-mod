@@ -64,6 +64,62 @@ class TrafficSignalControllerTickerTest {
   }
 
   // ========================================================================
+  // accumulateApproach
+  // ========================================================================
+  @Nested
+  @DisplayName("accumulateApproach")
+  class AccumulateApproachTest {
+
+    private java.util.Map<Integer, Double> at(double distance) {
+      return java.util.Collections.singletonMap(7, distance);
+    }
+
+    @Test
+    @DisplayName("distance to one sensor adds up while the entity comes closer")
+    void addsUp() {
+      java.util.Map<Integer, Double> none = java.util.Collections.emptyMap();
+      java.util.Map<Integer, Double> first =
+          TrafficSignalControllerTicker.accumulateApproach(none, none, at(10));
+      assertTrue(first.isEmpty(), "first sight of an entity is no approach");
+      java.util.Map<Integer, Double> second =
+          TrafficSignalControllerTicker.accumulateApproach(at(10), first, at(8));
+      assertEquals(2.0, second.get(7), 1e-9);
+      java.util.Map<Integer, Double> third =
+          TrafficSignalControllerTicker.accumulateApproach(at(8), second, at(6.5));
+      assertEquals(3.5, third.get(7), 1e-9);
+    }
+
+    @Test
+    @DisplayName("moving away starts the count again")
+    void movingAwayResets() {
+      assertTrue(TrafficSignalControllerTicker.accumulateApproach(at(5), at(2.5), at(6)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("an entity new to the next sensor in line has not approached it")
+    void handOverIsNoApproach() {
+      java.util.Map<Integer, Double> none = java.util.Collections.emptyMap();
+      assertTrue(TrafficSignalControllerTicker.accumulateApproach(none, none, at(4)).isEmpty());
+    }
+  }
+
+  // ========================================================================
+  // queue jump heads in the cached phases
+  // ========================================================================
+  @Test
+  @DisplayName("every cached phase holds a queue jump head dark")
+  void queueJumpHeadsAreDarkInEveryPhase() {
+    BlockPos head = new BlockPos(3, 70, 4);
+    TrafficSignalControllerCircuit circuit = emptyCircuit();
+    circuit.getQueueJumpSignals().add(head);
+    TrafficSignalPhases phases = new TrafficSignalPhases(null, buildCircuits(circuit));
+    for (int i = 0; i < phases.getPhaseCount(); i++) {
+      TrafficSignalPhase phase = phases.getPhase(i);
+      assertEquals(1, java.util.Collections.frequency(phase.getOffSignals(), head), "phase " + i);
+    }
+  }
+
+  // ========================================================================
   // faultModeTick
   // ========================================================================
   @Nested

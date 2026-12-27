@@ -141,30 +141,55 @@ public class TrafficSignalControllerCircuits {
   }
 
   /**
-   * Gets the {@link TrafficSignalControllerCircuit} at the specified index, or a new
-   * {@link TrafficSignalControllerCircuit} if the index is out of bounds.
+   * Gets the {@link TrafficSignalControllerCircuit} at the specified index. An index out of
+   * bounds gives an empty circuit that is not part of the list: reading never changes the
+   * controller's configuration. To make a circuit, use {@link #getOrAddCircuit(int)}.
    *
    * @param index The index of the {@link TrafficSignalControllerCircuit} to get.
    *
-   * @return The {@link TrafficSignalControllerCircuit} at the specified index or a new
-   *     {@link TrafficSignalControllerCircuit} if the index is out of bounds.
+   * @return The {@link TrafficSignalControllerCircuit} at the specified index, or an empty one
+   *     that belongs to nothing if the index is out of bounds.
    *
    * @since 1.0
    */
   public TrafficSignalControllerCircuit getCircuit(int index) {
-    // Create a TrafficSignalControllerCircuit variable to store the located or created circuit
-    TrafficSignalControllerCircuit circuit;
+    return index < 0 || index >= circuits.size() ? new TrafficSignalControllerCircuit()
+        : circuits.get(index);
+  }
 
-    // Get the circuit at the specified index, otherwise create and store a new circuit
+  /**
+   * Gets the {@link TrafficSignalControllerCircuit} at the specified index, or adds one empty
+   * circuit to the end of the list and gives that. Circuits are added one at a time, so asking
+   * for an index further past the end still gives the next one; {@link #resolveCircuitNumber(int)}
+   * says which circuit it will be.
+   *
+   * @param index The index of the {@link TrafficSignalControllerCircuit} to get.
+   *
+   * @return The circuit, which is in the list.
+   *
+   * @since 2026.12
+   */
+  public TrafficSignalControllerCircuit getOrAddCircuit(int index) {
     if (index < 0 || index >= circuits.size()) {
-      circuit = new TrafficSignalControllerCircuit();
-      circuits.add(circuit);
-    } else {
-      circuit = circuits.get(index);
+      TrafficSignalControllerCircuit added = new TrafficSignalControllerCircuit();
+      circuits.add(added);
+      return added;
     }
+    return circuits.get(index);
+  }
 
-    // Return the located or created circuit
-    return circuit;
+  /**
+   * The number (from 1) of the circuit a device linked to circuit {@code requested} really goes
+   * to: the circuit itself if there is one, else the next new one.
+   *
+   * @param requested the circuit number asked for
+   *
+   * @return the circuit number
+   *
+   * @since 2026.12
+   */
+  public int resolveCircuitNumber(int requested) {
+    return requested >= 1 && requested <= circuits.size() ? requested : circuits.size() + 1;
   }
 
   /**

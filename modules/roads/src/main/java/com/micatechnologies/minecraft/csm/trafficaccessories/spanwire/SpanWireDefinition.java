@@ -486,6 +486,10 @@ public final class SpanWireDefinition {
     }
     if (signalSide != SpanWireSignalSide.CENTRED) {
       compound.setInteger(SIGNAL_SIDE_KEY, signalSide.toNBT());
+    }
+    // Whatever the side: a centred span does not use the measurement but has to keep it, or
+    // switching back to automatic would find it gone.
+    if (signalSide != SpanWireSignalSide.CENTRED || autoOffsetX != 0.0 || autoOffsetZ != 0.0) {
       compound.setDouble(AUTO_OFFSET_X_KEY, autoOffsetX);
       compound.setDouble(AUTO_OFFSET_Z_KEY, autoOffsetZ);
     }

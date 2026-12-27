@@ -113,4 +113,10 @@ public class TileEntityArrowBoard extends AbstractTileEntity {
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(LONG_RANGE_RENDER_DISTANCE_SQUARED);
   }
+
+  /** Nothing baked reads this: only the renderer does, so a sync never rebuilds the chunk section. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 }

@@ -1187,6 +1187,18 @@ public class TrafficSignalPhases {
       circuitIndex++;
     }
     phases[PHASE_INDEX_REQUESTABLE_SERVICE_RED] = requestableServiceRedPhase;
+
+    // A queue jump head is lit by ADVANCED only. It is listed, dark, in every phase here, as a
+    // head that no list names keeps whatever it last showed.
+    for (TrafficSignalPhase phase : phases) {
+      for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
+        for (BlockPos queueJump : circuit.getQueueJumpSignals()) {
+          if (!phase.getOffSignals().contains(queueJump)) {
+            phase.addOffSignal(queueJump);
+          }
+        }
+      }
+    }
   }
 
   /**
