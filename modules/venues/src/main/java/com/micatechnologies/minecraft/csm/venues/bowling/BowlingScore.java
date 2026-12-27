@@ -30,6 +30,7 @@ public final class BowlingScore {
   private final String[][] marks = new String[10][];
   private final int[] totals = new int[10];
   private int balls;
+  private int current;
 
   private BowlingScore(String name) {
     this.name = name;
@@ -96,13 +97,12 @@ public final class BowlingScore {
     return balls;
   }
 
-  /** The frame the bowler is in (0-9), or 10 when the game is over. */
+  /**
+   * The frame the bowler's next ball is in (0-9), or 10 when the game is over. An earlier strike or
+   * spare may still wait for its total.
+   */
   public int currentFrame() {
-    int f = 0;
-    while (f < 10 && totals[f] >= 0) {
-      f++;
-    }
-    return f;
+    return current;
   }
 
   // --- working it out ------------------------------------------------------------------------
@@ -114,6 +114,7 @@ public final class BowlingScore {
     int frame = 0;
     int ballInFrame = 0;
     int standing = 10;
+    boolean freshRack = true;
     for (int i = 0; i < rolls.length() && pins.size() < 21 && frame < 10; i++) {
       char c = Character.toUpperCase(rolls.charAt(i));
       int n;
@@ -129,13 +130,12 @@ public final class BowlingScore {
         continue;
       }
       pins.add(n);
-      int before = standing;
       standing -= n;
       // what the box shows, from the pins, so an "X" after a first ball reads as a spare
       char mark;
       if (n == 0) {
         mark = c == 'F' ? 'F' : '-';
-      } else if (before == 10 && n == 10) {
+      } else if (freshRack && n == 10) {
         mark = 'X';
       } else if (standing == 0) {
         mark = '/';
@@ -143,17 +143,20 @@ public final class BowlingScore {
         mark = (char) ('0' + n);
       }
       shown.add(mark);
+      freshRack = false;
       ballInFrame++;
       if (frame < 9) {
         if (standing == 0 || ballInFrame == 2) {
           frame++;
           ballInFrame = 0;
           standing = 10;
+          freshRack = true;
         }
       } else {
         // the tenth: a strike or a spare racks the pins again and earns a third ball
         if (standing == 0) {
           standing = 10;
+          freshRack = true;
         }
         int first = pins.get(pins.size() - ballInFrame);
         boolean bonus = ballInFrame >= 2 && (first == 10
@@ -164,6 +167,7 @@ public final class BowlingScore {
       }
     }
     balls = pins.size();
+    current = frame;
     fill(pins, shown);
   }
 

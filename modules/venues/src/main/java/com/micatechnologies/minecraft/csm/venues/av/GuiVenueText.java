@@ -15,8 +15,9 @@ import org.lwjgl.input.Keyboard;
  * The editor a ribbon board's scrolling text, a banner, the marquee, the ballpark scoreboards and
  * the distance markers share: a field per line and a button per choice (a colour, a speed), each
  * click stepping it on (shift-click back). With more than three lines (the line score) the
- * captions go beside the fields and the choices into one row, so it fits a small window. Every change is
- * sent at once, so the block in the world follows while the screen is open.
+ * captions go beside the fields and the choices into one row, so it fits a small window. Every
+ * change is sent at once, so the block in the world follows while the screen is open, and only what
+ * changed is sent, so two people can edit one board.
  *
  * @since 2026.10
  */
@@ -33,6 +34,10 @@ public class GuiVenueText extends GuiScreen {
   private final BlockPos pos;
   private final String title;
   private final int[] choices;
+
+  /** What each field and choice held when it was last sent or read from the block. */
+  private String[] sentLines;
+  private final int[] sentChoices;
 
   private GuiTextField[] fields;
   private GuiButton[] choiceButtons;
@@ -52,6 +57,7 @@ public class GuiVenueText extends GuiScreen {
     for (int i = 0; i < choices.length; i++) {
       choices[i] = holder.getChoice(i);
     }
+    this.sentChoices = choices.clone();
   }
 
   /** More than three lines: captions beside the fields, choices in one row. */
@@ -81,10 +87,12 @@ public class GuiVenueText extends GuiScreen {
     int x = fieldX();
     int fw = compact() ? COMPACT_FIELD_W : FIELD_W;
     fields = new GuiTextField[holder.lineCount()];
+    sentLines = new String[fields.length];
     for (int i = 0; i < fields.length; i++) {
       fields[i] = new GuiTextField(i, fontRenderer, x, top + i * row(), fw, 20);
       fields[i].setMaxStringLength(holder.maxLength(i));
       fields[i].setText(holder.getLine(i));
+      sentLines[i] = fields[i].getText();
     }
     if (fields.length > 0) {
       fields[0].setFocused(true);
@@ -196,11 +204,26 @@ public class GuiVenueText extends GuiScreen {
   }
 
   private void send() {
+    boolean changed = false;
     String[] lines = new String[fields.length];
     for (int i = 0; i < fields.length; i++) {
-      lines[i] = fields[i].getText();
+      String text = fields[i].getText();
+      if (!text.equals(sentLines[i])) {
+        lines[i] = text;
+        sentLines[i] = text;
+        changed = true;
+      }
     }
-    CsmVenues.NETWORK.sendToServer(new VenueTextPacket(pos, lines, choices.clone()));
+    int[] picked = new int[choices.length];
+    for (int i = 0; i < choices.length; i++) {
+      picked[i] = choices[i] == sentChoices[i] ? IVenueTextHolder.UNCHANGED : choices[i];
+      changed |= choices[i] != sentChoices[i];
+      sentChoices[i] = choices[i];
+    }
+    // moving the cursor is typing to the field, but changes nothing
+    if (changed) {
+      CsmVenues.NETWORK.sendToServer(new VenueTextPacket(pos, lines, picked));
+    }
   }
 
   @Override

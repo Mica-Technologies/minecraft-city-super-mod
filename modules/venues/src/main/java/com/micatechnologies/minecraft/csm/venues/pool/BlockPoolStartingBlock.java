@@ -9,9 +9,12 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -28,6 +31,8 @@ import net.minecraft.world.World;
  * a 10-lane pool 25 m wide, lanes 0-9, the same lanes in the same places), an odd lane's middle is
  * 4 px from the left of its block as a swimmer on the block sees it and an even lane's 12 px, at
  * either end of the pool. The block is drawn there, so the number alone places it.</p>
+ *
+ * <p>Placed by hand it is lane 1; a sneak-click with an empty hand steps the number.</p>
  *
  * @since 2026.10
  */
@@ -69,7 +74,21 @@ public class BlockPoolStartingBlock extends BlockVenue {
   @Nonnull
   public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
       float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return getDefaultState().withProperty(NUMBER, Math.min(9, meta & 15));
+    return getDefaultState();
+  }
+
+  @Override
+  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
+    if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
+      return false;
+    }
+    if (!world.isRemote) {
+      int lane = (state.getValue(NUMBER) + 1) % 10;
+      world.setBlockState(pos, state.withProperty(NUMBER, lane), 3);
+      player.sendStatusMessage(new TextComponentTranslation("csm.venues.pool.lane", lane), true);
+    }
+    return true;
   }
 
   @Override

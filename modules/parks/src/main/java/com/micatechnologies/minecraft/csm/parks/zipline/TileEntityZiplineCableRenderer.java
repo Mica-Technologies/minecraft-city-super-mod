@@ -139,9 +139,12 @@ public class TileEntityZiplineCableRenderer
     return te.getWorld().isBlockLoaded(pos) ? te.getWorld().getCombinedLight(pos, 0) : 0;
   }
 
-  /** Drawn whatever the distance check says, within the tile entity's own limit. */
+  /**
+   * Every launch anchor, linked or not: this is only asked when the chunk section is compiled, and
+   * stringing a line does not recompile it.
+   */
   @Override
   public boolean isGlobalRenderer(TileEntityZiplineAnchor te) {
-    return te.getLink() != null;
+    return te.isLaunch();
   }
 }

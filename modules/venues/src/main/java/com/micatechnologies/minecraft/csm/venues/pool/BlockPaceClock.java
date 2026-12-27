@@ -10,6 +10,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -24,7 +25,8 @@ import net.minecraft.world.World;
  * {@link TileEntityPaceClockRenderer}'s, a few quads a frame. Nothing ticks.
  *
  * <p><b>Metadata</b>: bits 0-1 the facing (towards the swimmers), bit 2 on a stand (on the deck)
- * rather than on a wall (its back against the block behind it).</p>
+ * rather than on a wall (its back against the block behind it). Placed by hand it goes on the wall
+ * behind it, or on its stand if there is none or the placer sneaks.</p>
  *
  * @since 2026.10
  */
@@ -61,6 +63,16 @@ public class BlockPaceClock extends BlockVenue implements ICsmTileEntityProvider
   @Override
   public int getMetaFromState(IBlockState state) {
     return state.getValue(FACING).getHorizontalIndex() | (state.getValue(STAND) ? 4 : 0);
+  }
+
+  @Override
+  @Nonnull
+  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side, float hitX,
+      float hitY, float hitZ, int meta, EntityLivingBase placer) {
+    IBlockState s = super.getStateForPlacement(world, pos, side, hitX, hitY, hitZ, meta, placer);
+    EnumFacing facing = s.getValue(FACING);
+    return s.withProperty(STAND, placer.isSneaking()
+        || !world.isSideSolid(pos.offset(facing.getOpposite()), facing));
   }
 
   @Override

@@ -113,7 +113,7 @@ public class BlockEdgeRail extends AbstractBlock {
 
   @Override
   public int damageDropped(IBlockState state) {
-    return 1;
+    return 0;
   }
 
   @Override

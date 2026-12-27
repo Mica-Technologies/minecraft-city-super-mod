@@ -38,7 +38,7 @@ class BowlingScoreTest {
   void strikeWaitsForTwoBalls() {
     BowlingScore s = BowlingScore.parse("Lee: X 7");
     assertEquals(-1, s.total(0));
-    assertEquals(0, s.currentFrame());
+    assertEquals(1, s.currentFrame());
     s = BowlingScore.parse("Lee: X 72");
     assertEquals(19, s.total(0));
     assertEquals(28, s.total(1));
@@ -50,6 +50,28 @@ class BowlingScoreTest {
     // 9 then "9" with one pin standing is a spare; then 3
     assertArrayEquals(new String[]{"9", "/"}, s.marks(0));
     assertEquals(13, s.total(0));
+  }
+
+  @Test
+  void tenPinsAfterAMissAreASpare() {
+    BowlingScore s = BowlingScore.parse("Mo: -/ 5- -- -- -- -- -- -- -- -/X");
+    assertArrayEquals(new String[]{"-", "/"}, s.marks(0));
+    assertEquals(15, s.total(0));
+    assertArrayEquals(new String[]{"-", "/", "X"}, s.marks(9));
+    assertEquals(40, s.total(9));
+    s = BowlingScore.parse("Mo: -- -- -- -- -- -- -- -- -- X-/");
+    assertArrayEquals(new String[]{"X", "-", "/"}, s.marks(9));
+    assertEquals(20, s.total(9));
+  }
+
+  @Test
+  void theNextBallsFrameIsTheCurrentOne() {
+    assertEquals(0, BowlingScore.parse("Lee:").currentFrame());
+    assertEquals(0, BowlingScore.parse("Lee: 7").currentFrame());
+    assertEquals(1, BowlingScore.parse("Lee: 7/").currentFrame());
+    assertEquals(3, BowlingScore.parse("Lee: XXX").currentFrame());
+    assertEquals(9, BowlingScore.parse("Lee: XXXXXXXXX XX").currentFrame());
+    assertEquals(10, BowlingScore.parse("Lee: XXXXXXXXX 72").currentFrame());
   }
 
   @Test

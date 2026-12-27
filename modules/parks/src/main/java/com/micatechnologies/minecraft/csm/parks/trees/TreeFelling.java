@@ -288,7 +288,8 @@ public final class TreeFelling {
   /**
    * Fells what the log just broken at {@code cut} held up: the logs (dropped as items unless the
    * player is in creative) and then the leaves they leave stranded (dropping nothing, as decaying
-   * leaves do not drop themselves). Server side only.
+   * leaves do not drop themselves). A cell the player may not change (spawn protection, the world
+   * border) is left alone. Server side only.
    *
    * @param world  the world
    * @param cut    where the log was
@@ -301,7 +302,8 @@ public final class TreeFelling {
       return new HashSet<>();
     }
     Cells cells = pos -> world.isBlockLoaded(pos) ? kind(world, pos) : Kind.GROUND;
-    Set<BlockPos> logs = unsupportedLogs(cells, cut);
+    Set<BlockPos> logs = new HashSet<>(unsupportedLogs(cells, cut));
+    logs.removeIf(p -> !world.isBlockModifiable(player, p));
     boolean drops = !player.capabilities.isCreativeMode;
     int effects = 0;
     for (BlockPos p : logs) {
@@ -319,7 +321,9 @@ public final class TreeFelling {
     gone.add(cut);
     Cells now = pos -> world.isBlockLoaded(pos) ? kind(world, pos) : Kind.LOG;
     for (BlockPos p : orphanedLeaves(now, gone)) {
-      world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+      if (world.isBlockModifiable(player, p)) {
+        world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+      }
     }
     return logs;
   }

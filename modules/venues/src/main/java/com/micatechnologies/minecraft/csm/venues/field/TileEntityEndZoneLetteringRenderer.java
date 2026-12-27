@@ -33,7 +33,7 @@ public class TileEntityEndZoneLetteringRenderer
       return;
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
-    String text = te.getText().toUpperCase(java.util.Locale.ROOT);
+    String text = te.getCapitals();
     float h = te.getHeight();
     float maxW = te.getWidth();
     float scale = h / fr.FONT_HEIGHT;

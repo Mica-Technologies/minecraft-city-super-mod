@@ -188,7 +188,7 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
     return running;
   }
 
-  /** A redstone level at one of the board's cells: a rising edge starts or stops the clock. */
+  /** The board's redstone level, over all its cells: a rising edge starts or stops the clock. */
   public void redstone(boolean on) {
     if (on && !powered) {
       powered = true;
@@ -197,6 +197,11 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
       powered = false;
       markDirty();
     }
+  }
+
+  /** Whether any of the board's cells had redstone power when last asked. */
+  public boolean isPowered() {
+    return powered;
   }
 
   private void sync() {
@@ -321,7 +326,10 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
   public void applyText(String[] lines, int[] choices) {
     boolean soccer = soccer();
     for (int i = 0; i < lines.length && i < lineCount(); i++) {
-      String s = lines[i] == null ? "" : lines[i];
+      String s = lines[i];
+      if (s == null) {
+        continue;
+      }
       switch (i) {
         case 0:
           home = TileEntityScoreboard.clean(s, NAME_MAX);
@@ -364,13 +372,13 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
         }
       }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       homeColour = VenueColours.clamp(choices[0]);
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       awayColour = VenueColours.clamp(choices[1]);
     }
-    if (choices.length > 2 && !soccer) {
+    if (IVenueTextHolder.given(choices, 2) && !soccer) {
       possession = Math.max(0, Math.min(2, choices[2]));
     }
     sync();
@@ -446,6 +454,12 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

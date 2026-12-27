@@ -148,15 +148,17 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
   @Override
   public void applyText(String[] in, int[] choices) {
     for (int i = 0; i < 3; i++) {
-      lines[i] = TileEntityScoreboard.clean(i < in.length ? in[i] : "", MAX[i]);
+      if (IVenueTextHolder.given(in, i)) {
+        lines[i] = TileEntityScoreboard.clean(in[i], MAX[i]);
+      }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       cloth = VenueColours.clamp(choices[0]);
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       trim = VenueColours.clamp(choices[1]);
     }
-    if (choices.length > 2) {
+    if (IVenueTextHolder.given(choices, 2)) {
       ink = VenueColours.clamp(choices[2]);
     }
     if (world != null) {

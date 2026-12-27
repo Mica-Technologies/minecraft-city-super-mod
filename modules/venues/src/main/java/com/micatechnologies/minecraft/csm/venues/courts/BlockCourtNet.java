@@ -67,8 +67,8 @@ public class BlockCourtNet extends BlockVenue {
   public static final PropertyInteger SAG = PropertyInteger.create("sag", 0, 4);
 
   private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
-  /** How far a run is followed each way. */
-  private static final int SCAN = 16;
+  /** How far a run is followed each way, and so how far a change can show. */
+  public static final int SCAN = 16;
 
   private final Kind kind;
 

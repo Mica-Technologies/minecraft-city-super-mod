@@ -286,16 +286,18 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
   @Override
   public void applyText(String[] lines, int[] choices) {
     for (int i = 0; i < lines.length && i < lineCount(); i++) {
-      setLine(line(i), lines[i]);
+      if (lines[i] != null) {
+        setLine(line(i), lines[i]);
+      }
     }
     if (!small()) {
-      if (choices.length > 0) {
+      if (IVenueTextHolder.given(choices, 0)) {
         awayColour = VenueColours.clamp(choices[0]);
       }
-      if (choices.length > 1) {
+      if (IVenueTextHolder.given(choices, 1)) {
         homeColour = VenueColours.clamp(choices[1]);
       }
-      if (choices.length > 2) {
+      if (IVenueTextHolder.given(choices, 2)) {
         batting = choices[2] == 1 ? 1 : 0;
       }
     }
@@ -402,6 +404,12 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

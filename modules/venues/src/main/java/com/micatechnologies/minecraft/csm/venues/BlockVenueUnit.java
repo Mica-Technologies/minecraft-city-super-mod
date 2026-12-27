@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -69,6 +70,11 @@ public class BlockVenueUnit extends BlockVenue {
   private final AxisAlignedBB[] boxes;
   private final AxisAlignedBB whole;
   private final AxisAlignedBB masterShare;
+  /**
+   * Each cell's share of the boxes in the cell's own frame, by the cell's packed offset, one map
+   * for each facing: a part asks for its box on every collision and ray trace near it.
+   */
+  private final List<Map<Long, AxisAlignedBB>> shares;
   private final boolean hung;
   private final int topLayer;
 
@@ -119,6 +125,10 @@ public class BlockVenueUnit extends BlockVenue {
     }
     this.whole = u;
     this.masterShare = share(this.boxes, new AxisAlignedBB(0, 0, 0, 1, SHARE_TOP, 1));
+    this.shares = new ArrayList<>(4);
+    for (int i = 0; i < 4; i++) {
+      this.shares.add(turnedShares(EnumFacing.byHorizontalIndex(i)));
+    }
   }
 
   /**
@@ -257,21 +267,80 @@ public class BlockVenueUnit extends BlockVenue {
 
   /** Whether the unit with its master at {@code master} covers {@code cell}. */
   boolean covers(BlockPos master, EnumFacing facing, BlockPos cell) {
+    return partShare(master, facing, cell) != null;
+  }
+
+  /**
+   * A cell's share of the unit's boxes, up to half a block above the cell.
+   *
+   * @param master the master's position
+   * @param facing its facing
+   * @param cell   a cell after the master
+   *
+   * @return the box in the cell's own frame, or null if the unit does not cover the cell
+   */
+  @Nullable
+  AxisAlignedBB partShare(BlockPos master, EnumFacing facing, BlockPos cell) {
+    return shares.get(facing.getHorizontalIndex()).get(key(cell.getX() - master.getX(),
+        cell.getY() - master.getY(), cell.getZ() - master.getZ()));
+  }
+
+  private Map<Long, AxisAlignedBB> turnedShares(EnumFacing facing) {
+    AxisAlignedBB[] turned = new AxisAlignedBB[boxes.length];
+    for (int i = 0; i < boxes.length; i++) {
+      turned[i] = RotationUtils.rotateBoundingBoxByFacing(boxes[i], facing);
+    }
+    Map<Long, AxisAlignedBB> out = new HashMap<>();
     for (int[] c : cells) {
-      if (master.add(turn(c[0], c[1], c[2], facing)).equals(cell)) {
+      BlockPos p = turn(c[0], c[1], c[2], facing);
+      AxisAlignedBB cell = new AxisAlignedBB(p.getX(), p.getY(), p.getZ(), p.getX() + 1,
+          p.getY() + SHARE_TOP, p.getZ() + 1);
+      out.put(key(p.getX(), p.getY(), p.getZ()),
+          cellFrame(turned, cell).offset(-p.getX(), -p.getY(), -p.getZ()));
+    }
+    return out;
+  }
+
+  /** {@link #share} for a cell away from the origin: its thin slab lies in that cell. */
+  private static AxisAlignedBB cellFrame(AxisAlignedBB[] boxes, AxisAlignedBB cell) {
+    for (AxisAlignedBB b : boxes) {
+      if (b.intersects(cell)) {
+        return share(boxes, cell);
+      }
+    }
+    return new AxisAlignedBB(cell.minX, cell.minY, cell.minZ, cell.maxX, cell.minY + 0.0625,
+        cell.maxZ);
+  }
+
+  /**
+   * Whether any cell of the unit has redstone power, asked when a neighbour of one cell changed.
+   * That cell alone cannot say that the power has gone: another may still have it.
+   *
+   * @param world  the world
+   * @param master the master's position
+   * @param state  the master's state
+   * @param cell   the cell whose neighbour changed
+   * @param was    whether the unit was powered before
+   *
+   * @return whether the unit is powered; cells beside unloaded chunks count as they were
+   */
+  protected boolean isUnitPowered(World world, BlockPos master, IBlockState state, BlockPos cell,
+      boolean was) {
+    if (CsmChunks.isBlockPoweredIfLoaded(world, cell, was)) {
+      return true;
+    }
+    if (!was) {
+      return false;
+    }
+    if (CsmChunks.isBlockPoweredIfLoaded(world, master, true)) {
+      return true;
+    }
+    for (BlockPos part : partCells(master, state.getValue(FACING))) {
+      if (CsmChunks.isBlockPoweredIfLoaded(world, part, true)) {
         return true;
       }
     }
     return false;
-  }
-
-  /** The unit's boxes in world coordinates. */
-  AxisAlignedBB[] worldBoxes(BlockPos master, EnumFacing facing) {
-    AxisAlignedBB[] out = new AxisAlignedBB[boxes.length];
-    for (int i = 0; i < boxes.length; i++) {
-      out[i] = RotationUtils.rotateBoundingBoxByFacing(boxes[i], facing).offset(master);
-    }
-    return out;
   }
 
   /** The whole unit's outline in the world. */
@@ -405,7 +474,8 @@ public class BlockVenueUnit extends BlockVenue {
       if (unit.hung) {
         // the cell clicked is the top layer; the master is that far below it
         pos = pos.down(unit.topLayer);
-        if (pos.getY() < 0 || !world.getBlockState(pos).getBlock().isReplaceable(world, pos)) {
+        if (pos.getY() < 0 || !world.getBlockState(pos).getBlock().isReplaceable(world, pos)
+            || !world.isBlockModifiable(player, pos)) {
           if (!world.isRemote) {
             player.sendStatusMessage(new TextComponentTranslation("csm.venues.unit.blocked",
                 pos.getX(), pos.getY(), pos.getZ()), true);
@@ -416,7 +486,8 @@ public class BlockVenueUnit extends BlockVenue {
       for (BlockPos cell : unit.partCells(pos, newState.getValue(FACING))) {
         if (cell.getY() < 0 || cell.getY() >= world.getHeight()
             || !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
-            || !player.canPlayerEdit(cell, side, stack)) {
+            || !player.canPlayerEdit(cell, side, stack)
+            || !world.isBlockModifiable(player, cell)) {
           if (!world.isRemote) {
             player.sendStatusMessage(new TextComponentTranslation("csm.venues.unit.blocked",
                 cell.getX(), cell.getY(), cell.getZ()), true);
@@ -424,7 +495,18 @@ public class BlockVenueUnit extends BlockVenue {
           return false;
         }
       }
-      return super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, newState);
+      if (!super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, newState)) {
+        return false;
+      }
+      // While Forge records a placement, onBlockAdded waits for its event unless the block has a
+      // tile entity. Filling now puts every cell in that event, so a claim mod can refuse them.
+      if (!world.isRemote && world.captureBlockSnapshots) {
+        IBlockState placed = world.getBlockState(pos);
+        if (placed.getBlock() == unit) {
+          unit.fillParts(world, pos, placed);
+        }
+      }
+      return true;
     }
   }
 }

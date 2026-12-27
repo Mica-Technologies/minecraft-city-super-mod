@@ -151,6 +151,8 @@ public class GuiScoreboard extends GuiScreen {
         mc.displayGuiScreen(null);
         return;
       case ID_RESET:
+        // the length typed here may not have been sent yet, and the clock is reset to it
+        sendApply();
         CsmVenues.NETWORK.sendToServer(ScoreboardPacket.action(board.getPos(),
             ScoreboardPacket.RESET));
         clock.setText(length.getText());

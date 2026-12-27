@@ -1,7 +1,11 @@
 package com.micatechnologies.minecraft.csm.biomes;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockLeaves;
@@ -13,7 +17,8 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldServer;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 /**
@@ -51,10 +56,35 @@ final class SnowClearer {
     int blocksKept;
   }
 
+  /**
+   * The snow blocks a paint has cleared so far. The line test still counts them as snow, so what is
+   * kept depends on the shape of the snow and not on the order the columns are visited in.
+   */
+  static final class Cleared {
+
+    private final Map<Long, LongSet> byChunk = new HashMap<>();
+
+    void add(BlockPos pos) {
+      byChunk.computeIfAbsent(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4),
+          k -> new LongOpenHashSet()).add(pos.toLong());
+    }
+
+    boolean contains(BlockPos pos) {
+      LongSet set = byChunk.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+      return set != null && set.contains(pos.toLong());
+    }
+
+    /** Drops chunks west of {@code chunkX}: a run reaches less than one chunk back. */
+    void forgetWestOf(int chunkX) {
+      byChunk.keySet().removeIf(key -> (int) (long) key < chunkX);
+    }
+  }
+
   private SnowClearer() {
   }
 
-  static void clearColumn(WorldServer world, Chunk chunk, int x, int z, Result result) {
+  static void clearColumn(World world, Chunk chunk, int x, int z, Result result,
+      Cleared cleared) {
     int top = chunk.getHeightValue(x & 15, z & 15);
     BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -76,7 +106,7 @@ final class SnowClearer {
         current = null;
         continue;
       }
-      if (!isNatural(world, pos.toImmutable())) {
+      if (!isNatural(world, pos.toImmutable(), cleared)) {
         result.blocksKept++;
         current = null;
         continue;
@@ -105,7 +135,9 @@ final class SnowClearer {
         } else {
           with = y == stackTop ? Blocks.GRASS.getDefaultState() : Blocks.DIRT.getDefaultState();
         }
-        world.setBlockState(new BlockPos(x, y, z), with, 2);
+        BlockPos at = new BlockPos(x, y, z);
+        world.setBlockState(at, with, 2);
+        cleared.add(at);
         result.blocksCleared++;
       }
     }
@@ -121,7 +153,7 @@ final class SnowClearer {
   }
 
   /** Whether the snow block at pos was left by the weather rather than placed. */
-  static boolean isNatural(WorldServer world, BlockPos pos) {
+  static boolean isNatural(World world, BlockPos pos, Cleared cleared) {
     for (int dx = -1; dx <= 1; dx++) {
       for (int dy = -1; dy <= 1; dy++) {
         for (int dz = -1; dz <= 1; dz++) {
@@ -141,7 +173,7 @@ final class SnowClearer {
         }
       }
     }
-    return !inPlacedLine(world, pos);
+    return !inPlacedLine(world, pos, cleared);
   }
 
   /**
@@ -177,19 +209,20 @@ final class SnowClearer {
    * {@link #LINE_WIDTH} wide across it, at this height: a painted white line or a low wall, not a
    * drift (drifts pile against walls and spread, they do not run dead straight).
    */
-  static boolean inPlacedLine(WorldServer world, BlockPos pos) {
-    int alongX = run(world, pos, 1, 0) + run(world, pos, -1, 0) + 1;
-    int alongZ = run(world, pos, 0, 1) + run(world, pos, 0, -1) + 1;
+  static boolean inPlacedLine(World world, BlockPos pos, Cleared cleared) {
+    int alongX = run(world, pos, 1, 0, cleared) + run(world, pos, -1, 0, cleared) + 1;
+    int alongZ = run(world, pos, 0, 1, cleared) + run(world, pos, 0, -1, cleared) + 1;
     return (alongX >= LINE_LENGTH && alongZ <= LINE_WIDTH)
         || (alongZ >= LINE_LENGTH && alongX <= LINE_WIDTH);
   }
 
-  private static int run(WorldServer world, BlockPos pos, int dx, int dz) {
+  private static int run(World world, BlockPos pos, int dx, int dz, Cleared cleared) {
     int n = 0;
     BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
     for (int i = 1; i < LINE_LENGTH; i++) {
       p.setPos(pos.getX() + dx * i, pos.getY(), pos.getZ() + dz * i);
-      if (!world.isBlockLoaded(p) || world.getBlockState(p).getBlock() != Blocks.SNOW) {
+      if (!world.isBlockLoaded(p)
+          || world.getBlockState(p).getBlock() != Blocks.SNOW && !cleared.contains(p)) {
         break;
       }
       n++;

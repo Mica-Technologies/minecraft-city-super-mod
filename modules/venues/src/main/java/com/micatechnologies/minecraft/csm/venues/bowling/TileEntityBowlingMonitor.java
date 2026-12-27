@@ -149,19 +149,22 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
   @Override
   public void applyText(String[] lines, int[] choices) {
     for (int i = 0; i < lines.length && i < lineCount(); i++) {
+      if (lines[i] == null) {
+        continue;
+      }
       if (i < 6) {
         bowlers[i] = TileEntityScoreboard.clean(lines[i], LINE_MAX);
       } else {
         lane = parseLane(lines[i], lane);
       }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       colour = VenueColours.clamp(choices[0]);
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       upLeft = clampUp(choices[1]);
     }
-    if (choices.length > 2) {
+    if (IVenueTextHolder.given(choices, 2)) {
       upRight = clampUp(choices[2]);
     }
     textVersion++;
@@ -232,6 +235,12 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

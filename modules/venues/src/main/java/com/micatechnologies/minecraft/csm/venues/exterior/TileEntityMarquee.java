@@ -199,15 +199,17 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
   @Override
   public void applyText(String[] in, int[] choices) {
     for (int i = 0; i < 3; i++) {
-      lines[i] = TileEntityScoreboard.clean(i < in.length ? in[i] : "", MAX[i]);
+      if (IVenueTextHolder.given(in, i)) {
+        lines[i] = TileEntityScoreboard.clean(in[i], MAX[i]);
+      }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       mode = Math.max(0, Math.min(MODES - 1, choices[0]));
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       foreground = VenueColours.clamp(choices[1]);
     }
-    if (choices.length > 2) {
+    if (IVenueTextHolder.given(choices, 2)) {
       background = VenueColours.clamp(choices[2]);
     }
     if (world != null) {
@@ -256,9 +258,13 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** The board, as last walked: from the controller to the far top corner. */
+  /**
+   * The board from the controller to the far top corner. It is measured here because the renderer,
+   * which also measures it, is not called while the box it had is out of view.
+   */
   @Override
   public AxisAlignedBB getRenderBoundingBox() {
+    measure();
     EnumFacing right = getFacing().rotateYCCW();
     BlockPos end = pos.offset(right, Math.max(0, width - 1)).up(Math.max(0, height - 1));
     return new AxisAlignedBB(Math.min(pos.getX(), end.getX()), pos.getY(),
@@ -269,6 +275,7 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
   /** The long range plus the board's own size: the game measures to the controller alone. */
   @Override
   public double getMaxRenderDistanceSquared() {
+    measure();
     double r = 192.0 + Math.max(width, height);
     return CsmPerformance.capRenderDistanceSq(r * r);
   }

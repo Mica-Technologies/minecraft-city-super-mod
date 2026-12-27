@@ -125,23 +125,23 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
     }
   }
 
-  private static void games(String s, int[] into) {
+  /** Reads games by set: {@code -} or a word that is not a number leaves its set empty. */
+  static void games(String s, int[] into) {
     java.util.Arrays.fill(into, -1);
     int i = 0;
     for (String t : TileEntityScoreboard.clean(s, 32).trim().split("\\s+")) {
       if (t.isEmpty() || i >= SETS) {
         continue;
       }
-      if (t.equals("-")) {
-        i++;
-        continue;
+      if (!t.equals("-")) {
+        try {
+          into[i] = Math.max(0, Math.min(99, Integer.parseInt(t.length() > 2 ? t.substring(0, 2)
+              : t)));
+        } catch (NumberFormatException ignored) {
+          // the set stays empty
+        }
       }
-      try {
-        into[i++] = Math.max(0, Math.min(99, Integer.parseInt(t.length() > 2 ? t.substring(0, 2)
-            : t)));
-      } catch (NumberFormatException ignored) {
-        i++;
-      }
+      i++;
     }
   }
 
@@ -243,7 +243,10 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
       return;
     }
     for (int i = 0; i < lines.length && i < 6; i++) {
-      String s = lines[i] == null ? "" : lines[i];
+      String s = lines[i];
+      if (s == null) {
+        continue;
+      }
       switch (i) {
         case 0:
           p1 = TileEntityScoreboard.clean(s, NAME_MAX);
@@ -265,13 +268,13 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
           break;
       }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       serve = Math.max(0, Math.min(2, choices[0]));
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       c1 = VenueColours.clamp(choices[1]);
     }
-    if (choices.length > 2) {
+    if (IVenueTextHolder.given(choices, 2)) {
       c2 = VenueColours.clamp(choices[2]);
     }
     sync();
@@ -322,6 +325,12 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

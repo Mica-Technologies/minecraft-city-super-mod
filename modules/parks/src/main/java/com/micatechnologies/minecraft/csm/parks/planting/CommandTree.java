@@ -2,25 +2,31 @@ package com.micatechnologies.minecraft.csm.parks.planting;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.micatechnologies.minecraft.csm.parks.CsmParks;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeLogConnections;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.minecraft.block.Block;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.NumberInvalidException;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.CommandBlockBaseLogic;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -46,11 +52,15 @@ import net.minecraft.world.gen.ChunkProviderServer;
  * summary for scripts: what was planted, trimmed or had no room, with each tree's seed and yaw and
  * its {@code spot}, the {@code x,y,z,heading,seed} that plants that same tree again (the seed and
  * yaw alone do not: see {@link TreeBatch}). {@code best=n} tries n seeds at each spot with no seed
- * of its own and keeps the least trimmed tree.</p>
+ * of its own and keeps the least trimmed tree. A report too long for a chat message goes to the
+ * server log instead, when a player or a command block asked for it.</p>
  *
  * @since 2026.10
  */
 public class CommandTree extends CommandBase {
+
+  /** Under the 32,767 bytes a chat packet may hold; past that the client is disconnected. */
+  private static final int MAX_CHAT_BYTES = 30000;
 
   @Override
   public String getName() {
@@ -158,13 +168,15 @@ public class CommandTree extends CommandBase {
     Chunks chunks = new Chunks(world);
     // A dry run's plans, so later trees in it meet earlier ones as if they had been planted
     Map<BlockPos, TreePlan.Kind> planned = new HashMap<>();
+    Map<Block, String> names = new IdentityHashMap<>();
     TreeClearance.Ground ground = new TreeClearance.Ground() {
       @Override
       public String id(BlockPos pos) {
         if (!chunks.ensure(pos)) {
           return "";
         }
-        return String.valueOf(world.getBlockState(pos).getBlock().getRegistryName());
+        return names.computeIfAbsent(world.getBlockState(pos).getBlock(),
+            b -> String.valueOf(b.getRegistryName()));
       }
 
       @Override
@@ -289,7 +301,28 @@ public class CommandTree extends CommandBase {
             + " %d in chunks never generated", batch.dry ? "Planned" : "Planted", planted,
         batch.spots.size(), trimmedList.size(), noRoom.size(), noGround.size(),
         unloaded.size()));
-    say(sender, "CSMTREE " + out);
+    report(sender, "CSMTREE " + out);
+  }
+
+  /**
+   * Sends the report line. A command block stores it as its last output, and a player gets it as a
+   * chat packet; neither can hold a very long one. A console or a script's connection gets it whole.
+   */
+  private static void report(ICommandSender sender, String text) {
+    boolean limited = sender instanceof CommandBlockBaseLogic
+        || sender.getCommandSenderEntity() != null;
+    if (limited && !fitsChat(text)) {
+      CsmParks.getLogger().info(text);
+      say(sender, "The full report is too long for a chat message; it is in the server log.");
+      return;
+    }
+    say(sender, text);
+  }
+
+  /** Whether a line fits a chat packet once it is written as JSON, which escapes its quotes. */
+  static boolean fitsChat(String text) {
+    return ITextComponent.Serializer.componentToJson(new TextComponentString(text))
+        .getBytes(StandardCharsets.UTF_8).length <= MAX_CHAT_BYTES;
   }
 
   private static void describe(JsonObject t, BlockPos base, TreePlan plan, boolean cells) {

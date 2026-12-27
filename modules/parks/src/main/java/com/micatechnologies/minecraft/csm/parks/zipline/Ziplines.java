@@ -60,14 +60,47 @@ public final class Ziplines {
     if (line.length() < ZiplineLine.MIN_LENGTH) {
       return new TextComponentTranslation("csm.zipline.too_short");
     }
-    BlockPos blocked = firstObstruction(world, line);
+    return checkPath(world, line, false);
+  }
+
+  /**
+   * Why a line already strung cannot be ridden now, or null if it can: something built across it
+   * since, or its landing floor gone. Parts of the line whose chunks are not loaded are passed
+   * over, since a long line reaches past what is loaded round its rider.
+   *
+   * @return a translatable reason, or null
+   */
+  @Nullable
+  static TextComponentTranslation checkRide(World world, ZiplineLine line) {
+    return checkPath(world, line, true);
+  }
+
+  @Nullable
+  private static TextComponentTranslation checkPath(World world, ZiplineLine line,
+      boolean passUnloaded) {
+    BlockPos blocked = firstObstruction(world, line, passUnloaded);
     if (blocked != null) {
       return new TextComponentTranslation("csm.zipline.blocked", fmt(blocked));
     }
-    if (landingSpot(world, line) == null) {
-      return new TextComponentTranslation("csm.zipline.no_landing");
+    if (passUnloaded && !world.isBlockLoaded(new BlockPos(line.point(line.stopDistance())))) {
+      return null;
     }
-    return null;
+    return landingSpot(world, line) == null
+        ? new TextComponentTranslation("csm.zipline.no_landing") : null;
+  }
+
+  /**
+   * Whether the landing a line runs to is known to be gone or on another line. A landing whose
+   * chunk is not loaded is taken to be there. An end broken while the other was not loaded leaves
+   * the other holding a line to nothing.
+   */
+  static boolean landingLost(World world, ZiplineLine line) {
+    if (!world.isBlockLoaded(line.landing())) {
+      return false;
+    }
+    TileEntity te = world.getTileEntity(line.landing());
+    return !(te instanceof TileEntityZiplineAnchor) || !isAnchor(world, line.landing(), false)
+        || !line.launch().equals(((TileEntityZiplineAnchor) te).getLink());
   }
 
   /**
@@ -118,12 +151,14 @@ public final class Ziplines {
    * The first block in the way of a rider, from where they clip on to where they are set down:
    * anything solid in the trolley's path along the cable or in the body hanging below it.
    *
+   * @param passUnloaded whether to pass over cells that are not loaded, rather than report them
+   *
    * @return the block, or null if the line is clear
    *
    * @since 1.0
    */
   @Nullable
-  public static BlockPos firstObstruction(World world, ZiplineLine line) {
+  public static BlockPos firstObstruction(World world, ZiplineLine line, boolean passUnloaded) {
     BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
     for (double s = line.startDistance(); s <= line.stopDistance(); s += CHECK_STEP) {
       Vec3d c = line.point(s);
@@ -138,6 +173,9 @@ public final class Ziplines {
               continue;
             }
             if (!world.isBlockLoaded(p)) {
+              if (passUnloaded) {
+                continue;
+              }
               return p.toImmutable();
             }
             IBlockState state = world.getBlockState(p);
