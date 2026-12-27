@@ -107,7 +107,7 @@ public class SchoolZoneBeaconGui extends GuiScreen {
         button.displayString =
             SCHEDULE_LABELS[which] + ": " + formatHour(tileEntity.getScheduleHour(which));
       } else if (button.id < SchoolZoneBeaconConfigAction.values().length) {
-        button.displayString = labelFor(SchoolZoneBeaconConfigAction.values()[button.id]);
+        button.displayString = fitted(labelFor(SchoolZoneBeaconConfigAction.values()[button.id]));
       }
     }
 
@@ -125,6 +125,13 @@ public class SchoolZoneBeaconGui extends GuiScreen {
         width / 2, topY + SETTING_ROWS * ROW_SPACING + 30, 0xA0A0A0);
 
     super.drawScreen(mouseX, mouseY, partialTicks);
+  }
+
+  /** A label cut to what a button holds, as "Plaque: Fluorescent Yellow-Gre...". */
+  private String fitted(String label) {
+    int room = BUTTON_WIDTH - 8;
+    return fontRenderer.getStringWidth(label) <= room ? label
+        : fontRenderer.trimStringToWidth(label, room - fontRenderer.getStringWidth("...")) + "...";
   }
 
   private String labelFor(SchoolZoneBeaconConfigAction action) {

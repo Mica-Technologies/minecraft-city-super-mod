@@ -14,6 +14,7 @@ csm.flag.none=Ninguna bandera coincide
 csm.flag.page=%s de %s
 csm.flag.row.blocked=No hay sitio para colgar una bandera ahí
 csm.flag.row.count=Banderas por fila: %s
+csm.flag.row.none=No tienes ningún %s para colgar
 csm.flag.row.placed=%s banderas colgadas, de %s a %s
 csm.flag.row.size.large=grande
 csm.flag.row.size.small=pequeña

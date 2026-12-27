@@ -215,14 +215,15 @@ public class GuiHangingFlag extends GuiScreen {
             ? custom.text().substring(0, 27) + "..." : custom.text() : flag.name + " (" + flag.id + ")",
         px + pw / 2, py + ph + 5, 0xFFFFFF);
 
-    fontRenderer.drawString(I18n.format("csm.flag.custom"), left + 10, top + 192, 0xA0A8B0);
+    // What is wrong with the design takes the heading's place: there is no room for both
+    boolean bad = problem != null && !text.isEmpty();
+    fontRenderer.drawString(fontRenderer.trimStringToWidth(bad
+        ? I18n.format("csm.flag.custom.bad", problem) : I18n.format("csm.flag.custom"),
+        GUI_WIDTH - 20), left + 10, top + 192, bad ? 0xFF7060 : 0xA0A8B0);
     design.drawTextBox();
     if (text.isEmpty() && !design.isFocused()) {
       fontRenderer.drawString(I18n.format("csm.flag.custom.hint"), left + 14, top + 207,
           0x707880);
-    } else if (problem != null && !text.isEmpty()) {
-      fontRenderer.drawString(I18n.format("csm.flag.custom.bad", problem), left + 190,
-          top + 192, 0xFF7060);
     }
     super.drawScreen(mouseX, mouseY, partialTicks);
   }

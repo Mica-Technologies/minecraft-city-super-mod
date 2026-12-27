@@ -134,7 +134,8 @@ public class BlockParkingMachine extends AbstractBlockRotatableNSEW
             + CsmEmeralds.format(cost) + ": not enough emeralds");
         return true;
       }
-      paid = "Paid " + CsmEmeralds.format(cost);
+      paid = player.capabilities.isCreativeMode ? "Free in creative"
+          : "Paid " + CsmEmeralds.format(cost);
     }
     held.shrink(1);
     world.playSound(null, pos, SoundEvents.BLOCK_NOTE_PLING, SoundCategory.BLOCKS, 0.6F, 1.6F);

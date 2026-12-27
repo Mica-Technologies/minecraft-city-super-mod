@@ -59,7 +59,9 @@
       }
     },
     "inventory": [
-      {}
+      {
+        "transform": "forge:default-block"
+      }
     ]
   }
 }

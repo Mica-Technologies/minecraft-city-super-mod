@@ -14,6 +14,7 @@ csm.flag.none=Ingen flagga matchar
 csm.flag.page=%s av %s
 csm.flag.row.blocked=Ingen plats att hänga en flagga där
 csm.flag.row.count=Flaggor per rad: %s
+csm.flag.row.none=Du har ingen %s att hänga upp
 csm.flag.row.placed=Hängde %s flaggor, %s till %s
 csm.flag.row.size.large=stor
 csm.flag.row.size.small=liten
