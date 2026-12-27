@@ -199,10 +199,17 @@ public class CsmFabricatorGui extends GuiScreen {
     return name.startsWith(TAB_NAME_PREFIX) ? name.substring(TAB_NAME_PREFIX.length()) : name;
   }
 
-  /** The category button's text: the category, cut to the button's width. */
+  /**
+   * The category button's text: the category, cut to the button's width. One too long loses its
+   * "group - " first, since the tabs of a group would all read the same otherwise.
+   */
   private String categoryButtonText() {
     String label = categoryLabel();
     int room = CATEGORY_BUTTON_W - 8;
+    if (this.fontRenderer.getStringWidth(label) <= room) {
+      return label;
+    }
+    label = label.substring(label.indexOf(" - ") < 0 ? 0 : label.indexOf(" - ") + 3);
     if (this.fontRenderer.getStringWidth(label) <= room) {
       return label;
     }
@@ -331,6 +338,9 @@ public class CsmFabricatorGui extends GuiScreen {
     if (hovered != null) {
       drawHoveringText(buildTooltip(player, hovered, quantity), mouseX,
           Math.max(mouseY, hoveredY + 12));
+    } else if (categoryButton.isMouseOver()
+        && !categoryButton.displayString.equals(categoryLabel())) {
+      drawHoveringText(categoryLabel(), mouseX, mouseY);
     }
   }
 
