@@ -3,7 +3,9 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -51,35 +53,12 @@ public class BlockRoomPlate extends AbstractBlock implements ICsmTileEntityProvi
   public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
   /** The legend, from the tile entity: number * 16 + name, or null before it has loaded. */
-  public static final IUnlistedProperty<Integer> LEGEND = new IUnlistedProperty<Integer>() {
-    @Override
-    public String getName() {
-      return "legend";
-    }
-
-    @Override
-    public boolean isValid(Integer value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<Integer> getType() {
-      return Integer.class;
-    }
-
-    @Override
-    public String valueToString(Integer value) {
-      return String.valueOf(value);
-    }
-  };
+  public static final IUnlistedProperty<Integer> LEGEND =
+      new CsmUnlistedProperty<>("legend", Integer.class);
 
   /** SHARED with gen_wall_finishes.PLATE and PLATE_D. */
   private static final AxisAlignedBB NORTH = new AxisAlignedBB(1 / 16.0, 2 / 16.0, 0, 15 / 16.0,
       14 / 16.0, 0.5 / 16);
-
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
 
   /**
    * Constructs a {@link BlockRoomPlate}.
@@ -89,20 +68,8 @@ public class BlockRoomPlate extends AbstractBlock implements ICsmTileEntityProvi
    * @since 1.0
    */
   public BlockRoomPlate(String registryName) {
-    super(pending(registryName), SoundType.METAL, null, 0, 0.5F, 2F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CIRCUITS, SoundType.METAL, null, 0, 0.5F, 2F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pending(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.CIRCUITS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -202,7 +169,7 @@ public class BlockRoomPlate extends AbstractBlock implements ICsmTileEntityProvi
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(NORTH, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(NORTH, state.getValue(FACING));
   }
 
   @Override

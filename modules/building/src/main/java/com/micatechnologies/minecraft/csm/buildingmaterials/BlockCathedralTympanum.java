@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -55,10 +56,6 @@ public class BlockCathedralTympanum extends AbstractBlock {
   private static final AxisAlignedBB PLANE_NORTH =
       new AxisAlignedBB(0, 0, 1 - BlockCathedralDoor.LEAF, 1, 1, 1);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockCathedralTympanum}.
    *
@@ -67,23 +64,12 @@ public class BlockCathedralTympanum extends AbstractBlock {
    * @since 1.0
    */
   public BlockCathedralTympanum(String registryName) {
-    super(pendingMaterial(registryName), registryName.contains("bronze") ? SoundType.METAL
-        : SoundType.WOOD, registryName.contains("bronze") ? "pickaxe" : "axe", 0, 3F, 15F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, registryName.contains("bronze") ? Material.IRON : Material.WOOD,
+        registryName.contains("bronze") ? SoundType.METAL : SoundType.WOOD,
+        registryName.contains("bronze") ? "pickaxe" : "axe", 0, 3F, 15F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(COL, 0).withProperty(COURSE, 0).withProperty(PAIRED, false)
         .withProperty(STONE, BlockCathedralDoorArch.Stone.ASHLAR));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return registryName.contains("bronze") ? Material.IRON : Material.WOOD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -177,7 +163,7 @@ public class BlockCathedralTympanum extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(PLANE_NORTH, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(PLANE_NORTH, state.getValue(FACING));
   }
 
   @Override

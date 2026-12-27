@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -259,6 +260,6 @@ public class BlockAutoSlidingDoorMulti extends BlockAutoSlidingDoor {
       boolean left = door.getValue(HINGE) == Hinge.LEFT;
       north = new AxisAlignedBB(left ? 0 : 1 - STRIP, 0, z0, left ? STRIP : 1, 1, z1);
     }
-    return BlockGarageDoor.turn(north, door.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north, door.getValue(FACING));
   }
 }

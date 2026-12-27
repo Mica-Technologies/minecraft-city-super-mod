@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -9,7 +10,6 @@ import javax.annotation.Nonnull;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -53,13 +53,8 @@ public class DoorPower extends WorldSavedData {
    * @return its memory
    */
   static DoorPower get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    DoorPower data = (DoorPower) storage.getOrLoadData(DoorPower.class, NAME);
-    if (data == null) {
-      data = new DoorPower(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), DoorPower.class, NAME,
+        DoorPower::new);
   }
 
   /**
@@ -150,22 +145,16 @@ public class DoorPower extends WorldSavedData {
   @Override
   public void readFromNBT(@Nonnull NBTTagCompound nbt) {
     powered.clear();
-    int[] a = nbt.getIntArray(KEY_POWERED);
-    for (int i = 0; i + 1 < a.length; i += 2) {
-      powered.add(((long) a[i] << 32) | (a[i + 1] & 0xFFFFFFFFL));
+    for (long pos : SerializationUtils.getLongs(nbt, KEY_POWERED)) {
+      powered.add(pos);
     }
   }
 
   @Override
   @Nonnull
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound compound) {
-    int[] a = new int[powered.size() * 2];
-    int i = 0;
-    for (long pos : powered) {
-      a[i++] = (int) (pos >> 32);
-      a[i++] = (int) pos;
-    }
-    compound.setIntArray(KEY_POWERED, a);
+    SerializationUtils.setLongs(compound, KEY_POWERED,
+        powered.stream().mapToLong(Long::longValue).toArray());
     return compound;
   }
 }

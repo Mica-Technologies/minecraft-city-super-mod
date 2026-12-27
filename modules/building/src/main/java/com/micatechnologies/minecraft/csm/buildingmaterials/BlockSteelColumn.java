@@ -1,14 +1,11 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import javax.annotation.Nonnull;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 
@@ -31,30 +28,24 @@ import net.minecraft.world.IBlockAccess;
  * @version 1.0
  * @since 2026.9
  */
-public abstract class AbstractBlockSteelColumn extends BlockFramingSpan {
-
-  /** The member's own extent, as drawn: spanning north-south. */
-  private static final AxisAlignedBB BOX = new AxisAlignedBB(4 / 16.0D, 0 / 16.0D, 5 / 16.0D,
-          12 / 16.0D, 16 / 16.0D, 11 / 16.0D);
+public class BlockSteelColumn extends BlockFramingSpan {
 
   /**
-   * Constructs an {@link AbstractBlockSteelColumn}.
+   * Constructs a {@link BlockSteelColumn}.
+   *
+   * @param registryName its registry name
+   * @param settings     its material and box
    *
    * @since 1.0
    */
-  protected AbstractBlockSteelColumn() {
-    super(Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 12F);
+  public BlockSteelColumn(String registryName, CsmBlockSettings settings) {
+    super(registryName, settings);
   }
 
   /** A steel beam is on top: the column reaches up to its bottom flange. */
   public static final PropertyBool TOP = PropertyBool.create("top");
   /** A steel beam is below: the column reaches down to its top flange. */
   public static final PropertyBool BOTTOM = PropertyBool.create("bottom");
-
-  @Override
-  protected AxisAlignedBB getSpanBoundingBox() {
-    return BOX;
-  }
 
   @Override
   @Nonnull
@@ -68,8 +59,8 @@ public abstract class AbstractBlockSteelColumn extends BlockFramingSpan {
       BlockPos pos) {
     return state
         .withProperty(TOP, world.getBlockState(pos.up()).getBlock()
-            instanceof AbstractBlockSteelBeam)
+            instanceof BlockSteelBeam)
         .withProperty(BOTTOM, world.getBlockState(pos.down()).getBlock()
-            instanceof AbstractBlockSteelBeam);
+            instanceof BlockSteelBeam);
   }
 }

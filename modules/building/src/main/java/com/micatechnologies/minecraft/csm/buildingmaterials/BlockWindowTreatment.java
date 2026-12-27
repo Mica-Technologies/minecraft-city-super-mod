@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -55,6 +56,9 @@ import net.minecraft.world.World;
  */
 public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFronted {
 
+  /** The blind on a wall to the north, two and a half pixels deep. */
+  private static final AxisAlignedBB NORTH_BOX = RotationUtils.box16(0, 0, 0, 16, 16, 2.5);
+
   public static final PropertyDirection FACING = BlockHorizontal.FACING;
   public static final PropertyInteger STATE = PropertyInteger.create("state", 0, 3);
   public static final PropertyBool LEFT = PropertyBool.create("left");
@@ -64,8 +68,6 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
 
   /** The most blocks one click or signal moves together. */
   private static final int MAX_GROUP = 512;
-
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
 
   /**
    * The kinds, by registry-name prefix, and what their states are.
@@ -106,8 +108,6 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
     }
   }
 
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockWindowTreatment}.
    *
@@ -118,21 +118,9 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
    * @since 1.0
    */
   public BlockWindowTreatment(String registryName) {
-    super(pendingMaterial(registryName), SoundType.CLOTH, "axe", 0, 0.3F, 1F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CLOTH, SoundType.CLOTH, "axe", 0, 0.3F, 1F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(STATE, 0));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.CLOTH;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   private Kind kind() {
@@ -306,17 +294,7 @@ public class BlockWindowTreatment extends AbstractBlock implements ICsmGlassFron
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    double d = 2.5 / 16.0;
-    switch (state.getValue(FACING)) {
-      case SOUTH:
-        return new AxisAlignedBB(0, 0, 1 - d, 1, 1, 1);
-      case EAST:
-        return new AxisAlignedBB(1 - d, 0, 0, 1, 1, 1);
-      case WEST:
-        return new AxisAlignedBB(0, 0, 0, d, 1, 1);
-      default:
-        return new AxisAlignedBB(0, 0, 0, 1, 1, d);
-    }
+    return RotationUtils.rotateBoundingBoxByFacing(NORTH_BOX, state.getValue(FACING));
   }
 
   @Override

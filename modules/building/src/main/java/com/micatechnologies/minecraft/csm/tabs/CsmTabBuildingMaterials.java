@@ -1,16 +1,11 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCmuGlazed;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCmuGroundface;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCmuSplitface;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCmuStandard;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockAutoSlidingDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockAutoSlidingDoorMulti;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockBuildingDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockDutchDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSaloonDoor;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCarvedPanelling;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCathedralTympanum;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCathedralDoorArch;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCathedralDoor;
@@ -29,45 +24,17 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.BlockGarageDoor;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockGlazing;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockGlazingPane;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockGlazingWindow;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBlackMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBlueMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCopperMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetGreenMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetIridescentMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetLightBlueMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetLimeMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetMagentaMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetOrangeMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetPinkMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetPurpleMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetRedMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetSilverMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetWhiteMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetYellowMetal;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockBrickTrim;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockBreezeBlock;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBrickBrown;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBrickBuff;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBrickGrey;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetBrickRed;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStuccoSmooth;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStuccoSandfloat;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStuccoKnockdown;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetSidingLap;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetSidingBoardbatten;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetSidingShingle;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetSidingVinyl;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCladdingCorrugated;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCladdingStandingseam;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCladdingInsulated;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetCladdingComposite;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStoneAshlar;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStoneFieldstone;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetStoneCast;
 import com.micatechnologies.minecraft.csm.buildingmaterials.plaques.BlockAddressPlaque;
+import com.micatechnologies.minecraft.csm.codeutils.BlockFactory;
+import com.micatechnologies.minecraft.csm.codeutils.BlockSetFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.constructionsite.BlockSiteFence;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /**
@@ -77,6 +44,23 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 1)
 public class CsmTabBuildingMaterials extends CsmTab {
+
+  /** Solid blocks of masonry, concrete, plaster and painted metal. */
+  private static final CsmBlockSettings MASONRY =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
+  /** Solid blocks of light siding. */
+  private static final CsmBlockSettings TIMBER_SIDING =
+      CsmBlockSettings.of(Material.WOOD, SoundType.WOOD, "axe", 0, 2F, 5F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
+  /** Solid blocks of metal wall cladding. */
+  private static final CsmBlockSettings CLADDING =
+      CsmBlockSettings.of(Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 10F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
+  /** Solid blocks of carved panelling. */
+  private static final CsmBlockSettings PANELLING =
+      CsmBlockSettings.of(Material.WOOD, SoundType.WOOD, "axe", 0, 2F, 3F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
 
   /**
    * Gets a boolean indicating if the tab is hidden (not displayed in the inventory).
@@ -133,92 +117,55 @@ public class CsmTabBuildingMaterials extends CsmTab {
    */
   @Override
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
-    initTabBlock(BlockSetBlackMetal.class,
-        fmlPreInitializationEvent); // Black Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetSilverMetal.class,
-        fmlPreInitializationEvent); // Silver Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetWhiteMetal.class,
-        fmlPreInitializationEvent); // White Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetGreenMetal.class,
-        fmlPreInitializationEvent); // Green Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetBlueMetal.class,
-        fmlPreInitializationEvent); // Blue Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetRedMetal.class,
-        fmlPreInitializationEvent); // Red Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCopperMetal.class,
-        fmlPreInitializationEvent); // Copper Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetLightBlueMetal.class,
-        fmlPreInitializationEvent); // Light Blue Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetLimeMetal.class,
-        fmlPreInitializationEvent); // Lime Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetMagentaMetal.class,
-        fmlPreInitializationEvent); // Magenta Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetOrangeMetal.class,
-        fmlPreInitializationEvent); // Orange Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetPinkMetal.class,
-        fmlPreInitializationEvent); // Pink Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetPurpleMetal.class,
-        fmlPreInitializationEvent); // Purple Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetYellowMetal.class,
-        fmlPreInitializationEvent); // Yellow Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetIridescentMetal.class,
-        fmlPreInitializationEvent); // Iridescent Metal Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCmuStandard.class,
-        fmlPreInitializationEvent); // Concrete Block Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCmuSplitface.class,
-        fmlPreInitializationEvent); // Split-Face Block Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCmuGroundface.class,
-        fmlPreInitializationEvent); // Ground-Face Block Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCmuGlazed.class,
-        fmlPreInitializationEvent); // Glazed Block Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetBrickRed.class,
-        fmlPreInitializationEvent); // Red Brick Set (Block, Fence, Slab, Stairs)
-    initTabBlock(new BlockBrickTrim("brick_red_soldier")); // Red Brick (Soldier Course)
-    initTabBlock(new BlockBrickTrim("brick_red_header")); // Red Brick (Header Course)
-    initTabBlock(new BlockBrickTrim("brick_red_weep")); // Red Brick (Weep Holes)
-    initTabBlock(BlockSetBrickBrown.class,
-        fmlPreInitializationEvent); // Brown Brick Set (Block, Fence, Slab, Stairs)
-    initTabBlock(new BlockBrickTrim("brick_brown_soldier")); // Brown Brick (Soldier Course)
-    initTabBlock(new BlockBrickTrim("brick_brown_header")); // Brown Brick (Header Course)
-    initTabBlock(new BlockBrickTrim("brick_brown_weep")); // Brown Brick (Weep Holes)
-    initTabBlock(BlockSetBrickBuff.class,
-        fmlPreInitializationEvent); // Buff Brick Set (Block, Fence, Slab, Stairs)
-    initTabBlock(new BlockBrickTrim("brick_buff_soldier")); // Buff Brick (Soldier Course)
-    initTabBlock(new BlockBrickTrim("brick_buff_header")); // Buff Brick (Header Course)
-    initTabBlock(new BlockBrickTrim("brick_buff_weep")); // Buff Brick (Weep Holes)
-    initTabBlock(BlockSetBrickGrey.class,
-        fmlPreInitializationEvent); // Grey Brick Set (Block, Fence, Slab, Stairs)
-    initTabBlock(new BlockBrickTrim("brick_grey_soldier")); // Grey Brick (Soldier Course)
-    initTabBlock(new BlockBrickTrim("brick_grey_header")); // Grey Brick (Header Course)
-    initTabBlock(new BlockBrickTrim("brick_grey_weep")); // Grey Brick (Weep Holes)
-    initTabBlock(BlockSetStuccoSmooth.class,
-        fmlPreInitializationEvent); // Smooth Stucco Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetStuccoSandfloat.class,
-        fmlPreInitializationEvent); // Sand Float Stucco Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetStuccoKnockdown.class,
-        fmlPreInitializationEvent); // Knockdown Stucco Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetSidingLap.class,
-        fmlPreInitializationEvent); // Fiber Cement Lap Siding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetSidingBoardbatten.class,
-        fmlPreInitializationEvent); // Board and Batten Siding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetSidingShingle.class,
-        fmlPreInitializationEvent); // Cedar Shingle Siding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetSidingVinyl.class,
-        fmlPreInitializationEvent); // Vinyl Siding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCladdingCorrugated.class,
-        fmlPreInitializationEvent); // Corrugated Steel Cladding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCladdingStandingseam.class,
-        fmlPreInitializationEvent); // Standing Seam Cladding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCladdingInsulated.class,
-        fmlPreInitializationEvent); // Insulated Panel Cladding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetCladdingComposite.class,
-        fmlPreInitializationEvent); // Composite Panel Cladding Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetStoneAshlar.class,
-        fmlPreInitializationEvent); // Ashlar Stone Veneer Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetStoneFieldstone.class,
-        fmlPreInitializationEvent); // Fieldstone Veneer Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetStoneCast.class,
-        fmlPreInitializationEvent); // Cast Stone Veneer Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("blackmetal", MASONRY)); // Black Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("silvermetal", MASONRY)); // Silver Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("whitemetal", MASONRY)); // White Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("greenmetal", MASONRY)); // Green Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("bluemetal", MASONRY)); // Blue Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("redmetal", MASONRY)); // Red Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("coppermetal", MASONRY)); // Copper Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("lightbluemetal", MASONRY)); // Light Blue Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("limemetal", MASONRY)); // Lime Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("magentametal", MASONRY)); // Magenta Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("orangemetal", MASONRY)); // Orange Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("pinkmetal", MASONRY)); // Pink Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("purplemetal", MASONRY)); // Purple Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("yellowmetal", MASONRY)); // Yellow Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("iridescentmetal", MASONRY)); // Iridescent Metal Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cmu_standard", MASONRY)); // Concrete Block Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cmu_splitface", MASONRY)); // Split-Face Block Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cmu_groundface", MASONRY)); // Ground-Face Block Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cmu_glazed", MASONRY)); // Glazed Block Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("brick_red", MASONRY)); // Red Brick Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockFactory("brick_red_soldier", MASONRY)); // Red Brick (Soldier Course)
+    initTabBlock(new BlockFactory("brick_red_header", MASONRY)); // Red Brick (Header Course)
+    initTabBlock(new BlockFactory("brick_red_weep", MASONRY)); // Red Brick (Weep Holes)
+    initTabBlock(new BlockSetFactory("brick_brown", MASONRY)); // Brown Brick Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockFactory("brick_brown_soldier", MASONRY)); // Brown Brick (Soldier Course)
+    initTabBlock(new BlockFactory("brick_brown_header", MASONRY)); // Brown Brick (Header Course)
+    initTabBlock(new BlockFactory("brick_brown_weep", MASONRY)); // Brown Brick (Weep Holes)
+    initTabBlock(new BlockSetFactory("brick_buff", MASONRY)); // Buff Brick Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockFactory("brick_buff_soldier", MASONRY)); // Buff Brick (Soldier Course)
+    initTabBlock(new BlockFactory("brick_buff_header", MASONRY)); // Buff Brick (Header Course)
+    initTabBlock(new BlockFactory("brick_buff_weep", MASONRY)); // Buff Brick (Weep Holes)
+    initTabBlock(new BlockSetFactory("brick_grey", MASONRY)); // Grey Brick Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockFactory("brick_grey_soldier", MASONRY)); // Grey Brick (Soldier Course)
+    initTabBlock(new BlockFactory("brick_grey_header", MASONRY)); // Grey Brick (Header Course)
+    initTabBlock(new BlockFactory("brick_grey_weep", MASONRY)); // Grey Brick (Weep Holes)
+    initTabBlock(new BlockSetFactory("stucco_smooth", MASONRY)); // Smooth Stucco Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("stucco_sandfloat", MASONRY)); // Sand Float Stucco Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("stucco_knockdown", MASONRY)); // Knockdown Stucco Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("siding_lap", MASONRY)); // Fiber Cement Lap Siding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("siding_boardbatten", TIMBER_SIDING)); // Board and Batten Siding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("siding_shingle", TIMBER_SIDING)); // Cedar Shingle Siding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("siding_vinyl", TIMBER_SIDING)); // Vinyl Siding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cladding_corrugated", CLADDING)); // Corrugated Steel Cladding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cladding_standingseam", CLADDING)); // Standing Seam Cladding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cladding_insulated", CLADDING)); // Insulated Panel Cladding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("cladding_composite", CLADDING)); // Composite Panel Cladding Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("stone_ashlar", MASONRY)); // Ashlar Stone Veneer Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("stone_fieldstone", MASONRY)); // Fieldstone Veneer Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("stone_cast", MASONRY)); // Cast Stone Veneer Set (Block, Fence, Slab, Stairs)
 
     // Screen blocks: pierced breeze blocks and slatted timber screens.
     initTabBlock(new BlockBreezeBlock("breeze_block_circle_white")); // Breeze Block (Circle, White)
@@ -560,7 +507,7 @@ public class CsmTabBuildingMaterials extends CsmTab {
     initTabBlock(new BlockCathedralTympanum("cathedral_tympanum_dark_oak")); // Tympanum (Dark Oak)
     initTabBlock(new BlockCathedralTympanum("cathedral_tympanum_weathered_oak")); // Tympanum (Weathered Oak)
     initTabBlock(new BlockCathedralTympanum("cathedral_tympanum_bronze")); // Tympanum (Bronze)
-    initTabBlock(new BlockCarvedPanelling("panelling_carved_dark_oak")); // Carved Panelling (Dark Oak)
+    initTabBlock(new BlockFactory("panelling_carved_dark_oak", PANELLING)); // Carved Panelling (Dark Oak)
 
     // Address plaques: house numbers on a plate, as stand-off numerals, as gold leaf on
     // transom glass, or in a lit box, beside the doors above (GitHub #364).

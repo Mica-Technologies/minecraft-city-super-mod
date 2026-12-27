@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.CsmConstants;
 import com.micatechnologies.minecraft.csm.codeutils.CsmGlassLayer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -394,7 +395,7 @@ public class BlockAutoSlidingDoor extends BlockBuildingDoor implements ICsmGlass
       north = new AxisAlignedBB(left ? 0 : 1 - STRIP, 0, SLIDER_Z0, left ? STRIP : 1, 1,
           SLIDER_Z1);
     }
-    return BlockGarageDoor.turn(north, door.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north, door.getValue(FACING));
   }
 
   @Override

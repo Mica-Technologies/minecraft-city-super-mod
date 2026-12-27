@@ -46,26 +46,10 @@ public class BlockAcousticBaffle extends AbstractBlock {
   private static final AxisAlignedBB BOX_X = new AxisAlignedBB(0, 4 / 16.0, 7 / 16.0, 1, 1,
       9 / 16.0);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockAcousticBaffle(String registryName) {
-    super(pending(registryName), SoundType.CLOTH, null, 0, 0.8F, 4F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
+    super(registryName, Material.CLOTH, SoundType.CLOTH, null, 0, 0.8F, 4F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, Axis.Z)
         .withProperty(FRONT, false).withProperty(BACK, false).withProperty(CABLE, false));
-  }
-
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.CLOTH;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull

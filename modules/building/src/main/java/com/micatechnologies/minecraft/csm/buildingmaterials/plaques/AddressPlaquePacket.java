@@ -1,16 +1,13 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.plaques;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * An address plaque's whole value, sent from its editor on every change, as the plaque's own NBT
@@ -19,25 +16,24 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.11
  */
-public class AddressPlaquePacket implements IMessage {
+public class AddressPlaquePacket extends CsmBlockPacket {
 
   /** The most a plaque's NBT may weigh on the wire, bytes: both lines full and every key. */
   private static final int MAX_NBT = 1024;
 
-  private BlockPos pos;
   private NBTTagCompound plaque;
 
   public AddressPlaquePacket() {
   }
 
   public AddressPlaquePacket(BlockPos pos, AddressPlaque plaque) {
-    this.pos = pos;
+    super(pos);
     this.plaque = plaque.write(new NBTTagCompound());
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     if (buf.readableBytes() > MAX_NBT) {
       throw new IllegalArgumentException("address plaque packet too large");
     }
@@ -50,7 +46,7 @@ public class AddressPlaquePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     ByteBufUtils.writeTag(buf, plaque);
   }
 
@@ -58,32 +54,25 @@ public class AddressPlaquePacket implements IMessage {
    * Applies the edit, if the player can reach the plaque and may change blocks there (not in
    * adventure mode, not inside spawn protection).
    */
-  public static class Handler implements IMessageHandler<AddressPlaquePacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<AddressPlaquePacket, TileEntityAddressPlaque> {
+
+    public Handler() {
+      super(TileEntityAddressPlaque.class);
+    }
 
     @Override
-    public IMessage onMessage(AddressPlaquePacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      NBTTagCompound nbt = message.plaque;
-      if (nbt == null || message.pos == null) {
-        return null;
+    protected void apply(EntityPlayerMP player, TileEntityAddressPlaque plaque,
+        AddressPlaquePacket message) {
+      World world = player.world;
+      BlockPos target = message.getPos();
+      if (message.plaque == null
+          || !(world.getBlockState(target).getBlock() instanceof BlockAddressPlaque)) {
+        return;
       }
-      player.server.addScheduledTask(() -> {
-        BlockPos target = message.pos;
-        if (!CsmPacketUtils.mayEdit(player, target)) {
-          return;
-        }
-        World world = player.world;
-        TileEntity te = world.getTileEntity(target);
-        if (!(world.getBlockState(target).getBlock() instanceof BlockAddressPlaque)
-            || !(te instanceof TileEntityAddressPlaque)) {
-          return;
-        }
-        TileEntityAddressPlaque plaque = (TileEntityAddressPlaque) te;
-        if (plaque.setPlaque(AddressPlaque.read(nbt))) {
-          plaque.markDirtySync(world, target, world.getBlockState(target), true);
-        }
-      });
-      return null;
+      if (plaque.setPlaque(AddressPlaque.read(message.plaque))) {
+        plaque.markDirtySync(world, target, world.getBlockState(target), true);
+      }
     }
   }
 }

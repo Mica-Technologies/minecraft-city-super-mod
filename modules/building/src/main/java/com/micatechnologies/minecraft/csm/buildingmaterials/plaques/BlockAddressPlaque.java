@@ -4,7 +4,9 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.constructionsite.BuildingGuiProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -58,31 +60,8 @@ public class BlockAddressPlaque extends AbstractBlock implements ICsmTileEntityP
 
   /** What the plaque says, from its tile entity; absent before the tile entity has loaded. */
   public static final IUnlistedProperty<AddressPlaque> PLAQUE =
-      new IUnlistedProperty<AddressPlaque>() {
-        @Override
-        public String getName() {
-          return "plaque";
-        }
+      new CsmUnlistedProperty<>("plaque", AddressPlaque.class);
 
-        @Override
-        public boolean isValid(AddressPlaque value) {
-          return value != null;
-        }
-
-        @Override
-        public Class<AddressPlaque> getType() {
-          return AddressPlaque.class;
-        }
-
-        @Override
-        public String valueToString(AddressPlaque value) {
-          return value.toString();
-        }
-      };
-
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final PlaqueStyle style;
 
   /**
@@ -91,18 +70,16 @@ public class BlockAddressPlaque extends AbstractBlock implements ICsmTileEntityP
    * @param registryName one of the {@link PlaqueStyle} registry names
    */
   public BlockAddressPlaque(String registryName) {
-    super(material(registryName), sound(registryName), "pickaxe", 0, 0.8F, 3F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, material(registryName), sound(registryName), "pickaxe", 0, 0.8F, 3F,
+        0F, 0);
     this.style = PlaqueStyle.byRegistryName(registryName);
     if (style == null) {
       throw new IllegalArgumentException("no plaque style " + registryName);
     }
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING.remove();
   }
 
   private static Material material(String registryName) {
-    PENDING.set(registryName);
     if (registryName.endsWith("_stone")) {
       return Material.ROCK;
     }
@@ -126,11 +103,6 @@ public class BlockAddressPlaque extends AbstractBlock implements ICsmTileEntityP
       return SoundType.GLASS;
     }
     return SoundType.METAL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   public PlaqueStyle getStyle() {
@@ -251,24 +223,7 @@ public class BlockAddressPlaque extends AbstractBlock implements ICsmTileEntityP
     // the reader looks at the wall (north): their x is the model's x
     AxisAlignedBB north = new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0,
         b[4] / 16.0, b[5] / 16.0);
-    return turn(north, state.getValue(FACING));
-  }
-
-  /** A box drawn with the wall to the north, turned to the block's wall (as the model turns). */
-  static AxisAlignedBB turn(AxisAlignedBB box, EnumFacing facing) {
-    switch (facing) {
-      case SOUTH:
-        return new AxisAlignedBB(1 - box.maxX, box.minY, 1 - box.maxZ, 1 - box.minX, box.maxY,
-            1 - box.minZ);
-      case EAST:
-        return new AxisAlignedBB(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY,
-            box.maxX);
-      case WEST:
-        return new AxisAlignedBB(box.minZ, box.minY, 1 - box.maxX, box.maxZ, box.maxY,
-            1 - box.minX);
-      default:
-        return box;
-    }
+    return RotationUtils.rotateBoundingBoxByFacing(north, state.getValue(FACING));
   }
 
   @Override

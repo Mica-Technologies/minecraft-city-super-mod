@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.constructionsite;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client to server: a crane's new configuration, from its GUI.
@@ -14,9 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @version 1.0
  * @since 2026.9
  */
-public class CraneHeadConfigPacket implements IMessage {
+public class CraneHeadConfigPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int model;
   private int livery;
   private int jibLength;
@@ -40,7 +39,7 @@ public class CraneHeadConfigPacket implements IMessage {
    */
   public CraneHeadConfigPacket(BlockPos pos, CraneModel model, CraneLivery livery, int jibLength,
       float slew, float trolley, int hookDrop, float luff) {
-    this.pos = pos;
+    super(pos);
     this.model = model.ordinal();
     this.livery = livery.ordinal();
     this.jibLength = jibLength;
@@ -52,7 +51,7 @@ public class CraneHeadConfigPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     model = buf.readByte();
     livery = buf.readByte();
     jibLength = buf.readShort();
@@ -64,7 +63,7 @@ public class CraneHeadConfigPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(model);
     buf.writeByte(livery);
     buf.writeShort(jibLength);
@@ -72,10 +71,6 @@ public class CraneHeadConfigPacket implements IMessage {
     buf.writeFloat(trolley);
     buf.writeShort(hookDrop);
     buf.writeFloat(luff);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getModel() {

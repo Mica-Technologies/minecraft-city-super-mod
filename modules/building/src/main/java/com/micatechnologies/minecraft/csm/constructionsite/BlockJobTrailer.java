@@ -73,10 +73,6 @@ public class BlockJobTrailer extends AbstractBlock implements ICsmGlassFronted {
   /** Steel that comes down by hand, as the scaffold's does. */
   private static final Material TRAILER_STEEL = new Material(MapColor.IRON);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockJobTrailer}.
    *
@@ -85,19 +81,7 @@ public class BlockJobTrailer extends AbstractBlock implements ICsmGlassFronted {
    * @since 1.0
    */
   public BlockJobTrailer(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return TRAILER_STEEL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    super(registryName, TRAILER_STEEL, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
   }
 
   private boolean isWindow() {

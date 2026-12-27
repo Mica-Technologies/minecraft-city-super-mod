@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -34,7 +35,7 @@ public class BlockPostShore extends AbstractBlock {
   public static final PropertyBool DOWN = PropertyBool.create("down");
 
   /** The tube, and a little over for the collar and head. */
-  private static final AxisAlignedBB BOX = BlockSiteProp.box16(6, 0, 6, 10, 16, 10);
+  private static final AxisAlignedBB BOX = RotationUtils.box16(6, 0, 6, 10, 16, 10);
 
   /**
    * Constructs a {@link BlockPostShore}.

@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -80,10 +81,6 @@ public class BlockWallStripe extends AbstractBlock {
   static final double[][] BANDS = {{2, 4}, {6, 8}, {10, 12}, {13, 15}};
   private static final double DEPTH = 0.25;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockWallStripe}.
    *
@@ -92,21 +89,9 @@ public class BlockWallStripe extends AbstractBlock {
    * @since 1.0
    */
   public BlockWallStripe(String registryName) {
-    super(pending(registryName), SoundType.CLOTH, null, 0, 0.3F, 1F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CLAY, SoundType.CLOTH, null, 0, 0.3F, 1F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(HEIGHT, 2).withProperty(LEFT, Turn.NONE).withProperty(RIGHT, Turn.NONE));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pending(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.CLAY;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -206,7 +191,8 @@ public class BlockWallStripe extends AbstractBlock {
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     double[] band = BANDS[state.getValue(HEIGHT)];
-    return BlockGarageDoor.turn(new AxisAlignedBB(0, band[0] / 16, 0, 1, band[1] / 16,
+    return RotationUtils.rotateBoundingBoxByFacing(
+        new AxisAlignedBB(0, band[0] / 16, 0, 1, band[1] / 16,
         DEPTH / 16), state.getValue(FACING));
   }
 

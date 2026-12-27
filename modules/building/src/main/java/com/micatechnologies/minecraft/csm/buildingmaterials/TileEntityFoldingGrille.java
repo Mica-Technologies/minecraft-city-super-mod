@@ -1,6 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -31,7 +30,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * @version 1.0
  * @since 2026.12
  */
-public class TileEntityFoldingGrille extends AbstractTickableTileEntity {
+public class TileEntityFoldingGrille extends AbstractTileEntityMovingDoor {
 
   /** Blocks a second, as the garage doors move. */
   static final double SPEED = 1.5;
@@ -41,22 +40,12 @@ public class TileEntityFoldingGrille extends AbstractTickableTileEntity {
   /** How many blocks of {@link #path}, after the pocket, are the half's. */
   private int mine;
   private int height = 1;
-  private double from;
-  private int dir;
-  private int lastDir = 1;
-  private long startTick;
 
   void begin(List<BlockPos> path, int mine, int height, double from, int dir, long now) {
     this.path = new ArrayList<>(path);
     this.mine = mine;
     this.height = height;
-    this.from = from;
-    this.dir = dir;
-    this.lastDir = dir;
-    this.startTick = now;
-    // Queued, not sent at once: the tile entity was created this tick with its block, and an
-    // update sent ahead of that block change is dropped by the client ("null tile entity").
-    markDirtyQueueSync(world, pos);
+    begin(from, dir, now);
   }
 
   /**
@@ -64,34 +53,7 @@ public class TileEntityFoldingGrille extends AbstractTickableTileEntity {
    * moving half and reverses a stopped one.
    */
   void command(BlockGarageDoor.Command command, long now) {
-    double at = positionAt(now);
-    int next;
-    switch (command) {
-      case OPEN:
-        next = 1;
-        break;
-      case CLOSE:
-        next = -1;
-        break;
-      case STOP:
-        next = 0;
-        break;
-      default:
-        next = dir != 0 ? 0 : -lastDir;
-        break;
-    }
-    if (next == dir) {
-      return;
-    }
-    from = at;
-    dir = next;
-    if (next != 0) {
-      lastDir = next;
-    }
-    startTick = now;
-    markDirtySync(world, pos, true);
-    world.playSound(null, pos, next == 0 ? SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE
-        : SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 0.5F, 0.8F);
+    command(command, now, SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN, 0.8F);
   }
 
   public List<BlockPos> getPath() {
@@ -158,59 +120,23 @@ public class TileEntityFoldingGrille extends AbstractTickableTileEntity {
     return Math.abs(xx) + Math.abs(xz) == 1 && (xx != ex || xz != ez);
   }
 
-  /** The ticks a full move takes. */
-  long duration() {
+  @Override
+  public long duration() {
     return Math.max(10L, Math.round(Math.max(1, mine) / SPEED * 20.0));
   }
 
-  private double positionAt(double tick) {
-    return TileEntityGarageDoor.positionAt(from, dir, startTick, duration(), tick);
-  }
-
-  /**
-   * How far the half is folded away, 0 closed to 1 open.
-   *
-   * @param partialTicks the partial tick
-   *
-   * @return the position
-   */
-  public double position(float partialTicks) {
-    if (startTick == 0L) {
-      return from;
-    }
-    return positionAt(TileEntityGarageDoor.clock(world.getTotalWorldTime(), partialTicks));
-  }
-
   @Override
-  public boolean doClientTick() {
-    return false;
-  }
-
-  @Override
-  public boolean pauseTicking() {
-    return dir == 0;
-  }
-
-  @Override
-  public long getTickRate() {
-    return 1L;
-  }
-
-  @Override
-  public void onTick() {
-    double p = positionAt(world.getTotalWorldTime());
-    if ((dir > 0 && p >= 1.0) || (dir < 0 && p <= 0.0)) {
-      finishCells(dir > 0);
-      IBlockState state = world.getBlockState(pos);
-      if (state.getBlock() instanceof BlockFoldingGrillePocket) {
-        world.setBlockState(pos, state.withProperty(BlockFoldingGrillePocket.MOVING, false), 3);
-      }
+  void arrived(boolean open) {
+    finishCells(open);
+    IBlockState state = world.getBlockState(pos);
+    if (state.getBlock() instanceof BlockFoldingGrillePocket) {
+      world.setBlockState(pos, state.withProperty(BlockFoldingGrillePocket.MOVING, false), 3);
     }
   }
 
   /** The pocket is going mid-move: its half goes to the end it was heading for, or the nearer. */
   void finishNow() {
-    finishCells(dir != 0 ? dir > 0 : from >= 0.5);
+    finishCells(endsOpen());
   }
 
   private void finishCells(boolean opened) {
@@ -243,45 +169,25 @@ public class TileEntityFoldingGrille extends AbstractTickableTileEntity {
   private static final String KEY_PATH = "c";
   private static final String KEY_MINE = "m";
   private static final String KEY_H = "h";
-  private static final String KEY_FROM = "p";
-  private static final String KEY_DIR = "d";
-  private static final String KEY_LAST_DIR = "l";
-  private static final String KEY_START = "t";
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    int[] xyz = compound.getIntArray(KEY_PATH);
-    List<BlockPos> p = new ArrayList<>(xyz.length / 3);
-    for (int i = 0; i + 2 < xyz.length && p.size() < BlockFoldingGrille.MAX_RUN + 2; i += 3) {
-      p.add(new BlockPos(xyz[i], xyz[i + 1], xyz[i + 2]));
+    super.readNBT(compound);
+    List<BlockPos> p = SerializationUtils.getPositionInts(compound, KEY_PATH);
+    if (p.size() > BlockFoldingGrille.MAX_RUN + 2) {
+      p = new ArrayList<>(p.subList(0, BlockFoldingGrille.MAX_RUN + 2));
     }
     path = p;
     mine = Math.max(0, Math.min(p.size() - 1, compound.getInteger(KEY_MINE)));
     height = Math.max(1, Math.min(BlockFoldingGrille.MAX_HEIGHT, compound.getInteger(KEY_H)));
-    double f = compound.getDouble(KEY_FROM);
-    from = Double.isFinite(f) ? Math.max(0.0, Math.min(1.0, f)) : 0.0;
-    dir = Integer.signum(compound.getInteger(KEY_DIR));
-    lastDir = compound.getInteger(KEY_LAST_DIR) < 0 ? -1 : 1;
-    startTick = compound.getLong(KEY_START);
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
-    int[] xyz = new int[path.size() * 3];
-    for (int i = 0; i < path.size(); i++) {
-      BlockPos p = path.get(i);
-      xyz[i * 3] = p.getX();
-      xyz[i * 3 + 1] = p.getY();
-      xyz[i * 3 + 2] = p.getZ();
-    }
-    compound.setIntArray(KEY_PATH, xyz);
+    SerializationUtils.setPositionInts(compound, KEY_PATH, path);
     compound.setInteger(KEY_MINE, mine);
     compound.setInteger(KEY_H, height);
-    compound.setDouble(KEY_FROM, from);
-    compound.setInteger(KEY_DIR, dir);
-    compound.setInteger(KEY_LAST_DIR, lastDir);
-    compound.setLong(KEY_START, startTick);
-    return compound;
+    return super.writeNBT(compound);
   }
 
   /** The whole half. */

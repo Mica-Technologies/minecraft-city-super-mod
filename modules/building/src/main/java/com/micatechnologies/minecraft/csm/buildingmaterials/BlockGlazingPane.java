@@ -95,10 +95,6 @@ public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted,
   /** Half the pane's thickness, for its box. */
   private static final double HALF = 1.0 / 16.0;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockGlazingPane}.
    *
@@ -107,22 +103,10 @@ public class BlockGlazingPane extends AbstractBlock implements ICsmGlassFronted,
    * @since 1.0
    */
   public BlockGlazingPane(String registryName) {
-    super(pendingMaterial(registryName), SoundType.GLASS, "pickaxe", 0,
+    super(registryName, Material.GLASS, SoundType.GLASS, "pickaxe", 0,
         GlassKind.fromRegistryName(registryName).hardness(),
         GlassKind.fromRegistryName(registryName).resistance(), 0F, 0);
-    this.registryName = registryName;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.GLASS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

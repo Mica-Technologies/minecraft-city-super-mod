@@ -1,10 +1,8 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Applies a {@link DoorWorkshopPacket} on the server.
@@ -19,46 +17,48 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * @version 1.0
  * @since 2026.9
  */
-public class DoorWorkshopPacketHandler implements IMessageHandler<DoorWorkshopPacket, IMessage> {
+public class DoorWorkshopPacketHandler
+    extends CsmBlockPacketHandler<DoorWorkshopPacket, TileEntityDoorWorkshop> {
+
+  public DoorWorkshopPacketHandler() {
+    super(TileEntityDoorWorkshop.class);
+  }
 
   @Override
-  public IMessage onMessage(DoorWorkshopPacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())
-          || !(player.openContainer instanceof ContainerDoorWorkshop)) {
-        return;
-      }
-      TileEntityDoorWorkshop workshop =
-          ((ContainerDoorWorkshop) player.openContainer).getWorkshop();
-      if (!workshop.getPos().equals(message.getPos())) {
-        return;
-      }
-      boolean creative = player.capabilities.isCreativeMode;
-      switch (message.getAction()) {
-        case DoorWorkshopPacket.COPY:
-          workshop.copy();
-          break;
-        case DoorWorkshopPacket.LOAD:
-          workshop.loadDesign(message.getIndex());
-          break;
-        case DoorWorkshopPacket.DELETE:
-          workshop.deleteDesign(message.getIndex());
-          break;
-        default:
-          workshop.setBehaviour(message.getSettings());
-          if (message.getAction() == DoorWorkshopPacket.MAKE) {
-            workshop.make(creative);
-          } else if (message.getAction() == DoorWorkshopPacket.MAKE_ALL) {
-            workshop.makeAll(creative);
-          } else if (message.getAction() == DoorWorkshopPacket.APPLY) {
-            workshop.apply();
-          } else if (message.getAction() == DoorWorkshopPacket.SAVE) {
-            workshop.saveDesign(message.getName());
-          }
-      }
-      player.openContainer.detectAndSendChanges();
-    });
-    return null;
+  protected boolean mayApply(EntityPlayerMP player, DoorWorkshopPacket message) {
+    return CsmPacketUtils.canPlayerReach(player, message.getPos())
+        && player.openContainer instanceof ContainerDoorWorkshop;
+  }
+
+  @Override
+  protected void apply(EntityPlayerMP player, TileEntityDoorWorkshop workshop,
+      DoorWorkshopPacket message) {
+    if (((ContainerDoorWorkshop) player.openContainer).getWorkshop() != workshop) {
+      return;
+    }
+    boolean creative = player.capabilities.isCreativeMode;
+    switch (message.getAction()) {
+      case DoorWorkshopPacket.COPY:
+        workshop.copy();
+        break;
+      case DoorWorkshopPacket.LOAD:
+        workshop.loadDesign(message.getIndex());
+        break;
+      case DoorWorkshopPacket.DELETE:
+        workshop.deleteDesign(message.getIndex());
+        break;
+      default:
+        workshop.setBehaviour(message.getSettings());
+        if (message.getAction() == DoorWorkshopPacket.MAKE) {
+          workshop.make(creative);
+        } else if (message.getAction() == DoorWorkshopPacket.MAKE_ALL) {
+          workshop.makeAll(creative);
+        } else if (message.getAction() == DoorWorkshopPacket.APPLY) {
+          workshop.apply();
+        } else if (message.getAction() == DoorWorkshopPacket.SAVE) {
+          workshop.saveDesign(message.getName());
+        }
+    }
+    player.openContainer.detectAndSendChanges();
   }
 }

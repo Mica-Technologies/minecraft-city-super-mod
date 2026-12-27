@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -15,7 +16,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -76,13 +76,8 @@ public class DoorLocks extends WorldSavedData {
    * @since 1.0
    */
   public static DoorLocks get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    DoorLocks data = (DoorLocks) storage.getOrLoadData(DoorLocks.class, NAME);
-    if (data == null) {
-      data = new DoorLocks(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), DoorLocks.class, NAME,
+        DoorLocks::new);
   }
 
   public boolean isLocked(BlockPos lowerPos) {

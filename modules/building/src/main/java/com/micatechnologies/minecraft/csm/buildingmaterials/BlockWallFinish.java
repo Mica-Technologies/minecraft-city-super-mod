@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -107,9 +108,6 @@ public class BlockWallFinish extends AbstractBlock {
     }
   }
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   /** How far it stands off the wall; SHARED with gen_wall_finishes.DEPTH. */
   private final AxisAlignedBB north;
 
@@ -121,16 +119,13 @@ public class BlockWallFinish extends AbstractBlock {
    * @since 1.0
    */
   public BlockWallFinish(String registryName) {
-    super(pendingMaterial(registryName), sound(registryName),
+    super(registryName, material(registryName), sound(registryName),
         registryName.contains("tile") ? "pickaxe" : null, 0, 0.6F, 2F, 0F, 0);
-    this.registryName = registryName;
     this.north = new AxisAlignedBB(0, 0, 0, 1, 1, depth(registryName) / 16.0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
   }
 
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
+  private static Material material(String registryName) {
     if (registryName.contains("acoustic")) {
       return Material.CLOTH;
     }
@@ -168,11 +163,6 @@ public class BlockWallFinish extends AbstractBlock {
       return 1.5;
     }
     return registryName.contains("slatwall") ? 1.5 : 1.0;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -277,7 +267,7 @@ public class BlockWallFinish extends AbstractBlock {
     }
     BlockWallFinish other = abuts(world, pos, facing, side);
     if (other != null) {
-      return thin(other.registryName) ? End.ABUT_THIN : End.ABUT;
+      return thin(other.getBlockRegistryName()) ? End.ABUT_THIN : End.ABUT;
     }
     if (outer(world, pos, facing, side)) {
       // The left-hand finish of the pair draws the corner; the right-hand one runs to it.
@@ -303,7 +293,7 @@ public class BlockWallFinish extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(north, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north, state.getValue(FACING));
   }
 
   @Override

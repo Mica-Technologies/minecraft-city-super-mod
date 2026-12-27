@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import java.util.ArrayList;
 import java.util.List;
@@ -123,7 +124,7 @@ public class BlockSiteFence extends AbstractBlock implements ICsmFence {
   private static final double ARM = 1.0 / 16.0;
   private static final double POST = 1.5 / 16.0;
 
-  private static final ThreadLocal<Kind> PENDING_KIND = new ThreadLocal<>();
+  private static final CsmPending<Kind> KIND = new CsmPending<>();
 
   /**
    * The stack group of every chain-link fence: Building's two finishes and Venues' court fence,
@@ -325,24 +326,15 @@ public class BlockSiteFence extends AbstractBlock implements ICsmFence {
   }
 
   private BlockSiteFence(Kind kind) {
-    super(pendingMaterial(kind), kind.steel ? SoundType.METAL : SoundType.WOOD,
-        kind.steel ? "pickaxe" : "axe", 0, kind.steel ? 1.5F : 0.8F, 6F, 0F, 0);
+    super(kind.registryName, KIND.stash(kind, kind.steel ? FENCE_STEEL : Material.WOOD),
+        kind.steel ? SoundType.METAL : SoundType.WOOD, kind.steel ? "pickaxe" : "axe", 0,
+        kind.steel ? 1.5F : 0.8F, 6F, 0F, 0);
     this.kind = kind;
-    PENDING_KIND.remove();
-  }
-
-  private static Material pendingMaterial(Kind kind) {
-    PENDING_KIND.set(kind);
-    return kind.steel ? FENCE_STEEL : Material.WOOD;
+    KIND.clear();
   }
 
   private Kind kind() {
-    return kind != null ? kind : PENDING_KIND.get();
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return kind().registryName;
+    return KIND.resolve(kind);
   }
 
   @Override

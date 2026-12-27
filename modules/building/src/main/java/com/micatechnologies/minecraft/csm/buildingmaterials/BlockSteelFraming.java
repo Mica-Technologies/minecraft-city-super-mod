@@ -14,14 +14,17 @@ import net.minecraft.block.material.Material;
  * @see ICsmFramingMember
  * @since 2026.9
  */
-public abstract class AbstractBlockSteelFraming extends BlockFramingWall {
+public class BlockSteelFraming extends BlockFramingWall {
 
   /**
-   * Constructs an {@link AbstractBlockSteelFraming}.
+   * Constructs a {@link BlockSteelFraming}.
+   *
+   * @param registryName its registry name
+   * @param member       what part of a wall it is
    *
    * @since 1.0
    */
-  protected AbstractBlockSteelFraming() {
-    super(Material.IRON, SoundType.METAL, "pickaxe", 1, 1.5F, 8F);
+  public BlockSteelFraming(String registryName, FramingMember member) {
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 1.5F, 8F, member);
   }
 }

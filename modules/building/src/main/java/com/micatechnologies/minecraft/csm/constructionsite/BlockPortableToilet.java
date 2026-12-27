@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
@@ -52,9 +53,9 @@ public class BlockPortableToilet extends BlockSiteFacingProp {
    */
   public static final PropertyBool UPPER = PropertyBool.create("upper");
 
-  private static final AxisAlignedBB LOWER_BOX = BlockSiteProp.box16(0.25, 0, 0.25, 15.75, 16,
+  private static final AxisAlignedBB LOWER_BOX = RotationUtils.box16(0.25, 0, 0.25, 15.75, 16,
       15.75);
-  private static final AxisAlignedBB UPPER_BOX = BlockSiteProp.box16(0.25, 0, 0.25, 15.75, 20.8,
+  private static final AxisAlignedBB UPPER_BOX = RotationUtils.box16(0.25, 0, 0.25, 15.75, 20.8,
       15.75);
 
   /** The toilet seat's height above the floor, and how far back from the centre it is. */

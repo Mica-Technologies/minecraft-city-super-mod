@@ -4,7 +4,9 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -133,13 +135,9 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
   private static final AxisAlignedBB CLOSED_NORTH = new AxisAlignedBB(0, 0, 1 - LEAF, 1, 1, 1);
 
   /** Set while a leaf's other cells are being taken away, so their breaking does not recurse. */
-  private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard REMOVING = new CsmUnitGuard();
   /** Set from onBlockHarvested: a survival player broke the cell, so a removed head drops. */
   private static final ThreadLocal<Boolean> HARVESTED = ThreadLocal.withInitial(() -> false);
-
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
 
   /**
    * Constructs a {@link BlockCathedralDoor}.
@@ -149,27 +147,16 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
    * @since 1.0
    */
   public BlockCathedralDoor(String registryName) {
-    super(pendingMaterial(registryName), bronze(registryName) ? SoundType.METAL : SoundType.WOOD,
+    super(registryName, bronze(registryName) ? Material.IRON : Material.WOOD,
+        bronze(registryName) ? SoundType.METAL : SoundType.WOOD,
         bronze(registryName) ? "pickaxe" : "axe", 0, 4F, 20F, 0F, 0);
-    this.registryName = registryName;
     setDefaultState(initialState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(OPEN, false).withProperty(HINGE, BlockBuildingDoor.Hinge.LEFT)
         .withProperty(SWING, false).withProperty(COLUMN, Column.HINGE)));
-    PENDING_REGISTRY_NAME.remove();
   }
 
   private static boolean bronze(String registryName) {
     return registryName.contains("bronze");
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return bronze(registryName) ? Material.IRON : Material.WOOD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /** The default state's properties that only this kind of cell has. */
@@ -427,9 +414,8 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
   public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
     boolean harvested = HARVESTED.get();
     HARVESTED.set(false);
-    if (!worldIn.isRemote && !REMOVING.get()) {
-      REMOVING.set(true);
-      try {
+    if (!worldIn.isRemote && !REMOVING.isActive()) {
+      REMOVING.run(() -> {
         Function<BlockPos, IBlockState> was = p -> p.equals(pos) ? state
             : worldIn.getBlockState(p);
         BlockPos master = master(was, pos, state);
@@ -456,9 +442,7 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
         if (headBlock != null && harvested) {
           spawnAsEntity(worldIn, pos, new ItemStack(Item.getItemFromBlock(headBlock)));
         }
-      } finally {
-        REMOVING.set(false);
-      }
+      });
     }
     super.breakBlock(worldIn, pos, state);
   }
@@ -604,7 +588,7 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
   @SuppressWarnings("deprecation")
   public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn,
       BlockPos fromPos) {
-    if (worldIn.isRemote || REMOVING.get() || blockIn instanceof BlockCathedralDoor) {
+    if (worldIn.isRemote || REMOVING.isActive() || blockIn instanceof BlockCathedralDoor) {
       return;
     }
     BlockPos master = master(worldIn::getBlockState, pos, state);
@@ -749,7 +733,7 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     if (!state.getValue(OPEN)) {
-      return BlockGarageDoor.turn(CLOSED_NORTH, state.getValue(FACING));
+      return RotationUtils.rotateBoundingBoxByFacing(CLOSED_NORTH, state.getValue(FACING));
     }
     boolean left = state.getValue(HINGE) == BlockBuildingDoor.Hinge.LEFT;
     AxisAlignedBB north;
@@ -763,7 +747,7 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
       north = left ? new AxisAlignedBB(-1, 0, -1, -1 + LEAF, 1, 0)
           : new AxisAlignedBB(2 - LEAF, 0, -1, 2, 1, 0);
     }
-    return BlockGarageDoor.turn(north, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north, state.getValue(FACING));
   }
 
   @Override

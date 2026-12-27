@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -50,11 +51,11 @@ public class BlockTrenchBox extends AbstractBlockSiteAxial implements ICsmTraffi
 
   /** The two side panels, running along x. */
   private static final AxisAlignedBB[] PANELS_X = {
-      BlockSiteProp.box16(0, 0, 0, 16, 16, 1.5),
-      BlockSiteProp.box16(0, 0, 14.5, 16, 16, 16)};
+      RotationUtils.box16(0, 0, 0, 16, 16, 1.5),
+      RotationUtils.box16(0, 0, 14.5, 16, 16, 16)};
   private static final AxisAlignedBB[] PANELS_Z = {
-      BlockSiteProp.box16(0, 0, 0, 1.5, 16, 16),
-      BlockSiteProp.box16(14.5, 0, 0, 16, 16, 16)};
+      RotationUtils.box16(0, 0, 0, 1.5, 16, 16),
+      RotationUtils.box16(14.5, 0, 0, 16, 16, 16)};
 
   /**
    * Constructs a {@link BlockTrenchBox}.

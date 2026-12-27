@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,7 +16,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -77,13 +77,8 @@ public class AutoDoorSensors extends WorldSavedData {
    * @since 1.0
    */
   public static AutoDoorSensors get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    AutoDoorSensors data = (AutoDoorSensors) storage.getOrLoadData(AutoDoorSensors.class, NAME);
-    if (data == null) {
-      data = new AutoDoorSensors(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), AutoDoorSensors.class, NAME,
+        AutoDoorSensors::new);
   }
 
   /** Starts the sensor. Called once, from the module's pre-initialization. */
@@ -189,30 +184,17 @@ public class AutoDoorSensors extends WorldSavedData {
   @Override
   public void readFromNBT(@Nonnull NBTTagCompound nbt) {
     byChunk.clear();
-    int[] a = nbt.getIntArray(KEY_DOORS);
-    for (int i = 0; i + 1 < a.length; i += 2) {
-      long packed = ((long) a[i] << 32) | (a[i + 1] & 0xFFFFFFFFL);
-      BlockPos pos = BlockPos.fromLong(packed);
-      byChunk.computeIfAbsent(chunkOf(pos), k -> new HashSet<>()).add(packed);
+    for (long packed : SerializationUtils.getLongs(nbt, KEY_DOORS)) {
+      byChunk.computeIfAbsent(chunkOf(BlockPos.fromLong(packed)), k -> new HashSet<>())
+          .add(packed);
     }
   }
 
   @Override
   @Nonnull
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound compound) {
-    int size = 0;
-    for (Set<Long> doors : byChunk.values()) {
-      size += doors.size();
-    }
-    int[] a = new int[size * 2];
-    int i = 0;
-    for (Set<Long> doors : byChunk.values()) {
-      for (long packed : doors) {
-        a[i++] = (int) (packed >> 32);
-        a[i++] = (int) packed;
-      }
-    }
-    compound.setIntArray(KEY_DOORS, a);
+    SerializationUtils.setLongs(compound, KEY_DOORS, byChunk.values().stream()
+        .flatMap(Set::stream).mapToLong(Long::longValue).toArray());
     return compound;
   }
 

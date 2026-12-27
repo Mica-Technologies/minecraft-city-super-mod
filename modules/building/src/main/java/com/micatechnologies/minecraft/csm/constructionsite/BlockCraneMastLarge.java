@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -39,10 +40,10 @@ public class BlockCraneMastLarge extends BlockCraneMast {
 
   /** Each quarter's one chord, at the section's outer corner. */
   private static final AxisAlignedBB[] CHORD = {
-      BlockSiteProp.box16(0.5, 0, 0.5, 3, 16, 3),
-      BlockSiteProp.box16(13, 0, 0.5, 15.5, 16, 3),
-      BlockSiteProp.box16(13, 0, 13, 15.5, 16, 15.5),
-      BlockSiteProp.box16(0.5, 0, 13, 3, 16, 15.5),
+      RotationUtils.box16(0.5, 0, 0.5, 3, 16, 3),
+      RotationUtils.box16(13, 0, 0.5, 15.5, 16, 3),
+      RotationUtils.box16(13, 0, 13, 15.5, 16, 15.5),
+      RotationUtils.box16(0.5, 0, 13, 3, 16, 15.5),
   };
 
   @Override

@@ -1,7 +1,7 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.stairs;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockStairs;
-import net.minecraft.block.Block;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -16,7 +16,7 @@ import net.minecraft.init.Blocks;
  */
 public class BlockStairFlight extends AbstractBlockStairs {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
+  private static final CsmPending<String> NAME = new CsmPending<>();
 
   private final String registryName;
 
@@ -26,20 +26,15 @@ public class BlockStairFlight extends AbstractBlockStairs {
    *                     block it behaves as)
    */
   public BlockStairFlight(String registryName, boolean wood) {
-    super(stash(registryName, wood), wood ? SoundType.WOOD : SoundType.STONE,
-        wood ? "axe" : "pickaxe", 0, 2F, 10F, 0F, 0);
+    super(NAME.stash(registryName, wood ? Blocks.PLANKS : Blocks.STONE),
+        wood ? SoundType.WOOD : SoundType.STONE, wood ? "axe" : "pickaxe", 0, 2F, 10F, 0F, 0);
     this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Block stash(String registryName, boolean wood) {
-    PENDING.set(registryName);
-    return wood ? Blocks.PLANKS : Blocks.STONE;
+    NAME.clear();
   }
 
   @Override
   public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    return NAME.resolve(registryName);
   }
 
   @Override

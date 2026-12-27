@@ -4,11 +4,13 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorCard;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -146,27 +148,8 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    * is drawn: a listed property would double the baked variants of every door for something
    * that only moves the quads, which {@link DoorCentringModel} does.
    */
-  public static final IUnlistedProperty<EnumFacing> CENTRE = new IUnlistedProperty<EnumFacing>() {
-    @Override
-    public String getName() {
-      return "centre";
-    }
-
-    @Override
-    public boolean isValid(EnumFacing value) {
-      return true;
-    }
-
-    @Override
-    public Class<EnumFacing> getType() {
-      return EnumFacing.class;
-    }
-
-    @Override
-    public String valueToString(EnumFacing value) {
-      return String.valueOf(value);
-    }
-  };
+  public static final IUnlistedProperty<EnumFacing> CENTRE =
+      new CsmUnlistedProperty<>("centre", EnumFacing.class);
 
   /** How long a swing takes, in ticks. SHARED with {@link TileEntityDoorSwingRenderer}. */
   static final int SWING_TICKS = 8;
@@ -226,13 +209,10 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   private static final Map<World, Map<BlockPos, Long>> SETTLE_AT =
       Collections.synchronizedMap(new WeakHashMap<>());
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
   static final ThreadLocal<Hinge> PENDING_HINGE = new ThreadLocal<>();
   private static final ThreadLocal<Boolean> PENDING_REVERSED = new ThreadLocal<>();
   /** A neighbour to turn round to pair with the door being placed, or null. */
   private static final ThreadLocal<BlockPos> PENDING_FLIP = new ThreadLocal<>();
-
-  private final String registryName;
 
   /**
    * Constructs a {@link BlockBuildingDoor}.
@@ -242,14 +222,13 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
    * @since 1.0
    */
   public BlockBuildingDoor(String registryName) {
-    super(pendingMaterial(registryName), metal(registryName) ? SoundType.METAL : SoundType.WOOD,
+    super(registryName, metal(registryName) ? Material.IRON : Material.WOOD,
+        metal(registryName) ? SoundType.METAL : SoundType.WOOD,
         metal(registryName) ? "pickaxe" : "axe", 0, 3F, 15F, 0F, 0);
-    this.registryName = registryName;
     setDefaultState(blockState.getBaseState().withProperty(HALF, Half.LOWER)
         .withProperty(FACING, EnumFacing.NORTH).withProperty(OPEN, false)
         .withProperty(HINGE, Hinge.LEFT).withProperty(CLOSER, false).withProperty(SWING, false)
         .withProperty(REVERSED, false));
-    PENDING_REGISTRY_NAME.remove();
   }
 
   private static boolean metal(String registryName) {
@@ -339,16 +318,6 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   protected static BlockBuildingDoor doorAt(IBlockAccess world, BlockPos pos) {
     Block b = world.getBlockState(pos).getBlock();
     return b instanceof BlockBuildingDoor ? (BlockBuildingDoor) b : null;
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return metal(registryName) ? Material.IRON : Material.WOOD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /**
@@ -1562,7 +1531,8 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
   static AxisAlignedBB leafBox(IBlockState door, boolean outswing, double shiftZ) {
     AxisAlignedBB north = !door.getValue(OPEN) ? (outswing ? CLOSED_OUT_NORTH : CLOSED_NORTH)
         : door.getValue(HINGE) == Hinge.LEFT ? OPEN_LEFT_NORTH : OPEN_RIGHT_NORTH;
-    return BlockGarageDoor.turn(north.offset(0, 0, shiftZ), door.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north.offset(0, 0, shiftZ),
+        door.getValue(FACING));
   }
 
   @Override
@@ -1576,7 +1546,8 @@ public class BlockBuildingDoor extends AbstractBlock implements ICsmTileEntityPr
       boolean left = door.getValue(HINGE) == Hinge.LEFT;
       AxisAlignedBB north = new AxisAlignedBB(left ? 0 : 6.25 / 16, 0, out ? 0 : 0.5,
           left ? 9.75 / 16 : 1, 1, out ? 0.5 : 1);
-      return BlockGarageDoor.turn(north.offset(0, 0, shift), door.getValue(FACING));
+      return RotationUtils.rotateBoundingBoxByFacing(north.offset(0, 0, shift),
+          door.getValue(FACING));
     }
     return leafBox(door, out, shift);
   }

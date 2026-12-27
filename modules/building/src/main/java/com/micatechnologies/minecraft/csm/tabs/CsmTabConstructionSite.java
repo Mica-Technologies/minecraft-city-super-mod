@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.tabs;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockBuildingDoor;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.constructionsite.BlockCraneHead;
 import com.micatechnologies.minecraft.csm.constructionsite.BlockCraneMast;
 import com.micatechnologies.minecraft.csm.constructionsite.BlockCraneMastLarge;
@@ -103,14 +104,14 @@ public class CsmTabConstructionSite extends CsmTab {
     // Formwork, shoring and rebar: the concrete half of the site.
     initTabBlock(BlockFormworkWall.class, fmlPreInitializationEvent); // Wall Formwork
     initTabBlock(new BlockSiteProp("formwork_column", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(2, 0, 2, 14, 16, 14))); // Column Formwork
+        RotationUtils.box16(2, 0, 2, 14, 16, 14))); // Column Formwork
     initTabBlock(BlockPostShore.class, fmlPreInitializationEvent); // Post Shore
     initTabBlock(new BlockSiteProp("rebar_mat", Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 0, 16, 2.5, 16))); // Rebar Mat
+        RotationUtils.box16(0, 0, 0, 16, 2.5, 16))); // Rebar Mat
     initTabBlock(new BlockSiteProp("rebar_dowels", Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(3, 0, 3, 13, 14.5, 13))); // Rebar Dowels
+        RotationUtils.box16(3, 0, 3, 13, 14.5, 13))); // Rebar Dowels
     initTabBlock(new BlockSiteProp("rebar_cage", Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(3.4, 0, 3.4, 12.6, 16, 12.6))); // Rebar Column Cage
+        RotationUtils.box16(3.4, 0, 3.4, 12.6, 16, 12.6))); // Rebar Column Cage
     initTabBlock(BlockRebarBundle.class, fmlPreInitializationEvent); // Rebar Bundle
 
     // Fencing and erosion control.
@@ -128,24 +129,24 @@ public class CsmTabConstructionSite extends CsmTab {
 
     // Site logistics.
     initTabBlock(new BlockSiteAxialProp("pallet_brick", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0.5, 0, 0.5, 15.5, 12.6, 15.5))); // Brick Pallet
+        RotationUtils.box16(0.5, 0, 0.5, 15.5, 12.6, 15.5))); // Brick Pallet
     initTabBlock(new BlockSiteAxialProp("pallet_cmu", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0.5, 0, 0.5, 15.5, 13.5, 15.5))); // Concrete Block Pallet
+        RotationUtils.box16(0.5, 0, 0.5, 15.5, 13.5, 15.5))); // Concrete Block Pallet
     initTabBlock(new BlockSiteAxialProp("pallet_drywall", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0.5, 0, 0.5, 15.5, 10, 15.5))); // Drywall Pallet
+        RotationUtils.box16(0.5, 0, 0.5, 15.5, 10, 15.5))); // Drywall Pallet
     initTabBlock(new BlockSiteAxialProp("pallet_concrete_bags",
         Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0.5, 0, 0.5, 15.5, 11.5, 15.5))); // Bagged Concrete Pallet
+        RotationUtils.box16(0.5, 0, 0.5, 15.5, 11.5, 15.5))); // Bagged Concrete Pallet
     initTabBlock(new BlockSiteAxialProp("lumber_stack", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0, 0, 1, 16, 11.5, 15))); // Lumber Stack
+        RotationUtils.box16(0, 0, 1, 16, 11.5, 15))); // Lumber Stack
     initTabBlock(new BlockSiteAxialProp("insulation_rolls", Material.CLOTH, SoundType.CLOTH, "axe",
-        BlockSiteProp.box16(0, 0, 0, 16, 16, 16))); // Insulation Rolls
+        RotationUtils.box16(0, 0, 0, 16, 16, 16))); // Insulation Rolls
     initTabBlock(new BlockSiteAxialProp("pipe_bundle", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(0, 0, 2, 16, 9, 14))); // PVC Pipe Bundle
+        RotationUtils.box16(0, 0, 2, 16, 9, 14))); // PVC Pipe Bundle
     initTabBlock(new BlockSiteAxialProp("conduit_bundle", Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 4, 16, 6, 12))); // Conduit Bundle
+        RotationUtils.box16(0, 0, 4, 16, 6, 12))); // Conduit Bundle
     initTabBlock(new BlockSiteAxialProp("wire_spool", Material.WOOD, SoundType.WOOD, "axe",
-        BlockSiteProp.box16(1, 0, 1, 15, 15, 15))); // Wire Spool
+        RotationUtils.box16(1, 0, 1, 15, 15, 15))); // Wire Spool
 
     // Site facilities.
     initTabBlock(new BlockSiteShell("container_blue")); // Shipping Container (Blue)
@@ -165,25 +166,25 @@ public class CsmTabConstructionSite extends CsmTab {
     initTabBlock(new BlockSiteShell("compactor_container_grey")); // Compactor Receiver Container (Grey)
     initTabBlock(new BlockSiteFacingProp("trash_compactor_power_unit", Material.IRON,
         SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 0, 16, 15, 16))); // Trash Compactor Power Unit
+        RotationUtils.box16(0, 0, 0, 16, 15, 16))); // Trash Compactor Power Unit
     initTabBlock(new BlockSiteFacingProp("trash_compactor_charge_box", Material.IRON,
         SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 0, 16, 16, 16))); // Trash Compactor Charge Box
+        RotationUtils.box16(0, 0, 0, 16, 16, 16))); // Trash Compactor Charge Box
     initTabBlock(new BlockSiteFacingProp("trash_compactor_hopper", Material.IRON,
         SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 0, 16, 13, 16))); // Trash Compactor Hopper
+        RotationUtils.box16(0, 0, 0, 16, 13, 16))); // Trash Compactor Hopper
     initTabBlock(new BlockSiteFacingProp("trash_compactor_control", Material.IRON,
         SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(3, 0, 7, 13, 16, 11))); // Trash Compactor Control Station
+        RotationUtils.box16(3, 0, 7, 13, 16, 11))); // Trash Compactor Control Station
     initTabBlock(new BlockJobTrailer("job_trailer_wall")); // Job Trailer Wall
     initTabBlock(new BlockJobTrailer("job_trailer_window")); // Job Trailer Window
     initTabBlock(new BlockBuildingDoor("job_trailer_door")); // Job Trailer Door
     initTabBlock(new BlockPortableToilet()); // Portable Toilet
     initTabBlock(new BlockSiteFacingProp("gang_box", Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 2.5, 16, 10.5, 13.5))); // Gang Box
+        RotationUtils.box16(0, 0, 2.5, 16, 10.5, 13.5))); // Gang Box
     initTabBlock(new BlockSiteFacingProp("concrete_washout",
         Material.IRON, SoundType.METAL, "pickaxe",
-        BlockSiteProp.box16(0, 0, 0, 16, 5, 16))); // Concrete Washout
+        RotationUtils.box16(0, 0, 0, 16, 5, 16))); // Concrete Washout
 
     // The tower crane.
     initTabBlock(BlockCraneMast.class, fmlPreInitializationEvent); // Tower Crane Mast

@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -36,7 +37,7 @@ public class BlockTrenchPlate extends AbstractBlock implements ICsmTrafficPoleBy
   public static final PropertyBool WEST = PropertyBool.create("west");
 
   /** The plate and its edge bar, which stands a quarter pixel above it. */
-  private static final AxisAlignedBB BOX = BlockSiteProp.box16(0, 0, 0, 16, 1.25, 16);
+  private static final AxisAlignedBB BOX = RotationUtils.box16(0, 0, 0, 16, 1.25, 16);
 
   /**
    * Constructs a {@link BlockTrenchPlate}.

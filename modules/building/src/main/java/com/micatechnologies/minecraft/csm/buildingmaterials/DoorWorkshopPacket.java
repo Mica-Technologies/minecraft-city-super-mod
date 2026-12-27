@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client to server: the behaviour on a Door Workshop's screen, and what to do with it -- just
@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @version 1.0
  * @since 2026.9
  */
-public class DoorWorkshopPacket implements IMessage {
+public class DoorWorkshopPacket extends CsmBlockPacket {
 
   /** Remember the settings. */
   public static final int SET = 0;
@@ -33,7 +33,6 @@ public class DoorWorkshopPacket implements IMessage {
   /** Delete saved design {@link #getIndex()}. */
   public static final int DELETE = 7;
 
-  private BlockPos pos;
   private int action;
   private int movement;
   private int sound;
@@ -58,7 +57,7 @@ public class DoorWorkshopPacket implements IMessage {
    * @since 1.0
    */
   public DoorWorkshopPacket(BlockPos pos, int action, CustomDoorSettings s) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.movement = s.movement().ordinal();
     this.sound = s.sound().ordinal();
@@ -82,7 +81,7 @@ public class DoorWorkshopPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     movement = buf.readByte();
     sound = buf.readByte();
@@ -101,7 +100,7 @@ public class DoorWorkshopPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeByte(movement);
     buf.writeByte(sound);
@@ -114,10 +113,6 @@ public class DoorWorkshopPacket implements IMessage {
     for (char c : name.toCharArray()) {
       buf.writeChar(c);
     }
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getAction() {

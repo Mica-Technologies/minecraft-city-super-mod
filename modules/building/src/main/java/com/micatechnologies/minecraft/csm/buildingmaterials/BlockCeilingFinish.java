@@ -41,20 +41,17 @@ public class BlockCeilingFinish extends AbstractBlock {
   public static final PropertyEnum<Axis> AXIS = PropertyEnum.create("axis", Axis.class, Axis.X,
       Axis.Z);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final boolean directional;
   private final boolean grid;
 
   public BlockCeilingFinish(String registryName) {
-    super(pendingMaterial(registryName), metal(registryName) ? SoundType.METAL
+    super(registryName,
+        wood(registryName) ? Material.WOOD : metal(registryName) ? Material.IRON : Material.ROCK,
+        metal(registryName) ? SoundType.METAL
             : wood(registryName) ? SoundType.WOOD : SoundType.STONE,
         wood(registryName) ? "axe" : "pickaxe", 0, 1.5F, 10F, 0F, grid(registryName) ? 0 : 255);
-    this.registryName = registryName;
     this.directional = directional(registryName);
     this.grid = grid(registryName);
-    PENDING_REGISTRY_NAME.remove();
     if (directional) {
       setDefaultState(blockState.getBaseState().withProperty(AXIS, Axis.Z));
     }
@@ -77,25 +74,11 @@ public class BlockCeilingFinish extends AbstractBlock {
         || name.contains("_tin_") || grid(name);
   }
 
-  private static Material pendingMaterial(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return wood(name) ? Material.WOOD : metal(name) ? Material.IRON : Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
-  }
-
-  private boolean isDirectional() {
-    return registryName != null ? directional : directional(PENDING_REGISTRY_NAME.get());
-  }
-
   @Nonnull
   @Override
   protected BlockStateContainer createBlockState() {
     // createBlockState runs inside the super constructor, before the fields are set
-    return isDirectional() ? new CsmBlockStateContainer(this, AXIS)
+    return directional(getBlockRegistryName()) ? new CsmBlockStateContainer(this, AXIS)
         : new CsmBlockStateContainer(this);
   }
 

@@ -4,6 +4,8 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.CustomDoorSettings.M
 import com.micatechnologies.minecraft.csm.buildingmaterials.CustomDoorSettings.Redstone;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -51,48 +53,14 @@ import net.minecraftforge.common.property.IUnlistedProperty;
 public class BlockCustomDoor extends BlockBuildingDoor {
 
   public static final IUnlistedProperty<CustomDoorSettings> SETTINGS =
-      new Unlisted<>("settings", CustomDoorSettings.class);
-  public static final IUnlistedProperty<Boolean> PAIRED = new Unlisted<>("paired", Boolean.class);
-  public static final IUnlistedProperty<Boolean> HIDDEN = new Unlisted<>("hidden", Boolean.class);
+      new CsmUnlistedProperty<>("settings", CustomDoorSettings.class);
+  public static final IUnlistedProperty<Boolean> PAIRED =
+      new CsmUnlistedProperty<>("paired", Boolean.class);
+  public static final IUnlistedProperty<Boolean> HIDDEN =
+      new CsmUnlistedProperty<>("hidden", Boolean.class);
 
   /** The block event that tells clients a door has started to move. */
   private static final int EVENT_MOVE = 1;
-
-  /**
-   * An unlisted property: a value the model reads, which is not part of the block's state.
-   *
-   * @since 1.0
-   */
-  private static final class Unlisted<T> implements IUnlistedProperty<T> {
-
-    private final String name;
-    private final Class<T> type;
-
-    Unlisted(String name, Class<T> type) {
-      this.name = name;
-      this.type = type;
-    }
-
-    @Override
-    public String getName() {
-      return name;
-    }
-
-    @Override
-    public boolean isValid(T value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<T> getType() {
-      return type;
-    }
-
-    @Override
-    public String valueToString(T value) {
-      return String.valueOf(value);
-    }
-  }
 
   /**
    * Constructs the {@link BlockCustomDoor}.
@@ -520,7 +488,7 @@ public class BlockCustomDoor extends BlockBuildingDoor {
   /** The closed or swung leaf's box, for this door's movement. */
   private static AxisAlignedBB box(IBlockState door, CustomDoorSettings s) {
     if (s.movement() != Movement.SWING && !door.getValue(OPEN)) {
-      return BlockGarageDoor.turn(CENTRED, door.getValue(FACING));
+      return RotationUtils.rotateBoundingBoxByFacing(CENTRED, door.getValue(FACING));
     }
     return leafBox(door);
   }
@@ -539,7 +507,8 @@ public class BlockCustomDoor extends BlockBuildingDoor {
     if (cleared(door, s)) {
       boolean left = door.getValue(HINGE) == Hinge.LEFT
           || s.movement() == Movement.SLIDE_TOGETHER;
-      return BlockGarageDoor.turn(left ? STRIP_LEFT : STRIP_RIGHT, door.getValue(FACING));
+      return RotationUtils.rotateBoundingBoxByFacing(left ? STRIP_LEFT : STRIP_RIGHT,
+          door.getValue(FACING));
     }
     return box(door, s);
   }

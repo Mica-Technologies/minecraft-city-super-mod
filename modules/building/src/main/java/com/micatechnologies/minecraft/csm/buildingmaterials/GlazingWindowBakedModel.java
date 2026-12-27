@@ -195,27 +195,7 @@ public class GlazingWindowBakedModel extends BakedModelWrapper<IBakedModel> {
    * sprite on the atlas.
    */
   static float[] uv(WindowLayout.Box b, EnumFacing face) {
-    float[] r;
-    switch (face) {
-      case DOWN:
-        r = new float[]{b.x0, 16 - b.z1, b.x1, 16 - b.z0};
-        break;
-      case UP:
-        r = new float[]{b.x0, b.z0, b.x1, b.z1};
-        break;
-      case NORTH:
-        r = new float[]{16 - b.x1, 16 - b.y1, 16 - b.x0, 16 - b.y0};
-        break;
-      case SOUTH:
-        r = new float[]{b.x0, 16 - b.y1, b.x1, 16 - b.y0};
-        break;
-      case WEST:
-        r = new float[]{b.z0, 16 - b.y1, b.z1, 16 - b.y0};
-        break;
-      default:
-        r = new float[]{16 - b.z1, 16 - b.y1, 16 - b.z0, 16 - b.y0};
-        break;
-    }
+    float[] r = CustomDoorBakedModel.positionUv(face, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1);
     wrap(r, 0);
     wrap(r, 1);
     return r;

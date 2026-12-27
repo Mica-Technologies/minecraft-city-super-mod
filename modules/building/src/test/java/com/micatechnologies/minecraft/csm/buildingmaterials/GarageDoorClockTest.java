@@ -19,14 +19,14 @@ class GarageDoorClockTest {
   private static final long DURATION = 132L;
 
   private static double clock(long worldTime, float partialTicks) {
-    return TileEntityGarageDoor.clock(worldTime, partialTicks);
+    return AbstractTileEntityMovingDoor.clock(worldTime, partialTicks);
   }
 
   @Test
   void aDoorMovesEveryTickInAnOldWorld() {
     double last = -1.0;
     for (long t = 0; t <= DURATION; t++) {
-      double p = TileEntityGarageDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
+      double p = AbstractTileEntityMovingDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
           clock(OLD_WORLD + t, 0.0F));
       assertTrue(p > last, "the door stood still at tick " + t);
       assertEquals((double) t / DURATION, p, 1e-9);
@@ -37,24 +37,24 @@ class GarageDoorClockTest {
 
   @Test
   void thePartialTickCountsInAnOldWorld() {
-    double whole = TileEntityGarageDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
+    double whole = AbstractTileEntityMovingDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
         clock(OLD_WORLD + 10, 0.0F));
-    double half = TileEntityGarageDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
+    double half = AbstractTileEntityMovingDoor.positionAt(0.0, 1, OLD_WORLD, DURATION,
         clock(OLD_WORLD + 10, 0.5F));
     assertEquals(0.5 / DURATION, half - whole, 1e-9);
   }
 
   @Test
   void aClosingDoorRunsDownAndStopsAtClosed() {
-    assertEquals(0.5, TileEntityGarageDoor.positionAt(1.0, -1, OLD_WORLD, DURATION,
+    assertEquals(0.5, AbstractTileEntityMovingDoor.positionAt(1.0, -1, OLD_WORLD, DURATION,
         clock(OLD_WORLD + DURATION / 2, 0.0F)), 1e-9);
-    assertEquals(0.0, TileEntityGarageDoor.positionAt(1.0, -1, OLD_WORLD, DURATION,
+    assertEquals(0.0, AbstractTileEntityMovingDoor.positionAt(1.0, -1, OLD_WORLD, DURATION,
         clock(OLD_WORLD + DURATION * 3, 0.0F)), 0.0);
   }
 
   @Test
   void aStoppedDoorStaysWhereItStopped() {
-    assertEquals(0.4, TileEntityGarageDoor.positionAt(0.4, 0, OLD_WORLD, DURATION,
+    assertEquals(0.4, AbstractTileEntityMovingDoor.positionAt(0.4, 0, OLD_WORLD, DURATION,
         clock(OLD_WORLD + 5_000, 0.25F)), 0.0);
   }
 

@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmGlassLayer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunCorners;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunShape;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -59,10 +60,6 @@ public class BlockNurseScreen extends AbstractBlock implements ICsmGlassFronted 
   private static final AxisAlignedBB INNER_RIGHT = new AxisAlignedBB(14.25 / 16, 0, 0, 1,
       11.75 / 16, 1.75 / 16);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockNurseScreen}.
    *
@@ -71,20 +68,8 @@ public class BlockNurseScreen extends AbstractBlock implements ICsmGlassFronted 
    * @since 1.0
    */
   public BlockNurseScreen(String registryName) {
-    super(pending(registryName), SoundType.GLASS, null, 0, 0.5F, 2F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.GLASS, SoundType.GLASS, null, 0, 0.5F, 2F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pending(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.GLASS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -145,7 +130,7 @@ public class BlockNurseScreen extends AbstractBlock implements ICsmGlassFronted 
       box = new AxisAlignedBB(1 - box.maxX, box.minY, box.minZ, 1 - box.minX, box.maxY,
           box.maxZ);
     }
-    return BlockGarageDoor.turn(box, f);
+    return RotationUtils.rotateBoundingBoxByFacing(box, f);
   }
 
   @Override

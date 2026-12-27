@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -192,7 +193,7 @@ public class BlockGarageDoorOpener extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(MOTOR_NORTH, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(MOTOR_NORTH, state.getValue(FACING));
   }
 
   @Override
@@ -202,7 +203,7 @@ public class BlockGarageDoorOpener extends AbstractBlock {
       @Nonnull List<AxisAlignedBB> collidingBoxes, @Nullable Entity entityIn,
       boolean isActualState) {
     addCollisionBoxToList(pos, entityBox, collidingBoxes,
-        BlockGarageDoor.turn(MOTOR_NORTH, state.getValue(FACING)));
+        RotationUtils.rotateBoundingBoxByFacing(MOTOR_NORTH, state.getValue(FACING)));
   }
 
   @Override
