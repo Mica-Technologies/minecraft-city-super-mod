@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceRecipe;
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceRecipeBook;
 import com.micatechnologies.minecraft.csm.furniture.appliance.ApplianceSpec;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
-import javax.annotation.Nonnull;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
@@ -27,13 +26,12 @@ import net.minecraft.item.ItemStack;
  */
 public final class LaundryAppliances {
 
-  /** How much of a piece's durability a wash restores: one twenty-fifth. */
-  private static final int REPAIR_PARTS = 25;
   /** The sponge's metadata when wet. */
   private static final int WET = 1;
 
   public static final ApplianceRecipeBook WASHING_MACHINE_BOOK =
-      ApplianceRecipeBook.get("washing_machine").add(new ArmourWash());
+      ApplianceRecipeBook.get("washing_machine").add(
+          new RepairWash(item -> item instanceof ItemArmor));
   public static final ApplianceRecipeBook DRYER_BOOK = ApplianceRecipeBook.get("dryer")
       .add(ApplianceRecipe.of(stack -> stack.getItem() == Item.getItemFromBlock(Blocks.SPONGE)
           && stack.getMetadata() == WET, 1, stack -> new ItemStack(Blocks.SPONGE, 1, 0), 200));
@@ -47,37 +45,5 @@ public final class LaundryAppliances {
       .doneSound(FurnishingsSounds.APPLIANCE_BEEP, 1.1F).light(3);
 
   private LaundryAppliances() {
-  }
-
-  /**
-   * The washing machine's wash: a damaged piece of armour comes out of each wash a
-   * twenty-fifth less worn, and stays in until it is whole.
-   */
-  private static final class ArmourWash implements ApplianceRecipe {
-
-    @Override
-    public boolean matches(@Nonnull ItemStack input) {
-      return input.getCount() == 1 && input.getItem() instanceof ItemArmor
-          && input.isItemStackDamageable() && input.isItemDamaged();
-    }
-
-    @Nonnull
-    @Override
-    public ItemStack getResult(@Nonnull ItemStack input) {
-      ItemStack out = input.copy();
-      int part = Math.max(1, (out.getMaxDamage() + REPAIR_PARTS - 1) / REPAIR_PARTS);
-      out.setItemDamage(Math.max(0, out.getItemDamage() - part));
-      return out;
-    }
-
-    @Override
-    public int getTicks(@Nonnull ItemStack input) {
-      return 240;
-    }
-
-    @Override
-    public boolean staysInInput(@Nonnull ItemStack result) {
-      return result.isItemDamaged();
-    }
   }
 }

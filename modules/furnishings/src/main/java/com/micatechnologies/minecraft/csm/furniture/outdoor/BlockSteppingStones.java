@@ -26,29 +26,13 @@ public class BlockSteppingStones extends AbstractBlock implements ICsmTrafficPol
 
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs stepping stones.
    *
    * @param registryName its registry name, ending in its stone
    */
   public BlockSteppingStones(String registryName) {
-    super(stash(registryName), SoundType.STONE, "pickaxe", 0, 1.0F, 3.0F, 0.0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 0, 1.0F, 3.0F, 0.0F, 0);
   }
 
   @Override

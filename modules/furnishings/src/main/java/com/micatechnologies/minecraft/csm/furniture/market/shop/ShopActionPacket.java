@@ -1,14 +1,12 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * A button pressed on a shop's screen: buy, sell back, or one of the owner's settings. The server
@@ -19,7 +17,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.10
  */
-public class ShopActionPacket implements IMessage {
+public class ShopActionPacket extends CsmBlockPacket {
 
   /** Buy one sale's worth. */
   public static final int BUY = 0;
@@ -44,7 +42,6 @@ public class ShopActionPacket implements IMessage {
   /** Open the setup screen (from the counter, for a shop's managers). */
   public static final int OPEN_SETUP = 10;
 
-  private BlockPos pos;
   private int action;
   private int count;
   private double value;
@@ -54,7 +51,7 @@ public class ShopActionPacket implements IMessage {
   }
 
   public ShopActionPacket(BlockPos pos, int action, int count, double value) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.count = count;
     this.value = value;
@@ -68,7 +65,7 @@ public class ShopActionPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     count = buf.readInt();
     value = buf.readDouble();
@@ -77,7 +74,7 @@ public class ShopActionPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeInt(count);
     buf.writeDouble(value);
@@ -85,24 +82,20 @@ public class ShopActionPacket implements IMessage {
   }
 
   /** Server side. */
-  public static class Handler implements IMessageHandler<ShopActionPacket, IMessage> {
+  public static class Handler extends CsmBlockPacketHandler<ShopActionPacket, TileEntityShop> {
 
-    @Override
-    public IMessage onMessage(ShopActionPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> handle(player, message));
-      return null;
+    public Handler() {
+      super(TileEntityShop.class);
     }
 
-    private static void handle(EntityPlayerMP player, ShopActionPacket m) {
-      if (!CsmPacketUtils.canPlayerReach(player, m.pos)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(m.pos);
-      if (!(te instanceof TileEntityShop)) {
-        return;
-      }
-      TileEntityShop shop = (TileEntityShop) te;
+    /** Any visitor may use the block; what changes it is checked below. */
+    @Override
+    protected boolean mayApply(EntityPlayerMP player, ShopActionPacket m) {
+      return CsmPacketUtils.canPlayerReach(player, m.getPos());
+    }
+
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntityShop shop, ShopActionPacket m) {
       switch (m.action) {
         case BUY:
         case SELL:
@@ -134,7 +127,7 @@ public class ShopActionPacket implements IMessage {
           break;
       }
       // Settings: the shop's managers only, where they may build.
-      if (!ShopPermissions.mayManage(player, shop) || !CsmPacketUtils.mayEdit(player, m.pos)) {
+      if (!ShopPermissions.mayManage(player, shop) || !CsmPacketUtils.mayEdit(player, m.getPos())) {
         return;
       }
       switch (m.action) {

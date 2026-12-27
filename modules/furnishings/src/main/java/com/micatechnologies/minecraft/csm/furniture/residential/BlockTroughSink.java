@@ -72,11 +72,7 @@ public class BlockTroughSink extends BlockResidentialRun implements IWaterTap {
    */
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    AxisAlignedBB box = super.getBlockBoundingBox(state, source, pos);
-    if (state.getPropertyKeys().contains(SHAPE) && !state.getValue(SHAPE).isStraight()) {
-      return BlockKitchenRun.cornerBox(box, state.getValue(SHAPE));
-    }
-    return box;
+    return BlockKitchenRun.runBox(super.getBlockBoundingBox(state, source, pos), state);
   }
 
   @Override

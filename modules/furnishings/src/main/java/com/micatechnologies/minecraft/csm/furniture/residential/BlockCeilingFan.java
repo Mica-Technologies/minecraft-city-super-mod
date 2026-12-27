@@ -8,7 +8,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.tileentity.TileEntity;
@@ -17,7 +16,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -73,23 +71,9 @@ public class BlockCeilingFan extends BlockResidentialFurniture
   }
 
   @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(LIGHT, false).withProperty(FAN, false);
-  }
-
-  @Override
   @SuppressWarnings("deprecation")
   public int getLightValue(@Nonnull IBlockState state) {
     return state.getValue(LIGHT) ? 14 : 0;
-  }
-
-  @Override
-  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
-      @Nonnull BlockPos pos) {
-    return getLightValue(state);
   }
 
   @Override

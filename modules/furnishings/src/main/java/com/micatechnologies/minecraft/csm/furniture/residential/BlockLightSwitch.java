@@ -73,14 +73,6 @@ public class BlockLightSwitch extends BlockResidentialFurniture
   }
 
   @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(POWERED, false);
-  }
-
-  @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
     if (player.isSneaking()) {

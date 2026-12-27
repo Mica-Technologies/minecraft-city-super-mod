@@ -12,7 +12,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
@@ -25,7 +24,6 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -88,23 +86,9 @@ public class BlockFireplace extends BlockResidentialWide
   }
 
   @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(LIT, false);
-  }
-
-  @Override
   @SuppressWarnings("deprecation")
   public int getLightValue(@Nonnull IBlockState state) {
     return state.getValue(LIT) ? 13 : 0;
-  }
-
-  @Override
-  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
-      @Nonnull BlockPos pos) {
-    return getLightValue(state);
   }
 
   @Override
@@ -162,13 +146,13 @@ public class BlockFireplace extends BlockResidentialWide
     for (int i = 0; i < 2; i++) {
       double mx = lo + rand.nextDouble() * (hi - lo);
       double mz = FIRE_Z0 + rand.nextDouble() * (FIRE_Z1 - FIRE_Z0);
-      double[] w = toWorld(facing, mx, mz);
+      double[] w = ModelPoints.turn(mx, mz, facing);
       double y = pos.getY() + (FIRE_Y + rand.nextDouble() * 1.5) / 16.0;
-      world.spawnParticle(EnumParticleTypes.FLAME, pos.getX() + w[0], y, pos.getZ() + w[1],
-          0.0, 0.004, 0.0);
+      world.spawnParticle(EnumParticleTypes.FLAME, pos.getX() + w[0] / 16.0, y,
+          pos.getZ() + w[1] / 16.0, 0.0, 0.004, 0.0);
       if (i == 0 && rand.nextInt(3) == 0) {
-        world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, pos.getX() + w[0], y + 0.25,
-            pos.getZ() + w[1], 0.0, 0.01, 0.0);
+        world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, pos.getX() + w[0] / 16.0, y + 0.25,
+            pos.getZ() + w[1] / 16.0, 0.0, 0.01, 0.0);
       }
     }
     if (part == 0 && rand.nextInt(4) == 0) {
@@ -178,31 +162,6 @@ public class BlockFireplace extends BlockResidentialWide
             SoundCategory.BLOCKS, 0.35F, 0.9F + rand.nextFloat() * 0.2F, false);
       }
     }
-  }
-
-  /** A point in the model, facing north, in sixteenths, turned to the block: {x, z} in blocks. */
-  static double[] toWorld(EnumFacing facing, double mx, double mz) {
-    double x;
-    double z;
-    switch (facing) {
-      case EAST:
-        x = 16 - mz;
-        z = mx;
-        break;
-      case SOUTH:
-        x = 16 - mx;
-        z = 16 - mz;
-        break;
-      case WEST:
-        x = mz;
-        z = 16 - mx;
-        break;
-      default:
-        x = mx;
-        z = mz;
-        break;
-    }
-    return new double[]{x / 16.0, z / 16.0};
   }
 
   @Override

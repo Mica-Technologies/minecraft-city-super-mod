@@ -1,10 +1,9 @@
 package com.micatechnologies.minecraft.csm.novelties;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client-to-server message posting a finished run's score to the cabinet it was played on, for one
@@ -14,7 +13,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @author Mica Technologies
  * @since 2026.8
  */
-public class ArcadeHighScorePacket implements IMessage {
+public class ArcadeHighScorePacket extends CsmBlockPacket {
 
   /**
    * Upper bound on the game identifier read off the wire. The handler additionally rejects anything
@@ -23,13 +22,6 @@ public class ArcadeHighScorePacket implements IMessage {
    * @since 1.0
    */
   private static final int MAX_GAME_ID_CHARS = 64;
-
-  /**
-   * The position of the cabinet the score was scored on.
-   *
-   * @since 1.0
-   */
-  private BlockPos pos;
 
   /**
    * The identifier of the game that was played.
@@ -63,7 +55,7 @@ public class ArcadeHighScorePacket implements IMessage {
    * @since 1.0
    */
   public ArcadeHighScorePacket(BlockPos pos, String gameId, int score) {
-    this.pos = pos;
+    super(pos);
     this.gameId = gameId;
     this.score = score;
   }
@@ -77,7 +69,7 @@ public class ArcadeHighScorePacket implements IMessage {
    */
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.gameId = CsmPacketUtils.readBoundedString(buf, MAX_GAME_ID_CHARS);
     this.score = buf.readInt();
   }
@@ -91,20 +83,9 @@ public class ArcadeHighScorePacket implements IMessage {
    */
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     CsmPacketUtils.writeBoundedString(buf, this.gameId, MAX_GAME_ID_CHARS);
     buf.writeInt(this.score);
-  }
-
-  /**
-   * Retrieves the position of the cabinet the score belongs to.
-   *
-   * @return the cabinet position
-   *
-   * @since 1.0
-   */
-  public BlockPos getPos() {
-    return pos;
   }
 
   /**

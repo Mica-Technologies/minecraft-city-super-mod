@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
+import com.micatechnologies.minecraft.csm.furniture.residential.WidePieces.IWidePiece;
+import com.micatechnologies.minecraft.csm.furniture.residential.WidePieces.ItemWidePiece;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -28,8 +30,8 @@ import net.minecraft.world.World;
 /**
  * A built-in bathtub, two blocks long, its back and one end against the walls: placed as one
  * piece by its own item (which refuses unless both blocks are free) and broken as one from
- * either. The block it is placed in is the tap end ({@link #HEAD} false); the other,
- * {@code facing.rotateY()} of it, is the head end, where the bather leans back.
+ * either ({@link WidePieces}). The block it is placed in is the tap end ({@link #HEAD} false);
+ * the other, {@code facing.rotateY()} of it, is the head end, where the bather leans back.
  *
  * <p>It holds water, drawn as a surface in the tub ({@link #WATER}, stored in both blocks):</p>
  * <ul>
@@ -42,7 +44,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.9
  */
-public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap {
+public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap, IWidePiece {
 
   /** Whether this is the head end, away from the tap. */
   public static final PropertyBool HEAD = PropertyBool.create("head");
@@ -86,24 +88,21 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
         | (state.getValue(WATER) ? 8 : 0);
   }
 
-  /** The other end of the tub whose end {@code state} is at {@code pos}. */
-  private static BlockPos otherEnd(BlockPos pos, IBlockState state) {
-    EnumFacing along = state.getValue(FACING).rotateY();
-    return state.getValue(HEAD) ? pos.offset(along.getOpposite()) : pos.offset(along);
+  @Override
+  public boolean isSecond(IBlockState state) {
+    return state.getValue(HEAD);
   }
 
-  /** Whether {@code pos} is the matching other end of the tub at {@code state}. */
-  private boolean isOtherEnd(World world, BlockPos pos, IBlockState state) {
-    IBlockState other = world.getBlockState(pos);
-    return other.getBlock() == this && other.getValue(FACING) == state.getValue(FACING)
-        && other.getValue(HEAD) != state.getValue(HEAD);
+  @Override
+  public IBlockState asSecond(IBlockState state) {
+    return state.withProperty(HEAD, true);
   }
 
   // --- placing and breaking as one piece ---------------------------------------------------
 
   @Override
   protected ItemBlock createItemBlock() {
-    return new ItemBathtub(this);
+    return new ItemWidePiece(this);
   }
 
   @Override
@@ -118,19 +117,14 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
   public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
       EntityLivingBase placer, ItemStack stack) {
     super.onBlockPlacedBy(world, pos, state, placer, stack);
-    world.setBlockState(otherEnd(pos, state), state.withProperty(HEAD, true), 3);
+    WidePieces.placeOther(world, pos, state);
   }
 
   /** A creative player breaking the head end takes the tap end with it, dropping nothing. */
   @Override
   public void onBlockHarvested(World world, BlockPos pos, IBlockState state,
       EntityPlayer player) {
-    if (state.getValue(HEAD) && player.capabilities.isCreativeMode) {
-      BlockPos tap = otherEnd(pos, state);
-      if (isOtherEnd(world, tap, state)) {
-        world.setBlockToAir(tap);
-      }
-    }
+    WidePieces.harvested(world, pos, state, player);
     super.onBlockHarvested(world, pos, state, player);
   }
 
@@ -138,14 +132,7 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    BlockPos other = otherEnd(pos, state);
-    if (isOtherEnd(world, other, state)) {
-      if (state.getValue(HEAD)) {
-        world.destroyBlock(other, true);
-      } else {
-        world.setBlockToAir(other);
-      }
-    }
+    WidePieces.broken(world, pos, state);
     super.breakBlock(world, pos, state);
   }
 
@@ -154,9 +141,7 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
   @SuppressWarnings("deprecation")
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
       BlockPos fromPos) {
-    if (state.getValue(HEAD) && !isOtherEnd(world, otherEnd(pos, state), state)) {
-      world.setBlockToAir(pos);
-    }
+    WidePieces.checkOther(world, pos, state);
     super.neighborChanged(state, world, pos, block, fromPos);
   }
 
@@ -221,8 +206,8 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
   private void setWater(World world, BlockPos pos, IBlockState state, boolean water,
       SoundEvent sound) {
     world.setBlockState(pos, state.withProperty(WATER, water), 3);
-    BlockPos other = otherEnd(pos, state);
-    if (isOtherEnd(world, other, state)) {
+    BlockPos other = WidePieces.otherCell(pos, state);
+    if (WidePieces.isOtherCell(world, other, state)) {
       IBlockState o = world.getBlockState(other);
       world.setBlockState(other, o.withProperty(WATER, water), 3);
     }
@@ -246,32 +231,5 @@ public class BlockBathtub extends BlockResidentialFurniture implements IWaterTap
         pos.getY() + 0.1, sz, SEAT_TOP / 16.0 - 0.22, toTap, out.getX() + 0.5, out.getY(),
         out.getZ() + 0.5, player);
     return true;
-  }
-
-  /**
-   * The bathtub's item: places the whole tub, and only where both of its blocks are free.
-   */
-  public static class ItemBathtub extends ItemBlock {
-
-    /**
-     * Constructs the item.
-     *
-     * @param block the bathtub
-     */
-    public ItemBathtub(BlockBathtub block) {
-      super(block);
-    }
-
-    @Override
-    public boolean placeBlockAt(@Nonnull ItemStack stack, @Nonnull EntityPlayer player,
-        World world, @Nonnull BlockPos pos, EnumFacing side, float hitX, float hitY,
-        float hitZ, @Nonnull IBlockState newState) {
-      BlockPos other = pos.offset(newState.getValue(FACING).rotateY());
-      if (!world.getBlockState(other).getBlock().isReplaceable(world, other)
-          || !player.canPlayerEdit(other, side, stack)) {
-        return false;
-      }
-      return super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, newState);
-    }
   }
 }

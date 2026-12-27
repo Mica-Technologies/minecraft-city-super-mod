@@ -1,11 +1,10 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -21,15 +20,13 @@ import net.minecraftforge.items.ItemStackHandler;
  *
  * @since 2026.10
  */
-public class ContainerShopSetup extends Container {
+public class ContainerShopSetup extends CsmContainer {
 
   /** Where the panel to the right of the chest begins. */
   public static final int PANEL_X = 176;
   /** The template slot's position. */
   public static final int TEMPLATE_X = PANEL_X + 8;
   public static final int TEMPLATE_Y = 18;
-
-  private static final int STOCK_END = 1 + TileEntityShop.STOCK_SLOTS;
 
   private final TileEntityShop shop;
   private final boolean server;
@@ -43,6 +40,7 @@ public class ContainerShopSetup extends Container {
    */
   public ContainerShopSetup(InventoryPlayer playerInventory, TileEntityShop shop,
       boolean server) {
+    super(shop);
     this.shop = shop;
     this.server = server;
     IItemHandler template = server ? shop.getTemplateSlot() : new ItemStackHandler(1);
@@ -76,14 +74,7 @@ public class ContainerShopSetup extends Container {
       }
     }
     // Where a three-row chest puts the player's inventory.
-    for (int r = 0; r < 3; r++) {
-      for (int c = 0; c < 9; c++) {
-        addSlotToContainer(new Slot(playerInventory, c + r * 9 + 9, 8 + c * 18, 84 + r * 18));
-      }
-    }
-    for (int c = 0; c < 9; c++) {
-      addSlotToContainer(new Slot(playerInventory, c, 8 + c * 18, 142));
-    }
+    addPlayerSlots(playerInventory, 8, 84);
   }
 
   public TileEntityShop getShop() {
@@ -92,47 +83,17 @@ public class ContainerShopSetup extends Container {
 
   @Override
   public boolean canInteractWith(@Nonnull EntityPlayer player) {
-    if (shop.isInvalid() || player.getDistanceSq(shop.getPos().getX() + 0.5,
-        shop.getPos().getY() + 0.5, shop.getPos().getZ() + 0.5) > 64.0) {
-      return false;
-    }
-    return !server || ShopPermissions.mayManage(player, shop);
+    return super.canInteractWith(player)
+        && (!server || ShopPermissions.mayManage(player, shop));
   }
 
-  /**
-   * Shift-click: from the shop into the inventory; from the inventory into the template slot if
-   * it is empty, else into stock.
-   */
+  /** Into the template slot if it is empty, and otherwise into stock if it is what is sold. */
   @Override
-  @Nonnull
-  public ItemStack transferStackInSlot(@Nonnull EntityPlayer player, int index) {
-    Slot slot = inventorySlots.get(index);
-    if (slot == null || !slot.getHasStack()) {
-      return ItemStack.EMPTY;
+  protected boolean moveIn(ItemStack stack) {
+    boolean moved = !inventorySlots.get(0).getHasStack() && mergeItemStack(stack, 0, 1, false);
+    if (!stack.isEmpty() && shop.matches(stack)) {
+      moved |= mergeItemStack(stack, 1, getBlockSlots(), false);
     }
-    ItemStack stack = slot.getStack();
-    ItemStack copy = stack.copy();
-    if (index < STOCK_END) {
-      if (!mergeItemStack(stack, STOCK_END, inventorySlots.size(), true)) {
-        return ItemStack.EMPTY;
-      }
-    } else {
-      boolean moved = false;
-      if (!inventorySlots.get(0).getHasStack()) {
-        moved = mergeItemStack(stack, 0, 1, false);
-      }
-      if (!stack.isEmpty() && shop.matches(stack)) {
-        moved |= mergeItemStack(stack, 1, STOCK_END, false);
-      }
-      if (!moved) {
-        return ItemStack.EMPTY;
-      }
-    }
-    if (stack.isEmpty()) {
-      slot.putStack(ItemStack.EMPTY);
-    } else {
-      slot.onSlotChanged();
-    }
-    return copy;
+    return moved;
   }
 }

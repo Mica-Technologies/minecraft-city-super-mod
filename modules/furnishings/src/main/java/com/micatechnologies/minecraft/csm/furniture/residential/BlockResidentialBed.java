@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -64,7 +66,7 @@ public class BlockResidentialBed extends BlockResidentialFurniture {
   private static final double DAY_SEAT_TOP = 7.25;
   private static final double DAY_SEAT_FORWARD = 1.5;
 
-  private static final ThreadLocal<BedLayout> PENDING_LAYOUT = new ThreadLocal<>();
+  private static final CsmPending<BedLayout> LAYOUT = new CsmPending<>();
 
   private final BedLayout layout;
   private final AxisAlignedBB[] boxes;
@@ -79,25 +81,19 @@ public class BlockResidentialBed extends BlockResidentialFurniture {
    */
   public BlockResidentialBed(String registryName, BedLayout layout, int[][] boxes,
       boolean upholstered) {
-    super(stashLayout(registryName, layout), boxes[0], upholstered,
+    super(LAYOUT.stash(layout, registryName), boxes[0], upholstered,
         layout == BedLayout.DAY ? DAY_SEAT_TOP : -16, DAY_SEAT_FORWARD, 0);
     this.layout = layout;
     this.boxes = new AxisAlignedBB[boxes.length];
     for (int i = 0; i < boxes.length; i++) {
       int[] b = boxes[i];
-      this.boxes[i] = new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0,
-          b[4] / 16.0, b[5] / 16.0);
+      this.boxes[i] = RotationUtils.box16(b[0], b[1], b[2], b[3], b[4], b[5]);
     }
-    PENDING_LAYOUT.remove();
-  }
-
-  private static String stashLayout(String registryName, BedLayout layout) {
-    PENDING_LAYOUT.set(layout);
-    return registryName;
+    LAYOUT.clear();
   }
 
   private BedLayout layout() {
-    return layout != null ? layout : PENDING_LAYOUT.get();
+    return LAYOUT.resolve(layout);
   }
 
   /**

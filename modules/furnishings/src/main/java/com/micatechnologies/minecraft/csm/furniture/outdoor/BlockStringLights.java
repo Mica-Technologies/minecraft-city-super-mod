@@ -10,12 +10,9 @@ import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -36,7 +33,7 @@ import net.minecraft.world.World;
 public class BlockStringLights extends BlockResidentialRun implements ISwitchable {
 
   /** Whether the bulbs are on. */
-  public static final PropertyBool LIT = PropertyBool.create("lit");
+  public static final PropertyBool LIT = LampSwitching.LIT;
 
   /** The light a lit block gives. */
   private static final int LIGHT = 8;
@@ -64,34 +61,18 @@ public class BlockStringLights extends BlockResidentialRun implements ISwitchabl
   @Override
   @Nonnull
   public IBlockState getStateFromMeta(int meta) {
-    return super.getStateFromMeta(meta & 3).withProperty(LIT, (meta & 4) != 0)
-        .withProperty(LampSwitching.POWERED, (meta & 8) != 0);
+    return LampSwitching.fromMeta(super.getStateFromMeta(meta & 3), meta);
   }
 
   @Override
   public int getMetaFromState(IBlockState state) {
-    return super.getMetaFromState(state) | (state.getValue(LIT) ? 4 : 0)
-        | (state.getValue(LampSwitching.POWERED) ? 8 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(LIT, true).withProperty(LampSwitching.POWERED, false);
+    return super.getMetaFromState(state) | LampSwitching.toMeta(state);
   }
 
   @Override
   @SuppressWarnings("deprecation")
   public int getLightValue(@Nonnull IBlockState state) {
     return state.getValue(LIT) ? LIGHT : 0;
-  }
-
-  @Override
-  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
-      @Nonnull BlockPos pos) {
-    return getLightValue(state);
   }
 
   /** Walked through: the strand hangs out of everyone's way. */
@@ -112,8 +93,7 @@ public class BlockStringLights extends BlockResidentialRun implements ISwitchabl
     if (!world.isRemote) {
       boolean lit = !state.getValue(LIT);
       setRun(world, pos, state, lit);
-      world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS,
-          0.3F, lit ? 0.6F : 0.5F);
+      LampSwitching.click(world, pos, lit ? 0.6F : 0.5F);
     }
     return true;
   }
@@ -124,17 +104,7 @@ public class BlockStringLights extends BlockResidentialRun implements ISwitchabl
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
       BlockPos fromPos) {
     super.neighborChanged(state, world, pos, block, fromPos);
-    if (world.isRemote) {
-      return;
-    }
-    boolean powered = world.isBlockPowered(pos);
-    if (powered != state.getValue(LampSwitching.POWERED)) {
-      IBlockState next = state.withProperty(LampSwitching.POWERED, powered);
-      world.setBlockState(pos, next, 3);
-      if (powered != state.getValue(LIT)) {
-        setRun(world, pos, next, powered);
-      }
-    }
+    LampSwitching.follow(world, pos, state, this::setRun);
   }
 
   /** Switches every block of the run {@code pos} is in, facing its way, on or off. */

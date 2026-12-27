@@ -128,18 +128,10 @@ public class BlockCounterPiece extends BlockResidentialFurniture implements ICsm
 
   /** A few wisps of steam from the spout, turned with the piece. */
   private void puffSteam(WorldServer world, BlockPos pos, IBlockState state) {
-    EnumFacing f = state.getValue(FACING);
-    double x = steam[0] / 16.0 - 0.5;
-    double z = steam[2] / 16.0 - 0.5;
-    // Turn (x, z) from north to the piece's facing, as the blockstate's y does.
-    for (int i = 0; i < f.getHorizontalIndex() + 2; i++) {
-      double t = x;
-      x = -z;
-      z = t;
-    }
+    double[] at = ModelPoints.turn(steam[0], steam[2], state.getValue(FACING));
     double y = (steam[1] - state.getValue(REST).getDrop()) / 16.0;
-    world.spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + 0.5 + x, pos.getY() + y,
-        pos.getZ() + 0.5 + z, 6, 0.02, 0.05, 0.02, 0.01);
+    world.spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + at[0] / 16.0,
+        pos.getY() + y, pos.getZ() + at[1] / 16.0, 6, 0.02, 0.05, 0.02, 0.01);
   }
 
   @Override

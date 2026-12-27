@@ -71,16 +71,9 @@ public final class ShowerSpray {
       return;
     }
     WorldServer server = (WorldServer) world;
-    double x = rose[0] / 16.0 - 0.5;
-    double z = rose[2] / 16.0 - 0.5;
-    // Turn (x, z) from north to the block's facing, as the blockstate's y does.
-    for (int i = 0; i < (facing.getHorizontalIndex() + 2) % 4; i++) {
-      double t = x;
-      x = -z;
-      z = t;
-    }
-    double wx = pos.getX() + 0.5 + x;
-    double wz = pos.getZ() + 0.5 + z;
+    double[] at = ModelPoints.turn(rose[0], rose[2], facing);
+    double wx = pos.getX() + at[0] / 16.0;
+    double wz = pos.getZ() + at[1] / 16.0;
     int water = Block.getStateId(Blocks.WATER.getDefaultState());
     server.spawnParticle(EnumParticleTypes.BLOCK_DUST, wx, pos.getY() + rose[1] / 16.0, wz, 16,
         0.07, 0.0, 0.07, 0.04, water);

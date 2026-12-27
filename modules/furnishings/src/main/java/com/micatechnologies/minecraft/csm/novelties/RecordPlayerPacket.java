@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.novelties;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Server to client: an old record player has started a track, or stopped.
@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @version 1.0
  * @since 2026.12
  */
-public class RecordPlayerPacket implements IMessage {
+public class RecordPlayerPacket extends CsmBlockPacket {
 
   /** Nothing plays. */
   public static final int STOPPED = 0;
@@ -19,7 +19,6 @@ public class RecordPlayerPacket implements IMessage {
   /** The second track, a sneaking click's. */
   public static final int TRACK_TWO = 2;
 
-  private BlockPos pos = BlockPos.ORIGIN;
   private int track;
 
   /** For the network. */
@@ -33,12 +32,8 @@ public class RecordPlayerPacket implements IMessage {
    * @param track what it plays now: {@link #STOPPED} or a track
    */
   public RecordPlayerPacket(BlockPos pos, int track) {
-    this.pos = pos;
+    super(pos);
     this.track = track;
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getTrack() {
@@ -47,13 +42,13 @@ public class RecordPlayerPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     track = buf.readByte();
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(track);
   }
 }

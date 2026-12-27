@@ -2,11 +2,13 @@ package com.micatechnologies.minecraft.csm.furniture.market.opensign;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorCard;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf.DoorLeafPose;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.furniture.residential.SurfaceRest;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +83,8 @@ public class BlockShopSign extends AbstractBlockRotatableNSEW
   /** How far a sign against a pane reaches toward it: the pane's centre plane, less its half. */
   public static final double PANE_REACH_PX = 7.0;
 
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  private static final CsmPending<ShopSignKind> KIND = new CsmPending<>();
+  private static final CsmPending<ShopSignMount> MOUNT = new CsmPending<>();
 
   private final String base;
   private final ShopSignKind kind;
@@ -99,16 +102,16 @@ public class BlockShopSign extends AbstractBlockRotatableNSEW
    */
   public BlockShopSign(String registryName, ShopSignKind kind, ShopSignMount mount, int light,
       int[] box) {
-    super(stash(registryName, kind, mount),
+    super(registryName, stash(registryName, kind, mount),
         kind == ShopSignKind.LIT ? SoundType.GLASS : SoundType.CLOTH, "pickaxe", 0, 0.5F, 1.0F,
         0.0F, 0, false);
     this.base = registryName.substring(0, registryName.length() - mount.suffix().length());
     this.kind = kind;
     this.mount = mount;
     this.light = light;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-    PENDING.remove();
+    this.box = RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
+    KIND.clear();
+    MOUNT.clear();
     IBlockState state = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH);
     if (kind.changes()) {
       state = state.withProperty(toggle(), kind == ShopSignKind.LIT)
@@ -121,22 +124,17 @@ public class BlockShopSign extends AbstractBlockRotatableNSEW
     if (!registryName.endsWith(mount.suffix())) {
       throw new IllegalArgumentException(registryName + " lacks its mount's suffix " + mount);
     }
-    PENDING.set(new Object[]{registryName, kind, mount});
-    return kind == ShopSignKind.LIT ? Material.GLASS : Material.CIRCUITS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return base != null ? base + mount.suffix() : (String) PENDING.get()[0];
+    return KIND.stash(kind, MOUNT.stash(mount,
+        kind == ShopSignKind.LIT ? Material.GLASS : Material.CIRCUITS));
   }
 
   /** The kind, also while the base constructor is still running (it reads the states). */
   private ShopSignKind kind() {
-    return kind != null ? kind : (ShopSignKind) PENDING.get()[1];
+    return KIND.resolve(kind);
   }
 
   private ShopSignMount mount() {
-    return mount != null ? mount : (ShopSignMount) PENDING.get()[2];
+    return MOUNT.resolve(mount);
   }
 
   public ShopSignKind getKind() {

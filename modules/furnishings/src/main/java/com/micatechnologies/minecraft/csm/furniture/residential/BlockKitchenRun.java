@@ -174,7 +174,19 @@ public class BlockKitchenRun extends BlockKitchenCabinet {
    */
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    AxisAlignedBB box = super.getBlockBoundingBox(state, source, pos);
+    return runBox(super.getBlockBoundingBox(state, source, pos), state);
+  }
+
+  /**
+   * The box of a run block in {@code state} (its actual state): its straight box, or
+   * {@link #cornerBox} where it turns a corner.
+   *
+   * @param box   the straight box, facing north
+   * @param state the actual state
+   *
+   * @return the box, facing north
+   */
+  static AxisAlignedBB runBox(AxisAlignedBB box, IBlockState state) {
     return isCorner(state) ? cornerBox(box, state.getValue(SHAPE)) : box;
   }
 

@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.furniture.residential;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -33,18 +34,15 @@ public class BlockResidentialFurniture extends AbstractBlockRotatableNSEW
     implements ICsmTrafficPoleBystander {
 
   /** Where the seat entity sits, in blocks above the block's floor. */
-  private static final double SEAT_Y = 0.1;
+  protected static final double SEAT_Y = 0.1;
   /**
    * How far below the top of a seat the rider is placed, in blocks: the park bench's measured
    * fit (a seat top of 8/16 on a seat at 0.1 with a rider offset of 0.28).
    */
-  private static final double RIDER_BELOW_SEAT = 0.12;
+  protected static final double RIDER_BELOW_SEAT = 0.12;
   /** The status message when the seat is taken. */
-  private static final String SEAT_TAKEN = "csm.furnishings.seat.taken";
+  protected static final String SEAT_TAKEN = "csm.furnishings.seat.taken";
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
   /** The top of the seat, in blocks above the floor, or a negative number for no seat. */
   private final double seatTop;
@@ -76,15 +74,12 @@ public class BlockResidentialFurniture extends AbstractBlockRotatableNSEW
    */
   public BlockResidentialFurniture(String registryName, int[] box, boolean upholstered,
       double seatTopPx, double seatForwardPx, double seatLeftPx) {
-    super(stash(registryName, upholstered), upholstered ? SoundType.CLOTH : SoundType.WOOD,
-        "axe", 0, 1.5F, 3.0F, 0.0F, 0);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
+    super(registryName, upholstered ? Material.CLOTH : Material.WOOD,
+        upholstered ? SoundType.CLOTH : SoundType.WOOD, "axe", 0, 1.5F, 3.0F, 0.0F, 0);
+    this.box = RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
     this.seatTop = seatTopPx / 16.0;
     this.seatForward = seatForwardPx / 16.0;
     this.seatLeft = seatLeftPx / 16.0;
-    PENDING.remove();
   }
 
   /**
@@ -118,29 +113,11 @@ public class BlockResidentialFurniture extends AbstractBlockRotatableNSEW
   protected BlockResidentialFurniture(String registryName, int[] box, Material material,
       SoundType sound, float hardness, double seatTopPx, double seatForwardPx,
       double seatLeftPx) {
-    super(stash(registryName, material), sound, "pickaxe", 0, hardness, hardness * 2.0F, 0.0F,
-        0);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
+    super(registryName, material, sound, "pickaxe", 0, hardness, hardness * 2.0F, 0.0F, 0);
+    this.box = RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
     this.seatTop = seatTopPx / 16.0;
     this.seatForward = seatForwardPx / 16.0;
     this.seatLeft = seatLeftPx / 16.0;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, boolean upholstered) {
-    return stash(registryName, upholstered ? Material.CLOTH : Material.WOOD);
-  }
-
-  private static Material stash(String registryName, Material material) {
-    PENDING.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -213,6 +190,13 @@ public class BlockResidentialFurniture extends AbstractBlockRotatableNSEW
         sz, seatTop - RIDER_BELOW_SEAT - SEAT_Y, front, out.getX() + 0.5, out.getY(),
         out.getZ() + 0.5, player);
     return true;
+  }
+
+  /** The light of the state alone, for the lamps and appliances whose light follows it. */
+  @Override
+  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
+      @Nonnull BlockPos pos) {
+    return getLightValue(state);
   }
 
   @Override

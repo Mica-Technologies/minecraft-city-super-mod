@@ -41,16 +41,9 @@ public class BlockHandDryer extends BlockBathroomFixture {
     boolean used = super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY,
         hitZ);
     if (used && world instanceof WorldServer) {
-      double x = outlet[0] / 16.0 - 0.5;
-      double z = outlet[2] / 16.0 - 0.5;
-      // Turn (x, z) from north to the block's facing, as the blockstate's y does.
-      for (int i = 0; i < (state.getValue(FACING).getHorizontalIndex() + 2) % 4; i++) {
-        double t = x;
-        x = -z;
-        z = t;
-      }
-      ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + 0.5 + x,
-          pos.getY() + outlet[1] / 16.0, pos.getZ() + 0.5 + z, 8, 0.06, 0.04, 0.06, 0.01);
+      double[] at = ModelPoints.turn(outlet[0], outlet[2], state.getValue(FACING));
+      ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + at[0] / 16.0,
+          pos.getY() + outlet[1] / 16.0, pos.getZ() + at[1] / 16.0, 8, 0.06, 0.04, 0.06, 0.01);
     }
     return used;
   }

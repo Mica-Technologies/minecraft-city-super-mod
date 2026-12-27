@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.PropertyInteger;
@@ -16,8 +17,8 @@ import net.minecraft.world.World;
 
 /**
  * What a piece two blocks wide shares, whatever it extends: the upright piano, the fireplace, a
- * large TV, a wide painting. It is placed as one piece by its own item (which refuses unless both
- * blocks are free) and broken as one from either block, as the bathtub is. The block it is placed
+ * large TV, a wide painting, the bathtub. It is placed as one piece by its own item (which
+ * refuses unless both blocks are free) and broken as one from either block. The block it is placed
  * in is {@link #PART} 0; the other, {@code facing.rotateY()} of it (to the right of someone
  * facing the piece's front), is part 1. The model is drawn whole, two blocks wide, and cut into
  * the two cells, so each is lit in its own block; only part 0 drops the item.
@@ -32,6 +33,10 @@ public final class WidePieces {
   private WidePieces() {
   }
 
+  private static boolean isSecond(IBlockState state) {
+    return ((IWidePiece) state.getBlock()).isSecond(state);
+  }
+
   /**
    * The other block of the piece whose block {@code state} is at {@code pos}.
    *
@@ -42,7 +47,7 @@ public final class WidePieces {
    */
   public static BlockPos otherCell(BlockPos pos, IBlockState state) {
     EnumFacing along = state.getValue(AbstractBlockRotatableNSEW.FACING).rotateY();
-    return state.getValue(PART) == 0 ? pos.offset(along) : pos.offset(along.getOpposite());
+    return isSecond(state) ? pos.offset(along.getOpposite()) : pos.offset(along);
   }
 
   /**
@@ -59,7 +64,7 @@ public final class WidePieces {
     return other.getBlock() == state.getBlock()
         && other.getValue(AbstractBlockRotatableNSEW.FACING)
         == state.getValue(AbstractBlockRotatableNSEW.FACING)
-        && !other.getValue(PART).equals(state.getValue(PART));
+        && isSecond(other) != isSecond(state);
   }
 
   /**
@@ -70,8 +75,9 @@ public final class WidePieces {
    * @param state part 0's state
    */
   public static void placeOther(World world, BlockPos pos, IBlockState state) {
-    if (state.getValue(PART) == 0) {
-      world.setBlockState(otherCell(pos, state), state.withProperty(PART, 1), 3);
+    if (!isSecond(state)) {
+      world.setBlockState(otherCell(pos, state), ((IWidePiece) state.getBlock()).asSecond(state),
+          3);
     }
   }
 
@@ -85,7 +91,7 @@ public final class WidePieces {
    */
   public static void harvested(World world, BlockPos pos, IBlockState state,
       EntityPlayer player) {
-    if (state.getValue(PART) == 1 && player.capabilities.isCreativeMode) {
+    if (isSecond(state) && player.capabilities.isCreativeMode) {
       BlockPos other = otherCell(pos, state);
       if (isOtherCell(world, other, state)) {
         world.setBlockToAir(other);
@@ -104,7 +110,7 @@ public final class WidePieces {
   public static void broken(World world, BlockPos pos, IBlockState state) {
     BlockPos other = otherCell(pos, state);
     if (isOtherCell(world, other, state)) {
-      if (state.getValue(PART) == 1) {
+      if (isSecond(state)) {
         world.destroyBlock(other, true);
       } else {
         world.setBlockToAir(other);
@@ -120,7 +126,7 @@ public final class WidePieces {
    * @param state its state
    */
   public static void checkOther(World world, BlockPos pos, IBlockState state) {
-    if (state.getValue(PART) == 1 && !isOtherCell(world, otherCell(pos, state), state)) {
+    if (isSecond(state) && !isOtherCell(world, otherCell(pos, state), state)) {
       world.setBlockToAir(pos);
     }
   }
@@ -142,13 +148,12 @@ public final class WidePieces {
       x0 = 0;
       x1 = 16;
     }
-    return new AxisAlignedBB(x0 / 16.0, whole[1] / 16.0, whole[2] / 16.0, x1 / 16.0,
-        whole[4] / 16.0, whole[5] / 16.0);
+    return RotationUtils.box16(x0, whole[1], whole[2], x1, whole[4], whole[5]);
   }
 
   /**
-   * A block that may be two blocks wide. A block that makes {@link ItemWidePiece} its item
-   * implements this, so the item knows whether it has a second block to find room for.
+   * A block that may be two blocks wide: what the methods here are asked about, and what
+   * {@link ItemWidePiece} is the item of.
    */
   public interface IWidePiece {
 
@@ -159,6 +164,28 @@ public final class WidePieces {
      */
     default boolean isWide() {
       return true;
+    }
+
+    /**
+     * Whether {@code state} is the block that drops nothing, beside the one placed.
+     *
+     * @param state a state of this block
+     *
+     * @return {@link WidePieces#PART} 1, unless the piece tells its blocks apart another way
+     */
+    default boolean isSecond(IBlockState state) {
+      return state.getValue(PART) == 1;
+    }
+
+    /**
+     * The state of the block beside {@code state}, the block placed.
+     *
+     * @param state the state of the block placed
+     *
+     * @return the same with {@link WidePieces#PART} 1, or as {@link #isSecond} tells it
+     */
+    default IBlockState asSecond(IBlockState state) {
+      return state.withProperty(PART, 1);
     }
   }
 
@@ -173,7 +200,7 @@ public final class WidePieces {
      *
      * @param block the piece
      */
-    public ItemWidePiece(Block block) {
+    public <T extends Block & IWidePiece> ItemWidePiece(T block) {
       super(block);
     }
 
@@ -181,7 +208,7 @@ public final class WidePieces {
     public boolean placeBlockAt(@Nonnull ItemStack stack, @Nonnull EntityPlayer player,
         World world, @Nonnull BlockPos pos, EnumFacing side, float hitX, float hitY,
         float hitZ, @Nonnull IBlockState newState) {
-      if (!(block instanceof IWidePiece) || ((IWidePiece) block).isWide()) {
+      if (((IWidePiece) block).isWide()) {
         BlockPos other = pos.offset(
             newState.getValue(AbstractBlockRotatableNSEW.FACING).rotateY());
         if (!world.getBlockState(other).getBlock().isReplaceable(world, other)

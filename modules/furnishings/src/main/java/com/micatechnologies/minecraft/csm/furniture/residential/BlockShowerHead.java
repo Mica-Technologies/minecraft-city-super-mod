@@ -5,7 +5,6 @@ import java.util.Random;
 import javax.annotation.Nonnull;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -52,14 +51,6 @@ public class BlockShowerHead extends BlockBathroomFixture {
   @Override
   public int getMetaFromState(IBlockState state) {
     return super.getMetaFromState(state) | (state.getValue(ShowerSpray.ON) ? 4 : 0);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
-        .withProperty(ShowerSpray.ON, false);
   }
 
   @Override
