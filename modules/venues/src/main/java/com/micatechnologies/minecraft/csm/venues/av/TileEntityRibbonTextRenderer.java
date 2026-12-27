@@ -96,7 +96,7 @@ public class TileEntityRibbonTextRenderer extends TileEntitySpecialRenderer<Tile
       } else {
         float period = textW + GAP;
         long ms = CsmRenderUtils.gameMillis(te.getWorld(), partialTicks);
-        float offset = (float) ((ms * speed / 1000.0) % period);
+        float offset = (float) (((double) ms * speed / 1000.0) % period);
         for (float at = length - offset; at > -period; at -= period) {
           if (at < length) {
             at(te, fr, at, top, scale);
