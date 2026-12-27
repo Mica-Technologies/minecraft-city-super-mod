@@ -6,7 +6,7 @@ The glazing the window treatments hang against is in `WALL_MATERIALS.md` § Glaz
 
 | Family | Blocks | Generator |
 |---|---|---|
-| Ceilings | the popcorn ceiling and ceiling tiles (`BlockPCC`, `BlockCT*`, `BlockDCT*`) | -- |
+| Ceilings | the popcorn ceiling and ceiling tiles (`pcc`, `ct*`, `dct*`) | -- |
 | Modern ceilings | Tegular Ceiling Tile (White, Light Grey); Fine Fissured and Square Embossed Ceiling Tile; Perforated Metal Ceiling Tile (Silver, White); Pressed Tin Ceiling (Silver, Antique Copper); Wood Slat Ceiling (Light Oak, Walnut); Corrugated Metal Ceiling (Silver, White, Black); Open Cell Ceiling (Black, White); Exposed Ceiling Grid (White, Black) | `gen_ceilings.py` |
 | Hanging acoustics | Acoustic Baffle and Acoustic Ceiling Cloud, each in the linear lights' ten finishes (Black, Silver, White, Light Grey, Charcoal, Navy, Sage, Terracotta, Light Oak, Walnut) | `gen_acoustic_ceilings.py` |
 | Window treatments | Venetian Blind (White); Roller Shade (White, Grey, Blackout); Vertical Blind (White); Curtain (Beige, Grey, Navy, Blanket Stripe); Sheer Curtain | `gen_window_treatments.py` |
@@ -219,7 +219,7 @@ function.
 
 ### Knotty cedar paneling
 
-`paneling_knotty_cedar`, a block, stairs, slab and fence set (`BlockSetPanelingKnottyCedar`):
+`paneling_knotty_cedar`, a block, stairs, slab and fence set:
 tongue-and-groove cedar boards run plumb with a V-groove at every joint and knots that wrap across
 the tile, for a lodge or cabin wall and ceiling (#331). A full block rather than a wall finish
 because it is what such a wall is built of; the accent wall panels are the finish to hang on

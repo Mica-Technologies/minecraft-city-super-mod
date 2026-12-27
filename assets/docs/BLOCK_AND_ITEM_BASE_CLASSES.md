@@ -32,6 +32,8 @@ Block (Minecraft)
 │   │   └── (many subsystem blocks)
 │   ├── AbstractBlockRotatableHZEight ← 8-direction horizontal rotation
 │   ├── AbstractPoweredBlockRotatableNSEWUD ← 6-dir + redstone POWERED
+│   ├── AbstractBlockUnitPart ← a cell of a multi-block unit, answered by its master
+│   │   └── AbstractBlockUnitTowardPart ← stores the step towards the master
 │   └── AbstractBlockSetBasic ← auto-creates fence+slab+stairs set
 │
 ├── BlockFence (Minecraft)
@@ -314,6 +316,44 @@ that reaches least far and so the safe one against a surface at the block face. 
 curve uses the same enum but packs the fit into its own `shape` slot, because its root model
 already depends on the cell and the mount mask; see `MAST_ARM_CURVE_SYSTEM.md`.
 
+### Constants Only: the Factories (`CsmBlockSettings`)
+
+A block that differs from others only in constants gets no class. Its tab makes it from a factory,
+a name and a `CsmBlockSettings`:
+
+```java
+private static final CsmBlockSettings CHAIR =
+    CsmBlockSettings.of(Material.WOOD, SoundType.WOOD, "axe", 1, 1F, 5F);
+
+initTabBlock(new BlockRotatableNSEWUDFactory("chair", CHAIR.box(2, 0, 2, 14, 16, 14)));
+```
+
+| Factory | Base class |
+|---|---|
+| `BlockFactory` | `AbstractBlock` |
+| `BlockRotatableNSEWFactory` (`.PoleFitted`, `.Bystander`) | `AbstractBlockRotatableNSEW` |
+| `BlockRotatableNSEWUDFactory` (`.PoleFitted`, `.Bystander`) | `AbstractBlockRotatableNSEWUD` |
+| `BlockSetFactory` | `AbstractBlockSetBasic` |
+
+* Settings never change: `light`, `box` (blocks or sixteenths), `opaqueCube`, `fullCube`,
+  `connectsRedstone`, `layer`, `passable` and `noCollision` each return a copy. The defaults are a
+  full box, neither an opaque nor a full cube, no light, `CUTOUT_MIPPED`.
+* `fullCube()` with a box that does not fill the cell answers `leavesRoomInCell` for itself. Use
+  `solidCell()` for a full cube that must stay solid all the same.
+* Another marker interface needs a nested class like `PoleFitted`, in the module that wants it.
+* Code that compares block classes (`getClass()`, `instanceof BlockExample`, a pole's ignore list,
+  the fence and stair join families) sees every block of one factory as the same class.
+* `gen_wiki_reference.py` and the integrity and Dynmap tools read the name, stats and layer off the
+  registration. Keep the settings constant in the tab, or name its class (`Holder.CHAIR`).
+
+### One Class, Several Names
+
+`Block`'s constructor asks for the registry name before a subclass's fields exist. A class used for
+several blocks passes the name to the super constructor, as the first argument; one with a single
+name overrides `getBlockRegistryName()` with a literal, which the tools read. Any other constructor
+argument that is needed that early (for `createBlockState`, say) goes through `CsmPending`.
+`AbstractItem` takes a name the same way.
+
 ## AbstractBlockRotatableNSEW (4-Direction)
 
 **Extends:** `AbstractBlock`
@@ -563,6 +603,32 @@ the tube ends in the open. They are named for the ends of the tube in model spac
 "bottom", because which end is on the ground depends on the facing. See
 `assets/docs/PEDESTAL_POLE_SYSTEM.md`.
 
+## Units of Several Blocks
+
+A piece bigger than one block (a CT scanner, a scoreboard, a pad-mount transformer) is one
+**master**, which holds the state, draws the unit and drops its item, and invisible **parts** that
+make the rest of its footprint solid and clickable. Core has the shared machinery, in `codeutils/`:
+
+| Class | What it does |
+|---|---|
+| `ICsmUnitMaster` | implemented by the master block: its cells, the part for each, a cell's box, the outline, and who may break it |
+| `CsmUnitShape` | a fixed footprint and boxes, given facing north and worked out once for each facing; answers most of `ICsmUnitMaster` |
+| `CsmUnits` | `fillParts` (from `onBlockAdded`), `placeParts` (from `onBlockPlacedBy`: all or nothing, with the item given back), `removeParts` (from `breakBlock`), `takeBack` |
+| `AbstractBlockUnitPart` | the part: shape, outline, breaking, blast resistance, picking and clicks all from the master |
+| `AbstractBlockUnitTowardPart` | a part whose metadata is the step towards its master; use this for a new unit |
+| `ItemMultiCellUnit` | an item that places the unit only where every cell is free |
+| `CsmUnitGuard` | keeps a structure's cells from taking each other apart twice; also for structures with no master |
+
+Each module keeps its own small part class, because the part's registry name, hardness and
+resistance belong to the module. A master cannot be a shared base class: masters already extend
+their module's own.
+
+Choose the way of placing by the item. With `ItemMultiCellUnit`, call `CsmUnits.fillParts` from
+`onBlockAdded`, so that `/setblock` of the master alone builds the unit too. Pass `true` for
+`protectsCells` in a new unit, and answer `prepareUnitBreak` with `CsmUnits.isBreakAllowed`, so
+land claims are respected at every cell. With a plain item, call `CsmUnits.placeParts` from
+`onBlockPlacedBy`.
+
 ## Item Classes
 
 ### AbstractItem
@@ -741,6 +807,28 @@ AxisAlignedBB rotated = RotationUtils.rotateBoundingBoxByFacing(northFacingBox, 
 
 Define your bounding box as if the block faces **NORTH**. The utility handles all rotation math.
 
+`RotationUtils.box16(x0, y0, z0, x1, y1, z1)` makes a box from sixteenths, and
+`getAngleFromNorth(facing)` gives the angle to turn a north-facing model by.
+
+### Saving positions
+
+`SerializationUtils` writes lists of positions: `setPositionLongs` / `getPositionLongs` (packed,
+two ints each) and `setPositionInts` / `getPositionInts` (x, y, z). The two layouts are not
+interchangeable: a tile entity keeps the one its saves have. `getSavedData` loads or makes a
+`WorldSavedData`.
+
+### Packets about a block
+
+`CsmBlockPacket` carries a position and `CsmBlockActionPacket` a position and an action ordinal.
+A handler extends `CsmBlockPacketHandler`, which checks on the server thread that the player may
+change the block (`CsmPacketUtils.mayEdit`) and that the tile entity is of the right class before
+it calls `apply`. Each message still needs a packet class of its own.
+
+### CsmText
+
+`clean` strips formatting codes and control characters from text a player typed, `cleanAscii` keeps
+printable ASCII only, and `brackets` / `coordinates` write a position.
+
 ### BlockUtils
 
 Checks for adjacent blocks in specific directions:
@@ -758,6 +846,7 @@ EnumFacing relative = BlockUtils.getRelativeFacing(blockFacing, EnumFacing.EAST)
 | I need... | Use this base class |
 |---|---|
 | A simple full cube | `AbstractBlock` |
+| A block that is nothing but constants | a factory and `CsmBlockSettings` |
 | A block that faces N/S/E/W | `AbstractBlockRotatableNSEW` |
 | A wall-mounted block (any face) | `AbstractBlockRotatableNSEWUD` |
 | A sign/pole with 8 rotations | `AbstractBlockRotatableHZEight` |
@@ -768,3 +857,4 @@ EnumFacing relative = BlockUtils.getRelativeFacing(blockFacing, EnumFacing.EAST)
 | Just a slab | `AbstractBlockSlab` |
 | A traffic signal pole | `AbstractBlockTrafficPole` |
 | A diagonal traffic pole | `AbstractBlockTrafficPoleDiagonal` |
+| The invisible cells of a multi-block unit | `AbstractBlockUnitTowardPart` (see "Units of Several Blocks") |

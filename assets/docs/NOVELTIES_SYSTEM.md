@@ -16,7 +16,10 @@ Blocks are registered across two creative tabs:
   interactive utilities (hand dryer, water dispensers, xylophone, record player)
 - **CsmTabGaming** (order 13) -- arcade cabinets, game tables (air hockey, ping pong)
 
-Every block in this package extends `AbstractBlockRotatableNSEWUD` (full NSEW+UD rotation).
+A novelty that only looks like something has no class of its own: its tab makes it from
+`BlockRotatableNSEWUDFactory.Bystander` (or the `NSEW` one) and a `CsmBlockSettings` with its box.
+Most turn all six ways; the arcade cabinets, the game tables, the card deck, the dart board and the
+clock radio turn the four horizontal ways.
 There are **no tile entities** in the novelties system. All logic is handled through
 `onBlockActivated` and (for the hand dryer) `randomDisplayTick`.
 
@@ -24,22 +27,23 @@ There are **no tile entities** in the novelties system. All logic is handled thr
 
 ### Arcade Cabinets
 
-Seven arcade cabinet blocks play an attract-mode sound clip on right-click. All use the same
-pattern: server-side only (`!world.isRemote`), look up a `FurnishingsSounds` enum value, and
-play it at the block position with volume 1.0 and pitch 1.0.
+Seven arcade cabinet blocks play an attract-mode sound clip on right-click. All are one class,
+`BlockSoundNovelty`, registered in `CsmTabGaming` with the `FurnishingsSounds` value each plays:
+server-side only (`!world.isRemote`), at the block position with volume 1.0 and pitch 1.0. The
+Sony Dream Machine clock radio is another `BlockSoundNovelty`, playing its alarm.
 
 Each cabinet emits light level 1 (the `lightOpacity` constructor parameter) and uses the
 `SOLID` render layer.
 
-| Block Class | Registry Name | Sound Enum | Sound Event ID |
-|---|---|---|---|
-| `BlockACAsteroids` | `acasteroids` | `ASTEROIDS_CABINET` | `csm:asteroids_cabinet` |
-| `BlockACBattleZone` | `acbattlezone` | `BZ_CABINET` | `csm:bz_cabinet` |
-| `BlockACCentipede` | `accentipede` | `CP_CABINET` | `csm:cp_cabinet` |
-| `BlockACGalaga` | `acgalaga` | `GALAGA_CABINET` | `csm:galaga_cabinet` |
-| `BlockACMisCmd` | `acmiscmd` | `MISCMD_CABINET` | `csm:miscmd_cabinet` |
-| `BlockACPacMan` | `acpacman` | `PACMAN_CABINET` | `csm:pacman_cabinet` |
-| `BlockACTempest` | `actempest` | `TEMPEST_CABINET` | `csm:tempest_cabinet` |
+| Registry Name | Sound Enum | Sound Event ID |
+|---|---|---|
+| `acasteroids` | `ASTEROIDS_CABINET` | `csm:asteroids_cabinet` |
+| `acbattlezone` | `BZ_CABINET` | `csm:bz_cabinet` |
+| `accentipede` | `CP_CABINET` | `csm:cp_cabinet` |
+| `acgalaga` | `GALAGA_CABINET` | `csm:galaga_cabinet` |
+| `acmiscmd` | `MISCMD_CABINET` | `csm:miscmd_cabinet` |
+| `acpacman` | `PACMAN_CABINET` | `csm:pacman_cabinet` |
+| `actempest` | `TEMPEST_CABINET` | `csm:tempest_cabinet` |
 
 ### Water Dispensers / Bubblers
 
@@ -48,8 +52,8 @@ Three blocks share identical bottle-filling logic:
 | Block Class | Registry Name | Display Name |
 |---|---|---|
 | `BlockWaterDispenser` | `waterdispenser` | Water Dispenser |
-| `BlockWbs` | `wbs` | Water Bubbler (Short) |
-| `BlockWbt` | `wbt` | Water Bubbler (Tall) |
+| `BlockWaterBubbler` | `wbs` | Water Bubbler (Short) |
+| `BlockWaterBubbler` | `wbt` | Water Bubbler (Tall) |
 
 **Right-click behavior** (server-side only):
 
@@ -211,8 +215,8 @@ drawn by `gen_furniture_residential.py`, in the `furniture.residential` package:
   with a run behind it, stays straight rather than wrapping an outside corner into the corner
   block; the corner asks the sofa's own shape whether its run comes on into it, so the two
   agree.
-- `BlockDiningTable`: no facing; joins N/E/S/W in world directions into any rectangle, legs only
-  at the outer corners.
+- `BlockDiningTable` (a `BlockFourWayJoined`, as the rug is): no facing; joins N/E/S/W in world
+  directions into any rectangle, legs only at the outer corners.
 - `BlockResidentialStorage` (TV stand 9 slots, sideboard 18): `TileEntityResidentialStorage` holds
   an `ItemStackHandler` exposed as a capability (hoppers work), drops on break, gives a comparator
   signal; the screen is served by `NoveltiesGuiProvider`.
@@ -345,8 +349,9 @@ The bedroom, study and nursery follow, drawn by `gen_furniture_bedroom.py`:
   onto the pillow, and `BedSleepClientHandler` (client-only, registered by the module) sets the
   body's render offset each tick: feet 1.8 blocks from the head, at the mattress's height (a top
   bunk's is not a vanilla bed's). The mattress heights in `BedLayout` are the generator's.
-- `BlockResidentialTall` generalises the refrigerator's two-block placing and breaking, with
-  optional storage: the refrigerator now extends it, as do the dresser with mirror, wardrobe
+- `BlockResidentialTall` generalises the refrigerator's two-block placing and breaking
+  (`TallPieces`, which the toilet partition door uses too), with optional storage:
+  the refrigerator now extends it, as do the dresser with mirror, wardrobe
   (27), vanity (9) and standing mirror (none). `BlockCloset` adds left/right joining.
 - The nightstand (9), dresser (27), blanket chest (18), cradle with drawers and changing table
   (9 each) are `BlockResidentialStorage` with drawer or door sounds; the desk joins into runs
@@ -560,8 +565,8 @@ The living room's extras follow, drawn by `gen_furniture_living.py` (textures an
   each a multipart rule naming its cell's model with the channel's screen (one model location);
   the wall TVs pick the model by `cell` alone. The panel stands set back (z 10.25) so the
   pedestal sits on a TV stand run's top.
-- **Two-block pieces** (`WidePieces`, `BlockResidentialWide`): placed as one by their own item
-  (`ItemWidePiece`, which refuses unless both blocks are free), broken as one, `part` 0 where it
+- **Two-block pieces** (`WidePieces`, `BlockResidentialWide`, `BlockBathtub`): placed as one by
+  their own item (`ItemWidePiece`, which refuses unless both blocks are free), broken as one, `part` 0 where it
   was placed and 1 to the right of someone facing it; drawn whole and cut into the two blocks,
   a picture across both (a screen, the keys, the flames, a canvas) keeping one texture across the
   cut (the generator's spanned UVs). The large TVs, the upright piano, the fireplace and the wide
@@ -1324,13 +1329,13 @@ few streaming channels, so short and looping sounds stay in memory.
 
 | Sound Event ID | FurnishingsSounds Enum | Used By | OGG File |
 |---|---|---|---|
-| `csm:asteroids_cabinet` | `ASTEROIDS_CABINET` | BlockACAsteroids | `asteroids_cabinet.ogg` |
-| `csm:bz_cabinet` | `BZ_CABINET` | BlockACBattleZone | `bz_cabinet.ogg` |
-| `csm:cp_cabinet` | `CP_CABINET` | BlockACCentipede | `cp_cabinet.ogg` |
-| `csm:galaga_cabinet` | `GALAGA_CABINET` | BlockACGalaga | `galaga_cabinet.ogg` |
-| `csm:miscmd_cabinet` | `MISCMD_CABINET` | BlockACMisCmd | `miscmd_cabinet.ogg` |
-| `csm:pacman_cabinet` | `PACMAN_CABINET` | BlockACPacMan | `pacman_cabinet.ogg` |
-| `csm:tempest_cabinet` | `TEMPEST_CABINET` | BlockACTempest | `tempest_cabinet.ogg` |
+| `csm:asteroids_cabinet` | `ASTEROIDS_CABINET` | `acasteroids` | `asteroids_cabinet.ogg` |
+| `csm:bz_cabinet` | `BZ_CABINET` | `acbattlezone` | `bz_cabinet.ogg` |
+| `csm:cp_cabinet` | `CP_CABINET` | `accentipede` | `cp_cabinet.ogg` |
+| `csm:galaga_cabinet` | `GALAGA_CABINET` | `acgalaga` | `galaga_cabinet.ogg` |
+| `csm:miscmd_cabinet` | `MISCMD_CABINET` | `acmiscmd` | `miscmd_cabinet.ogg` |
+| `csm:pacman_cabinet` | `PACMAN_CABINET` | `acpacman` | `pacman_cabinet.ogg` |
+| `csm:tempest_cabinet` | `TEMPEST_CABINET` | `actempest` | `tempest_cabinet.ogg` |
 | `csm:handdryer` | `HANDDRYER` | BlockHd | `handdryer.ogg` |
 | `csm:oldrecordplayer` | `OLDRECORDPLAYER` | BlockOldRecordPlayer | `oldrecordplayer.ogg` |
 | `csm:oldrecordplayer2` | `OLDRECORDPLAYER2` | BlockOldRecordPlayer | `oldrecordplayer2.ogg` |

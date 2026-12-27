@@ -851,63 +851,20 @@ and of unknown origin, were never used and have been deleted with their recordin
 
 ## Sound Selection Patterns
 
+The tone lists and their names are in `FireAlarmSoundSets`, shared by every appliance of a family.
+Sneak-click cycles the tone.
+
 ### Block Meta (max 2 options)
-Most blocks with selectable sounds use a `PropertyInteger SOUND` in block state, encoded in
+`BlockFireAlarmSounderMetaSoundFactory` keeps the choice in a `PropertyInteger SOUND`, encoded in
 the 4-bit meta alongside `FACING`. With NSEWUD using 6 values, only 2 sound values fit
-(`floor(15/6) + 1 = 2`).
-
-**Pattern:**
-```java
-public static final PropertyInteger SOUND = PropertyInteger.create("sound", 0, 1);
-public static final String[] SOUND_NAMES = {"Option A", "Option B"};
-
-@Override
-public String getSoundResourceName(IBlockState blockState) {
-    if (blockState.getValue(SOUND) == 0) {
-        return "csm:sound_a";
-    } else {
-        return "csm:sound_b";
-    }
-}
-```
-
-Requires: `getStateFromMeta`, `getMetaFromState`, `createBlockState` overrides, blockstate
-JSON with `sound=0` and `sound=1` variants, and `onBlockActivated` with sneak-click cycling.
+(`floor(15/6) + 1 = 2`). `BlockFireAlarmSounderStrobeMetaSoundFactory` adds a strobe. The
+blockstate JSON needs `sound=0` and `sound=1` variants.
 
 ### Tile Entity (unlimited options)
-Blocks needing >2 sounds use `TileEntityFireAlarmSoundIndex`. The control panel checks for
-this via `instanceof` in its tick loop.
-
-**Pattern:**
-```java
-public class BlockExample extends AbstractBlockFireAlarmSounder
-    implements ICsmTileEntityProvider {
-
-    private static final String[] SOUND_RESOURCE_NAMES = {...};
-
-    // Fallback for non-world-aware callers
-    @Override
-    public String getSoundResourceName(IBlockState blockState) {
-        return SOUND_RESOURCE_NAMES[0];
-    }
-
-    // World-aware version used by the control panel
-    public String getSoundResourceName(World world, BlockPos pos, IBlockState blockState) {
-        TileEntity te = world.getTileEntity(pos);
-        if (te instanceof TileEntityFireAlarmSoundIndex) {
-            int idx = ((TileEntityFireAlarmSoundIndex) te).getSoundIndex();
-            if (idx >= 0 && idx < SOUND_RESOURCE_NAMES.length) {
-                return SOUND_RESOURCE_NAMES[idx];
-            }
-        }
-        return SOUND_RESOURCE_NAMES[0];
-    }
-}
-```
-
-**Important:** The control panel's `onTick()` must be updated with an `instanceof` check for
-each block class that uses this pattern. Currently only `BlockFireAlarmGentexCommander3Red`
-and `BlockFireAlarmGentexCommander3White` use it.
+`BlockFireAlarmSoundIndexFactory` keeps the choice in a `TileEntityFireAlarmSoundIndex`, and
+`BlockFireAlarmSoundIndexStrobeFactory` adds a strobe. Both implement `ISoundIndexBlock`, whose
+world-aware `getSoundResourceName(World, BlockPos, IBlockState)` is the one the control panel
+calls.
 
 ## Sound File Standards
 

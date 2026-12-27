@@ -642,12 +642,12 @@ between a tilted signal and its plate, worst on the horizontal add-ons -- a quar
 out, because a head's add-on pivots about the *main* signal rather than itself.
 
 The renderer now draws every plate from the untilted model of its orientation and applies the
-rotation itself. Two numbers have to match the head exactly, and both are read from
-`TileEntityTrafficSignalHeadRenderer` rather than copied, because a plate that disagrees with its
-head about either is the bug all over again:
+rotation itself. Two numbers have to match the head exactly, and both come from the methods the
+head's renderer uses rather than from copies, because a plate that disagrees with its head about
+either is the bug all over again:
 
-- `getBaseFacingAngle` -- the tilt is applied as a *delta* from it, because unlike the head's model
-  the plate's already has its facing baked in by the blockstate.
+- `RotationUtils.getAngleFromNorth` -- the tilt is applied as a *delta* from it, because unlike the
+  head's model the plate's already has its facing baked in by the blockstate.
 - `getLateralTiltOffset` -- the sideways nudge a tilted head makes to stay centred. The head applies
   it in its own turned frame, so it is rotated into world axes and applied outside the rotation,
   which lands in the same place.

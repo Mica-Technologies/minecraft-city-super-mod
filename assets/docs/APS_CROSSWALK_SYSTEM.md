@@ -190,10 +190,10 @@ checks the cycle visits every plate once). The European buttons draw no MUTCD pl
 
 | Block | Sound | Repeat |
 |---|---|---|
-| `BlockControllableCrosswalkTweeter1` | crosswalk_cookoo_1 | 80t |
-| `BlockControllableCrosswalkTweeter2` | crosswalk_cookoo_2 | 80t |
+| `controllablecrosswalktweeter1` | crosswalk_cookoo_1 | 80t |
+| `controllablecrosswalktweeter2` | crosswalk_cookoo_2 | 80t |
 
-Both extend `AbstractBlockControllableCrosswalkTweeter`, which starts and stops the sound from
+Both are a `BlockControllableCrosswalkTweeter`, which starts and stops the sound from
 `onSignalColorChanged`, the hook `AbstractBlockControllableSignal` calls after a controller or a
 tool has changed a signal's color.
 
@@ -287,7 +287,7 @@ and housing geometry), all extending `AbstractBlockControllableCrosswalkSignalNe
 The 12 retired blocks remain registered (moved to `CsmTabRoadsHidden`) but implement `ICsmRetiringBlock`.
 On world load each auto-migrates to one of the new blocks via `configureReplacement()`, which sets
 the appropriate `mountType` / `bodyTilt` / `bodyColor` on the new TE and transfers learned countdown
-clearance timing from the old TE's NBT (`readLearnedClearanceTicksFromNbt`).
+clearance timing from the old TE's NBT (`CrosswalkCountdown.readLearnedTicks`).
 
 ### Migration Mapping
 

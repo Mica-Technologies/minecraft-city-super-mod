@@ -14,7 +14,7 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   (`CsmStairsBlockstateTest`)
 - `gen_masonry.py` -- the four brick colours: each a block/stairs/slab/fence set, reusing
   `gen_cmu.py`'s blockstates and models, plus soldier, header and weep-hole trim blocks
-  (`BlockBrickTrim`, one class constructed by name). Drawn at 32 px, 16 x 4 units and eight
+  (Core's `BlockFactory`). Drawn at 32 px, 16 x 4 units and eight
   courses a block, because at 16 px the only bond that tiles is the CMU's own; `--check` fails
   on drift
 - `gen_stucco.py` -- the three stucco finishes (smooth, sand float, knockdown), each a set on

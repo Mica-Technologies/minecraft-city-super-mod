@@ -347,7 +347,8 @@ blame survive.
      module imports the other.
 3. **Move its assets**: blockstate, every model and texture only it reaches, its lang lines out of
    all four lang files, and its `sounds.json` entries plus `.ogg` files together with the enum
-   constant that names them. `partition_assets.py` does the reachability work if there is much of it.
+   constant that names them. `audit_asset_ownership.py` lists what each
+   blockstate reaches, and `check_module_assets.py` finds what the move left behind.
 4. **Anything now reached by two modules moves to Core**, at its existing path — never rewrite the
    JSON to point somewhere tidier.
 5. **If Core recognises the block by class**, replace that with a marker interface in `codeutils`

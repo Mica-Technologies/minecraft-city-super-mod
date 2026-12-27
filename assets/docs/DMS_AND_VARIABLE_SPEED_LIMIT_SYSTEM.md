@@ -45,6 +45,11 @@ fields exist on the parent TE but are unused here aside from housing color.
 
 ### Rendering (`TileEntityOverheadMessageSignRenderer`)
 
+The message and speed limit renderers share `AbstractPanelSignRenderer`, which turns to the facing
+and sets the state. The two trailers share `AbstractTrailerSignRenderer` (trailer, mast, flashers),
+the two housed speed limits `AbstractHousedSpeedLimitRenderer`. The text of both message signs is
+`MessageSignText`, the legend and digits of all speed limits `SpeedLimitLegend`.
+
 Dimensions are in model units (16 = 1 block), drawn after a `scale(0.0625, ...)`:
 
 - Housing: `SIGN_WIDTH = 144`, `SIGN_HEIGHT = 64.02`, `SIGN_DEPTH = 20`, `SIGN_FRAME = 2.0`
@@ -64,6 +69,9 @@ Dimensions are in model units (16 = 1 block), drawn after a `scale(0.0625, ...)`
 > the renderer constants above are authoritative.
 
 ### GUI (`BlockOverheadMessageSignGui`)
+
+The page editor is `AbstractMessageSignGui`, which the portable sign's screen shares; each adds its
+own settings.
 
 A page editor: prev/next page, three text fields (16-char max, force-uppercased on save),
 add/remove page (1–8 pages), a cycle-speed stepper (1–10 s), and a housing-color cycle
@@ -114,6 +122,8 @@ The renderer is bound to the base `TileEntityVariableSpeedLimit` type. Key const
 
 ### GUI (`BlockPortableSpeedLimitGui`)
 
+The speed stepper is `AbstractSpeedLimitGui`, which every variable speed limit's screen shares.
+
 Speed stepper (± 5, clamped 20–95), flasher-mode cycle, trailer-color cycle, sign-angle
 cycle, plus Save/Cancel. Save sends a **`TileEntityVariableSpeedLimitUpdatePacket`** with
 speed, flasher mode, color, and angle.
@@ -145,6 +155,8 @@ fields are present but unused for this block.
 
 ### GUI (`BlockOverheadSpeedLimitGui`)
 
+The pole-mounted sign opens the same screen under its own title.
+
 Speed stepper (± 5, clamped 20–95), housing-color cycle, full-screen toggle, Save/Cancel.
 Save sends a **`TileEntityVariableSpeedLimitUpdatePacket`** using the extended constructor
 that also carries `housingColor` and the `fullScreen` flag.
@@ -170,7 +182,7 @@ are in service.
 
 **The beacons are real signal sections.** They are drawn from `TrafficSignalVertexData` and the
 signal bulb atlas — body, door, circle visor and bulb — exactly as
-`TileEntityPortableSpeedLimitRenderer` draws its flashers, rather than as hand-drawn lamps. That
+`AbstractTrailerSignRenderer` draws its flashers, rather than as hand-drawn lamps. That
 is what makes the **8 inch / 12 inch** choice free: both section sizes already exist. The three
 arrangements are the ones that get installed: **one above and one below**, **one above**, and
 **two above** on a crossbar.
@@ -359,8 +371,8 @@ and an `en_us.lang` `tile.<registry_name>.name` entry.
 ## Extending: adding another message/speed variant
 
 To add a new electronic-message variant, subclass `TileEntityPortableMessageSign` (override
-`getRenderBoundingBox` for the new size), write a TESR following
-`TileEntityOverheadMessageSignRenderer`, add a block + GUI, allocate a new GUI ID in
+`getRenderBoundingBox` for the new size), write a TESR on `AbstractPanelSignRenderer` following
+`TileEntityOverheadMessageSignRenderer`, add a block + a GUI on `AbstractMessageSignGui`, allocate a new GUI ID in
 `CsmGuiHandler`, and reuse `TileEntityPortableMessageSignUpdatePacket`.
 
 To add a new speed-limit variant, subclass `TileEntityVariableSpeedLimit` (add fields and

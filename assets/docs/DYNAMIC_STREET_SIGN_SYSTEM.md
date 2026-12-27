@@ -63,11 +63,11 @@ hand-edited or truncated document can never produce an invalid enum.
 | Component | File | Notes |
 |---|---|---|
 | Block | `trafficaccessories/BlockDynamicStreetSign.java` | Extends `AbstractBlockRotatableNSEW` + `ICsmTileEntityProvider`. Material IRON, SoundType METAL, `CUTOUT_MIPPED`, not opaque/full cube. `onBlockActivated` opens GUI 20. **The AABB follows the mount** (see below). `getBlockConnectsRedstone` is true and `neighborChanged` / `onBlockPlacedBy` cache the power state on the TE for `SignLightMode.REDSTONE`. |
-| TileEntity | `trafficaccessories/TileEntityDynamicStreetSign.java` | Extends `AbstractTileEntity`. JSON in NBT key `"signData"`, powered flag in `"lightPowered"`. Lazy `cachedData`, invalidated on any write. `getRenderBoundingBox` covers ±10 blocks horizontally and −3/+4 vertically (−9 below with a second blade, which can end about 8.6 blocks down) — a blade may be forced to 20 blocks wide, and a hanging one carries hangers above the block. `getMaxRenderDistanceSquared` is 96². |
+| TileEntity | `trafficaccessories/TileEntityDynamicStreetSign.java` | Extends `AbstractDynamicSignTileEntity`, shared with the guide sign. JSON in NBT key `"signData"`, powered flag in `"lightPowered"`. Lazy `cachedData`, invalidated on any write. `getRenderBoundingBox` covers ±10 blocks horizontally and −3/+4 vertically (−9 below with a second blade, which can end about 8.6 blocks down) — a blade may be forced to 20 blocks wide, and a hanging one carries hangers above the block. `getMaxRenderDistanceSquared` is 96². |
 | Renderer | `trafficaccessories/TileEntityDynamicStreetSignRenderer.java` | Direct immediate-mode rendering. Same conventions as the guide sign TESR. |
 | Update packet | `codeutils/packets/DynamicStreetSignUpdatePacket.java` | `BlockPos` (as long) + `signDataJson` (UTF-8). |
 | Packet handler | `codeutils/packets/DynamicStreetSignUpdateHandler.java` | `Side.SERVER`. Edit check via `CsmPacketUtils.mayEdit`, then a `MAX_JSON_LENGTH = 4096` cap, then `setSignData`. |
-| GUI | `trafficaccessories/DynamicStreetSignGui.java` | 4-tab `GuiScreen`. |
+| GUI | `trafficaccessories/DynamicStreetSignGui.java` | 4 tabs on `AbstractScrollingSignGui`, shared with the guide sign editor. |
 
 Registration touch-points: GUI case in `CsmGuiHandler.java` (keyed off `BlockDynamicStreetSign.GUI_ID`);
 packet in `Csm.java`; TESR in `CsmClientProxy.java`; block in `CsmTabTrafficAccessories.java`;
@@ -395,7 +395,8 @@ Ambient-lit like the rest of the metalwork, so it stays dark against a glowing b
 ### Lighting
 
 `internalLight` selects the hardware (there is only one kind — the face itself lights) and
-`SignLightMode` selects when it is energized. `resolveLightOn` runs once per render:
+`SignLightMode` selects when it is energized. `DynamicSignParts.isLit` (shared with the guide
+sign) runs once per render:
 
 - `ON` → always. `OFF` / no internal light → never.
 - `REDSTONE` → the TE's cached, synced `isPowered()`, so the renderer never polls neighbors.
@@ -471,7 +472,7 @@ mvn -f dev-env-utils/pom.xml compile exec:java \
 
 ### GUI (`DynamicStreetSignGui`)
 
-Four tabs, using the guide sign GUI's scrolling-viewport pattern: content between the tab strip
+Four tabs on `AbstractScrollingSignGui`, the frame it shares with the guide sign editor: content between the tab strip
 and the Save/Cancel row scrolls with the mouse wheel, off-viewport widgets are hidden
 (`visible = false`, `setVisible(false)`) rather than moved so they cannot intercept clicks or
 bleed through the fixed strips, and a scrollbar indicator is drawn when content overflows.

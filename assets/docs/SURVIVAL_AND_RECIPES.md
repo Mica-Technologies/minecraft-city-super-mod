@@ -13,9 +13,9 @@ Vanilla ores / ingots  --(crafting table)-->  CSM parts  --(CSM Fabricator)-->  
 Tier 1 is fourteen crafting parts, made at a vanilla crafting table from vanilla materials.
 Tier 2 is every CSM block, made at the CSM Fabricator from those parts.
 
-**CSM adds nothing to world generation.** `CsmWorldGenerator.generate()` is intentionally empty,
-and there are no loot tables, villager trades, mob spawns, structures or biome hooks. No CSM block
-appears in a world unless a player places it. Nothing in this document changes that.
+**CSM adds nothing to world generation.** It registers no world generator, and there are
+no loot tables, villager trades, mob spawns, structures or biome hooks. No CSM block appears in a
+world unless a player places it. Nothing in this document changes that.
 
 ## Tier 1 — the parts
 
@@ -216,12 +216,11 @@ hardness 2, blast resistance 10. An iron pickaxe or better is required or the bl
 
 Traffic signal equipment historically used the material-only constructor and so inherited vanilla
 defaults — hardness 0, resistance 0, no harvest tool — meaning roughly 40 blocks broke instantly to
-a bare fist and were destroyed by any explosion. Those are now set at the five constructors the
+a bare fist and were destroyed by any explosion. Those are now set at the four constructors the
 hierarchy bottoms out at, rather than at each leaf, so subclasses cannot reintroduce the defaults:
 
 - `logic/AbstractBlockControllableSignal`
 - `logic/AbstractBlockTrafficSignalSensor`
-- `logic/AbstractBlockTrafficSignalSensorHZEight`
 - `BlockTrafficSignalController` (light opacity 255 — the one genuine opaque full cube; its pole
   and wall cabinet subclass, `BlockTrafficSignalControllerPole`, passes 0 through the protected
   constructor, since it is neither)

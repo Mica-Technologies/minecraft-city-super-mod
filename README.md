@@ -453,15 +453,18 @@ attenuation.
 
 ##### Adding a New Fire Alarm Horn Block
 
-1. Create a class extending `AbstractBlockFireAlarmSounder`.
-2. Implement `getSoundResourceName()` to return the sound event ID (e.g., `"csm:my_horn"`).
-3. Follow the [Adding a Sound](#adding-a-sound) steps to register the sound file.
-4. Follow the standard [Adding a Block](#adding-a-block) steps for blockstate, model, texture,
+1. Construct a `BlockFireAlarmSounderFactory` (or `BlockFireAlarmSounderStrobeFactory` for a horn
+   strobe) on the tab line, with its registry name, sound event ID (e.g., `"csm:my_horn"`) and box.
+   Only a horn that behaves differently needs a class, extending `AbstractBlockFireAlarmSounder`.
+2. Follow the [Adding a Sound](#adding-a-sound) steps to register the sound file.
+3. Follow the standard [Adding a Block](#adding-a-block) steps for blockstate, model, texture,
    lang, and tab registration.
-5. The control panel will automatically detect and play the horn when connected.
+4. The control panel will automatically detect and play the horn when connected.
 
-For blocks with selectable sounds (more than 2 options), use a tile entity. See
-`BlockFireAlarmGentexCommander3Red` for an example using `TileEntityFireAlarmSoundIndex`.
+For two selectable sounds use `BlockFireAlarmSounderMetaSoundFactory` or
+`BlockFireAlarmSounderStrobeMetaSoundFactory`, which keep the choice in metadata; for more,
+`BlockFireAlarmSoundIndexFactory` or `BlockFireAlarmSoundIndexStrobeFactory`, which keep it in a
+`TileEntityFireAlarmSoundIndex`.
 
 ##### Sound File Standards for Code 3 Horns
 

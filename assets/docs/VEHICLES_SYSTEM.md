@@ -1024,7 +1024,8 @@ with blocks over its wheels stays stuck, and its collision holds it in every dir
 - **Chat.** Every player riding is told what happened (`csm_vehicles.rescue.*`), and the server
   log gets a `Lifted stuck vehicle` line.
 
-Its watch list is kept per world, so each dimension ticking prunes only its own vehicles.
+Its watch list is kept per world (`AbstractVehicleTicker`, which all three of these extend), so each
+dimension ticking prunes only its own vehicles.
 `BoomAutoDriver` was fixed the same way: one map across worlds was wiped every tick by any second
 loaded dimension, so B could never start a drive on a server with the Nether loaded. The stump
 grinder's lowering and grinding state (`StumpGrinderMachines`) is kept per world for the same
