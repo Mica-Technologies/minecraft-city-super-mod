@@ -22,8 +22,6 @@ Every one is a full-size block (BlockCeilingFinish, one class constructed by reg
 Textures are 64 px (32 for the corrugated, whose profile is gen_cladding.py's, recoloured).
 """
 
-import argparse
-import io
 import json
 import math
 import os
@@ -33,6 +31,8 @@ import sys
 from PIL import Image
 
 import gen_cladding
+from gen_common import opaque as clamp, png
+import gen_cli
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -43,10 +43,6 @@ TEX_REF = "csm:blocks/buildingmaterials/ceilings/%s"
 MODEL_REF = "csm:buildingmaterials/ceilings/%s"
 
 S = 64
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def shift(c, d):
@@ -392,12 +388,6 @@ def metal(reg):
 # Output
 # --------------------------------------------------------------------------------------------
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
 def outputs():
     """Every file this script writes: path -> bytes."""
     out = {os.path.join(TEX_DIR, "ceiling_tile_back.png"): png(back(4399))}
@@ -426,34 +416,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_ceilings.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_ceilings.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "ceiling", outputs, fragments)
 
 
 if __name__ == "__main__":

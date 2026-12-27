@@ -8,13 +8,13 @@ small sprites they wear, their blockstates and their lang lines.
     py dev-env-utils/scripts/gen_hvac_units.py --report         # quads per model
     py dev-env-utils/scripts/gen_hvac_units.py --sheet out.png  # offline preview contact sheet
 
-- **Condensing unit** (`hvac_heater`, `hvac_cooler` and their `_black` / `_silver`; the classes
-  `BlockHvacHeater...`, `BlockHvacCooler...` on `AbstractBlockHvacCondenser`): the square
+- **Condensing unit** (`hvac_heater`, `hvac_cooler` and their `_black` / `_silver`,
+  `BlockHvacUnit`): the square
   outdoor cabinet of a split system or heat pump, a Carrier-style 2-4 ton unit. Louvred coil
   guard on four sides between corner posts, a top cap with the fan under a round wire grille, a
   service panel with its badge and rating plate on one corner, the line set and the electrical
   whip low on the back, on a composite pad. Heater and cooler share the model.
-- **Rooftop unit** (`hvac_rtu_heater`, `hvac_rtu_cooler` and finishes, `AbstractBlockHvacRtu`):
+- **Rooftop unit** (`hvac_rtu_heater`, `hvac_rtu_cooler` and finishes, `BlockHvacUnit` too):
   a packaged rooftop unit in the old 2 1/8 x 2 x 3 block footprint, drawn from its one block: a
   roof curb, the base rail with lifting lugs, the outside air hood on the front, filter and
   economizer louvres, hinged access doors, the condenser section at the back with its coil on
@@ -43,7 +43,6 @@ are written into the module's four lang files by key, keeping each file's line e
 """
 
 import argparse
-import io
 import json
 import math
 import os
@@ -51,6 +50,8 @@ import random
 import sys
 
 from PIL import Image, ImageDraw
+from gen_common import opaque as clamp, png  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HVAC = os.path.join(REPO, "modules", "hvac", "src", "main", "resources", "assets", "csm")
@@ -81,10 +82,6 @@ FINISHES = {
 }
 CABINET_FINISHES = ("sandstone", "black", "silver")
 PTAC_FINISHES = ("offwhite", "almond")
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def shade(c, k):
@@ -1012,7 +1009,7 @@ for f in CABINET_FINISHES:
         ("Large Rooftop Unit" + n[0], "Großes Dachklimagerät" + n[1],
          "Unidad de azotea grande" + n[2], "Stort takaggregat" + n[3]))
 BLOCKS["hvac_rtu_large_part"] = (
-    'new BlockHvacPackagedRtuPart("hvac_rtu_large_part")', part_state("rtu_large", LARGE),
+    "new BlockHvacPackagedRtuPart()", part_state("rtu_large", LARGE),
     ("Large Rooftop Unit", "Großes Dachklimagerät", "Unidad de azotea grande",
      "Stort takaggregat"))
 BLOCKS["hvac_ptac"] = (
@@ -1024,7 +1021,8 @@ BLOCKS["hvac_ptac_almond"] = (
     ("PTAC Unit (Heat and Cool, Almond)", "PTAC-Klimagerät (Heizen und Kühlen, Mandel)",
      "Unidad PTAC (calor y frío, almendra)", "PTAC-aggregat (värme och kyla, mandel)"))
 BLOCKS["hvac_ptac_wall_grille"] = (
-    "new BlockHvacPtacWallGrille()", obj_state("ptac_wall_grille", "offwhite", FACING4),
+    'new BlockRotatableNSEWFactory("hvac_ptac_wall_grille", PTAC_WALL_GRILLE)',
+    obj_state("ptac_wall_grille", "offwhite", FACING4),
     ("PTAC Wall Sleeve Grille", "PTAC-Wandhülsengitter", "Rejilla exterior de PTAC",
      "PTAC-väggaller"))
 
@@ -1076,12 +1074,6 @@ def models():
         out[cell_name("rtu_large", c)] = (cell_mesh(large, c),
                                          "Large rooftop unit, the cell at %d, %d, %d" % c)
     return out
-
-
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
 
 
 def js(d):
@@ -1247,36 +1239,7 @@ def main():
     if a.sheet:
         sheet(a.sheet, a.old)
         return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if p.endswith(".png") and have is not None:
-                same = Image.open(io.BytesIO(have)).convert("RGBA").tobytes() == \
-                    Image.open(io.BytesIO(data)).convert("RGBA").tobytes()
-                if not same:
-                    bad.append(os.path.relpath(p, REPO))
-                continue
-            if have is not None:
-                have, data = have.replace(b"\r\n", b"\n"), data.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_hvac_units.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_hvac_units.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        if os.path.exists(p) and not p.endswith(".png"):
-            have = open(p, "rb").read()
-            if have.replace(b"\r\n", b"\n") == data.replace(b"\r\n", b"\n"):
-                continue
-        with open(p, "wb") as fh:
-            fh.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.write_or_check("HVAC unit", outputs(), a.check)
 
 
 if __name__ == "__main__":

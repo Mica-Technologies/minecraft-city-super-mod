@@ -50,21 +50,19 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
 import gen_furniture_kitchen as K  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, facing_variants, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = R.SUB
@@ -83,10 +81,6 @@ RESTS = [("floor", 0.0), ("counter", 1.5), ("sideboard", 2.0), ("table", 4.0),
 # ------------------------------------------------------------------------------------------
 # Textures
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
 def noisy(base, seed, size=16, grain=0.03):
     rng = random.Random(seed)
     img = blank(size)
@@ -796,10 +790,6 @@ EXTRA_LANG = {
 }
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def box_of(specs, drop=0.0):
     """The Java box of a piece standing on the floor: its elements' extent, whole pixels."""
     built = [R.build(s) for s in specs]
@@ -917,10 +907,6 @@ COOKTOP_RUN = K.corner_piece(COOKTOP_BODY, K.BASE_END, COOKTOP_JAVA,
 # ------------------------------------------------------------------------------------------
 # Blockstates
 # ------------------------------------------------------------------------------------------
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
-
-
 def glow_variants(kind):
     off, on = GLOW[kind]
     return {"true": {"textures": {"glow": on}}, "false": {"textures": {"glow": off}}}
@@ -969,13 +955,7 @@ def dishwasher_parts(ftex):
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _k, _p, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
+    out = R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
     for reg, _h, _s, _d, _e, *names in FOODS:
         for i, loc in enumerate(R.LOCALES):
             out[loc]["item.%s.name" % reg] = names[i]
@@ -1056,46 +1036,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="appliances_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("kitchen appliances are up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "kitchen appliance", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

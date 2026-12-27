@@ -31,7 +31,6 @@ Output, in the Building module's tree (``modules/building/src/main/``):
 import argparse
 import filecmp
 import io
-import json
 import math
 import os
 import random
@@ -45,6 +44,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout  # noqa: E402
+from gen_common import write_json as _write_json  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main")
@@ -589,13 +589,6 @@ def java_sheet():
 # --------------------------------------------------------------------------------------------
 # Writing
 # --------------------------------------------------------------------------------------------
-
-
-def _write_json(path, obj):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with io.open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(obj, fh, indent=2)
-        fh.write("\n")
 
 
 def write_all(roots):

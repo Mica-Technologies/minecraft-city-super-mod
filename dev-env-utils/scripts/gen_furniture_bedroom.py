@@ -48,14 +48,12 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
+import functools
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -63,6 +61,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
 import gen_furniture_kitchen as K  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = R.SUB
@@ -303,13 +303,7 @@ DEFAULT_TEX.update({
 })
 
 
-def geometry(specs, particle, display=None):
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": [R.build(s) for s in specs]}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 # ------------------------------------------------------------------------------------------
@@ -781,10 +775,6 @@ DRAWERS = "FurnishingsSounds.DRAWER_OPEN, FurnishingsSounds.DRAWER_CLOSE"
 DOORS = "FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE"
 
 
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
-
-
 # Beds: (piece, kind, layout, cells, geometry, per-cell boxes, extra textures, names)
 BED_CELLS = {
     "SINGLE": [(0, 0, 0), (0, 0, 1)],
@@ -853,10 +843,6 @@ ORDER = ["bed_single", "bed_double", "bed_king", "day_bed", "bunk_bed", "nightst
          "dresser_mirror", "wardrobe", "closet", "blanket_chest", "desk", "desk_chair",
          "standing_mirror", "vanity", "vanity_stool", "crib", "cradle_with_drawers",
          "changing_table", "rocking_chair", "rug"]
-
-
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
 
 
 def finishes(kind):
@@ -941,14 +927,7 @@ def cell_state(reg, n):
     return {"variants": variants}
 
 
-def multipart_state(reg, rules):
-    parts = []
-    for part, when, r in rules:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
-        if r:
-            apply["y"] = r
-        parts.append({"when": when, "apply": apply} if when else {"apply": apply})
-    return {"multipart": parts}
+multipart_state = functools.partial(R.multipart_state, MODEL)
 
 
 def closet_rules():
@@ -979,12 +958,12 @@ def base_models():
         for i, cell in enumerate(cut_cells(geo, BED_CELLS[layout])):
             out.append(("%s_cell%d" % (piece, i), geometry(cell, particle)))
         item = centred(geo)
-        out.append(("%s_item" % piece, geometry(item, particle, big_display(item))))
+        out.append(("%s_item" % piece, geometry(item, particle, display=big_display(item))))
     for piece, _k, geo, *_ in TALL:
         lower, upper = split_halves(geo)
         out.append(("%s_lower" % piece, geometry(lower, "wood")))
         out.append(("%s_upper" % piece, geometry(upper, "wood")))
-        out.append(("%s_item" % piece, geometry(geo, "wood", big_display(geo))))
+        out.append(("%s_item" % piece, geometry(geo, "wood", display=big_display(geo))))
     for piece, geo, *_ in STORAGE:
         out.append(("%s_body" % piece, geometry(geo, "wood")))
         out.append(("%s_item" % piece, geometry(geo, "wood")))
@@ -1001,7 +980,7 @@ def base_models():
                       ("right_upper", right_u)):
         out.append(("closet_" + name, geometry(geo, "wood")))
     closet_item = CLOSET_BODY + CLOSET_END + mirror_x(CLOSET_END)
-    out.append(("closet_item", geometry(closet_item, "wood", big_display(closet_item))))
+    out.append(("closet_item", geometry(closet_item, "wood", display=big_display(closet_item))))
     out.append(("rug_field", geometry(RUG_FIELD, "rug")))
     out.append(("rug_side", geometry(RUG_SIDE, "rug_border")))
     out.append(("rug_corner", geometry(RUG_CORNER, "rug_border")))
@@ -1017,14 +996,7 @@ EXTRA_LANG = {
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _k, _p, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
 
 
 def generate(assets):
@@ -1105,46 +1077,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="bedroom_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("bedroom furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "bedroom furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

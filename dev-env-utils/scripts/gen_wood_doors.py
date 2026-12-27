@@ -28,10 +28,9 @@ import random
 
 from PIL import Image
 
-import gen_logistics
 import gen_scaffold as sc
+from gen_common import offset as _shift
 
-_shift = gen_logistics._shift
 box = sc._box
 
 TEX_REF = "csm:blocks/doors/%s"

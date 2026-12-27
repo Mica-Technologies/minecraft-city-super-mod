@@ -47,6 +47,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import names_of as names  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSETS = os.path.join(REPO, "modules", "technology", "src", "main", "resources", "assets",
@@ -457,11 +458,6 @@ def display(scale=0.75, rot=(0, 180, 0), y=0.0):
         "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0],
                                  "scale": [0.4] * 3},
     }
-
-
-def names(*n):
-    assert len(n) == 4
-    return n
 
 
 def jnum(v):

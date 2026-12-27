@@ -43,7 +43,6 @@ body swings with the leaf; the renderer draws the arm from the same solution, so
 the shut model and ends on the open one. SHARED: CLOSER_*.
 """
 
-import argparse
 import json
 import math
 import os
@@ -53,9 +52,10 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 import gen_cmu
-import gen_logistics
 import gen_scaffold as sc
 import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift
+import gen_cli
 
 REPO = sc.REPO
 MODULE = sc.MODULE
@@ -345,7 +345,6 @@ CUSTOM_LANG = {
 # Textures -- a lower and an upper face for each door, outside and inside
 # --------------------------------------------------------------------------------------------
 
-_shift = gen_logistics._shift
 GLASS = (176, 204, 214, 110)
 BRASS = (196, 160, 76)
 SILVER = (192, 196, 200)
@@ -1710,14 +1709,14 @@ def write_auto_multi_objs(model_dir):
     for fname, text in sorted(auto_multi_mtls().items()):
         with open(os.path.join(model_dir, fname), "w", newline="\n", encoding="utf-8") as fh:
             fh.write(text)
-        written.append(("obj", fname))
+        written.append(("model", fname))
     for obj_name, shut, dx, mtl_name in auto_multi_opens():
         with open(os.path.join(model_dir, shut + ".json"), encoding="utf-8") as fh:
             model = json.load(fh)
         text = obj_text(auto_multi_obj(model, dx), obj_name, mtl_name)
         with open(os.path.join(model_dir, obj_name + ".obj"), "w", newline="\n", encoding="utf-8") as fh:
             fh.write(text)
-        written.append(("obj", obj_name + ".obj"))
+        written.append(("model", obj_name + ".obj"))
     return written
 
 
@@ -1960,33 +1959,16 @@ def auto_states():
 
 
 def write_all(tex_dir, model_dir, state_dir, item_tex_dir, item_model_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    os.makedirs(item_tex_dir, exist_ok=True)
-    for name, img in sorted(textures().items()):
-        img.save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-    closer_icon().save(os.path.join(item_tex_dir, "door_closer.png"))
-    written.append(("itemtex", "door_closer.png"))
-    swing_tool_icon().save(os.path.join(item_tex_dir, "door_swing_tool.png"))
-    written.append(("itemtex", "door_swing_tool.png"))
-    for name, body in sorted(models().items()):
-        gen_cmu._write_json(os.path.join(model_dir, name + ".json"), body)
-        written.append(("model", name + ".json"))
-    gen_cmu._write_json(os.path.join(item_model_dir, "door_closer.json"),
-                        {"parent": "item/generated",
-                         "textures": {"layer0": "csm:items/door_closer"}})
-    written.append(("itemmodel", "door_closer.json"))
-    gen_cmu._write_json(os.path.join(item_model_dir, "door_swing_tool.json"),
-                        {"parent": "item/generated",
-                         "textures": {"layer0": "csm:items/door_swing_tool"}})
-    written.append(("itemmodel", "door_swing_tool.json"))
-    for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(os.path.join(state_dir, name + ".json"), body)
-        written.append(("state", name + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR), (item_tex_dir, ITEM_TEX_DIR), (item_model_dir, ITEM_MODEL_DIR)], written, gen_cmu._write_json)
-    written += write_auto_multi_objs(model_dir)
-    return written
+    icons = {"door_closer": closer_icon(), "door_swing_tool": swing_tool_icon()}
+    item_models = {name: {"parent": "item/generated",
+                          "textures": {"layer0": "csm:items/" + name}} for name in icons}
+    written = gen_cli.write_folders([
+        ("tex", tex_dir, TEX_DIR, textures()),
+        ("itemtex", item_tex_dir, ITEM_TEX_DIR, icons),
+        ("model", model_dir, MODEL_DIR, models()),
+        ("itemmodel", item_model_dir, ITEM_MODEL_DIR, item_models),
+        ("state", state_dir, STATE_DIR, blockstates())])
+    return written + write_auto_multi_objs(model_dir)
 
 
 LANGS = gen_cmu.LANGS
@@ -2035,70 +2017,15 @@ def tab_lines():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines += ["# tab registration"] + tab_lines()
     return "\n".join(lines)
 
 
-def _same(have, want):
-    """Whether a committed file matches what the generator writes. Text is compared with CRLF
-    read as LF: a Windows checkout with core.autocrlf has every JSON in CRLF, which a byte
-    comparison called drift in all of them."""
-    if not os.path.exists(have):
-        return False
-    with open(have, "rb") as a, open(want, "rb") as b:
-        x, y = a.read(), b.read()
-    if not want.endswith(".png"):
-        x, y = x.replace(b"\r\n", b"\n"), y.replace(b"\r\n", b"\n")
-    return x == y
-
-
-def _check():
-    import shutil
-    import tempfile
-    tmp = tempfile.mkdtemp(prefix="csm_doors_")
-    try:
-        keys = ("tex", "model", "state", "itemtex", "itemmodel")
-        real = dict(zip(keys, (TEX_DIR, MODEL_DIR, STATE_DIR, ITEM_TEX_DIR, ITEM_MODEL_DIR)))
-        t = {k: os.path.join(tmp, k) for k in keys}
-        for d in t.values():
-            os.makedirs(d, exist_ok=True)
-        written = write_all(t["tex"], t["model"], t["state"], t["itemtex"], t["itemmodel"])
-        real["obj"], t["obj"] = real["model"], t["model"]
-        drifted = [os.path.join(real[k], f) for k, f in written
-                   if not _same(os.path.join(real[k], f), os.path.join(t[k], f))]
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + os.path.relpath(path, REPO))
-            return 1
-        print("%d generated door files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
-    if args.check:
-        return _check()
-    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR, ITEM_TEX_DIR, ITEM_MODEL_DIR)
-    print("Wrote %d door files" % len(written))
-    return 0
+    roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR,
+             "itemtex": ITEM_TEX_DIR, "itemmodel": ITEM_MODEL_DIR}
+    return gen_cli.folders_main(__doc__, "door", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

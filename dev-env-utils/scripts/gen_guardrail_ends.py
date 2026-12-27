@@ -77,6 +77,7 @@ from gen_work_zone_devices import (                # noqa: E402
     facing_variants, diagonal_stripe_image, java_bbox, vadd, vcross, vnorm,
     SWATCH_U0, SWATCH_BASE_V, SWATCH_DARK_V, SWATCH_BAND_V, TEX_SIZE, STRIPE_TEX_SIZE,
 )
+from gen_common import vmul  # noqa: E402
 
 TRAFFICACCESSORIES_OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_DIR = layout.asset_dir_for_write(TRAFFICACCESSORIES_OWNER,
@@ -163,12 +164,6 @@ TEXTURE_CHEVRON = "guardrail_end_chevron"
 CHEVRON_W = GLOVE_X1 - GLOVE_X0
 CHEVRON_H = GLOVE_Y1 - GLOVE_Y0
 CHEVRON_STRIPE = 3.20
-
-
-# --- small vector helper ---------------------------------------------------------------------------
-def vmul(a, s):
-    """Scale a vector. The work zone module has add/sub/cross/norm but no scale."""
-    return (a[0] * s, a[1] * s, a[2] * s)
 
 
 def mirror_mesh(mesh):

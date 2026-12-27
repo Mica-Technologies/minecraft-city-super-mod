@@ -83,6 +83,7 @@ from gen_work_zone_devices import (      # noqa: E402
     set_v_span, uv_swatch, CONCRETE,
     SWATCH_ACCENT_V, SWATCH_BAND_V, SWATCH_BASE_V, SWATCH_DARK_V, TEX_SIZE,
 )
+from gen_guardrails import _ccw, rail_sides  # noqa: E402
 
 TRAFFICACCESSORIES_OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_DIR = layout.asset_dir_for_write(TRAFFICACCESSORIES_OWNER,
@@ -128,16 +129,6 @@ CABLE_POST_CZ = (geo.CABLE_Z + geo.CABLE_BACK_Z) * 0.5
 
 
 # --- shared closed-section sweep/cap (rectangle for the box beam, small polygons for the cables) -
-def _ccw(section):
-    """Wind a closed (z, y) section counter-clockwise, so one outward-normal rule serves it all.
-    Same test gen_guardrails.py uses for the W profile; copied rather than imported because it is
-    six lines and importing it would mean importing the W-beam machinery around it."""
-    area = 0.0
-    for (z0, y0), (z1, y1) in zip(section, section[1:] + section[:1]):
-        area += z0 * y1 - z1 * y0
-    return section if area > 0.0 else list(reversed(section))
-
-
 def polygon_section(cz, cy, r, sides):
     """A small regular polygon in the (z, y) plane, centred on one cable's own position."""
     pts = []
@@ -181,14 +172,6 @@ def cap_section(mesh, section, swatch_v, x, lift, outward):
     centre = ((x, cy + lift, cz), t, normal)
     for (z0, y0), (z1, y1) in zip(section, section[1:] + section[:1]):
         mesh.tri([centre, ((x, y0 + lift, z0), t, normal), ((x, y1 + lift, z1), t, normal)])
-
-
-def rail_sides(double):
-    """Which rails/cable planes a variant carries: the near one, and on a double-sided run the
-    far one too. Same shape gen_guardrails.py's ``rail_sides`` returns, generalised to hand back
-    a MIRROR flag for the box beam (which mirrors its rectangle) or a Z PLANE for the cables
-    (which do not mirror a shape, only relocate it) via the two callers below."""
-    return (False, True) if double else (False,)
 
 
 # ===================================================================================================

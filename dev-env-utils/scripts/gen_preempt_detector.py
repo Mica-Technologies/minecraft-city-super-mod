@@ -48,6 +48,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_depth  # noqa: E402
+from gen_common import write_json as dump  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'modules', 'roads', 'src', 'main', 'resources', 'assets', 'csm')
@@ -365,17 +366,6 @@ def blockstate(name='preempt_detector'):
             'inventory': [{'transform': 'forge:default-block'}],
         },
     }
-
-
-def text(obj):
-    return json.dumps(obj, indent=2) + '\n'
-
-
-def dump(path, data):
-    """Writes a JSON file as every file here is written (model_depth.py writes back through it)."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write(text(data))
 
 
 def files():

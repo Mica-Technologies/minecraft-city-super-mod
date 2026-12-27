@@ -16,9 +16,6 @@
 Every model faces north (the front toward -z); Forge blockstates turn it to the facing.
 """
 
-import argparse
-import io
-import json
 import os
 import random
 import sys
@@ -26,6 +23,8 @@ import sys
 from PIL import Image
 
 import life_safety_gen_common as lc
+from gen_common import json_bytes as js, opaque as clamp, png
+import gen_cli
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ROADS = os.path.join(REPO, "modules", "roads", "src", "main", "resources", "assets", "csm")
@@ -42,10 +41,6 @@ BLACK = (26, 26, 28)
 GREY = (120, 124, 128)
 BLUE = (34, 72, 128)
 WHITE = (240, 240, 236)
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def grain(colour, seed, size=16, amp=3):
@@ -208,16 +203,6 @@ BLOCKS = {
 TICKET_NAMES = ("Parking Ticket", "Ticket de Aparcamiento", "Parkticket", "Parkeringsbiljett")
 
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-def js(d):
-    return (json.dumps(d, indent=2) + "\n").encode()
-
-
 def outputs():
     out = {os.path.join(TEX_DIR, n + ".png"): png(f()) for n, f in TEXTURES.items()}
     out[ITEM_TEX] = png(ticket_sprite())
@@ -244,34 +229,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_parking_garage.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_parking_garage.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "parking garage", outputs, fragments)
 
 
 if __name__ == "__main__":

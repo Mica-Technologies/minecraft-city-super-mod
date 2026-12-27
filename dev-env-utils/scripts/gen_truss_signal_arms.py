@@ -87,6 +87,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import forge_multipart  # noqa: E402
+from gen_common import sprite_uv as uv, vadd, vcross, vdot, vlen, vmul, vnorm, vsub  # noqa: E402
 
 OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_REL = "models/block/trafficaccessories/shared_models"
@@ -238,35 +239,6 @@ GUYED_KINDS = ("guyed", "guyeddiagonal")
 
 
 # --------------------------------------------------------------------------- vectors
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vmul(a, k):
-    return (a[0] * k, a[1] * k, a[2] * k)
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vlen(a):
-    return math.sqrt(vdot(a, a))
-
-
-def vnorm(a):
-    n = vlen(a) or 1e-9
-    return (a[0] / n, a[1] / n, a[2] / n)
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
 def lerp(a, b, u):
     return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)
 
@@ -337,17 +309,6 @@ class Mesh:
         for t in self.f:
             out.write("f %s\n" % " ".join("%d/%d/%d" % i for i in t))
         return out.getvalue()
-
-
-def pingpong(x):
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u, v):
-    """Into the sprite's middle half, mirrored: a UV never leaves the sprite (an atlas does not
-    tile) and never touches its border, where mip levels bleed."""
-    return (0.25 + 0.5 * pingpong(u), 1.0 - (0.25 + 0.5 * pingpong(v)))
 
 
 def band(mesh, ra, rb, va, vb):

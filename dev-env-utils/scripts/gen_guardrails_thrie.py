@@ -100,6 +100,7 @@ import guardrail_geometry as geo              # noqa: E402
 # only because nothing else had needed it yet.
 from gen_guardrails import (                  # noqa: E402
     CX, POST_WALL, RAIL_SWATCH, POST_SWATCH, BLOCKOUT_SWATCH, guardrail_texture, _ccw as ccw,
+    rail_sides,
 )
 from gen_guardrail_ends import (              # noqa: E402
     POST_BITE, mirror_mesh, rail_stations, sweep_rail as sweep_end_rail, vmul,
@@ -292,11 +293,6 @@ def cap(mesh, front, x, lift, outward, mirror=False):
         mesh.quad_out([(x, y0 + lift, zz(z0)), (x, y1 + lift, zz(z1)),
                        (x, y1 + lift, back), (x, y0 + lift, back)],
                       normal, [t, t, t, t])
-
-
-def rail_sides(double):
-    """Which rails a variant carries: the near one, and on a double-sided run the far one too."""
-    return (False, True) if double else (False,)
 
 
 # --- the post and its block-out ---------------------------------------------------------------------

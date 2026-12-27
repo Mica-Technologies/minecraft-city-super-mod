@@ -67,6 +67,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # geometry and the flash cannot drift from the art that gen_e7070_strobe_texture.py draws.
 from gen_e7070_strobe_texture import GLASS_FRACTION as E7070_GLASS_FRACTION
 import csm_layout as layout  # noqa: E402
+from gen_common import vdot as _dot  # noqa: E402
 
 REPO_ROOT = layout.REPO_ROOT
 LIFESAFETY_OWNER = layout.owner_of_folder("lifesafety")
@@ -190,10 +191,6 @@ class Mesh:
                 for corners in group:
                     handle.write("f " + " ".join("%d/%d/%d" % c for c in corners) + "\n")
         return len(self.faces)
-
-
-def _dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
 def _face_normal(p1, p2, p3):

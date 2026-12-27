@@ -24,18 +24,15 @@ Each course is laid with its mortar bed on its top row and each brick's head joi
 column, so a course is one row of mortar and three of brick. Alternate courses step half a brick.
 """
 
-import argparse
-import filecmp
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 import gen_cmu
-import model_depth  # noqa: E402
+from gen_common import lang_lines
+import gen_cli
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -258,26 +255,18 @@ def trim_blockstate(name, trim):
 # --------------------------------------------------------------------------------------------
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
+    textures = {}
+    states = gen_cmu.for_sets(gen_cmu.blockstates, ORDER, TEX_REF)
     for name in ORDER:
-        textures = {name: face_texture(name), name + "_top": top_texture(name)}
+        textures[name] = face_texture(name)
+        textures[name + "_top"] = top_texture(name)
         for trim in TRIM_ORDER:
             textures["%s_%s" % (name, trim)] = TRIM_TEXTURES[trim](name)
-        for tex, img in sorted(textures.items()):
-            img.save(os.path.join(tex_dir, tex + ".png"))
-            written.append(("tex", tex + ".png"))
-        states = dict(gen_cmu.blockstates(name, TEX_REF))
-        for trim in TRIM_ORDER:
             states["%s_%s" % (name, trim)] = trim_blockstate(name, trim)
-        for state, body in sorted(states.items()):
-            gen_cmu._write_json(os.path.join(state_dir, state + ".json"), body)
-            written.append(("state", state + ".json"))
-        for model, body in sorted(gen_cmu.models(name, TEX_REF).items()):
-            gen_cmu._write_json(os.path.join(model_dir, model + ".json"), body)
-            written.append(("model", model + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+    return gen_cli.write_folders([
+        ("tex", tex_dir, TEX_DIR, textures),
+        ("model", model_dir, MODEL_DIR, gen_cmu.for_sets(gen_cmu.models, ORDER, TEX_REF)),
+        ("state", state_dir, STATE_DIR, states)])
 
 
 LANGS = gen_cmu.LANGS
@@ -301,66 +290,21 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines.append("# tab registration, in CsmTabBuildingMaterials, AFTER the CMU sets")
     lines.append("")
     for name in ORDER:
         en = COLOURS[name]["lang"][0]
-        lines.append("    initTabBlock(%s.class,"
-                     "\n        fmlPreInitializationEvent); // %s Set (Block, Fence, Slab, Stairs)"
-                     % (gen_cmu.class_name(name), en))
+        lines.append(gen_cmu.tab_line(name, en))
         for trim in TRIM_ORDER:
-            lines.append('    initTabBlock(new BlockBrickTrim("%s_%s")); // %s (%s)'
+            lines.append('    initTabBlock(new BlockFactory("%s_%s", MASONRY)); // %s (%s)'
                          % (name, trim, en, TRIMS[trim][0]))
     return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-
-    if args.fragments:
-        print(fragments())
-        return 0
-
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-
-    if not args.check:
-        written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-        print("Wrote %d files for %d colour(s)" % (len(written), len(ORDER)))
-        return 0
-
-    tmp = tempfile.mkdtemp(prefix="csm_masonry_")
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_all(tmp_roots["tex"], tmp_roots["model"], tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = os.path.join(roots[kind], filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            if not os.path.exists(here) or not filecmp.cmp(here, there, shallow=False):
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated brick files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.folders_main(__doc__, "brick", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

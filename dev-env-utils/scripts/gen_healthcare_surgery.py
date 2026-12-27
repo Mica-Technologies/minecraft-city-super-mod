@@ -35,6 +35,7 @@ Usage:
 
 Requires Pillow.
 """
+import functools
 import math
 import os
 import random
@@ -76,14 +77,8 @@ WHITE = W("warm_white")
 DARK = W("dark_grey")
 
 
-def MI(name):
-    """An item model's parent: item models resolve from models/, so the block/ is needed."""
-    return "csm:block/%s/%s" % (C.model_dir, name)
-
-
-def front(frm, to, base, key, side="north", faces=hw.ALL):
-    """A box whose front (north, or ``side``) shows the whole of a texture."""
-    return el(frm, to, base, faces=faces, per={side: key}, uv={side: FULL})
+MI = C.item_model
+front = hw.front
 
 
 FACE_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2),
@@ -107,9 +102,7 @@ def safe_uv(elements):
     return elements
 
 
-def plane(frm, to, key, side):
-    """A zero-thickness face showing the whole of a texture."""
-    return el(frm, to, key, faces=(side,), uv={side: FULL})
+plane = hw.plane
 
 
 # ==========================================================================================
@@ -244,19 +237,8 @@ def _cabinet_glass():
 # ==========================================================================================
 # Block helpers
 # ==========================================================================================
-def facing_block(reg, java, names, textures, elements, tab, extra=None, display=None):
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    C.add(reg, java, names, {reg: model(textures, elements, display=display)},
-          hc.facing_state(M(reg), extra), tab=tab)
-
-
-def java_for(cls, reg, box6, mat, mount, collides, seat=None):
-    java = 'new %s("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, %s)' % (
-        cls, reg, B(*box6), mat, mount, "true" if collides else "false")
-    if seat:
-        java += ".withSeat(%g, %g)" % seat
-    return java
+facing_block = functools.partial(hw.add_facing, C)
+java_for = hw.java_for
 
 
 def prop(reg, box6, mat, collides, names, textures, elements, display=None):
@@ -529,13 +511,7 @@ prop("or_drape_trolley", (2, 0, 2, 14, 16, 14), "METAL", True,
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

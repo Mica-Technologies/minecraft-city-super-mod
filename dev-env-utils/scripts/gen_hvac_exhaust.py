@@ -24,8 +24,6 @@ Every model faces north (the front toward -z); Forge blockstates turn it. The la
 written into the module's four lang files by key, keeping each file's line endings.
 """
 
-import argparse
-import io
 import json
 import math
 import os
@@ -36,6 +34,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_depth  # noqa: E402
+from gen_common import opaque as clamp, png  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HVAC = os.path.join(REPO, "modules", "hvac", "src", "main", "resources", "assets", "csm")
@@ -56,10 +56,6 @@ MOTOR = (62, 74, 90)
 # --------------------------------------------------------------------------------------------
 # Textures
 # --------------------------------------------------------------------------------------------
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
-
 
 def shade(c, k):
     return tuple(v * k for v in c[:3])
@@ -437,12 +433,6 @@ LOCALES = ("en_us", "de_de", "es_es", "sv_se")
 LANG_ANCHOR = "tile.hvac_crac_downflow.name="
 
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
 def js(d):
     return (json.dumps(d, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -497,39 +487,17 @@ def fragments():
     print("    initTabBlock(%s);" % BLOCKS["hvac_exhaust_fan_part"][0])
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
+def separated_outputs():
+    """``outputs`` with the faces that z-fight separated and the hidden ones pruned, as every
+    JSON-model generator does; in memory, so writing and --check see the same models."""
     out = outputs()
-    # separate the faces that z-fight and prune the hidden ones, as every JSON-model generator
-    # does; in memory, so writing and --check see the same models
     model_depth.separate_outputs(out, HVAC, js)
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have is not None and p.endswith(".lang"):
-                have, data = have.replace(b"\r\n", b"\n"), data.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_hvac_exhaust.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_hvac_exhaust.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return out
+
+
+def main():
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "exhaust fan", separated_outputs,
+                                fragments)
 
 
 if __name__ == "__main__":

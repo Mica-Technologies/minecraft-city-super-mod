@@ -660,11 +660,7 @@ for piece, names in (("level", ("Level", "Eben", "Nivelado", "Plan")),
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, f) for dp, _, fs in os.walk(C.assets) for f in fs]])
-    return rc
+    return vc.run(C)
 
 
 if __name__ == "__main__":

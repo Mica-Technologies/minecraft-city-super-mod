@@ -33,6 +33,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lsc  # noqa: E402
+from gen_common import names_of as names  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "technology", "src", "main", "resources", "assets", "csm")
@@ -504,8 +505,3 @@ def box_java(b):
 def desk_device_java(registry, b):
     """The tab line of a BlockDeskDeviceFactory: turns to the placer, never stands on end."""
     return 'new BlockDeskDeviceFactory("%s", %s)' % (registry, box_java(b))
-
-
-def names(*n):
-    assert len(n) == 4
-    return n

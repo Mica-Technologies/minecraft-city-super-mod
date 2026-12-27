@@ -36,6 +36,7 @@ Usage:
 
 Requires Pillow.
 """
+import functools
 import math
 import os
 import sys
@@ -76,13 +77,8 @@ GREY = W("frame_grey")
 RUBBER = W("rubber")
 
 
-def front(frm, to, base, key, side="north", faces=hw.ALL):
-    """A box whose front (north, or ``side``) shows the whole of a texture."""
-    return el(frm, to, base, faces=faces, per={side: key}, uv={side: FULL})
-
-
-def tex(name, fn):
-    C.textures[name] = fn
+front = hw.front
+tex = C.add_texture
 
 
 # ==========================================================================================
@@ -327,19 +323,8 @@ hc.animation(C, "endo_screen", [endo_frame(i) for i in range(8)], 4, interpolate
 # ==========================================================================================
 # Block helpers (the wards' helpers, bound to this catalogue)
 # ==========================================================================================
-def facing_block(reg, java, names, textures, elements, tab, extra=None, display=None):
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    C.add(reg, java, names, {reg: model(textures, elements, display=display)},
-          hc.facing_state(M(reg), extra), tab=tab)
-
-
-def java_for(cls, reg, box6, mat, mount, collides, seat=None):
-    java = 'new %s("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, %s)' % (
-        cls, reg, B(*box6), mat, mount, "true" if collides else "false")
-    if seat:
-        java += ".withSeat(%g, %g)" % seat
-    return java
+facing_block = functools.partial(hw.add_facing, C)
+java_for = hw.java_for
 
 
 def prop(reg, box6, mat, mount, collides, names, textures, elements, tab, seat=None,
@@ -355,28 +340,8 @@ def screen_prop(reg, box6, mat, mount, collides, names, textures, elements, tab,
                  names, textures, elements, tab, extra=on, display=display)
 
 
-def pair_block(reg, names, whole, axis, textures, java, tab, item_display=None):
-    """As the wards': first cell 0..16, second -16..0 (wide) or 16..32 (tall)."""
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    if axis == 0:
-        first, second = cut(whole, 0, 0, 32, origin=0), cut(whole, 0, -32, 0, origin=-16)
-    else:
-        first, second = cut(whole, 1, -16, 16, origin=0), cut(whole, 1, 16, 48, origin=16)
-    models = {reg + "_first": model(textures, first),
-              reg + "_second": model(textures, second),
-              reg + "_item": model(textures, shift(whole, dx=8) if axis == 0 else whole,
-                                   display=item_display or ITEM_SMALL)}
-    state = hc.facing_state(M(reg + "_first"), {
-        "second": {"false": {}, "true": {"model": M(reg + "_second")}}})
-    state["variants"]["inventory"] = [{"model": M(reg + "_item")}]
-    C.add(reg, java, names, models, state, tab=tab)
-
-
-def pair_java(reg, box6, mat, mount, shape, collides=True):
-    extra = "" if collides else ", false"
-    return ('new BlockHealthcarePair("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, '
-            'BlockHealthcarePair.Shape.%s%s)' % (reg, B(*box6), mat, mount, shape, extra))
+pair_block = functools.partial(hw.add_pair, C)
+pair_java = hw.pair_java
 
 
 def iv_stand(x, z, top=30):
@@ -741,13 +706,7 @@ screen_prop("endoscopy_tower", (2, 0, 3, 15, 16, 13), "METAL", "FLOOR", True,
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

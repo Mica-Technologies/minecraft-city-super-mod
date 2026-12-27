@@ -16,6 +16,7 @@ collision is a staircase of boxes under them, steps of at most 4 px but the last
 top of a transition, so a player walks up what a skater would ride. Steel coping on every lip.
 No brand.
 """
+import functools
 import json
 import math
 import os
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
 import venues_units as vu  # noqa: E402
 import gen_venues_courts as gc  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
 
 GEN = "gen_venues_skate.py"
 TAB = "Sports & Venues - Skate Park"
@@ -37,10 +39,6 @@ FACINGS = vc.FACINGS
 ys = vu.ys
 CONCRETE = (186, 184, 178)
 STEEL = (200, 204, 210)
-
-
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
 
 
 @C.texture("concrete")
@@ -322,15 +320,7 @@ C.add("skate_ledge", 'new BlockArenaRun("skate_ledge", BlockArenaRun.Kind.SKATE_
             "display": vu.icon_display(0.625)}, tab=TAB)
 
 
-def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+run_state = functools.partial(vu.run_state, M)
 
 
 for _b in C.blocks:
@@ -439,11 +429,7 @@ def main():
         else:
             print(json.dumps({"layout": name, "objects": [list(o) for o in park()]}))
         return 0
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vc.run(C)
 
 
 if __name__ == "__main__":

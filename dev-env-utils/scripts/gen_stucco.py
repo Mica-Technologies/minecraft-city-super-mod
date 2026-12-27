@@ -18,19 +18,16 @@ Drawn at 32 px so that sand reads as sand rather than as the vanilla concrete-po
 px grain turns into. Everything wraps around the tile's edges, so a wall of it has no seams.
 """
 
-import argparse
-import filecmp
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 import gen_cmu
-import model_depth  # noqa: E402
+from gen_common import lang_lines
+import gen_cli
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -173,19 +170,12 @@ def texture(name):
 # --------------------------------------------------------------------------------------------
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    for name in ORDER:
-        texture(name).save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-        for state, body in sorted(gen_cmu.blockstates(name, TEX_REF, top_suffix="").items()):
-            gen_cmu._write_json(os.path.join(state_dir, state + ".json"), body)
-            written.append(("state", state + ".json"))
-        for model, body in sorted(gen_cmu.models(name, TEX_REF, top_suffix="").items()):
-            gen_cmu._write_json(os.path.join(model_dir, model + ".json"), body)
-            written.append(("model", model + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+    def sets(make):
+        return gen_cmu.for_sets(make, ORDER, TEX_REF, top_suffix="")
+    return gen_cli.write_folders([
+        ("tex", tex_dir, TEX_DIR, {name: texture(name) for name in ORDER}),
+        ("model", model_dir, MODEL_DIR, sets(gen_cmu.models)),
+        ("state", state_dir, STATE_DIR, sets(gen_cmu.blockstates))])
 
 
 LANGS = gen_cmu.LANGS
@@ -205,62 +195,17 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines.append("# tab registration, in CsmTabBuildingMaterials, AFTER the brick sets")
     lines.append("")
     for name in ORDER:
-        lines.append("    initTabBlock(%s.class,"
-                     "\n        fmlPreInitializationEvent); // %s Set (Block, Fence, Slab, Stairs)"
-                     % (gen_cmu.class_name(name), FINISHES[name]["lang"][0]))
+        lines.append(gen_cmu.tab_line(name, FINISHES[name]["lang"][0]))
     return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-
-    if args.fragments:
-        print(fragments())
-        return 0
-
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-
-    if not args.check:
-        written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-        print("Wrote %d files for %d finish(es)" % (len(written), len(ORDER)))
-        return 0
-
-    tmp = tempfile.mkdtemp(prefix="csm_stucco_")
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_all(tmp_roots["tex"], tmp_roots["model"], tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = os.path.join(roots[kind], filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            if not os.path.exists(here) or not filecmp.cmp(here, there, shallow=False):
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated stucco files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.folders_main(__doc__, "stucco", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

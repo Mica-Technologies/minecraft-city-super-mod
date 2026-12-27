@@ -67,15 +67,12 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
+import functools
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
@@ -83,6 +80,8 @@ import gen_furniture_kitchen as K  # noqa: E402
 import gen_furniture_bedroom as B  # noqa: E402
 import gen_furniture_appliances as A  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, facing_variants, fin, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = R.SUB
@@ -100,10 +99,6 @@ ALL_UV = A.ALL_UV
 # ------------------------------------------------------------------------------------------
 # Textures
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
 def porcelain(base, seed, size=16):
     """Glazed porcelain: nearly flat, a soft gleam running diagonally across it."""
     rng = random.Random(seed)
@@ -504,29 +499,7 @@ DEFAULT_TEX.update({
 })
 
 
-def geometry(specs, particle, dy=0.0, display=None, centre=False):
-    """A base model: the elements built where they stand (so their UVs fit there), then moved
-    down by dy -- or, for an item, moved so the piece's middle is the block's."""
-    built = [R.build(s) for s in specs]
-    if centre:
-        lo = [min(e["from"][i] for e in built) for i in range(3)]
-        hi = [max(e["to"][i] for e in built) for i in range(3)]
-        move = [8 - (lo[i] + hi[i]) / 2.0 for i in range(3)]
-    else:
-        move = [0.0, -dy, 0.0]
-    if any(move):
-        for e in built:
-            for key in ("from", "to"):
-                e[key] = [round(e[key][i] + move[i], 3) for i in range(3)]
-            if "rotation" in e:
-                o = e["rotation"]["origin"]
-                e["rotation"]["origin"] = [round(o[i] + move[i], 3) for i in range(3)]
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": built}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 # ------------------------------------------------------------------------------------------
@@ -1247,10 +1220,6 @@ LAUNDRY_TUB = ([el([x, 0, z], [x + 1, 8.5, z + 1], "shell", SIDES)
 # ------------------------------------------------------------------------------------------
 # Catalogue
 # ------------------------------------------------------------------------------------------
-def fin(fid, tex, *names):
-    return (fid, dict(tex)) + names
-
-
 # A finish always names at least one texture: a blockstate or part model whose "textures" is
 # empty makes the game fail to resolve the base model's own textures (it logs an "upward
 # reference" and draws the missing texture).
@@ -1280,10 +1249,6 @@ TROUGH_TAP = (8, 15.55, 11.15)  # the trough's spout outlet, facing north, in si
 DOORS = "FurnishingsSounds.CABINET_OPEN, FurnishingsSounds.CABINET_CLOSE"
 PIECE_GLASS = "Material.GLASS, SoundType.GLASS, BlockRenderLayer.SOLID"
 PIECE_METAL = "Material.WOOD, SoundType.METAL, BlockRenderLayer.SOLID"
-
-
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
 
 
 def box(specs):
@@ -1560,10 +1525,6 @@ GLOW = {"washer": (T("washer_window_off"), T("washer_window_on")),
 GROUPS = {"toilet": "Bathroom", "urinal": "Commercial restroom", "washing_machine": "Laundry"}
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def java_for(piece, spec, reg):
     j = spec["java"]
     kind = spec["kind"]
@@ -1766,10 +1727,6 @@ def base_models():
     return out
 
 
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
-
-
 def head_state(piece, ftex):
     return {"forge_marker": 1,
             "defaults": {"model": BASE + piece, "textures": dict(ftex)},
@@ -1807,11 +1764,7 @@ def shower_rules():
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for reg, _p, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()))
 
 
 def generate(assets):
@@ -1911,46 +1864,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="bathroom_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("bathroom and laundry furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "bathroom and laundry furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

@@ -15,30 +15,14 @@ constant in VenuesSounds; CsmSoundsTest fails the build until it has one.
 There is no --check: Vorbis output is not byte-stable across encoder builds. Re-run a sound
 after changing its function, listen to it, and commit the OGG with the change.
 """
-import json
 import os
-import subprocess
 import sys
-import tempfile
-import wave
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csm_layout as layout  # noqa: E402
-
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = os.path.join(REPO, 'modules', 'venues', 'src', 'main', 'resources', 'assets', 'csm')
-RATE = 44100
-
-
-def t_of(seconds):
-    return np.arange(int(RATE * seconds)) / RATE
-
-
-def silence(seconds):
-    return np.zeros(int(RATE * seconds))
-
+import sound_common  # noqa: E402
+from sound_common import RATE, mix_at, silence, t_of  # noqa: E402
 
 
 
@@ -188,60 +172,5 @@ SOUNDS = {
 }
 
 
-def mix_at(total, part, at):
-    i = int(RATE * at)
-    seg = part[:max(0, len(total) - i)]
-    total[i:i + len(seg)] += seg
-
-
-def write_ogg(name, samples, target_rms):
-    samples = samples / max(1e-9, np.max(np.abs(samples)))
-    rms = np.sqrt(np.mean(samples ** 2)) * 32767
-    samples = np.clip(samples * (target_rms / max(1e-9, rms)), -1, 1)
-    pcm = (samples * 32767).astype('<i2')
-    out = os.path.join(ASSETS, 'sounds', name + '.ogg')
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = os.path.join(tmp, name + '.wav')
-        with wave.open(wav, 'wb') as fh:
-            fh.setnchannels(1)
-            fh.setsampwidth(2)
-            fh.setframerate(RATE)
-            fh.writeframes(pcm.tobytes())
-        subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav,
-                               '-c:a', 'libvorbis', '-q:a', '4', out])
-    print('wrote %s  (%.2f s, rms %d)' % (os.path.relpath(out, REPO), len(pcm) / RATE,
-                                        target_rms))
-
-
-def ensure_sounds_json(names):
-    path = os.path.join(ASSETS, 'sounds.json')
-    data = {}
-    if os.path.exists(path):
-        with open(path, encoding='utf-8') as fh:
-            data = json.load(fh)
-    added = [n for n in names if n not in data]
-    for n in added:
-        data[n] = {'category': 'block', 'sounds': [{'name': 'csm:' + n, 'stream': False}]}
-    if added:
-        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-            json.dump(data, fh, indent=2)
-            fh.write('\n')
-        print('added to sounds.json: ' + ', '.join(added))
-
-
-def main(argv):
-    if '--check' in argv:
-        sys.exit(layout.check_generated_sounds(list(SOUNDS)))
-    names = argv or list(SOUNDS)
-    for n in names:
-        if n not in SOUNDS:
-            sys.exit('no such sound: %s (have: %s)' % (n, ', '.join(SOUNDS)))
-    for n in names:
-        fn, rms = SOUNDS[n]
-        write_ogg(n, fn(), rms)
-    ensure_sounds_json(names)
-
-
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sound_common.main(sys.argv[1:], 'venues', SOUNDS)

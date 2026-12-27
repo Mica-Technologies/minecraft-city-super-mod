@@ -645,7 +645,7 @@ def cost_for(registry, info, ancestors):
             return ("SHEET_METAL x2", "LED_MODULE", "SIGN_BLANK")
         return ("SIGN_BLANK", "SHEET_METAL")
     if tab == "tabtrafficsignals":
-        if has("AbstractBlockTrafficSignalSensor", "AbstractBlockTrafficSignalSensorHZEight"):
+        if has("AbstractBlockTrafficSignalSensor"):
             return ("OPTICAL_SENSOR", "CONTROL_BOARD")
         if has("BlockTrafficSignalController"):
             return ("ENCLOSURE_SHELL", "CONTROL_BOARD x2", "WIRING_HARNESS")

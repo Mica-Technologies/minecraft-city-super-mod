@@ -35,6 +35,7 @@ import venues_lines as vl  # noqa: E402
 import venues_units as vu  # noqa: E402
 import track_layout as tl  # noqa: E402
 import gen_venues_courts as gc  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
 
 GEN = "gen_venues_track.py"
 C = vc.catalogue(GEN, "track")
@@ -56,10 +57,6 @@ MAT_BLUE = (34, 78, 160)
 MAT_TOP = (22, 44, 96)
 BRASS = (196, 160, 70)
 NET = (220, 222, 224)
-
-
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
 
 
 @C.texture("polyurethane")
@@ -613,17 +610,7 @@ def main():
                                      "anchors": len(lay.anchors()), "ops": len(lay.ops)}
                           for lay in LAYOUTS}, indent=1))
         return 0
-    if "--check" in sys.argv:
-        stale = gc.write_java(JAVA, True)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        gc.write_java(JAVA, False)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vu.run(C, JAVA)
 
 
 if __name__ == "__main__":

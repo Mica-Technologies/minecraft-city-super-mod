@@ -16,14 +16,11 @@ gen_emergency_services.py import it for:
 Every Life Safety model faces north with what it hangs on at +Z (a wall at z = 16), as every
 wall-mounted accessory in the mod does.
 """
-import argparse
 import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -32,6 +29,8 @@ import gen_park_plantings as pp  # noqa: E402
 import gen_trees  # noqa: E402
 import forge_multipart  # noqa: E402
 import model_depth  # noqa: E402
+from gen_common import clamp, json_text, shade, write_json as dump  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "lifesafety", "src", "main", "resources", "assets", "csm")
@@ -40,15 +39,6 @@ LOCALES = ["en_us", "de_de", "es_es", "sv_se"]
 box = pp.box
 face = pp.face
 model = pp.model
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c)
-
-
-def shade(c, k):
-    """c scaled by k (k < 1 darker, > 1 lighter), clamped."""
-    return clamp(tuple(v * k for v in c[:3]))
 
 
 # ------------------------------------------------------------------------------------------
@@ -298,12 +288,36 @@ class Catalogue(object):
     def M(self, name):
         return "csm:%s/%s" % (self.model_dir, name)
 
+    def item_model(self, name):
+        """A model as an item model's parent names it: from models/, so with the block/."""
+        return "csm:block/%s/%s" % (self.model_dir, name)
+
     def texture(self, name):
         """Decorator: registers a function drawing the named texture."""
         def reg(fn):
             self.textures[name] = fn
             return fn
         return reg
+
+    def add_texture(self, name, fn):
+        self.textures[name] = fn
+
+    def add_animation(self, name, frames, frametime, interpolate=False):
+        """An animated texture: ``frames`` is a list of functions drawing one square frame each;
+        the texture is their vertical strip, and its .mcmeta goes into the extra files, so the
+        game plays it with nothing ticking."""
+        def draw():
+            imgs = [f() for f in frames]
+            w = imgs[0].width
+            strip = Image.new("RGBA", (w, w * len(imgs)))
+            for i, im in enumerate(imgs):
+                strip.paste(im, (0, i * w))
+            return strip
+        self.textures[name] = draw
+        meta = {"animation": {"frametime": frametime}}
+        if interpolate:
+            meta["animation"]["interpolate"] = True
+        self.extra["textures/blocks/%s/%s.png.mcmeta" % (self.tex_dir, name)] = json_text(meta)
 
     def add(self, registry, java, names, models, blockstate, item=None, tab=None):
         """A block. blockstate None (with no models and no item) keeps only its tile name and
@@ -408,35 +422,30 @@ class Catalogue(object):
         return "\n".join(out)
 
     def main(self):
-        ap = argparse.ArgumentParser(description=self.name)
-        ap.add_argument("--check", action="store_true")
-        ap.add_argument("--fragments", action="store_true")
-        args = ap.parse_args()
-        if args.fragments:
-            print(self.fragments())
-            return 0
-        if not args.check:
-            written = self.generate(self.assets)
-            print("wrote %d files under %s" % (len(written), self.assets))
-            return 0
-        tmp = tempfile.mkdtemp(prefix="lifesafety_")
-        try:
-            shutil.copytree(os.path.join(self.assets, "lang"), os.path.join(tmp, "lang"))
-            written = self.generate(tmp)
-            stale = [rel for rel in written
-                     if not gen_trees.same_file(os.path.join(tmp, rel),
-                                                os.path.join(self.assets, rel))]
-            if stale:
-                print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-                return 1
-            print("%s: up to date" % self.name)
-            return 0
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        return gen_cli.tree_main(self.name, self.name, self.assets, self.generate,
+                                 self.fragments)
 
 
-def dump(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
+def run(catalogue):
+    """A catalogue's command line; after a write, every JSON file in the module's tree is parsed,
+    so a malformed one fails the run."""
+    rc = catalogue.main()
+    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
+        for folder, _dirs, files in os.walk(catalogue.assets):
+            for name in files:
+                if name.endswith((".json", ".mcmeta")):
+                    with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                        json.load(fh)
+    return rc
+
+
+def brushed(colour, seed, size=16):
+    """Brushed metal: fine horizontal streaks."""
+    rng = random.Random(seed)
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    rows = [rng.uniform(-0.06, 0.06) for _ in range(size)]
+    for y in range(size):
+        for x in range(size):
+            px[x, y] = shade(colour, 1.0 + rows[y] + rng.uniform(-0.015, 0.015)) + (255,)
+    return img

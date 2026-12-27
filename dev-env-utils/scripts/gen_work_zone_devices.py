@@ -63,6 +63,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import vadd, vcross, vdot, vsub  # noqa: E402
 
 TRAFFICACCESSORIES_OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_DIR = layout.asset_dir_for_write(TRAFFICACCESSORIES_OWNER,
@@ -976,22 +977,6 @@ class Mesh:
             lines.append("f " + " ".join("%d/%d/%d" % i for i in tri))
         with _text_out(path) as fh:
             fh.write("\n".join(lines) + "\n")
-
-
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 def vnorm(a):

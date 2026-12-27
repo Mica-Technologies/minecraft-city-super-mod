@@ -41,13 +41,10 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -55,7 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_park_plantings as pp  # noqa: E402
 import model_depth  # noqa: E402
 import gen_pedestal_pole as pole  # noqa: E402
-import gen_trees  # noqa: E402
+import gen_cli  # noqa: E402
 
 ASSETS = pp.ASSETS
 TEX = "csm:blocks/parks/amenities/"
@@ -663,25 +660,7 @@ def generate(assets):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="legacy_amenities_")
-    try:
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not gen_trees.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("legacy park amenities are up to date")
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "legacy park amenity", ASSETS, generate)
 
 
 if __name__ == "__main__":

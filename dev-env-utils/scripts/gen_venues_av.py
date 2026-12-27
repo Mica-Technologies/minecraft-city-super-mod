@@ -40,6 +40,9 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
+import venues_units as vu  # noqa: E402
+from gen_venues_common import tint  # noqa: E402
+from venues_units import unit_java  # noqa: E402
 
 GEN = "gen_venues_av.py"
 C = vc.catalogue(GEN, "av")
@@ -756,12 +759,6 @@ BAN_TEX = {"cloth": T("banner_cloth"), "trim": T("banner_trim"), "alu": T("alu")
 BAN_Z = (7.75, 8.25)
 
 
-def tint(el, idx):
-    for f in el["faces"].values():
-        f["tintindex"] = idx
-    return el
-
-
 def banner_model(large):
     """The cloth from its batten down: main cloth (tint 0) over a trim band (tint 1) at its
     foot, a thin trim stripe under the batten. Large: 2 x 3 with the master in the middle row
@@ -797,33 +794,6 @@ def banner_boxes(large):
     if large:
         return [(0, -15, 7, 32, 32, 9)]
     return [(0, 1, 7, 16, 32, 9)]
-
-
-def unit_cells(boxes_px):
-    """The arena generator's rule: every cell a box reaches 6 px into, but the master."""
-    def axis(lo, hi, tol=6.0):
-        out = []
-        for c in range(int(math.floor(lo / 16.0)), int(math.ceil(hi / 16.0))):
-            ov = min(hi, 16.0 * (c + 1)) - max(lo, 16.0 * c)
-            if ov >= min(tol, hi - lo - 1e-6):
-                out.append(c)
-        return out
-    cells = set()
-    for b in boxes_px:
-        for cx in axis(b[0], b[3]):
-            for cy in axis(b[1], b[4]):
-                for cz in axis(b[2], b[5]):
-                    cells.add((cx, cy, cz))
-    cells.discard((0, 0, 0))
-    return sorted(cells, key=lambda c: (c[1], c[2], c[0]))
-
-
-def unit_java(cls, reg, boxes_px, extra_args=""):
-    cells = unit_cells(boxes_px)
-    flat_c = ", ".join("%d, %d, %d" % c for c in cells)
-    flat_b = ", ".join(", ".join("%d" % int(round(v)) for v in b) for b in boxes_px)
-    return 'new %s("%s"%s, new int[]{%s}, new int[]{%s})' % (cls, reg, extra_args, flat_c,
-                                                              flat_b)
 
 
 BANNERS = [
@@ -1168,27 +1138,7 @@ def java_files():
 
 
 def main():
-    if "--check" in sys.argv:
-        stale = []
-        for path, text in java_files().items():
-            if not os.path.exists(path):
-                stale.append(path)
-                continue
-            with open(path, encoding="utf-8") as fh:
-                if fh.read() != text:
-                    stale.append(path)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        for path, text in java_files().items():
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, f) for dp, _, fs in os.walk(C.assets) for f in fs]])
-    return rc
+    return vu.run(C, java_files())
 
 
 if __name__ == "__main__":

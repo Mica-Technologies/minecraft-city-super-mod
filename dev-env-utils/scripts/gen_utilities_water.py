@@ -50,6 +50,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_utilities_meters as um  # noqa: E402
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import names_of, vcross as _cross, vdot as _dot, vsub as _sub  # noqa: E402
 
 REPO = um.REPO
 ASSETS = um.ASSETS
@@ -63,11 +64,6 @@ C = um.Catalogue("gen_utilities_water.py", "utilities/water", "utilities/water",
 box, fmt, extent = um.box, um.fmt, um.extent
 TAN8 = math.tan(math.pi / 8)
 TAN16 = math.tan(math.pi / 16)
-
-
-def names_of(*n):
-    assert len(n) == 4
-    return n
 
 
 def M(name):
@@ -261,18 +257,6 @@ def _band():
 # ------------------------------------------------------------------------------------------
 # OBJ: polygons in block space, clipped at tile faces
 # ------------------------------------------------------------------------------------------
-def _sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def _dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
 def _norm(v):
     ln = math.sqrt(_dot(v, v))
     return (v[0] / ln, v[1] / ln, v[2] / ln) if ln > 1e-12 else (0.0, 1.0, 0.0)

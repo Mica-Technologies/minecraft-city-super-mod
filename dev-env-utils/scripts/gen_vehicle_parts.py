@@ -31,12 +31,12 @@ mts:<packID>.<name>). Run from the repo root:
     python dev-env-utils/scripts/gen_vehicle_parts.py --check   # exit 1 if the tree has drifted
 """
 
-import io
 import json
 import os
 import sys
 
 from PIL import Image, ImageDraw
+from gen_common import png as png_bytes
 
 PACK = 'csmvehicles'
 ROOT = os.path.join('modules', 'vehicles', 'src', 'main', 'resources', 'assets')
@@ -664,12 +664,6 @@ def pack_definition():
 # ------------------------------------------------------------------------------------------
 # Catalogue and writing
 # ------------------------------------------------------------------------------------------
-
-def png_bytes(img):
-    buf = io.BytesIO()
-    img.save(buf, 'PNG', optimize=True)
-    return buf.getvalue()
-
 
 def json_bytes(obj):
     return (json.dumps(obj, indent=2) + '\n').encode('utf-8')

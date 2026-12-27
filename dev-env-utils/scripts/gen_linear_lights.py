@@ -20,14 +20,13 @@ lives in a few parent models; a finish is a child naming its housing texture. Th
 unshaded, as the troffers' is, and uses their lens textures.
 """
 
-import argparse
-import io
-import json
 import os
 import random
 import sys
 
 from PIL import Image
+from gen_common import json_bytes as js, opaque as clamp, png
+import gen_cli
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CORE = os.path.join(REPO, "src", "main", "resources", "assets", "csm")
@@ -70,10 +69,6 @@ HANGER_NAMES = ("Linear Light Cable Hanger", "Colgador de Cable para Luminaria L
                 "Seilabhängung für Lineare Leuchten", "Vajerupphängning för Linjär Armatur")
 
 HEIGHTS = {"s": 13.0, "h": 10.0}   # surface and hung: the housing's underside
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def finish_texture(kind, colour, seed):
@@ -180,16 +175,6 @@ DISPLAY = {
 # --------------------------------------------------------------------------------------------
 # Output
 # --------------------------------------------------------------------------------------------
-
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-def js(d):
-    return (json.dumps(d, indent=2) + "\n").encode()
-
 
 def registries():
     """registry -> (lens, finish, names), in creative order."""
@@ -305,35 +290,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_linear_lights.py: %d file(s) differ:\n  %s" % (len(bad),
-                                                                     "\n  ".join(bad)))
-            return 1
-        print("gen_linear_lights.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "linear light", outputs, fragments)
 
 
 if __name__ == "__main__":

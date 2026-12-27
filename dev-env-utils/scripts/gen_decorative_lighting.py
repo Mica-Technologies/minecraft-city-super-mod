@@ -54,6 +54,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import vcross as _cross, vdot as _dot, vmul as _scale  # noqa: E402
 
 REPO_ROOT = layout.REPO_ROOT
 LIGHTING_OWNER = layout.owner_of_folder("lighting")
@@ -168,16 +169,8 @@ class Mesh:
         return len(self.faces)
 
 
-def _dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
 def _add(*vectors):
     return tuple(sum(v[i] for v in vectors) for i in range(3))
-
-
-def _scale(vector, k):
-    return (vector[0] * k, vector[1] * k, vector[2] * k)
 
 
 def _face_normal(p1, p2, p3):
@@ -432,10 +425,6 @@ def strut(mesh, start, end, thickness, material, caps=True):
             mesh.quad(corner(point, *signs[0]), corner(point, *signs[1]),
                       corner(point, *signs[2]), corner(point, *signs[3]),
                       (3.0, 3.0), (7.0, 3.0), (7.0, 7.0), (3.0, 7.0), outward, material)
-
-
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 def _normalise(vector):
@@ -1047,7 +1036,7 @@ def write_registration(bounds_by_model):
             handle.write("\n")
         written += 1
         lang.append("tile.%s.name=%s (%s)" % (block_id, label, finish_label))
-        tab.append('    initTabBlock(new BlockDecorativeChainFactory("%s"));' % block_id)
+        tab.append('    initTabBlock(new BlockFactory("%s", PENDANT_CHAIN));' % block_id)
 
     for model, block_id, lens_family, body_swatch in REPAIRS:
         path = os.path.join(BLOCKSTATE_DIR, block_id + ".json")

@@ -21,15 +21,14 @@ The blockstate is vanilla multipart, every part drawn for a run along z (north) 
   (BlockExposedServiceHanger) stacks under a ceiling to hang a run lower.
 """
 
-import argparse
-import io
-import json
 import math
 import os
 import random
 import sys
 
 from PIL import Image
+from gen_common import json_bytes as js, opaque as clamp, png
+import gen_cli
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HVAC = os.path.join(REPO, "modules", "hvac", "src", "main", "resources", "assets", "csm")
@@ -61,10 +60,6 @@ KINDS = {
     "pipe": (2, 2, True, ("black", "white", "red", "silver"), (
         "Exposed Pipe (%s)", "Tubería Vista (%s)", "Sichtbares Rohr (%s)", "Synligt Rör (%s)")),
 }
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def texture(kind, colour, seed):
@@ -214,16 +209,6 @@ def blockstate(kind, colour):
     return {"multipart": parts}
 
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-def js(d):
-    return (json.dumps(d, indent=2) + "\n").encode()
-
-
 HANGER = "exposed_service_hanger"
 HANGER_NAMES = ("Threaded Rod Hanger", "Colgador de Varilla Roscada", "Gewindestangen-Abhängung",
                 "Gängstångshängare")
@@ -287,35 +272,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_exposed_services.py: %d file(s) differ:\n  %s" % (len(bad),
-                                                                        "\n  ".join(bad)))
-            return 1
-        print("gen_exposed_services.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "exposed service", outputs, fragments)
 
 
 if __name__ == "__main__":

@@ -32,14 +32,10 @@ Barbed Wire block draws, joining the same way (#400), so they sit in Core's tree
 and a file written into Building's tree would ship them twice.
 """
 
-import argparse
-import filecmp
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -47,6 +43,8 @@ import csm_layout
 import gen_cmu
 import gen_scaffold as sc
 import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift, write_json
+import gen_cli
 
 REPO = sc.REPO
 TEX_DIR = sc.TEX_DIR
@@ -86,10 +84,6 @@ MESH_PITCH = 8      # texels between parallel wires
 # --------------------------------------------------------------------------------------------
 # Textures
 # --------------------------------------------------------------------------------------------
-
-def _shift(colour, d):
-    return tuple(max(0, min(255, int(round(c + d)))) for c in colour[:3]) + (255,)
-
 
 def mesh_texture(colour, seed):
     """Chain-link: two sets of diagonal wires crossing into diamonds, the rest open. The pitch
@@ -606,15 +600,15 @@ def write_all(tex_dir, model_dir, state_dir, in_tree=False):
         img.save(dest("tex", name + ".png"))
         written.append(("tex", name + ".png"))
     for name, body in sorted(models().items()):
-        gen_cmu._write_json(dest("model", name + ".json"), body)
+        write_json(dest("model", name + ".json"), body)
         written.append(("model", name + ".json"))
     for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(dest("state", name + ".json"), body)
+        write_json(dest("state", name + ".json"), body)
         written.append(("state", name + ".json"))
     model_depth.separate_dirs([(TEX_DIR if in_tree else tex_dir, TEX_DIR),
                                (MODEL_DIR if in_tree else model_dir, MODEL_DIR),
                                (STATE_DIR if in_tree else state_dir, STATE_DIR)],
-                              written, gen_cmu._write_json)
+                              written, write_json)
     return written
 
 
@@ -627,56 +621,20 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lang_lines(LANGS, lang_entries()))
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang lines and exit")
-    args = ap.parse_args()
-
+    args = gen_cli.arguments(__doc__)
     if args.fragments:
         print(fragments())
         return 0
-
-    roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-
-    if not args.check:
-        written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR, in_tree=True)
-        print("Wrote %d fencing files" % len(written))
-        return 0
-
-    tmp = tempfile.mkdtemp(prefix="csm_fencing_")
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_all(tmp_roots["tex"], tmp_roots["model"], tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = home(kind, filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            if not os.path.exists(here) or not filecmp.cmp(here, there, shallow=False):
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated fencing files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    if args.check:
+        roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
+        return gen_cli.check_folders("fencing", roots, write_all, home)
+    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR, in_tree=True)
+    print("Wrote %d fencing files" % len(written))
+    return 0
 
 
 if __name__ == "__main__":

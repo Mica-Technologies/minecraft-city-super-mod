@@ -5,7 +5,7 @@ gen_euro_push_button.py -- the European push button's model, textures and blocks
 A tall blue box on the pole with darker rounded caps, its front carrying (top to bottom) the zebra
 chevron, a pointing hand in a circle, the pedestrian or bicycle the button serves and a small
 signal mark, and under them the yellow LED request lamp that lights once the button is pressed
-(the `requested` actual state; see AbstractBlockTrafficSignalAPSEuro). Two blocks share one model
+(the `requested` actual state; see BlockTrafficSignalAPSEuro). Two blocks share one model
 and differ only in the front texture:
 
   controllablecrosswalkbuttoneuro       pedestrian
@@ -59,7 +59,7 @@ CAP_BOTTOM = _fit(([4.9, 0.0, 11.3], [11.1, 1.0, 16.0]))
 CAP_TOP = _fit(([4.9, 14.4, 11.3], [11.1, 15.4, 16.0]))
 DOME = _fit(([5.3, 15.4, 11.8], [10.7, 15.8, 16.0]))
 LAMP = _fit(([6.0, 1.6, 11.45], [10.0, 4.4, 11.6]))
-# The bounding box AbstractBlockTrafficSignalAPSEuro.getBlockBoundingBox returns
+# The bounding box BlockTrafficSignalAPSEuro.getBlockBoundingBox returns
 BOUNDS = (CAP_BOTTOM[0][0], CAP_BOTTOM[0][1], CAP_BOTTOM[0][2], CAP_BOTTOM[1][0], DOME[1][1], 16)
 
 BLUE = (31, 96, 196)

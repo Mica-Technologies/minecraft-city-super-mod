@@ -50,6 +50,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_utilities_meters as um  # noqa: E402
 import gen_utilities_water as gw  # noqa: E402
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import names_of  # noqa: E402
 
 ASSETS = um.ASSETS
 TAB = "CsmTabUtilities"
@@ -71,11 +72,6 @@ extent_unit = gw.extent_unit
 UP = (0, 16, 0)
 
 
-def names_of(*n):
-    assert len(n) == 4
-    return n
-
-
 def W(name):
     """One of the water system's textures, shared rather than drawn again."""
     return "csm:blocks/utilities/water/" + name
@@ -86,15 +82,7 @@ def MT(name):
     return "csm:blocks/utilities/meters/" + name
 
 
-def model(tex, els, display=None, ao=True):
-    m = {"parent": "block/block", "textures": dict(tex)}
-    if not ao:
-        m["ambientocclusion"] = False
-    if els:
-        m["elements"] = els
-    if display:
-        m["display"] = display
-    return m
+model = gw.model
 
 
 def rule(cat, name, when=None, y=0):

@@ -95,6 +95,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import sprite_uv as uv, vadd, vcross, vlen, vmul, vnorm, vsub  # noqa: E402
 
 REPO_ROOT = layout.REPO_ROOT
 TRAFFICACCESSORIES_OWNER = layout.owner_of_folder("trafficaccessories")
@@ -491,22 +492,6 @@ class Mesh:
             fh.write("\n".join(lines) + "\n")
 
 
-def pingpong(x):
-    """Triangle wave into [0,1]. Mirrored tiling: keeps UVs inside the sprite (mandatory, the
-    block atlas has no wrap mode) while holding texel density roughly constant along a tube of
-    any length. The mirror seam is invisible on a near-flat metal swatch."""
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u_frac, v_frac):
-    """Map into the sprite's middle half, away from the border where CUTOUT_MIPPED mip levels
-    bleed into neighbouring atlas entries. flip-v is on, so v is written inverted."""
-    u = 0.25 + 0.5 * pingpong(u_frac)
-    v = 0.25 + 0.5 * pingpong(v_frac)
-    return (u, 1.0 - v)
-
-
 def build_sweep(run, rise, fit=POLE_FITS[0]):
     """Returns (bands, rings). A band is (ring_a, ring_b, t_a, t_b, arclen_a, arclen_b).
 
@@ -623,31 +608,6 @@ BAND_LEN = 3.0
 BRACKET_R = 1.6
 PLATE_R = 3.2
 PLATE_LEN = 1.2
-
-
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vmul(a, k):
-    return (a[0] * k, a[1] * k, a[2] * k)
-
-
-def vlen(a):
-    return math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
-
-
-def vnorm(a):
-    n = vlen(a) or 1e-9
-    return (a[0] / n, a[1] / n, a[2] / n)
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 def emit_cylinder(mesh, a, b, r, sides=12):

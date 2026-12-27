@@ -54,6 +54,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import sprite_uv as uv, vadd, vcross, vdot, vsub  # noqa: E402
 
 TRAFFICACCESSORIES_OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_DIR = layout.asset_dir_for_write(TRAFFICACCESSORIES_OWNER,
@@ -198,40 +199,9 @@ class Mesh:
             fh.write("\n".join(lines) + "\n")
 
 
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
 def vnorm(a):
     l = math.sqrt(vdot(a, a))
     return (a[0] / l, a[1] / l, a[2] / l) if l > 0 else (0.0, 1.0, 0.0)
-
-
-def pingpong(x):
-    """Triangle wave into [0,1]: mirrored tiling keeps UVs inside the sprite (the block atlas
-    has no wrap mode) at roughly constant texel density along any length."""
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u_frac, v_frac):
-    """Map into the sprite's middle half, away from the border where CUTOUT_MIPPED mip levels
-    bleed into neighbouring atlas entries. flip-v is on, so v is written inverted."""
-    u = 0.25 + 0.5 * pingpong(u_frac)
-    v = 0.25 + 0.5 * pingpong(v_frac)
-    return (u, 1.0 - v)
 
 
 # --- frames --------------------------------------------------------------------------------------

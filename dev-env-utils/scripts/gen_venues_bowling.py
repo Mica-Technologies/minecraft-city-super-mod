@@ -38,6 +38,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
+from venues_units import icon_display, unit_java, ys  # noqa: E402
 
 GEN = "gen_venues_bowling.py"
 C = vc.catalogue(GEN, "bowling")
@@ -123,20 +124,6 @@ STEEL_DARK = (60, 62, 66)
 
 def rgba(c, a=255):
     return tuple(int(v) for v in c[:3]) + (a,)
-
-
-def ys(y):
-    return {"y": y} if y else {}
-
-
-def icon_display(scale, dy=0.0, rot_y=225):
-    return {"gui": {"rotation": [30, rot_y, 0], "translation": [0, dy, 0],
-                    "scale": [scale, scale, scale]},
-            "ground": {"translation": [0, 3, 0], "scale": [scale * 0.5] * 3},
-            "fixed": {"translation": [0, dy, 0], "scale": [scale, scale, scale]},
-            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0],
-                                      "scale": [scale * 0.6] * 3},
-            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [scale * 0.7] * 3}}
 
 
 def item_of(model_name, scale=0.625, dy=0.0):
@@ -706,46 +693,6 @@ C.add("bowling_pins", 'new BlockBowlingPins("bowling_pins")',
 # ------------------------------------------------------------------------------------------
 # Units (BlockVenueUnit): footprint from boxes, as the other venue generators write it
 # ------------------------------------------------------------------------------------------
-def unit_cells(boxes_px):
-    def axis(lo, hi, tol=6.0):
-        out = []
-        for c in range(int(math.floor(lo / 16.0)), int(math.ceil(hi / 16.0))):
-            ov = min(hi, 16.0 * (c + 1)) - max(lo, 16.0 * c)
-            if ov >= min(tol, hi - lo - 1e-6):
-                out.append(c)
-        return out
-    cells = set()
-    for b in boxes_px:
-        for cx in axis(b[0], b[3]):
-            for cy in axis(b[1], b[4]):
-                for cz in axis(b[2], b[5]):
-                    cells.add((cx, cy, cz))
-    cells.discard((0, 0, 0))
-    return sorted(cells, key=lambda c: (c[1], c[2], c[0]))
-
-
-def check_connected(reg, cells):
-    todo, seen = [(0, 0, 0)], {(0, 0, 0)}
-    cs = set(cells)
-    while todo:
-        x, y, z = todo.pop()
-        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            n = (x + d[0], y + d[1], z + d[2])
-            if n in cs and n not in seen:
-                seen.add(n)
-                todo.append(n)
-    lost = cs - seen
-    if lost:
-        raise SystemExit("%s: unit cells not connected to the master: %s" % (reg, sorted(lost)))
-
-
-def unit_java(cls, reg, boxes_px):
-    check_connected(reg, unit_cells(boxes_px))
-    flat_c = ", ".join("%d, %d, %d" % c for c in unit_cells(boxes_px))
-    flat_b = ", ".join(", ".join("%d" % int(round(v)) for v in b) for b in boxes_px)
-    return 'new %s("%s", new int[]{%s}, new int[]{%s})' % (cls, reg, flat_c, flat_b)
-
-
 def quad_n(x0, x1, y0, y1, z, mat, uv=None):
     """A north-facing quad at z (u from the reader's left, v down)."""
     pts = [(x1, y0, z), (x0, y0, z), (x0, y1, z), (x1, y1, z)]
@@ -1646,11 +1593,7 @@ def main():
                                        "objects dy above it",
                               "ground": g, "objects": o}))
         return 0
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vc.run(C)
 
 
 if __name__ == "__main__":

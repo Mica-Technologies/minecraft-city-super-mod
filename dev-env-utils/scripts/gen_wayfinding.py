@@ -44,13 +44,13 @@ Usage:
 Requires Pillow and fontTools.
 """
 import argparse
-import json
 import math
 import os
 import random
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+from gen_common import json_text
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CORE = os.path.join(REPO, "src", "main", "resources", "assets", "csm")
@@ -1114,10 +1114,6 @@ def base_model():
 # ==========================================================================================
 # Output
 # ==========================================================================================
-def json_text(data):
-    return json.dumps(data, indent=2) + "\n"
-
-
 def outputs():
     """Every file this script writes: {absolute path: PIL image or text}."""
     out = {}

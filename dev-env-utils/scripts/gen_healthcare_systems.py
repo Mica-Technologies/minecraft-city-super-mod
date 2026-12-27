@@ -27,6 +27,7 @@ Usage:
 
 Requires Pillow.
 """
+import functools
 import math
 import os
 import sys
@@ -54,8 +55,7 @@ FULL = [0, 0, 16, 16]
 PC = hc.PATIENT_CARE
 CL = hc.CLINICAL
 
-def tex(name, fn):
-    C.textures[name] = fn
+tex = C.add_texture
 
 
 def lamp(img, cx, cy, size, colour):
@@ -65,20 +65,9 @@ def lamp(img, cx, cy, size, colour):
     rect(img, x0, y0, x0 + size, y0 + size, colour)
 
 
-def MI(name):
-    return "csm:block/%s/%s" % (C.model_dir, name)
-
-
-def front(frm, to, base, key, side="north", faces=hw.ALL):
-    """A box whose front shows the whole of a texture."""
-    return el(frm, to, base, faces=faces, per={side: key}, uv={side: FULL})
-
-
-def wall_block(reg, java, names, textures, elements, tab, extra=None, display=None):
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    C.add(reg, java, names, {reg: model(textures, elements, display=display)},
-          hc.facing_state(M(reg), extra), tab=tab)
+MI = C.item_model
+front = hw.front
+wall_block = functools.partial(hw.add_facing, C)
 
 
 def java_for(cls, reg, box6, mat, collides=False):
@@ -457,15 +446,7 @@ C.add_lang("csm.healthcare.infant.secure",
 # Writing
 # ==========================================================================================
 def main():
-    frag = "--fragments" in sys.argv
-    check = "--check" in sys.argv
-    rc = C.main()
-    if rc == 0 and not frag and not check:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

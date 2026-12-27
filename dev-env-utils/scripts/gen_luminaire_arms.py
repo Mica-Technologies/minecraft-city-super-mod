@@ -73,6 +73,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import forge_multipart  # noqa: E402
+from gen_common import sprite_uv as uv  # noqa: E402
 
 OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_REL = "models/block/trafficaccessories/shared_models"
@@ -435,15 +436,6 @@ class Mesh:
         for t in self.f:
             out.write("f %s\n" % " ".join("%d/%d/%d" % i for i in t))
         return out.getvalue()
-
-
-def pingpong(x):
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u, v):
-    return (0.25 + 0.5 * pingpong(u), 1.0 - (0.25 + 0.5 * pingpong(v)))
 
 
 def tube_band(mesh, ra, rb, va, vb):

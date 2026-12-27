@@ -27,7 +27,6 @@ on the wall face the guard hangs on, the other round the corner on the wall's en
 outside the guard's own cell, so it reaches into the neighbouring one.
 """
 
-import argparse
 import os
 import random
 import sys
@@ -35,10 +34,10 @@ import sys
 from PIL import Image
 
 import gen_cmu
-import gen_logistics
 import gen_scaffold as sc
 import corner_elements as ce  # noqa: E402
-import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift
+import gen_cli
 
 REPO = sc.REPO
 MODULE = sc.MODULE
@@ -126,8 +125,6 @@ GUARDS = {
 # --------------------------------------------------------------------------------------------
 # Textures
 # --------------------------------------------------------------------------------------------
-
-_shift = gen_logistics._shift
 
 
 def _seed(name):
@@ -998,19 +995,9 @@ def fitting_tab_lines():
 
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    for name, img in sorted(textures().items()):
-        img.save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-    for name, body in sorted(models().items()):
-        gen_cmu._write_json(os.path.join(model_dir, name + ".json"), body)
-        written.append(("model", name + ".json"))
-    for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(os.path.join(state_dir, name + ".json"), body)
-        written.append(("state", name + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+    return gen_cli.write_folders([("tex", tex_dir, TEX_DIR, textures()),
+                                  ("model", model_dir, MODEL_DIR, models()),
+                                  ("state", state_dir, STATE_DIR, blockstates())])
 
 
 LANGS = gen_cmu.LANGS
@@ -1034,34 +1021,15 @@ def tab_lines():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines.append("# tab registration, in CsmTabInteriorFinishes")
     lines += tab_lines()
     return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-    if args.check:
-        return gen_logistics.check("wall finish", write_all, roots)
-    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-    print("Wrote %d wall finish files" % len(written))
-    return 0
+    return gen_cli.folders_main(__doc__, "wall finish", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

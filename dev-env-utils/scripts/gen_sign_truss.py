@@ -28,19 +28,18 @@ along x by x 90 then y 90 (its bottom faces west). BlockSignTruss names its ends
 and pos along the axis), and the blockstate maps them onto the part's bottom and top here.
 """
 
-import argparse
-import filecmp
 import json
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_scaffold as sc  # noqa: E402 -- its element helper fits every face's UVs
+from gen_common import offset as _shift  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_crane import lacing, large_chord, large_inventory  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "roads", "src", "main", "resources", "assets", "csm")
@@ -75,10 +74,6 @@ LACE_SIZE = 32
 LACE_W = 2
 
 box = sc._box
-
-
-def _shift(colour, d):
-    return tuple(max(0, min(255, int(round(c + d)))) for c in colour[:3]) + (255,)
 
 
 def chord_texture():
@@ -190,18 +185,6 @@ def chords():
     return out
 
 
-def lacing():
-    a, b = CHORD[1], 16 - CHORD[1]
-    i, o = FACE_INSET, 16 - FACE_INSET
-    uv = [0, 0, 16, 16]
-    return [
-        box(a, 0, i, b, 16, i, "#lace", faces=("north", "south"), uv=uv),
-        box(a, 0, o, b, 16, o, "#lace", faces=("north", "south"), uv=uv),
-        box(i, 0, a, i, 16, b, "#lace", faces=("east", "west"), uv=uv),
-        box(o, 0, a, o, 16, b, "#lace", faces=("east", "west"), uv=uv),
-    ]
-
-
 def end_frame(y0, y1):
     """The square frame closing an end the truss does not carry on from, with a cross brace:
     what a cantilever's arm ends in, and the end of every span."""
@@ -225,11 +208,6 @@ def base_plate():
 # 2x2 quarter parts: the low-a, low-b quarter (north-west when standing up)
 # --------------------------------------------------------------------------------------------
 
-def large_chord():
-    c0, c1 = LARGE_CHORD
-    return [box(c0, 0, c0, c1, 16, c1, "#chord")]
-
-
 def large_lacing():
     """Its share of its two outer faces: from its chord to the cell's edge, half the wide X
     across. The two faces take opposite halves, so turned into the other corners each face is
@@ -249,26 +227,6 @@ def large_end(y0, y1):
 
 def large_base():
     return [box(0, 0, 0, 8, 1, 8, "#plate"), box(4, 1, 4, 5.5, 2.5, 5.5, "#plate")]
-
-
-def large_inventory():
-    """A whole 2x2 section, centred on the item's cell (-8..24), for the item icon."""
-    c0, c1 = LARGE_CHORD
-    lo, hi = c0 - 8, 32 - c0 - 8
-    a, b = c1 - 8, 32 - c1 - 8
-    i, o = (c0 + c1) / 2 - 8, 32 - (c0 + c1) / 2 - 8
-    els = []
-    for x0, x1 in ((lo, a), (b, hi)):
-        for z0, z1 in ((lo, a), (b, hi)):
-            els.append(box(x0, 0, z0, x1, 16, z1, "#chord"))
-    full = [0, 0, 16, 16]
-    els += [
-        box(a, 0, i, b, 16, i, "#lace", faces=("north", "south"), uv=full),
-        box(a, 0, o, b, 16, o, "#lace", faces=("north", "south"), uv=full),
-        box(i, 0, a, i, 16, b, "#lace", faces=("east", "west"), uv=full),
-        box(o, 0, a, o, 16, b, "#lace", faces=("east", "west"), uv=full),
-    ]
-    return els
 
 
 LARGE_DISPLAY = {
@@ -629,35 +587,8 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-    if not args.check:
-        print("Wrote %d sign truss files" % len(write_all(TEX_DIR, MODEL_DIR, STATE_DIR)))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="csm_truss_")
-    try:
-        t = {k: os.path.join(tmp, k) for k in roots}
-        written = write_all(t["tex"], t["model"], t["state"])
-        drift = [os.path.relpath(os.path.join(roots[k], f), REPO) for k, f in written
-                 if not os.path.exists(os.path.join(roots[k], f))
-                 or not filecmp.cmp(os.path.join(roots[k], f), os.path.join(t[k], f),
-                                    shallow=False)]
-        if drift:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drift))
-            for p in drift:
-                print("  " + p)
-            return 1
-        print("%d generated sign truss files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.folders_main(__doc__, "sign truss", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

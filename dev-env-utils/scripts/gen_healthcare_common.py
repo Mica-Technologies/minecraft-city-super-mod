@@ -22,7 +22,6 @@ for:
 Every model faces north with what it stands against at +Z (a wall at z = 16), as every
 rotatable block in the mod is drawn.
 """
-import json
 import math
 import os
 import random
@@ -58,6 +57,7 @@ pipe_z = lsc.pipe_z
 rbox = lsc.rbox
 facing_state = lsc.facing_state
 dump = lsc.dump
+run = lsc.run
 
 PATIENT_CARE = "Healthcare - Patient Care"
 CLINICAL = "Healthcare - Clinical"
@@ -101,16 +101,7 @@ def swatch(colour, seed, grain=3, size=16):
     return fill(colour, size=size, grain=grain, seed=seed)
 
 
-def brushed(colour, seed, size=16):
-    """Brushed stainless: fine horizontal streaks."""
-    rng = random.Random(seed)
-    img = Image.new("RGBA", (size, size))
-    px = img.load()
-    rows = [rng.uniform(-0.06, 0.06) for _ in range(size)]
-    for y in range(size):
-        for x in range(size):
-            px[x, y] = shade(colour, 1.0 + rows[y] + rng.uniform(-0.015, 0.015)) + (255,)
-    return img
+brushed = lsc.brushed
 
 
 def fabric(colour, seed, size=16, pattern=None):
@@ -196,23 +187,7 @@ def stamp_legend(img, text, cx, y, colour, cap_h, series="E", max_w=None):
 # ------------------------------------------------------------------------------------------
 # Animated textures
 # ------------------------------------------------------------------------------------------
-def animation(cat, name, frames, frametime, interpolate=False):
-    """Registers an animated texture: ``frames`` is a list of functions drawing one square frame
-    each; the texture is their vertical strip, and its .mcmeta goes into the catalogue's extra
-    files, so the game plays it with nothing ticking."""
-    def draw():
-        imgs = [f() for f in frames]
-        w = imgs[0].width
-        strip = Image.new("RGBA", (w, w * len(imgs)))
-        for i, im in enumerate(imgs):
-            strip.paste(im, (0, i * w))
-        return strip
-    cat.textures[name] = draw
-    meta = {"animation": {"frametime": frametime}}
-    if interpolate:
-        meta["animation"]["interpolate"] = True
-    rel = "textures/blocks/%s/%s.png.mcmeta" % (cat.tex_dir, name)
-    cat.extra[rel] = json.dumps(meta, indent=2) + "\n"
+animation = lsc.Catalogue.add_animation
 
 
 # ------------------------------------------------------------------------------------------
@@ -240,11 +215,3 @@ def keyed_state(props, choose):
         del acc[name]
     walk(0, {})
     return {"forge_marker": 1, "variants": variants}
-
-
-def check_json(paths):
-    """Parses every JSON file the generator wrote, so a malformed one fails the run."""
-    for p in paths:
-        if p.endswith(".json") or p.endswith(".mcmeta"):
-            with open(p, encoding="utf-8") as fh:
-                json.load(fh)

@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_depth  # noqa: E402
 
 from PIL import Image
+from gen_common import clamp, shade, write_json as dump  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -45,14 +46,6 @@ MODEL_REF = "csm:" + SUB + "/%s"
 # ------------------------------------------------------------------------------------------
 # Texture helpers
 # ------------------------------------------------------------------------------------------
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c)
-
-
-def shade(c, k):
-    return clamp(tuple(v * k for v in c[:3]))
-
 
 def mix(a, b, t):
     return clamp(tuple(a[i] + (b[i] - a[i]) * t for i in range(3)))
@@ -286,7 +279,7 @@ def tomato_top():
 
 
 @texture("potato")
-def potato():
+def potato_skin():
     img = round_tex((168, 128, 80), 20260918, hi=1.18, lo=0.72, speck=(110, 80, 50), speck_n=8)
     return img
 
@@ -1009,13 +1002,6 @@ def bounds(els):
 # ------------------------------------------------------------------------------------------
 # Writing
 # ------------------------------------------------------------------------------------------
-def dump(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-
-
 def generate(assets):
     written = []
     for name, fn in sorted(TEXTURES.items()):

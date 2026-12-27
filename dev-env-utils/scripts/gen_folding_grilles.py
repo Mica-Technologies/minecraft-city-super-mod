@@ -24,7 +24,6 @@ these models use, with one grille texture per block of the half -- squeezed toge
 marked SHARED below.
 """
 
-import argparse
 import math
 import os
 import sys
@@ -33,9 +32,9 @@ from PIL import Image
 
 import gen_cmu
 import gen_garage_doors as gd
-import gen_logistics
 import gen_scaffold as sc
-import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift
+import gen_cli
 
 REPO = sc.REPO
 MODULE = sc.MODULE
@@ -68,7 +67,6 @@ ARC_STEPS = 6          # segments in a corner's quarter circle, SHARED with the 
 # Textures
 # --------------------------------------------------------------------------------------------
 
-_shift = gd._shift
 _canvas = gd._canvas
 
 
@@ -161,13 +159,7 @@ def pocket():
     return [el]
 
 
-def _model(elements, textures, parent=None):
-    t = dict(textures)
-    t["particle"] = next(iter(textures.values()))
-    m = {"textures": t, "elements": elements}
-    if parent:
-        m = {"parent": parent, **m}
-    return m
+_model = gd._model
 
 
 def models():
@@ -311,25 +303,9 @@ def blockstates():
 
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    os.makedirs(model_dir, exist_ok=True)
-    for name, img in sorted(textures().items()):
-        img.save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-    for name, body in sorted(models().items()):
-        gen_cmu._write_json(os.path.join(model_dir, name + ".json"), body)
-        written.append(("model", name + ".json"))
-    for name, text in sorted(obj_files().items()):
-        with open(os.path.join(model_dir, name), "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-        written.append(("model", name))
-    for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(os.path.join(state_dir, name + ".json"), body)
-        written.append(("state", name + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)],
-                              written, gen_cmu._write_json)
-    return written
+    return gen_cli.write_folders([("tex", tex_dir, TEX_DIR, textures()),
+                                  ("model", model_dir, MODEL_DIR, {**models(), **obj_files()}),
+                                  ("state", state_dir, STATE_DIR, blockstates())])
 
 
 LANGS = gen_cmu.LANGS
@@ -356,31 +332,12 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lang_lines(LANGS, lang_entries()))
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true", help="print the lang lines and exit")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-    if args.check:
-        return gen_logistics.check("folding grille", write_all, roots)
-    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-    print("Wrote %d folding grille files" % len(written))
-    return 0
+    return gen_cli.folders_main(__doc__, "folding grille", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

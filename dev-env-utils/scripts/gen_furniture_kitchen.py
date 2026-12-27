@@ -58,19 +58,19 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
+import functools
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = R.SUB
@@ -228,13 +228,7 @@ DEFAULT_TEX.update({
 })
 
 
-def geometry(specs, particle, display=None):
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": [R.build(s) for s in specs]}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 # ------------------------------------------------------------------------------------------
@@ -719,10 +713,6 @@ FRIDGE_NAMES = ("Refrigerator", "Kühlschrank", "Frigorífico", "Kylskåp")
 FREEZER_NAMES = ("Chest Freezer", "Gefriertruhe", "Arcón congelador", "Frysbox")
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def entries():
     """Every block: (registry, kind, piece, finish textures, names, java)."""
     out = []
@@ -772,23 +762,11 @@ def light_state(piece, ftex):
                          "inventory": [{}]}}
 
 
-def fridge_state(reg):
-    variants = {}
-    for f, r in ROT.items():
-        for upper in ("false", "true"):
-            v = {"model": MODEL + "%s_%s" % (reg, "upper" if upper == "true" else "lower")}
-            if r:
-                v["y"] = r
-            variants["facing=%s,upper=%s" % (f, upper)] = v
-    return {"variants": variants}
+fridge_state = functools.partial(R.tall_state, MODEL)
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for reg, _k, _p, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()))
 
 
 def base_models():
@@ -802,7 +780,7 @@ def base_models():
         out.append((piece, geometry(geo, "shell")))
     out.append(("refrigerator_lower", geometry(FRIDGE_LOWER, "shell")))
     out.append(("refrigerator_upper", geometry(FRIDGE_UPPER, "shell")))
-    out.append(("refrigerator_item", geometry(FRIDGE, "shell", TALL_DISPLAY)))
+    out.append(("refrigerator_item", geometry(FRIDGE, "shell", display=TALL_DISPLAY)))
     out.append(("chest_freezer", geometry(FREEZER, "shell")))
     return out
 
@@ -867,46 +845,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="kitchen_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("kitchen furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "kitchen furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

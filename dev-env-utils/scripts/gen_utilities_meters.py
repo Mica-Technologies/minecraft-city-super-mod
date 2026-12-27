@@ -47,8 +47,9 @@ import tempfile
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gen_trees  # noqa: E402
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import names_of  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSETS = os.path.join(REPO, "modules", "powergrid", "src", "main", "resources", "assets", "csm")
@@ -104,7 +105,7 @@ def sync(src, dst):
     line endings ignored otherwise. Text keeps dst's line endings; a new file is written LF."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if src.endswith(".png"):
-        if os.path.exists(dst) and gen_trees.same_file(src, dst):
+        if os.path.exists(dst) and gen_cli.same_file(src, dst):
             return
         shutil.copyfile(src, dst)
         return
@@ -122,11 +123,6 @@ def sync(src, dst):
 
 
 C = Catalogue("gen_utilities_meters.py", "utilities/meters", "utilities/meters", assets=ASSETS)
-
-
-def names_of(*n):
-    assert len(n) == 4
-    return n
 
 
 # ------------------------------------------------------------------------------------------

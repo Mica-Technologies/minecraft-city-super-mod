@@ -4,7 +4,7 @@ throttle; and the stump grinder's start, idle and grind (its cord pull is the ch
 
 Made here from a two-stroke engine model (a sharp pressure pulse each firing, its rate following
 the throttle, under band-passed exhaust noise), never recorded or taken from a sound library, with
-the helpers of gen_furniture_sounds.py and the writer of gen_life_safety_sounds.py. Each entry in
+the helpers of gen_furniture_sounds.py and the writer of sound_common.py. Each entry in
 SOUNDS names a function returning mono samples in -1..1 at RATE and the level (RMS, of 32767) it
 is normalised to; the script writes modules/parks/src/main/resources/assets/csm/sounds/<name>.ogg
 through ffmpeg and adds a "<name>" entry, in the player category, to that module's sounds.json if
@@ -18,19 +18,15 @@ There is no --check: Vorbis output is not byte-stable across encoder builds. Re-
 changing its function, listen to it, and commit the OGG with the change.
 """
 
-import json
 import os
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csm_layout as layout  # noqa: E402
 import gen_furniture_sounds as fs  # noqa: E402
-import gen_life_safety_sounds as ls  # noqa: E402
-
-ls.ASSETS = os.path.join(ls.REPO, 'modules', 'parks', 'src', 'main', 'resources', 'assets', 'csm')
-RATE = ls.RATE
+import sound_common  # noqa: E402
+from sound_common import RATE  # noqa: E402
 
 
 def engine(freq, seed, rasp=0.35):
@@ -188,34 +184,5 @@ SOUNDS = {
 }
 
 
-def ensure_sounds_json(names):
-    path = os.path.join(ls.ASSETS, 'sounds.json')
-    data = {}
-    if os.path.exists(path):
-        with open(path, encoding='utf-8') as fh:
-            data = json.load(fh)
-    added = [n for n in names if n not in data]
-    for n in added:
-        data[n] = {'category': 'player', 'sounds': [{'name': 'csm:' + n, 'stream': False}]}
-    if added or not os.path.exists(path):
-        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-            json.dump(data, fh, indent=2)
-            fh.write('\n')
-        print('added to sounds.json: ' + ', '.join(added))
-
-
-def main(argv):
-    if '--check' in argv:
-        sys.exit(layout.check_generated_sounds(list(SOUNDS)))
-    names = argv or list(SOUNDS)
-    for n in names:
-        if n not in SOUNDS:
-            sys.exit('no such sound: %s (have: %s)' % (n, ', '.join(SOUNDS)))
-    for n in names:
-        fn, rms = SOUNDS[n]
-        ls.write_ogg(n, fn(), rms)
-    ensure_sounds_json(names)
-
-
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sound_common.main(sys.argv[1:], 'parks', SOUNDS, 'player')

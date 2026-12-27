@@ -33,8 +33,7 @@ REPO_ROOT = layout.REPO_ROOT
 PARTS_OWNER = layout.CORE
 TEX_DIR = layout.asset_dir_for_write(PARTS_OWNER, "textures/items")
 MODEL_DIR = layout.asset_dir_for_write(PARTS_OWNER, "models/item")
-# Recipes are always Core's: only Core's mod container is asked for them (see csm_layout's
-# FIXED_CORE / partition_assets.FIXED_CORE).
+# Recipes are always Core's: only Core's mod container is asked for them (see csm_layout).
 RECIPE_DIR = layout.asset_dir_for_write(layout.CORE, "recipes")
 
 SIZE = 32
