@@ -209,51 +209,32 @@ public class CustomDoorBakedModel implements IBakedModel {
 
   /** The UV Minecraft would take from a face's position, fitted into the sprite. */
   private static float[] uv(EnumFacing face, Box b) {
-    float u0;
-    float v0;
-    float u1;
-    float v1;
+    float[] r = positionUv(face, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1);
+    float[] u = fit(r[0], r[2]);
+    float[] v = fit(r[1], r[3]);
+    return new float[]{u[0], v[0], u[1], v[1]};
+  }
+
+  /**
+   * The UV Minecraft gives a box's face that names none, from where the box is, in sixteenths:
+   * u0, v0, u1, v1. Past 0..16 for a box past the cell, so the caller fits it to the sprite.
+   */
+  static float[] positionUv(EnumFacing face, float x0, float y0, float z0, float x1, float y1,
+      float z1) {
     switch (face) {
       case DOWN:
-        u0 = b.x0;
-        v0 = 16 - b.z1;
-        u1 = b.x1;
-        v1 = 16 - b.z0;
-        break;
+        return new float[]{x0, 16 - z1, x1, 16 - z0};
       case UP:
-        u0 = b.x0;
-        v0 = b.z0;
-        u1 = b.x1;
-        v1 = b.z1;
-        break;
+        return new float[]{x0, z0, x1, z1};
       case NORTH:
-        u0 = 16 - b.x1;
-        v0 = 16 - b.y1;
-        u1 = 16 - b.x0;
-        v1 = 16 - b.y0;
-        break;
+        return new float[]{16 - x1, 16 - y1, 16 - x0, 16 - y0};
       case SOUTH:
-        u0 = b.x0;
-        v0 = 16 - b.y1;
-        u1 = b.x1;
-        v1 = 16 - b.y0;
-        break;
+        return new float[]{x0, 16 - y1, x1, 16 - y0};
       case WEST:
-        u0 = b.z0;
-        v0 = 16 - b.y1;
-        u1 = b.z1;
-        v1 = 16 - b.y0;
-        break;
+        return new float[]{z0, 16 - y1, z1, 16 - y0};
       default:
-        u0 = 16 - b.z1;
-        v0 = 16 - b.y1;
-        u1 = 16 - b.z0;
-        v1 = 16 - b.y0;
-        break;
+        return new float[]{16 - z1, 16 - y1, 16 - z0, 16 - y0};
     }
-    float[] u = fit(u0, u1);
-    float[] v = fit(v0, v1);
-    return new float[]{u[0], v[0], u[1], v[1]};
   }
 
   /**

@@ -59,10 +59,6 @@ public class BlockFoldingGrillePocket extends AbstractBlock implements ICsmTileE
   private static final AxisAlignedBB BOX_EAST =
       new AxisAlignedBB(0, 0, 3.5 / 16.0, 1, 1, 12.5 / 16.0);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockFoldingGrillePocket}.
    *
@@ -71,21 +67,9 @@ public class BlockFoldingGrillePocket extends AbstractBlock implements ICsmTileE
    * @since 1.0
    */
   public BlockFoldingGrillePocket(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, POCKET_STEEL, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(MOVING, false));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return POCKET_STEEL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

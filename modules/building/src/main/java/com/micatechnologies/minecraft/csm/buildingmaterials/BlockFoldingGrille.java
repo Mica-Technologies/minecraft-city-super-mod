@@ -129,8 +129,6 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
     private final Map<BlockPos, BlockPos[]> runs = new HashMap<>();
   }
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
   // Shapes, drawn for x and ne and turned for the rest. SHARED with gen_folding_grilles.
   private static final AxisAlignedBB SELECT_X = new AxisAlignedBB(0, 0, 6 / 16.0, 1, 1, 10 / 16.0);
   private static final AxisAlignedBB HEAD_X =
@@ -146,8 +144,6 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
       new AxisAlignedBB(8.5 / 16.0, 0, 3 / 16.0, 13 / 16.0, 1, 7.5 / 16.0),
       new AxisAlignedBB(12.5 / 16.0, 0, 7.5 / 16.0, 1, 1, 9 / 16.0)};
 
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockFoldingGrille}.
    *
@@ -156,21 +152,9 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
    * @since 1.0
    */
   public BlockFoldingGrille(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, GRILLE_STEEL, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(MOTION, Motion.CLOSED)
         .withProperty(AXIS, EnumFacing.Axis.X));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return GRILLE_STEEL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /**
@@ -471,21 +455,7 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
       return false;
     }
     boolean open = first.getValue(MOTION) == Motion.OPEN;
-    int dir;
-    switch (command) {
-      case OPEN:
-        dir = open ? 0 : 1;
-        break;
-      case CLOSE:
-        dir = open ? -1 : 0;
-        break;
-      case STOP:
-        dir = 0;
-        break;
-      default:
-        dir = open ? -1 : 1;
-        break;
-    }
+    int dir = command.fromRest(open);
     if (dir == 0) {
       return true;
     }

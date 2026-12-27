@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmGlassLayer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Locale;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -67,10 +68,6 @@ public class BlockAutoDoorTop extends AbstractBlock implements ICsmGlassFronted 
   private static final double TELE_HEADER_Z0 = 0.5 / 16;
   private static final double HEADER_Z1 = 9.5 / 16;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockAutoDoorTop}.
    *
@@ -79,25 +76,13 @@ public class BlockAutoDoorTop extends AbstractBlock implements ICsmGlassFronted 
    * @since 1.0
    */
   public BlockAutoDoorTop(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 3F, 15F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 3F, 15F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(KIND, Kind.NONE)
         .withProperty(BlockBuildingDoor.FACING, EnumFacing.NORTH)
         .withProperty(BlockAutoSlidingDoorMulti.CELL, 0)
         .withProperty(BlockBuildingDoor.HINGE, Hinge.LEFT)
         .withProperty(BlockBuildingDoor.OPEN, false)
         .withProperty(BlockBuildingDoor.SWING, false));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /**
@@ -225,7 +210,7 @@ public class BlockAutoDoorTop extends AbstractBlock implements ICsmGlassFronted 
     IBlockState top = getActualState(state, source, pos);
     double z0 = top.getValue(KIND) == Kind.TELE ? TELE_HEADER_Z0 : HEADER_Z0;
     AxisAlignedBB north = new AxisAlignedBB(0, 0, z0, 1, 1, HEADER_Z1);
-    return BlockGarageDoor.turn(north, top.getValue(BlockBuildingDoor.FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(north, top.getValue(BlockBuildingDoor.FACING));
   }
 
   @Override

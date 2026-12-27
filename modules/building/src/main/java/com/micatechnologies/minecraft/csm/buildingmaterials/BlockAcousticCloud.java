@@ -34,25 +34,9 @@ public class BlockAcousticCloud extends AbstractBlock {
 
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 11 / 16.0, 0, 1, 12 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockAcousticCloud(String registryName) {
-    super(pending(registryName), SoundType.CLOTH, null, 0, 0.8F, 4F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
+    super(registryName, Material.CLOTH, SoundType.CLOTH, null, 0, 0.8F, 4F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(CABLE, false));
-  }
-
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.CLOTH;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull

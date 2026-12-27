@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.List;
 import java.util.Random;
@@ -67,27 +68,8 @@ public class BlockEscalatorCell extends AbstractBlock implements ICsmTileEntityP
       RunMotion.class);
 
   /** The cell's look ({@link TileEntityEscalatorCell#look}), for the model. */
-  public static final IUnlistedProperty<Integer> LOOK = new IUnlistedProperty<Integer>() {
-    @Override
-    public String getName() {
-      return "look";
-    }
-
-    @Override
-    public boolean isValid(Integer value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<Integer> getType() {
-      return Integer.class;
-    }
-
-    @Override
-    public String valueToString(Integer value) {
-      return String.valueOf(value);
-    }
-  };
+  public static final IUnlistedProperty<Integer> LOOK =
+      new CsmUnlistedProperty<>("look", Integer.class);
 
   private static BlockEscalatorCell instance;
 

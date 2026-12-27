@@ -41,10 +41,6 @@ public class BlockFloorFinish extends AbstractBlock {
 
   private static final AxisAlignedBB FINISH = new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockFloorFinish}.
    *
@@ -53,15 +49,12 @@ public class BlockFloorFinish extends AbstractBlock {
    * @since 1.0
    */
   public BlockFloorFinish(String registryName) {
-    super(pendingMaterial(registryName), sound(registryName), tool(registryName), 0, 0.8F, 2F, 0F,
-        0);
-    this.registryName = registryName;
+    super(registryName, material(registryName), sound(registryName), tool(registryName), 0, 0.8F,
+        2F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.X));
-    PENDING_REGISTRY_NAME.remove();
   }
 
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
+  private static Material material(String registryName) {
     if (registryName.contains("carpet")) {
       return Material.CARPET;
     }
@@ -81,11 +74,6 @@ public class BlockFloorFinish extends AbstractBlock {
     }
     return registryName.contains("carpet") || registryName.contains("rubber") ? null
         : "pickaxe";
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

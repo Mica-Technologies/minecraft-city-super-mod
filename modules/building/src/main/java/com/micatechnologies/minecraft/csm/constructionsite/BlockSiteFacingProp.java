@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -41,9 +42,6 @@ public class BlockSiteFacingProp extends AbstractBlock implements ICsmTrafficPol
    */
   public static final PropertyDirection FACING = BlockHorizontal.FACING;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB northBox;
 
   /**
@@ -59,21 +57,9 @@ public class BlockSiteFacingProp extends AbstractBlock implements ICsmTrafficPol
    */
   public BlockSiteFacingProp(String registryName, Material material, SoundType soundType,
       String tool, AxisAlignedBB northBox) {
-    super(pendingMaterial(registryName, material), soundType, tool, 0, 1.5F, 6F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, material, soundType, tool, 0, 1.5F, 6F, 0F, 0);
     this.northBox = northBox;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName, Material material) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -100,36 +86,10 @@ public class BlockSiteFacingProp extends AbstractBlock implements ICsmTrafficPol
     return getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
   }
 
-  /**
-   * {@code box}, drawn with the front to the north, turned to face {@code facing}.
-   *
-   * @param box    the box
-   * @param facing the facing
-   *
-   * @return the turned box
-   *
-   * @since 1.0
-   */
-  static AxisAlignedBB turn(AxisAlignedBB box, EnumFacing facing) {
-    switch (facing) {
-      case SOUTH:
-        return new AxisAlignedBB(1 - box.maxX, box.minY, 1 - box.maxZ, 1 - box.minX, box.maxY,
-            1 - box.minZ);
-      case EAST:
-        return new AxisAlignedBB(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY,
-            box.maxX);
-      case WEST:
-        return new AxisAlignedBB(box.minZ, box.minY, 1 - box.maxX, box.maxZ, box.maxY,
-            1 - box.minX);
-      default:
-        return box;
-    }
-  }
-
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return turn(northBox, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(northBox, state.getValue(FACING));
   }
 
   @Override

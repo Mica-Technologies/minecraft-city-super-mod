@@ -38,14 +38,6 @@ public class BlockBreezeBlock extends AbstractBlock {
       PropertyEnum.create("axis", EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
 
   /**
-   * The name being constructed. {@link AbstractBlock}'s constructor asks for the registry name
-   * before this class's fields are assigned, so the name is handed across on the thread instead.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
-  /**
    * Constructs a {@link BlockBreezeBlock}.
    *
    * @param registryName the registry name, such as {@code breeze_block_circle_white}
@@ -53,20 +45,8 @@ public class BlockBreezeBlock extends AbstractBlock {
    * @since 1.0
    */
   public BlockBreezeBlock(String registryName) {
-    super(pendingMaterial(registryName), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Z));
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

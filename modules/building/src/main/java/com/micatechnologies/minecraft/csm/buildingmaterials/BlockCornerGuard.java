@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -61,10 +62,6 @@ public class BlockCornerGuard extends AbstractBlock {
   private static final AxisAlignedBB RIGHT_NORTH =
       new AxisAlignedBB(1 - 1.5 / 16, 0, 0, 1, 1, 0.75 / 16);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockCornerGuard}.
    *
@@ -73,24 +70,12 @@ public class BlockCornerGuard extends AbstractBlock {
    * @since 1.0
    */
   public BlockCornerGuard(String registryName) {
-    super(pendingMaterial(registryName), registryName.contains("steel") ? SoundType.METAL
-        : SoundType.STONE, registryName.contains("steel") ? "pickaxe" : null, 0, 0.6F, 3F, 0F,
-        0);
-    this.registryName = registryName;
+    // Vinyl comes off by hand, as clay does.
+    super(registryName, registryName.contains("steel") ? Material.IRON : Material.CLAY,
+        registryName.contains("steel") ? SoundType.METAL : SoundType.STONE,
+        registryName.contains("steel") ? "pickaxe" : null, 0, 0.6F, 3F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(EDGE, Edge.LEFT));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    // Vinyl comes off by hand, as clay does.
-    return registryName.contains("steel") ? Material.IRON : Material.CLAY;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -141,7 +126,8 @@ public class BlockCornerGuard extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(state.getValue(EDGE) == Edge.LEFT ? LEFT_NORTH : RIGHT_NORTH,
+    return RotationUtils.rotateBoundingBoxByFacing(
+        state.getValue(EDGE) == Edge.LEFT ? LEFT_NORTH : RIGHT_NORTH,
         state.getValue(FACING));
   }
 

@@ -15,17 +15,20 @@ import net.minecraft.block.material.Material;
  * in play.</p>
  *
  * @version 1.0
- * @see AbstractBlockSteelFraming
+ * @see BlockSteelFraming
  * @since 2026.9
  */
-public abstract class AbstractBlockWoodFraming extends BlockFramingWall {
+public class BlockWoodFraming extends BlockFramingWall {
 
   /**
-   * Constructs an {@link AbstractBlockWoodFraming}.
+   * Constructs a {@link BlockWoodFraming}.
+   *
+   * @param registryName its registry name
+   * @param member       what part of a wall it is
    *
    * @since 1.0
    */
-  protected AbstractBlockWoodFraming() {
-    super(Material.WOOD, SoundType.WOOD, "axe", 0, 1.0F, 5F);
+  public BlockWoodFraming(String registryName, FramingMember member) {
+    super(registryName, Material.WOOD, SoundType.WOOD, "axe", 0, 1.0F, 5F, member);
   }
 }

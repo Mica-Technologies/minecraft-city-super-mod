@@ -1,36 +1,27 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCT50s1;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCT50s2;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCT50s3;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCTF;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCTFD;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCTS1;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCTS2;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCTS3;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockDCT1;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockDCT2;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockDCT3;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockAcousticBaffle;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockAcousticCloud;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCeilingFinish;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockFloorFinish;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockFloorFinishBlock;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetPolishedConcrete;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetHardwoodOak;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetHardwoodWalnut;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockSetPanelingKnottyCedar;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCornerGuard;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockNurseScreen;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockRoomPlate;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWallStripe;
 import com.micatechnologies.minecraft.csm.buildingmaterials.wayfinding.BlockWayfindingPanelGeneric;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockPCC;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWallFinish;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWindowTreatment;
+import com.micatechnologies.minecraft.csm.codeutils.BlockFactory;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
+import com.micatechnologies.minecraft.csm.codeutils.BlockSetFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /**
@@ -45,6 +36,15 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 16)
 public class CsmTabInteriorFinishes extends CsmTab {
+
+  /** Solid blocks of masonry, concrete, plaster and painted metal. */
+  private static final CsmBlockSettings MASONRY =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
+  /** Solid blocks of hardwood flooring and paneling. */
+  private static final CsmBlockSettings HARDWOOD =
+      CsmBlockSettings.of(Material.WOOD, SoundType.WOOD, "axe", 0, 2F, 10F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
 
   /**
    * Gets a boolean indicating if the tab is hidden (not displayed in the inventory).
@@ -101,18 +101,18 @@ public class CsmTabInteriorFinishes extends CsmTab {
    */
   @Override
   public void initTabElements(FMLPreInitializationEvent fmlPreInitializationEvent) {
-    initTabBlock(BlockPCC.class, fmlPreInitializationEvent); // PCC
-    initTabBlock(BlockCTF.class, fmlPreInitializationEvent); // CTF
-    initTabBlock(BlockCTFD.class, fmlPreInitializationEvent); // CTFD
-    initTabBlock(BlockCT50s1.class, fmlPreInitializationEvent); // CT50s1
-    initTabBlock(BlockCT50s2.class, fmlPreInitializationEvent); // CT50s2
-    initTabBlock(BlockCT50s3.class, fmlPreInitializationEvent); // CT50s3
-    initTabBlock(BlockCTS1.class, fmlPreInitializationEvent); // CTS1
-    initTabBlock(BlockCTS2.class, fmlPreInitializationEvent); // CTS2
-    initTabBlock(BlockCTS3.class, fmlPreInitializationEvent); // CTS3
-    initTabBlock(BlockDCT1.class, fmlPreInitializationEvent); // DCT1
-    initTabBlock(BlockDCT2.class, fmlPreInitializationEvent); // DCT2
-    initTabBlock(BlockDCT3.class, fmlPreInitializationEvent); // DCT3
+    initTabBlock(new BlockRotatableNSEWUDFactory("pcc", MASONRY)); // PCC
+    initTabBlock(new BlockFactory("ctf", MASONRY)); // CTF
+    initTabBlock(new BlockFactory("ctfd", MASONRY)); // CTFD
+    initTabBlock(new BlockFactory("ct50s1", MASONRY)); // CT50s1
+    initTabBlock(new BlockFactory("ct50s2", MASONRY)); // CT50s2
+    initTabBlock(new BlockFactory("ct50s3", MASONRY)); // CT50s3
+    initTabBlock(new BlockFactory("cts1", MASONRY)); // CTS1
+    initTabBlock(new BlockFactory("cts2", MASONRY)); // CTS2
+    initTabBlock(new BlockFactory("cts3", MASONRY)); // CTS3
+    initTabBlock(new BlockFactory("dct1", MASONRY)); // DCT1
+    initTabBlock(new BlockFactory("dct2", MASONRY)); // DCT2
+    initTabBlock(new BlockFactory("dct3", MASONRY)); // DCT3
     initTabBlock(new BlockCeilingFinish("ceiling_tegular_white")); // Tegular Ceiling Tile (White)
     initTabBlock(new BlockCeilingFinish("ceiling_tegular_grey")); // Tegular Ceiling Tile (Light Grey)
     initTabBlock(new BlockCeilingFinish("ceiling_fissured_white")); // Fine Fissured Ceiling Tile
@@ -183,14 +183,10 @@ public class CsmTabInteriorFinishes extends CsmTab {
     initTabBlock(new BlockFloorFinishBlock("floor_ceramic_white_block")); // Ceramic Floor Tile Block (White)
     initTabBlock(new BlockFloorFinishBlock("floor_ceramic_grey_block")); // Ceramic Floor Tile Block (Grey)
     initTabBlock(new BlockFloorFinishBlock("floor_rubber_studded_block")); // Rubber Floor Block (Studded)
-    initTabBlock(BlockSetPolishedConcrete.class,
-        fmlPreInitializationEvent); // Polished Concrete Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetHardwoodOak.class,
-        fmlPreInitializationEvent); // Oak Hardwood Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetHardwoodWalnut.class,
-        fmlPreInitializationEvent); // Walnut Hardwood Set (Block, Fence, Slab, Stairs)
-    initTabBlock(BlockSetPanelingKnottyCedar.class,
-        fmlPreInitializationEvent); // Knotty Cedar V-Groove Paneling Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("polished_concrete", MASONRY)); // Polished Concrete Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("hardwood_oak", HARDWOOD)); // Oak Hardwood Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("hardwood_walnut", HARDWOOD)); // Walnut Hardwood Set (Block, Fence, Slab, Stairs)
+    initTabBlock(new BlockSetFactory("paneling_knotty_cedar", HARDWOOD)); // Knotty Cedar V-Groove Paneling Set (Block, Fence, Slab, Stairs)
 
     // Wall finishes hung on any wall, and corner guards.
     initTabBlock(new BlockWallFinish("wall_paint_white")); // Painted Drywall (White)

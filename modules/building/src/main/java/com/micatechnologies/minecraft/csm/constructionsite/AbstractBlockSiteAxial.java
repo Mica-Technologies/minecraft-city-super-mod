@@ -41,15 +41,22 @@ public abstract class AbstractBlockSiteAxial extends AbstractBlock {
   /**
    * Constructs an {@link AbstractBlockSiteAxial}.
    *
-   * @param material  the material
-   * @param soundType the sound type
-   * @param tool      the harvest tool class
+   * @param registryName the registry name
+   * @param material     the material
+   * @param soundType    the sound type
+   * @param tool         the harvest tool class
    *
    * @since 1.0
    */
-  protected AbstractBlockSiteAxial(Material material, SoundType soundType, String tool) {
-    super(material, soundType, tool, 0, 1.5F, 6F, 0F, 0);
+  protected AbstractBlockSiteAxial(String registryName, Material material, SoundType soundType,
+      String tool) {
+    super(registryName, material, soundType, tool, 0, 1.5F, 6F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.X));
+  }
+
+  /** For a class that is only ever one block, which overrides {@code getBlockRegistryName()}. */
+  protected AbstractBlockSiteAxial(Material material, SoundType soundType, String tool) {
+    this(null, material, soundType, tool);
   }
 
   /**

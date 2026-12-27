@@ -161,7 +161,7 @@ public final class CustomDoorRenderer {
       }
       float pt = event.getPartialTicks();
       // Not world time + pt: that sum is a float, which cannot hold an old world's tick count.
-      double now = TileEntityGarageDoor.clock(world.getTotalWorldTime(), pt);
+      double now = AbstractTileEntityMovingDoor.clock(world.getTotalWorldTime(), pt);
       double cx = view.lastTickPosX + (view.posX - view.lastTickPosX) * pt;
       double cy = view.lastTickPosY + (view.posY - view.lastTickPosY) * pt;
       double cz = view.lastTickPosZ + (view.posZ - view.lastTickPosZ) * pt;

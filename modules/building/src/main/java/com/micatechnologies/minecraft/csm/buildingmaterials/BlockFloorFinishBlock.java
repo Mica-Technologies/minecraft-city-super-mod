@@ -27,10 +27,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockFloorFinishBlock extends AbstractBlock {
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockFloorFinishBlock}.
    *
@@ -39,26 +35,15 @@ public class BlockFloorFinishBlock extends AbstractBlock {
    * @since 1.0
    */
   public BlockFloorFinishBlock(String registryName) {
-    super(pendingMaterial(registryName), soft(registryName) ? SoundType.CLOTH : SoundType.STONE,
+    super(registryName, soft(registryName) ? Material.CLOTH : Material.ROCK,
+        soft(registryName) ? SoundType.CLOTH : SoundType.STONE,
         soft(registryName) ? null : "pickaxe", 0, soft(registryName) ? 0.8F : 1.5F,
         soft(registryName) ? 4F : 10F, 0F, 255);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
   }
 
   /** Carpet and rubber: soft underfoot, cloth to the game, taken up by hand like wool. */
   private static boolean soft(String registryName) {
     return registryName.contains("carpet") || registryName.contains("rubber");
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return soft(registryName) ? Material.CLOTH : Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

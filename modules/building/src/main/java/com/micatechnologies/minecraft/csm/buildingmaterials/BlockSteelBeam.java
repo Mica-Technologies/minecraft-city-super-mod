@@ -1,14 +1,12 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import javax.annotation.Nonnull;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 
@@ -23,19 +21,18 @@ import net.minecraft.world.IBlockAccess;
  * @version 1.0
  * @since 2026.9
  */
-public abstract class AbstractBlockSteelBeam extends BlockFramingSpan {
-
-  /** The member's own extent, as drawn: spanning north-south. */
-  private static final AxisAlignedBB BOX = new AxisAlignedBB(4 / 16.0D, 3 / 16.0D, 0 / 16.0D,
-          12 / 16.0D, 13 / 16.0D, 16 / 16.0D);
+public class BlockSteelBeam extends BlockFramingSpan {
 
   /**
-   * Constructs an {@link AbstractBlockSteelBeam}.
+   * Constructs a {@link BlockSteelBeam}.
+   *
+   * @param registryName its registry name
+   * @param settings     its material and box
    *
    * @since 1.0
    */
-  protected AbstractBlockSteelBeam() {
-    super(Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 12F);
+  public BlockSteelBeam(String registryName, CsmBlockSettings settings) {
+    super(registryName, settings);
   }
 
   /**
@@ -52,11 +49,6 @@ public abstract class AbstractBlockSteelBeam extends BlockFramingSpan {
    */
   public static final PropertyBool MEET_NORTH = PropertyBool.create("meet_north");
   public static final PropertyBool MEET_SOUTH = PropertyBool.create("meet_south");
-
-  @Override
-  protected AxisAlignedBB getSpanBoundingBox() {
-    return BOX;
-  }
 
   @Override
   @Nonnull
@@ -81,17 +73,17 @@ public abstract class AbstractBlockSteelBeam extends BlockFramingSpan {
   }
 
   private static boolean isColumn(IBlockState state) {
-    return state.getBlock() instanceof AbstractBlockSteelColumn
-        || state.getBlock() instanceof AbstractBlockSteelConnection;
+    return state.getBlock() instanceof BlockSteelColumn
+        || state.getBlock() instanceof BlockSteelConnection;
   }
 
   private static boolean crosses(IBlockAccess world, BlockPos pos, EnumFacing.Axis axis) {
     IBlockState next = world.getBlockState(pos);
-    return next.getBlock() instanceof AbstractBlockSteelBeam && next.getValue(AXIS) != axis;
+    return next.getBlock() instanceof BlockSteelBeam && next.getValue(AXIS) != axis;
   }
 
   private static boolean continues(IBlockAccess world, BlockPos pos, EnumFacing.Axis axis) {
     IBlockState next = world.getBlockState(pos);
-    return next.getBlock() instanceof AbstractBlockSteelBeam && next.getValue(AXIS) == axis;
+    return next.getBlock() instanceof BlockSteelBeam && next.getValue(AXIS) == axis;
   }
 }

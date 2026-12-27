@@ -89,6 +89,12 @@ public abstract class BlockFramingWall extends AbstractBlock implements ICsmFram
   private static final int INSULATION_SHIFT = 2;
   private static final int INSULATION_MASK = 0b11;
 
+  /** The height of the track or plate itself, which is one sixteenth. */
+  private static final AxisAlignedBB RUNNER_BOX =
+      new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 1.0D / 16.0D, 1.0D);
+
+  private final FramingMember member;
+
   /**
    * Reads the insulation out of a metadata value, which is also an item's damage value.
    *
@@ -119,20 +125,25 @@ public abstract class BlockFramingWall extends AbstractBlock implements ICsmFram
   /**
    * Constructs a {@link BlockFramingWall}.
    *
+   * @param registryName     its registry name
    * @param material         the material of the block
    * @param soundType        the sound type of the block
    * @param harvestToolClass the harvest tool class of the block
    * @param harvestLevel     the harvest level of the block
    * @param hardness         the block's hardness
    * @param resistance       the block's resistance to explosions
+   * @param member           what part of a wall it is
    *
    * @since 1.0
    */
-  protected BlockFramingWall(Material material, SoundType soundType, String harvestToolClass,
-      int harvestLevel, float hardness, float resistance) {
+  protected BlockFramingWall(String registryName, Material material, SoundType soundType,
+      String harvestToolClass, int harvestLevel, float hardness, float resistance,
+      FramingMember member) {
     // Light opacity 0: a wall that has not been closed in yet does not block light, which is half
     // of what makes a building read as unfinished.
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, 0F, 0);
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        0F, 0);
+    this.member = member;
     setDefaultState(blockState.getBaseState()
         .withProperty(FACING, EnumFacing.NORTH)
         .withProperty(INSULATION, FramingInsulation.NONE));
@@ -157,16 +168,16 @@ public abstract class BlockFramingWall extends AbstractBlock implements ICsmFram
   /**
    * Whether this member has stud bays that insulation can be packed into.
    *
-   * <p>False by default. A rough opening has no bay between its king studs, and a floor runner has
-   * no studs at all, so neither offers the choice — and neither should show an extra stack in the
-   * creative tab that looks identical to the first.</p>
+   * <p>A rough opening has no bay between its king studs, and a floor runner has no studs at all, so
+   * neither offers the choice — and neither should show an extra stack in the creative tab that
+   * looks identical to the first.</p>
    *
    * @return {@code true} if every {@link FramingInsulation} value is meaningful here
    *
    * @since 1.0
    */
   public boolean supportsInsulation() {
-    return false;
+    return member == FramingMember.STUD_WALL;
   }
 
   /**
@@ -268,14 +279,30 @@ public abstract class BlockFramingWall extends AbstractBlock implements ICsmFram
 
   /**
    * A full cube. A framed wall is seen through but not walked through, which is what a real one
-   * does — the studs are 16 in apart and a person does not fit between them at this scale.
+   * does — the studs are 16 in apart and a person does not fit between them at this scale. A runner
+   * is a flat box its own height, so a wall that has merely been set out is still a floor that can
+   * be walked across.
    *
    * @since 1.0
    */
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return SQUARE_BOUNDING_BOX;
+    return member == FramingMember.RUNNER ? RUNNER_BOX : SQUARE_BOUNDING_BOX;
+  }
+
+  /**
+   * None for a door opening, so it can be walked through: a doorway that is solid is worse than one
+   * whose jambs can be stepped into.
+   *
+   * @since 1.0
+   */
+  @Nullable
+  @Override
+  public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess source,
+      BlockPos pos) {
+    return member == FramingMember.DOOR_OPENING ? NULL_AABB
+        : super.getCollisionBoundingBox(state, source, pos);
   }
 
   @Override

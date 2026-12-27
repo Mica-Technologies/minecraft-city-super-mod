@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -136,8 +137,6 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   private static final AxisAlignedBB SHUTTER_NORTH =
       new AxisAlignedBB(0, 0, 0.25 / 16.0, 1, 1, 1.75 / 16.0);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
   /**
    * The kinds of door, by registry-name prefix.
    *
@@ -170,7 +169,6 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
     }
   }
 
-  private final String registryName;
   private final Kind kind;
 
   /**
@@ -182,22 +180,10 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    * @since 1.0
    */
   public BlockGarageDoor(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, DOOR_STEEL, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
     this.kind = Kind.of(registryName);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(MOTION, Motion.CLOSED));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return DOOR_STEEL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /**
@@ -369,7 +355,44 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
    * @since 1.1
    */
   public enum Command {
-    TOGGLE, OPEN, CLOSE, STOP
+    TOGGLE, OPEN, CLOSE, STOP;
+
+    /**
+     * Which way it sends a door at rest: +1 to open, -1 to close, 0 nowhere.
+     *
+     * @param open whether the door is open
+     */
+    int fromRest(boolean open) {
+      switch (this) {
+        case OPEN:
+          return open ? 0 : 1;
+        case CLOSE:
+          return open ? -1 : 0;
+        case STOP:
+          return 0;
+        default:
+          return open ? -1 : 1;
+      }
+    }
+
+    /**
+     * Which way it sends a door that is not at rest: +1 to open, -1 to close, 0 to stop.
+     *
+     * @param dir     the way the door is going, 0 if it is stopped part-way
+     * @param lastDir the last way it went
+     */
+    int whileMoving(int dir, int lastDir) {
+      switch (this) {
+        case OPEN:
+          return 1;
+        case CLOSE:
+          return -1;
+        case STOP:
+          return 0;
+        default:
+          return dir != 0 ? 0 : -lastDir;
+      }
+    }
   }
 
   /**
@@ -434,21 +457,7 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
       }
     }
     boolean open = state.getValue(MOTION) == Motion.OPEN;
-    int dir;
-    switch (command) {
-      case OPEN:
-        dir = open ? 0 : 1;
-        break;
-      case CLOSE:
-        dir = open ? -1 : 0;
-        break;
-      case STOP:
-        dir = 0;
-        break;
-      default:
-        dir = open ? -1 : 1;
-        break;
-    }
+    int dir = command.fromRest(open);
     if (dir == 0) {
       return;
     }
@@ -653,28 +662,12 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
 
   // --- shape ------------------------------------------------------------------------------------
 
-  /** A box drawn with the inside to the north, turned to the facing. */
-  static AxisAlignedBB turn(AxisAlignedBB box, EnumFacing facing) {
-    switch (facing) {
-      case SOUTH:
-        return new AxisAlignedBB(1 - box.maxX, box.minY, 1 - box.maxZ, 1 - box.minX, box.maxY,
-            1 - box.minZ);
-      case EAST:
-        return new AxisAlignedBB(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY,
-            box.maxX);
-      case WEST:
-        return new AxisAlignedBB(box.minZ, box.minY, 1 - box.maxX, box.maxZ, box.maxY,
-            1 - box.minX);
-      default:
-        return box;
-    }
-  }
-
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     EnumFacing f = state.getValue(FACING);
-    return turn(state.getValue(MOTION) == Motion.OPEN ? HEAD_NORTH : SELECT_NORTH, f);
+    return RotationUtils.rotateBoundingBoxByFacing(
+        state.getValue(MOTION) == Motion.OPEN ? HEAD_NORTH : SELECT_NORTH, f);
   }
 
   /**
@@ -708,7 +701,8 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
       boolean isActualState) {
     if (state.getValue(MOTION) != Motion.OPEN) {
       addCollisionBoxToList(pos, entityBox, collidingBoxes,
-          turn(kind() == Kind.SHUTTER ? SHUTTER_NORTH : PLANE_NORTH, state.getValue(FACING)));
+          RotationUtils.rotateBoundingBoxByFacing(
+              kind() == Kind.SHUTTER ? SHUTTER_NORTH : PLANE_NORTH, state.getValue(FACING)));
     }
   }
 

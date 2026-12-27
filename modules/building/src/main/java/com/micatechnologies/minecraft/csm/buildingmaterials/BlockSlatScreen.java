@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
@@ -44,12 +45,8 @@ public class BlockSlatScreen extends AbstractBlock {
   /** The same screen, on the same edge, carries on below (actual state, not stored). */
   public static final PropertyBool DOWN = PropertyBool.create("down");
 
-  /** The screen's depth from its edge, in blocks: four pixels. */
-  private static final double DEPTH = 4 / 16.0D;
-
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
+  /** The screen facing north: four pixels deep from its edge. */
+  private static final AxisAlignedBB NORTH_BOX = RotationUtils.box16(0, 0, 0, 16, 16, 4);
 
   /**
    * Constructs a {@link BlockSlatScreen}.
@@ -59,21 +56,9 @@ public class BlockSlatScreen extends AbstractBlock {
    * @since 1.0
    */
   public BlockSlatScreen(String registryName) {
-    super(pendingMaterial(registryName), SoundType.WOOD, "axe", 0, 2F, 5F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
+    super(registryName, Material.WOOD, SoundType.WOOD, "axe", 0, 2F, 5F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(UP, false).withProperty(DOWN, false));
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.WOOD;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -126,17 +111,7 @@ public class BlockSlatScreen extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    switch (state.getValue(FACING)) {
-      case SOUTH:
-        return new AxisAlignedBB(0, 0, 1 - DEPTH, 1, 1, 1);
-      case EAST:
-        return new AxisAlignedBB(1 - DEPTH, 0, 0, 1, 1, 1);
-      case WEST:
-        return new AxisAlignedBB(0, 0, 0, DEPTH, 1, 1);
-      case NORTH:
-      default:
-        return new AxisAlignedBB(0, 0, 0, 1, 1, DEPTH);
-    }
+    return RotationUtils.rotateBoundingBoxByFacing(NORTH_BOX, state.getValue(FACING));
   }
 
   @Override

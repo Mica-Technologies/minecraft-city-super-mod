@@ -1,12 +1,9 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Applies a {@link GarageKeypadPacket} on the server.
@@ -21,35 +18,34 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * @version 1.0
  * @since 2026.9
  */
-public class GarageKeypadPacketHandler implements IMessageHandler<GarageKeypadPacket, IMessage> {
+public class GarageKeypadPacketHandler
+    extends CsmBlockPacketHandler<GarageKeypadPacket, TileEntityGarageDoorControl> {
+
+  public GarageKeypadPacketHandler() {
+    super(TileEntityGarageDoorControl.class);
+  }
 
   @Override
-  public IMessage onMessage(GarageKeypadPacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
-        return;
+  protected boolean mayApply(EntityPlayerMP player, GarageKeypadPacket message) {
+    return CsmPacketUtils.canPlayerReach(player, message.getPos());
+  }
+
+  @Override
+  protected void apply(EntityPlayerMP player, TileEntityGarageDoorControl keypad,
+      GarageKeypadPacket message) {
+    IBlockState state = player.world.getBlockState(message.getPos());
+    String entry = message.getEntry();
+    if (!(state.getBlock() instanceof BlockGarageDoorControl)
+        || ((BlockGarageDoorControl) state.getBlock()).kind()
+        != BlockGarageDoorControl.Kind.KEYPAD || entry == null) {
+      return;
+    }
+    if (message.getAction() == GarageKeypadPacket.SET) {
+      if (CsmPacketUtils.mayEdit(player, message.getPos())) {
+        keypad.setCode(player, entry);
       }
-      IBlockState state = player.world.getBlockState(message.getPos());
-      if (!(state.getBlock() instanceof BlockGarageDoorControl)
-          || ((BlockGarageDoorControl) state.getBlock()).kind()
-          != BlockGarageDoorControl.Kind.KEYPAD) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.getPos());
-      String entry = message.getEntry();
-      if (!(te instanceof TileEntityGarageDoorControl) || entry == null) {
-        return;
-      }
-      TileEntityGarageDoorControl keypad = (TileEntityGarageDoorControl) te;
-      if (message.getAction() == GarageKeypadPacket.SET) {
-        if (CsmPacketUtils.mayEdit(player, message.getPos())) {
-          keypad.setCode(player, entry);
-        }
-      } else {
-        keypad.enter(player, entry);
-      }
-    });
-    return null;
+    } else {
+      keypad.enter(player, entry);
+    }
   }
 }

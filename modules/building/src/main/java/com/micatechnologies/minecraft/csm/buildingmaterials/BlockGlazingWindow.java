@@ -3,10 +3,12 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmCentredThinWall;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmJoinsFences;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -132,34 +134,12 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
   public static final PropertyEnum<Depth> DEPTH = PropertyEnum.create("depth", Depth.class);
 
   /** The window's whole shape, {@link WindowLayout.Shape#pack()}, or null before it is known. */
-  public static final IUnlistedProperty<Long> SHAPE = new IUnlistedProperty<Long>() {
-    @Override
-    public String getName() {
-      return "shape";
-    }
-
-    @Override
-    public boolean isValid(Long value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<Long> getType() {
-      return Long.class;
-    }
-
-    @Override
-    public String valueToString(Long value) {
-      return String.valueOf(value);
-    }
-  };
+  public static final IUnlistedProperty<Long> SHAPE =
+      new CsmUnlistedProperty<>("shape", Long.class);
 
   /** The share of a block's height that is the bottom or top band a click there acts on. */
   private static final float BAND = 0.25f;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final String finish;
   private final boolean canted;
   /** The pattern a new window of this block starts as, and the one a window without one draws. */
@@ -175,8 +155,7 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
    * @since 1.0
    */
   public BlockGlazingWindow(String registryName) {
-    super(pendingMaterial(registryName), SoundType.GLASS, "pickaxe", 0, 0.8F, 1.5F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.GLASS, SoundType.GLASS, "pickaxe", 0, 0.8F, 1.5F, 0F, 0);
     this.canted = registryName.endsWith("_canted");
     this.archPiece = registryName.endsWith("_arch");
     this.defaultPattern = registryName.endsWith("_divided") ? WindowLayout.DIVIDED
@@ -184,17 +163,6 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
     this.finish = finishOf(registryName);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(DEPTH, Depth.CENTRED));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.GLASS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /** The frame finish, as in the registry name ({@code oak}, {@code darkoak}...). */
@@ -700,7 +668,8 @@ public class BlockGlazingWindow extends AbstractBlock implements ICsmGlassFronte
     for (float[] b : WindowLayout.collision(shapeOf(worldIn, pos, state, false))) {
       AxisAlignedBB box = new AxisAlignedBB(b[0] / 16.0, 0, b[1] / 16.0, b[2] / 16.0, 1,
           b[3] / 16.0);
-      addCollisionBoxToList(pos, entityBox, collidingBoxes, BlockGarageDoor.turn(box, facing));
+      addCollisionBoxToList(pos, entityBox, collidingBoxes,
+          RotationUtils.rotateBoundingBoxByFacing(box, facing));
     }
   }
 

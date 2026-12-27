@@ -49,8 +49,6 @@ public class BlockStockpile extends AbstractBlock implements ICsmTrafficPoleByst
    */
   public static final PropertyInteger LAYERS = PropertyInteger.create("layers", 1, 8);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
   private static final AxisAlignedBB[] BOXES = new AxisAlignedBB[9];
 
   static {
@@ -58,8 +56,6 @@ public class BlockStockpile extends AbstractBlock implements ICsmTrafficPoleByst
       BOXES[i] = new AxisAlignedBB(0, 0, 0, 1, i / 8.0, 1);
     }
   }
-
-  private final String registryName;
 
   /**
    * Constructs a {@link BlockStockpile}.
@@ -70,22 +66,9 @@ public class BlockStockpile extends AbstractBlock implements ICsmTrafficPoleByst
    * @since 1.0
    */
   public BlockStockpile(String registryName, Material material) {
-    super(pendingMaterial(registryName, material),
-        material == Material.SAND ? SoundType.SAND : SoundType.GROUND, "shovel", 0, 0.6F, 3F, 0F,
-        0);
-    this.registryName = registryName;
+    super(registryName, material, material == Material.SAND ? SoundType.SAND : SoundType.GROUND,
+        "shovel", 0, 0.6F, 3F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(LAYERS, 1));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName, Material material) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

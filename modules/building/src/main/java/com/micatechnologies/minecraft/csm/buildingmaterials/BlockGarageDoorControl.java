@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.constructionsite.BuildingGuiProvider;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -79,9 +80,6 @@ public class BlockGarageDoorControl extends AbstractBlock implements ICsmTileEnt
     }
   }
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final Kind kind;
 
   /**
@@ -93,21 +91,9 @@ public class BlockGarageDoorControl extends AbstractBlock implements ICsmTileEnt
    * @since 1.0
    */
   public BlockGarageDoorControl(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 1F, 5F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CIRCUITS, SoundType.METAL, "pickaxe", 0, 1F, 5F, 0F, 0);
     this.kind = Kind.of(registryName);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return Material.CIRCUITS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   public Kind kind() {
@@ -246,7 +232,7 @@ public class BlockGarageDoorControl extends AbstractBlock implements ICsmTileEnt
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return BlockGarageDoor.turn(kind.north, state.getValue(FACING));
+    return RotationUtils.rotateBoundingBoxByFacing(kind.north, state.getValue(FACING));
   }
 
   /** Nothing to bump into, as with a vanilla button. */

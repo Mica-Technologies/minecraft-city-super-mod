@@ -11,7 +11,7 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * <p>They differ in nothing but a registry name, a model, a box and what they are made of, so
  * there is one class, constructed with those, as {@link BlockSiteProp} is for the props that do
- * not turn. The name is handed across on the thread for the same reason. The models come from
+ * not turn. The models come from
  * {@code dev-env-utils/scripts/gen_logistics.py}.</p>
  *
  * @version 1.0
@@ -19,9 +19,6 @@ import net.minecraft.util.math.AxisAlignedBB;
  */
 public class BlockSiteAxialProp extends AbstractBlockSiteAxial implements ICsmTrafficPoleBystander {
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB runBox;
 
   /**
@@ -38,20 +35,8 @@ public class BlockSiteAxialProp extends AbstractBlockSiteAxial implements ICsmTr
    */
   public BlockSiteAxialProp(String registryName, Material material, SoundType soundType,
       String tool, AxisAlignedBB runBox) {
-    super(pendingMaterial(registryName, material), soundType, tool);
-    this.registryName = registryName;
+    super(registryName, material, soundType, tool);
     this.runBox = runBox;
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName, Material material) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

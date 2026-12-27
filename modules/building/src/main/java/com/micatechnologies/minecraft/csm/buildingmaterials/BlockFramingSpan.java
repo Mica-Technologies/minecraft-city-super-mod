@@ -1,11 +1,10 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -37,13 +36,15 @@ import net.minecraft.world.World;
  *
  * <p>Each member's bounding box is its own real extent, not a full cube, so a floor of joists can
  * be walked between and stood on before it is decked. The box is given as the member is drawn —
- * spanning north-south — and turned here for the other axis, so a subclass never has to think
- * about rotation.</p>
+ * spanning north-south — and turned here for the other axis.</p>
+ *
+ * <p>Members that differ only in their material and box (joists, decks, the X-brace, the base plate)
+ * are this class with a name and settings; the ones that look at their neighbours extend it.</p>
  *
  * @version 1.0
  * @since 2026.9
  */
-public abstract class BlockFramingSpan extends AbstractBlock {
+public class BlockFramingSpan extends AbstractBlock {
 
   /**
    * The axis the member spans along.
@@ -56,21 +57,21 @@ public abstract class BlockFramingSpan extends AbstractBlock {
   public static final PropertyEnum<EnumFacing.Axis> AXIS =
       PropertyEnum.create("axis", EnumFacing.Axis.class, EnumFacing.Axis.X, EnumFacing.Axis.Z);
 
+  private final AxisAlignedBB spanBox;
+
   /**
    * Constructs a {@link BlockFramingSpan}.
    *
-   * @param material         the material of the block
-   * @param soundType        the sound type of the block
-   * @param harvestToolClass the harvest tool class of the block
-   * @param harvestLevel     the harvest level of the block
-   * @param hardness         the block's hardness
-   * @param resistance       the block's resistance to explosions
+   * @param registryName its registry name
+   * @param settings     its material, and its box as it is drawn, spanning north-south. Nothing
+   *                     else in the settings is read.
    *
    * @since 1.0
    */
-  protected BlockFramingSpan(Material material, SoundType soundType, String harvestToolClass,
-      int harvestLevel, float hardness, float resistance) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, 0F, 0);
+  public BlockFramingSpan(String registryName, CsmBlockSettings settings) {
+    super(registryName, settings.material, settings.soundType, settings.harvestTool,
+        settings.harvestLevel, settings.hardness, settings.resistance, 0F, 0);
+    this.spanBox = settings.getBox();
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Z));
   }
 
@@ -107,20 +108,10 @@ public abstract class BlockFramingSpan extends AbstractBlock {
         looking == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
   }
 
-  /**
-   * The member's extent as it is DRAWN, spanning north-south. Turned for the other axis by
-   * {@link #getBlockBoundingBox}, so this is written once and never thinks about rotation.
-   *
-   * @return the bounding box for a member spanning north-south
-   *
-   * @since 1.0
-   */
-  protected abstract AxisAlignedBB getSpanBoundingBox();
-
   @Override
   @Nonnull
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    AxisAlignedBB box = getSpanBoundingBox();
+    AxisAlignedBB box = spanBox;
     if (state.getValue(AXIS) != EnumFacing.Axis.X) {
       return box;
     }

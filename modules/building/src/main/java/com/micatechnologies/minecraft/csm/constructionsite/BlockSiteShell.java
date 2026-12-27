@@ -68,10 +68,6 @@ public class BlockSiteShell extends AbstractBlock implements ICsmTrafficPoleByst
 
   private static final double WALL = 1.5 / 16.0;
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a {@link BlockSiteShell}.
    *
@@ -81,20 +77,8 @@ public class BlockSiteShell extends AbstractBlock implements ICsmTrafficPoleByst
    * @since 1.0
    */
   public BlockSiteShell(String registryName) {
-    super(pendingMaterial(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, SHELL_STEEL, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material pendingMaterial(String registryName) {
-    PENDING_REGISTRY_NAME.set(registryName);
-    return SHELL_STEEL;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   private boolean isDumpster() {

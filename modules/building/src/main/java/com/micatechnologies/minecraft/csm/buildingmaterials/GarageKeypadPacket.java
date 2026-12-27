@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client to server: a code entered on a garage door keypad, or a new code set on it.
@@ -14,14 +14,13 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @version 1.0
  * @since 2026.9
  */
-public class GarageKeypadPacket implements IMessage {
+public class GarageKeypadPacket extends CsmBlockPacket {
 
   /** Enter a code, to work the door. */
   public static final int ENTER = 0;
   /** Set a new code (the owner only). */
   public static final int SET = 1;
 
-  private BlockPos pos;
   private int action;
   private int digits;
   private int code;
@@ -44,7 +43,7 @@ public class GarageKeypadPacket implements IMessage {
    * @since 1.0
    */
   public GarageKeypadPacket(BlockPos pos, int action, String entry) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.digits = entry.length();
     this.code = entry.isEmpty() ? 0 : Integer.parseInt(entry);
@@ -52,7 +51,7 @@ public class GarageKeypadPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     digits = buf.readByte();
     code = buf.readInt();
@@ -60,14 +59,10 @@ public class GarageKeypadPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeByte(digits);
     buf.writeInt(code);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getAction() {

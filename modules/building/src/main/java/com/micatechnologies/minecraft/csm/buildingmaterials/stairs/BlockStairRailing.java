@@ -84,9 +84,6 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
   /** The outline on the north edge. */
   private static final AxisAlignedBB SELECT_NORTH = new AxisAlignedBB(0, 0, 0, 1, 1, 3.5 * P);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final Kind kind;
 
   /**
@@ -95,24 +92,12 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
    * @param wood         timber rather than metal (its material, sound and tool)
    */
   public BlockStairRailing(String registryName, Kind kind, boolean wood) {
-    super(stash(registryName, wood), wood ? SoundType.WOOD : SoundType.METAL,
-        wood ? "axe" : "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, wood ? Material.WOOD : Material.IRON,
+        wood ? SoundType.WOOD : SoundType.METAL, wood ? "axe" : "pickaxe", 0, 2F, 10F, 0F, 0);
     this.kind = kind;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(NORTH, true)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
         .withProperty(SLOPE, RailSlope.NONE));
-  }
-
-  private static Material stash(String registryName, boolean wood) {
-    PENDING.set(registryName);
-    return wood ? Material.WOOD : Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   /** What this railing is. */

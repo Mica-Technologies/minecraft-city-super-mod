@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -58,10 +59,10 @@ public class BlockCraneMast extends AbstractBlock implements ICsmSiteClimbable {
 
   /** The four chords, which are all that collides. */
   private static final AxisAlignedBB[] CHORDS = {
-      BlockSiteProp.box16(0.5, 0, 0.5, 2, 16, 2),
-      BlockSiteProp.box16(14, 0, 0.5, 15.5, 16, 2),
-      BlockSiteProp.box16(0.5, 0, 14, 2, 16, 15.5),
-      BlockSiteProp.box16(14, 0, 14, 15.5, 16, 15.5),
+      RotationUtils.box16(0.5, 0, 0.5, 2, 16, 2),
+      RotationUtils.box16(14, 0, 0.5, 15.5, 16, 2),
+      RotationUtils.box16(0.5, 0, 14, 2, 16, 15.5),
+      RotationUtils.box16(14, 0, 14, 15.5, 16, 15.5),
   };
 
   /**
