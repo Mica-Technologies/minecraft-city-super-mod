@@ -324,7 +324,10 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
    * {@link BlockFaceShape#UNDEFINED} so vanilla's snow-placement check
    * ({@code Blocks.SNOW_LAYER.canPlaceBlockAt}, which gates on
    * {@code getBlockFaceShape(...UP) == SOLID}) skips them. Other sides still delegate to
-   * the default {@link Block#getBlockFaceShape} behaviour. Default {@code isSideSolid}
+   * the default {@link Block#getBlockFaceShape} behaviour, except that a block smaller than its
+   * cell is solid only on the sides its bounding box covers ({@link CsmFaceShapes}): vanilla calls
+   * every side solid, and a block that hides its own side against a solid one then showed a hole
+   * round a ceiling light. Default {@code isSideSolid}
    * derives from this method, so the deprecated {@code isSideSolid(UP)} also returns false
    * automatically — no separate override needed.
    */
@@ -334,7 +337,9 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
     if (face == EnumFacing.UP && this instanceof ICsmNoSnowAccumulation) {
       return BlockFaceShape.UNDEFINED;
     }
-    return super.getBlockFaceShape(worldIn, state, pos, face);
+    BlockFaceShape shape = super.getBlockFaceShape(worldIn, state, pos, face);
+    return shape == BlockFaceShape.SOLID && !state.isOpaqueCube()
+        ? CsmFaceShapes.of(getBoundingBox(state, worldIn, pos), face) : shape;
   }
 
   /**

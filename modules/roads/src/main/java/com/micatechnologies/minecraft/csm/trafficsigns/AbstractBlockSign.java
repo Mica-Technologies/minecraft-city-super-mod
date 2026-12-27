@@ -368,10 +368,14 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
           // a sign below is support only while it keeps its post here: the stack walk decides
           return false;
         }
-        return block instanceof BlockSlab || block instanceof AbstractBlockTrafficPole
+        if (block instanceof BlockSlab || block instanceof AbstractBlockTrafficPole
             || block instanceof ICsmPostPassesThrough
             // the ground, or anything else with a solid top a post can stand on (#399)
-            || state.getBlockFaceShape(source, pos, EnumFacing.UP) == BlockFaceShape.SOLID;
+            || state.getBlockFaceShape(source, pos, EnumFacing.UP) == BlockFaceShape.SOLID) {
+          return true;
+        }
+        // or a smaller block with something under the post: a bollard, a pole's cap
+        return state.getBlockFaceShape(source, pos, EnumFacing.UP) == BlockFaceShape.CENTER_BIG;
       }
     };
   }
