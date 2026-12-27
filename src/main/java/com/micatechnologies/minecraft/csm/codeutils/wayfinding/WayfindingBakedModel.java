@@ -130,6 +130,12 @@ public class WayfindingBakedModel extends BakedModelWrapper<IBakedModel> {
     return false;
   }
 
+  /** The one Forge's block renderer asks; the wrapper would otherwise pass it to the base model. */
+  @Override
+  public boolean isAmbientOcclusion(@Nonnull IBlockState state) {
+    return false;
+  }
+
   // --- baking --------------------------------------------------------------------------------
 
   private static List<BakedQuad> bake(EnumFacing facing, WayfindingFace f) {

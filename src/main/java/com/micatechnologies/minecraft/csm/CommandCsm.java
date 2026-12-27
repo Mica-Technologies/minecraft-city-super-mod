@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -96,7 +97,7 @@ public class CommandCsm extends CommandBase {
    * @param handler the subcommand
    */
   public static synchronized void registerSubcommand(String name, Subcommand handler) {
-    String key = name.toLowerCase();
+    String key = name.toLowerCase(Locale.ROOT);
     if (MODULE_SUBCOMMANDS.containsKey(key)) {
       throw new IllegalStateException("/csm " + key + " is already registered");
     }
@@ -138,7 +139,7 @@ public class CommandCsm extends CommandBase {
     if (args.length == 0) {
       throw new WrongUsageException(USAGE);
     }
-    String sub = args[0].toLowerCase();
+    String sub = args[0].toLowerCase(Locale.ROOT);
     switch (sub) {
       case "reloadconfig":
         handleReloadConfig(sender);
@@ -296,7 +297,7 @@ public class CommandCsm extends CommandBase {
     if (args.length < 2) {
       throw new WrongUsageException("/csm renderpass <list|skip|draw|reset> [pass]");
     }
-    String action = args[1].toLowerCase();
+    String action = args[1].toLowerCase(Locale.ROOT);
     if ("list".equals(action)) {
       sendSuccess(sender, "Render passes (skipped = not drawn):");
       for (java.util.Map.Entry<String, Boolean> entry : CsmRenderToggles.snapshot().entrySet()) {
@@ -330,7 +331,7 @@ public class CommandCsm extends CommandBase {
     if (args.length < 2) {
       throw new WrongUsageException("/csm poleignore <list|add|remove> [block]");
     }
-    String action = args[1].toLowerCase();
+    String action = args[1].toLowerCase(Locale.ROOT);
     switch (action) {
       case "list":
         listPoleIgnores(sender);
@@ -406,7 +407,7 @@ public class CommandCsm extends CommandBase {
       names.addAll(MODULE_SUBCOMMANDS.keySet());
       return getListOfStringsMatchingLastWord(args, names);
     }
-    Subcommand module = MODULE_SUBCOMMANDS.get(args[0].toLowerCase());
+    Subcommand module = MODULE_SUBCOMMANDS.get(args[0].toLowerCase(Locale.ROOT));
     if (module != null) {
       String[] rest = new String[args.length - 1];
       System.arraycopy(args, 1, rest, 0, rest.length);
@@ -425,7 +426,7 @@ public class CommandCsm extends CommandBase {
       return getListOfStringsMatchingLastWord(args, "list", "add", "remove");
     }
     if (args.length == 3 && "poleignore".equalsIgnoreCase(args[0])) {
-      String action = args[1].toLowerCase();
+      String action = args[1].toLowerCase(Locale.ROOT);
       if ("add".equals(action)) {
         List<String> allBlockIds = new ArrayList<>();
         for (ResourceLocation rl : ForgeRegistries.BLOCKS.getKeys()) {

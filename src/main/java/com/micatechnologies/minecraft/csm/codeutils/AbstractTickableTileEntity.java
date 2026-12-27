@@ -68,10 +68,41 @@ public abstract class AbstractTickableTileEntity extends AbstractTileEntity impl
         try {
           onTick();
         } catch (Exception e) {
-          Csm.getLogger().error("Error ticking tile entity [remote: {}, class: {}, pos: {}]",
-              world.isRemote, this.getClass().getCanonicalName(), getPos(), e);
+          logTickError(e);
         }
       }
+    }
+  }
+
+  /** How long to wait between two log lines about a tile entity that keeps failing: a minute. */
+  private static final long ERROR_LOG_INTERVAL_NANOS = 60L * 1_000_000_000L;
+
+  /** Ticks that failed since the last line logged about them; {@code -1} before the first. */
+  private transient int tickErrorsSinceLog = -1;
+
+  /** When the last line about a failed tick was logged, by {@link System#nanoTime()}. */
+  private transient long lastTickErrorLog;
+
+  /**
+   * Logs a failed tick: the first with its whole trace, and after that one short line a minute with
+   * the count, since a tile entity that fails once usually fails every tick.
+   */
+  private void logTickError(Exception e) {
+    long now = System.nanoTime();
+    if (tickErrorsSinceLog < 0) {
+      Csm.getLogger().error("Error ticking tile entity [remote: {}, class: {}, pos: {}]",
+          world.isRemote, this.getClass().getName(), getPos(), e);
+      tickErrorsSinceLog = 0;
+      lastTickErrorLog = now;
+      return;
+    }
+    tickErrorsSinceLog++;
+    if (now - lastTickErrorLog >= ERROR_LOG_INTERVAL_NANOS) {
+      Csm.getLogger().error("Tile entity still failing to tick [remote: {}, class: {}, pos: {}]: {}"
+              + " more times, last {}",
+          world.isRemote, this.getClass().getName(), getPos(), tickErrorsSinceLog, e.toString());
+      tickErrorsSinceLog = 0;
+      lastTickErrorLog = now;
     }
   }
 
@@ -110,6 +141,20 @@ public abstract class AbstractTickableTileEntity extends AbstractTileEntity impl
           : Math.floorMod((long) avalanche(pos.hashCode()), Integer.MAX_VALUE);
     }
     return cachedTickPhaseOffset;
+  }
+
+  /**
+   * The tick of a period on which the block at {@code pos} does its share of a repeated job:
+   * {@code (worldTime + phaseOf(pos, period)) % period == 0}. For a tile entity that counts its
+   * own ticks; spread as {@link #tickPhaseOffset()} is, and for the same reason.
+   *
+   * @param pos    the block
+   * @param period the period, in ticks
+   *
+   * @return its phase, from 0 up to the period
+   */
+  public static int phaseOf(BlockPos pos, int period) {
+    return Math.floorMod(avalanche(pos.hashCode()), period);
   }
 
   /**

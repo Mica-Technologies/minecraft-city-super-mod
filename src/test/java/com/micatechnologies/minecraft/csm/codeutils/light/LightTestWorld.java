@@ -25,7 +25,7 @@ import net.minecraft.world.storage.WorldInfo;
  * <p>What it does not cost: the packets a real server sends for each changed block, and the
  * client's re-mesh of each section a light change touches.</p>
  */
-final class LightTestWorld extends World {
+public final class LightTestWorld extends World {
 
   private final Long2ObjectMap<Chunk> chunks = new Long2ObjectOpenHashMap<>();
 
@@ -33,7 +33,7 @@ final class LightTestWorld extends World {
    * A world of the chunks from {@code (cx0, cz0)} to {@code (cx1, cz1)}, solid stone up to and
    * including {@code floorY}.
    */
-  LightTestWorld(int cx0, int cz0, int cx1, int cz1, int floorY) {
+  public LightTestWorld(int cx0, int cz0, int cx1, int cz1, int floorY) {
     this(cx0, cz0, cx1, cz1, floorY, (x, y, z) -> false);
   }
 

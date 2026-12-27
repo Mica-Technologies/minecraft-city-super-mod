@@ -22,13 +22,23 @@ public class CsmNarrator {
     if (NARRATOR == null) {
       init();
     }
-    new Thread(() -> {
-      if (IS_NARRATOR_PLAYING.get()) {
-        return;
+    if (!IS_NARRATOR_PLAYING.compareAndSet(false, true)) {
+      return; // one message at a time: a second one is dropped, not spoken over the first
+    }
+    Narrator narrator = NARRATOR;
+    Thread thread = new Thread(() -> {
+      try {
+        narrator.say(message);
+      } finally {
+        IS_NARRATOR_PLAYING.set(false);
       }
-      IS_NARRATOR_PLAYING.set(true);
-      NARRATOR.say(message);
+    }, "CSM narrator");
+    thread.setDaemon(true);
+    try {
+      thread.start();
+    } catch (Throwable t) {
       IS_NARRATOR_PLAYING.set(false);
-    }).start();
+      throw t;
+    }
   }
 }

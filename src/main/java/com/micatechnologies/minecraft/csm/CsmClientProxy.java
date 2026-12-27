@@ -73,6 +73,8 @@ public class CsmClientProxy implements ICsmProxy {
         com.micatechnologies.minecraft.csm.codeutils.CsmMultipartQuadCache::wrap);
     // Draws the modules' listed OptiFine emissive companions full-bright without OptiFine.
     com.micatechnologies.minecraft.csm.codeutils.CsmEmissiveOverlay.install();
+    // Redraws what stands on a road, on paint or on a desk when the surface under it changes.
+    com.micatechnologies.minecraft.csm.codeutils.SettledStackRenderUpdater.register();
     // Bakes the wayfinding panels' signs into the chunk, whichever module ships the block.
     com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingBakedModel.register();
     // Before the stitch, makes the element copies Forge made to retexture variants share one

@@ -43,6 +43,9 @@ import net.minecraft.creativetab.CreativeTabs;
  *
  * <h3>Rule order</h3>
  * <ol>
+ *   <li>The {@link ICsmFabricatorCostRule} the owning module registered for the block's tab, for
+ *       every block that rule prices. Fire alarm appliances, signal heads, detection sensors and
+ *       the controller cabinet are priced there, by base class.</li>
  *   <li>Poles, masts and crossarms — structural, whatever subsystem they are filed under. This is
  *       what stops street-light masts costing an LED module.</li>
  *   <li>Road signs take a sign blank.</li>
@@ -50,9 +53,6 @@ import net.minecraft.creativetab.CreativeTabs;
  *   <li>Mounting hardware — mounts, brackets, backplates, covers — takes sheet metal and
  *       fasteners rather than the electronics of its subsystem.</li>
  *   <li>Optical devices take a sensing element.</li>
- *   <li>Equipment with a dedicated base class: fire alarm appliances, signal heads, detection
- *       sensors, the controller cabinet. Those live with their subsystem, as an
- *       {@link ICsmFabricatorCostRule} registered for the tab.</li>
  *   <li>Everything else takes its subsystem default.</li>
  * </ol>
  *
@@ -79,7 +79,6 @@ public final class CsmFabricatorCosts {
   private static final String TAB_ROAD_SIGNS = "tabroadsigns";
   private static final String TAB_SIGNAGE = "tabsignage";
   private static final String TAB_STRUCTURE_FRAMING = "tabstructureframing";
-  private static final String TAB_STREETSCAPE = "tabstreetscape";
   private static final String TAB_TECHNOLOGY = "tabtechnology";
   private static final String TAB_TECH_COMPUTERS = "tabtechcomputers";
   private static final String TAB_TECH_NETWORKING = "tabtechnetworking";
@@ -230,6 +229,17 @@ public final class CsmFabricatorCosts {
     String registryName = ((ICsmBlock) block).getBlockRegistryName();
     String noun = CsmBlockDisplayNames.lastWord(registryName);
 
+    // 0. The rule the owning module registered for the tab knows its own blocks best: a home
+    // plate is not a bracket, nor a goal post a street pole. A rule returns null for a block it
+    // leaves to the rules below.
+    ICsmFabricatorCostRule moduleRule = RULES.get(tabId);
+    if (moduleRule != null) {
+      List<FabricatorIngredient> priced = moduleRule.price(block, registryName);
+      if (priced != null) {
+        return priced;
+      }
+    }
+
     // 1. Structural members, regardless of which subsystem files them.
     if (matches(noun, POLE_NOUNS)) {
       if (CsmBlockDisplayNames.hasWord(registryName, "concrete")) {
@@ -276,11 +286,7 @@ public final class CsmFabricatorCosts {
     // any tab is looked at, so a structural base plate and a timber sole plate were both being
     // priced as brackets — and the timber one in sheet metal, which is not even the right
     // material. A plate that a building stands on is structure, not hardware.
-    //
-    // Nor in the streetscape tab, whose manhole covers end in "cover" and are cast iron, not a
-    // bracket; that tab's own rule prices them.
-    if (!TAB_STRUCTURE_FRAMING.equals(tabId) && !TAB_STREETSCAPE.equals(tabId)
-        && matches(noun, MOUNT_NOUNS)) {
+    if (!TAB_STRUCTURE_FRAMING.equals(tabId) && matches(noun, MOUNT_NOUNS)) {
       return cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
           FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
     }
@@ -298,7 +304,7 @@ public final class CsmFabricatorCosts {
             FabricatorIngredient.part(CsmParts.SHEET_METAL, 1));
 
       case TAB_LIFE_SAFETY:
-        return equipmentCost(tabId, block, registryName);
+        return equipmentCost();
 
       case TAB_LIGHTING:
         return cost(FabricatorIngredient.part(CsmParts.LED_MODULE, 1),
@@ -367,7 +373,7 @@ public final class CsmFabricatorCosts {
             FabricatorIngredient.part(CsmParts.SHEET_METAL, 1));
 
       case TAB_TRAFFIC_SIGNALS:
-        return equipmentCost(tabId, block, registryName);
+        return equipmentCost();
 
       case TAB_FURNITURE:
         if (hasAnyWord(registryName, METAL_FURNITURE_WORDS)) {
@@ -378,17 +384,9 @@ public final class CsmFabricatorCosts {
             FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
 
       default:
-        // A tab Core has no branch for: a module's own tab, priced by the rule the module
-        // registered for it. Without a rule, or for a block the rule does not know, fall back to
-        // a sane generic cost rather than silently making the whole tab unfabricable. (Only the
-        // two tabs above asked their rules once; a module tab's rule was never consulted.)
-        ICsmFabricatorCostRule rule = RULES.get(tabId);
-        if (rule != null) {
-          List<FabricatorIngredient> priced = rule.price(block, registryName);
-          if (priced != null) {
-            return priced;
-          }
-        }
+        // A tab Core has no branch for: a module's own tab, whose rule was asked first. Without a
+        // rule, or for a block the rule does not know, fall back to a sane generic cost rather
+        // than silently making the whole tab unfabricable.
         return cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
             FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));
     }
@@ -911,28 +909,12 @@ public final class CsmFabricatorCosts {
   /**
    * Prices a block in a tab whose equipment rules belong to the subsystem that owns them.
    *
-   * <p>Asks the {@link ICsmFabricatorCostRule} registered for the tab, if any. A rule that is
-   * absent — its module is not installed — or silent (a {@code null} answer, meaning the block is
-   * none of the equipment types it knows) leaves the block on the generic equipment cost below,
-   * which is what the tab's branch returned directly before the rules moved out of Core. The
-   * fallback stays here because it is generic: it names no subsystem, and a tab with no rule
-   * still needs it.
-   *
-   * @param tabId        the block's creative tab id
-   * @param block        the block to price
-   * @param registryName the block's registry name, for display-name lookups
+   * <p>The generic equipment cost: what a block takes when its tab's
+   * {@link ICsmFabricatorCostRule}, asked first, is absent or has no price for it.
    *
    * @return the ingredients for the block
    */
-  private static List<FabricatorIngredient> equipmentCost(String tabId, Block block,
-      String registryName) {
-    ICsmFabricatorCostRule rule = RULES.get(tabId);
-    if (rule != null) {
-      List<FabricatorIngredient> priced = rule.price(block, registryName);
-      if (priced != null) {
-        return priced;
-      }
-    }
+  private static List<FabricatorIngredient> equipmentCost() {
     return cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 1),
         FabricatorIngredient.part(CsmParts.WIRING_HARNESS, 1));
   }

@@ -148,6 +148,31 @@ class CsmSoundsTest {
   }
 
   @Test
+  void everySoundFileNamedBySoundsJsonIsShipped() throws IOException {
+    ClassLoader loader = CsmSoundsTest.class.getClassLoader();
+    Set<String> missing = new LinkedHashSet<>();
+    Enumeration<URL> resources = loader.getResources("assets/csm/sounds.json");
+    while (resources.hasMoreElements()) {
+      try (InputStream stream = resources.nextElement().openStream();
+           Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+        JsonObject json = new JsonParser().parse(reader).getAsJsonObject();
+        for (Map.Entry<String, JsonElement> event : json.entrySet()) {
+          for (JsonElement sound : event.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+            String name = (sound.isJsonObject() ? sound.getAsJsonObject().get("name") : sound)
+                .getAsString();
+            assertTrue(name.startsWith("csm:"), event.getKey() + " names " + name);
+            String file = "assets/csm/sounds/" + name.substring("csm:".length()) + ".ogg";
+            if (loader.getResource(file) == null) {
+              missing.add(event.getKey() + " -> " + file);
+            }
+          }
+        }
+      }
+    }
+    assertTrue(missing.isEmpty(), "sounds.json names files no module ships: " + missing);
+  }
+
+  @Test
   void allSoundValuesHaveUniqueSoundNames() {
     Set<String> names = new HashSet<>();
     allSounds().forEach(sound -> assertTrue(names.add(sound.getSoundName()),

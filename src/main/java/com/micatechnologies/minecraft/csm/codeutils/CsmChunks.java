@@ -13,6 +13,8 @@ import net.minecraft.world.chunk.Chunk;
  * client and asks "is the device still there?" then calls everything past the player's view
  * missing (#260). This treats that blank chunk as not loaded.</p>
  *
+ * <p>Also the redstone test for code that must not load chunks.</p>
+ *
  * @since 2026.10
  */
 public final class CsmChunks {
@@ -37,5 +39,36 @@ public final class CsmChunks {
     }
     Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
     return chunk != null && !chunk.isEmpty();
+  }
+
+  /**
+   * Whether the block at {@code pos} gets redstone power, without ever loading a chunk.
+   *
+   * @param world the world
+   * @param pos   the position
+   *
+   * @return {@code true} if it is powered, {@code false} if it is not or part of its surroundings
+   *     is not loaded
+   */
+  public static boolean isBlockPoweredIfLoaded(World world, BlockPos pos) {
+    return isBlockPoweredIfLoaded(world, pos, false);
+  }
+
+  /**
+   * Whether the block at {@code pos} gets redstone power, without ever loading a chunk. A block
+   * that remembers its power should pass what it last saw as {@code ifUnknown}, or a neighbouring
+   * chunk unloading would look like the signal ending.
+   *
+   * <p>{@link World#isBlockPowered} reads the six neighbours, and through a solid neighbour the
+   * blocks beyond it, so everything within two blocks has to be loaded.</p>
+   *
+   * @param world     the world
+   * @param pos       the position
+   * @param ifUnknown the answer when part of the surroundings is not loaded
+   *
+   * @return whether it is powered, or {@code ifUnknown}
+   */
+  public static boolean isBlockPoweredIfLoaded(World world, BlockPos pos, boolean ifUnknown) {
+    return world.isAreaLoaded(pos, 2) ? world.isBlockPowered(pos) : ifUnknown;
   }
 }

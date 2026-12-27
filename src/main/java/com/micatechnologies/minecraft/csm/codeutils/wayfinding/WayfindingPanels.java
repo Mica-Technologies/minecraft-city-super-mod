@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
@@ -54,11 +55,22 @@ public final class WayfindingPanels {
   private WayfindingPanels() {
   }
 
-  /** Whether the cell at {@code pos} is this block facing this way: part of the same panel. */
+  /**
+   * Whether the cell at {@code pos} is this block facing this way: part of the same panel. One in a
+   * chunk that is not loaded is not: reading it would load the chunk.
+   */
   public static boolean joins(IBlockAccess world, BlockPos pos, Block block, EnumFacing facing) {
+    if (!isReadable(world, pos)) {
+      return false;
+    }
     IBlockState state = world.getBlockState(pos);
     return state.getBlock() == block
         && state.getValue(AbstractBlockRotatableNSEW.FACING) == facing;
+  }
+
+  /** Whether a block can be read without loading its chunk; always so in a chunk cache. */
+  private static boolean isReadable(IBlockAccess world, BlockPos pos) {
+    return !(world instanceof World) || ((World) world).isBlockLoaded(pos);
   }
 
   /** The reader's left for a panel facing this way: they face the panel, so it is clockwise. */
@@ -72,15 +84,60 @@ public final class WayfindingPanels {
    */
   public static BlockPos controllerOf(IBlockAccess world, BlockPos pos, Block block,
       EnumFacing facing) {
-    EnumFacing left = leftOf(facing);
-    BlockPos at = pos;
-    for (int i = 0; i < MAX_HEIGHT * 4 && joins(world, at.down(), block, facing); i++) {
-      at = at.down();
+    return new ControllerFinder(leftOf(facing), at -> joins(world, at, block, facing)).find(pos);
+  }
+
+  /**
+   * Finds the controllers of a group of cells, remembering each column's foot and each row's end,
+   * so the cells of a panel do not each walk the whole of it.
+   */
+  static final class ControllerFinder {
+
+    private final EnumFacing left;
+    private final Predicate<BlockPos> joined;
+    private final Map<BlockPos, BlockPos> feet = new HashMap<>();
+    private final Map<BlockPos, BlockPos> ends = new HashMap<>();
+
+    /**
+     * Creates a finder.
+     *
+     * @param left   the reader's left
+     * @param joined whether a position holds a cell that joins the others
+     */
+    ControllerFinder(EnumFacing left, Predicate<BlockPos> joined) {
+      this.left = left;
+      this.joined = joined;
     }
-    for (int i = 0; i < MAX_WIDTH * 4 && joins(world, at.offset(left), block, facing); i++) {
-      at = at.offset(left);
+
+    BlockPos find(BlockPos cell) {
+      BlockPos foot = walk(cell, EnumFacing.DOWN, MAX_HEIGHT * 4, feet);
+      return walk(foot, left, MAX_WIDTH * 4, ends);
     }
-    return at;
+
+    private BlockPos walk(BlockPos from, EnumFacing direction, int limit,
+        Map<BlockPos, BlockPos> known) {
+      List<BlockPos> path = new ArrayList<>();
+      BlockPos at = from;
+      BlockPos end = known.get(at);
+      while (end == null) {
+        if (path.size() >= limit) {
+          // too far to be in a panel, and no end to remember for the cells passed on the way
+          return at;
+        }
+        path.add(at);
+        BlockPos next = at.offset(direction);
+        if (joined.test(next)) {
+          at = next;
+          end = known.get(at);
+        } else {
+          end = at;
+        }
+      }
+      for (BlockPos passed : path) {
+        known.put(passed, end);
+      }
+      return end;
+    }
   }
 
   /** How many cells the controller's row has, from the controller to the reader's right. */
@@ -182,13 +239,15 @@ public final class WayfindingPanels {
     }
     EnumFacing right = left.getOpposite();
     Map<BlockPos, int[]> sizes = new HashMap<>();
+    ControllerFinder controllers = new ControllerFinder(left,
+        at -> seen.contains(at) || joins(world, at, block, facing));
     for (BlockPos at : cells) {
       TileEntity te = world.getTileEntity(at);
       if (!(te instanceof AbstractTileEntityWayfindingPanel)) {
         continue;
       }
       AbstractTileEntityWayfindingPanel cell = (AbstractTileEntityWayfindingPanel) te;
-      BlockPos controller = controllerOf(world, at, block, facing);
+      BlockPos controller = controllers.find(at);
       int[] size = sizes.computeIfAbsent(controller, c -> new int[]{
           widthFrom(world, c, block, facing), heightFrom(world, c, block, facing)});
       int col = (at.getX() - controller.getX()) * right.getXOffset()
@@ -238,7 +297,8 @@ public final class WayfindingPanels {
 
   /**
    * The mount a panel is drawn with: its own, or for {@link WayfindingMount#AUTO} a wall when the
-   * controller has a solid face behind it, else hung.
+   * controller has a solid face behind it, else hung (as it is while the chunk behind is not
+   * loaded).
    *
    * @param world      the world (a chunk cache, on the client)
    * @param controller the panel's controller
@@ -252,6 +312,9 @@ public final class WayfindingPanels {
       return mount;
     }
     BlockPos behind = controller.offset(facing.getOpposite());
+    if (!isReadable(world, behind)) {
+      return WayfindingMount.HUNG;
+    }
     IBlockState state = world.getBlockState(behind);
     return state.getBlockFaceShape(world, behind, facing) == BlockFaceShape.SOLID
         ? WayfindingMount.WALL : WayfindingMount.HUNG;

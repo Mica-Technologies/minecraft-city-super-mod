@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
+import javax.annotation.Nullable;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -17,7 +19,7 @@ import net.minecraft.world.World;
  * Throwing {@link IndexOutOfBoundsException} from {@code fromBytes} is the correct failure
  * mode — netty/FML treats the packet as malformed and disconnects the sender.</p>
  *
- * <p>Validation helpers ({@link #canPlayerReach}, {@link #isOperatorOrCreative}) implement the
+ * <p>Validation helpers ({@link #canPlayerReach}, {@link #mayEdit}, {@link #isOperatorOrCreative}) implement the
  * standard server-side checks every client-to-server block-targeting packet handler must run
  * before mutating world state. See the security review in
  * {@code assets/docs/agent_progress/PERFORMANCE_IMPROVEMENT_PLAN.md} (§16).</p>
@@ -77,6 +79,59 @@ public final class CsmPacketUtils {
   }
 
   /**
+   * Writes a string the way {@link #readBoundedString} reads it: an int byte count, then the UTF-8
+   * bytes. Text over the limit is cut as {@link #truncateUtf8} does, so a reader with the same
+   * limit always accepts it.
+   *
+   * @param buf      the buffer to write to
+   * @param value    the text; {@code null} is written as an empty string
+   * @param maxBytes the limit the reader uses, in bytes
+   */
+  public static void writeBoundedString(ByteBuf buf, @Nullable String value, int maxBytes) {
+    byte[] bytes = truncateUtf8(value, maxBytes).getBytes(StandardCharsets.UTF_8);
+    buf.writeInt(bytes.length);
+    buf.writeBytes(bytes);
+  }
+
+  /**
+   * Cuts a string to at most {@code maxBytes} of UTF-8, always between whole characters.
+   *
+   * @param value    the text; {@code null} gives an empty string
+   * @param maxBytes the most bytes the result may take when encoded as UTF-8
+   *
+   * @return {@code value} itself if it fits, otherwise its longest start that does
+   */
+  public static String truncateUtf8(@Nullable String value, int maxBytes) {
+    if (value == null) {
+      return "";
+    }
+    int bytes = 0;
+    int end = 0;
+    while (end < value.length()) {
+      int codePoint = value.codePointAt(end);
+      bytes += utf8Length(codePoint);
+      if (bytes > maxBytes) {
+        return value.substring(0, end);
+      }
+      end += Character.charCount(codePoint);
+    }
+    return value;
+  }
+
+  private static int utf8Length(int codePoint) {
+    if (codePoint < 0x80) {
+      return 1;
+    }
+    if (codePoint < 0x800) {
+      return 2;
+    }
+    if (codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE) {
+      return 1; // half a pair on its own is encoded as '?'
+    }
+    return codePoint < 0x10000 ? 3 : 4;
+  }
+
+  /**
    * Reads an int element count for a length-prefixed list, rejecting negative, oversized, or
    * lying counts before the caller allocates a collection sized to it.
    *
@@ -125,14 +180,34 @@ public final class CsmPacketUtils {
   }
 
   /**
-   * Checks whether the player is a level-2 operator or in creative mode. Used to gate
-   * infrastructure configuration packets whose GUIs are op/creative-gated in-world.
+   * Checks whether the player may change the block at {@code pos} via a packet: everything
+   * {@link #canPlayerReach} asks, and also that the player is not a spectator, may build (which
+   * adventure mode does not allow), and that the position is outside spawn protection and inside
+   * the world border. Use this for packets that change a block's settings, and
+   * {@link #canPlayerReach} for things any visitor may use, such as paying at a machine.
+   *
+   * <p>It posts no Forge events, so it does not ask claim mods.</p>
    *
    * @param player the sending player
+   * @param pos    the targeted block position
+   *
+   * @return true if the handler may change the block
+   */
+  public static boolean mayEdit(EntityPlayerMP player, BlockPos pos) {
+    return canPlayerReach(player, pos) && !player.isSpectator()
+        && player.capabilities.allowEdit && player.world.isBlockModifiable(player, pos);
+  }
+
+  /**
+   * Checks whether the player is a level-2 operator or in creative mode. Used to gate
+   * infrastructure configuration packets whose GUIs are op/creative-gated in-world, and the clicks
+   * and tools that change the same settings.
+   *
+   * @param player the player
    *
    * @return true if the player is an operator or in creative mode
    */
-  public static boolean isOperatorOrCreative(EntityPlayerMP player) {
+  public static boolean isOperatorOrCreative(EntityPlayer player) {
     return player != null && (player.canUseCommand(2, "") || player.isCreative());
   }
 }

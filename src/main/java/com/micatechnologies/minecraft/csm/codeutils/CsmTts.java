@@ -37,6 +37,12 @@ public class CsmTts {
   };
 
   /**
+   * How much a server may make this client say: enough for a few modules and bells going off
+   * together, which the engine then speaks one after another.
+   */
+  private static final CsmRateLimit FROM_SERVER = new CsmRateLimit(4, 5_000L);
+
+  /**
    * The registered speech engine, or {@code null} when the Text to Speech module is not
    * installed. Volatile because the module registers it on the main thread and speech runs on
    * its own threads.
@@ -233,6 +239,24 @@ public class CsmTts {
 
     // Ready, or still loading: a loading engine holds the message and speaks it when it is.
     ttsEngine.say(message, voice);
+  }
+
+  /**
+   * Says a message a server sent, as {@link #say(String, String)} does, unless too many have come
+   * in the last few seconds: the synthesizer is the player's, so a server may not flood it. Call
+   * it on the client thread.
+   *
+   * @param message the text to speak
+   * @param voice   the id of the voice to speak it in
+   *
+   * @since 2026.12
+   */
+  public static void sayFromServer(String message, String voice) {
+    if (FROM_SERVER.allow(System.currentTimeMillis())) {
+      say(message, voice);
+    } else {
+      trace("TOO-MANY", message);
+    }
   }
 
   /**

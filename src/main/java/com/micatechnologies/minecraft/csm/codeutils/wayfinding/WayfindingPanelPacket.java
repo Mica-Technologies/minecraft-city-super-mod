@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
- * A wayfinding panel's whole sign, sent from its editor on every change, as the sign's own NBT
+ * A wayfinding panel's whole sign, sent from its editor as it changes, as the sign's own NBT
  * ({@link WayfindingSign#write}). The server reads it as it reads a {@code /blockdata}: every
  * string cleaned, every enum by id, every number clamped. Core's channel.
  *
@@ -63,8 +63,8 @@ public class WayfindingPanelPacket implements IMessage {
   }
 
   /**
-   * Applies the edit, if the player can reach the cell named and may change blocks there (not in
-   * adventure mode, not inside spawn protection). The sign is written to every cell of the panel
+   * Applies the edit, if the player can reach the cell named and may change blocks there
+   * ({@link CsmPacketUtils#mayEdit}). The sign is written to every cell of the panel
    * ({@link WayfindingPanels#applyToPanel}).
    */
   public static class Handler implements IMessageHandler<WayfindingPanelPacket, IMessage> {
@@ -78,13 +78,10 @@ public class WayfindingPanelPacket implements IMessage {
       }
       player.server.addScheduledTask(() -> {
         BlockPos target = message.pos;
-        if (!CsmPacketUtils.canPlayerReach(player, target) || !player.capabilities.allowEdit) {
+        if (!CsmPacketUtils.mayEdit(player, target)) {
           return;
         }
         World world = player.world;
-        if (!world.isBlockModifiable(player, target)) {
-          return;
-        }
         IBlockState state = world.getBlockState(target);
         TileEntity te = world.getTileEntity(target);
         if (!(state.getBlock() instanceof AbstractBlockWayfindingPanel)

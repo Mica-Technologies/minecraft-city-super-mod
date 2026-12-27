@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import com.google.common.collect.MapMaker;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.CsmConstants;
 import java.io.BufferedReader;
@@ -90,8 +91,12 @@ public final class CsmEmissiveOverlay {
   /** Each base sprite's companion, filled when the atlas is stitched. */
   private static final Map<TextureAtlasSprite, TextureAtlasSprite> COMPANIONS =
       new ConcurrentHashMap<>();
-  /** Each base quad's overlay, made the first time the quad is drawn. */
-  private static final Map<BakedQuad, BakedQuad> OVERLAYS = new ConcurrentHashMap<>();
+  /**
+   * Each base quad's overlay, made the first time the quad is drawn. Keyed by the quad itself,
+   * weakly, so a model that is dropped and baked again takes its old overlays with it. An overlay
+   * must never refer to its base quad, or the entry would keep itself alive.
+   */
+  private static final Map<BakedQuad, BakedQuad> OVERLAYS = new MapMaker().weakKeys().makeMap();
   /** Blocks already named in the log as drawn in the solid pass. */
   private static final Set<Block> SOLID_NAMED = ConcurrentHashMap.newKeySet();
 

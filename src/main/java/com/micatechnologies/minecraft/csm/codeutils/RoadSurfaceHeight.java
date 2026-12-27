@@ -5,7 +5,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 
 /**
  * Resolves the height of the surface a block is standing on, so that a block placed in the cell
@@ -235,34 +234,32 @@ public final class RoadSurfaceHeight {
   }
 
   /**
-   * Redraws a settling block when the surface beneath it changes.
+   * Whether a block is drawn at a height read from what is under it, so that a change down there
+   * moves it: a device or marking on a road, or a small piece on a desk.
    *
-   * <p>The offset is read from a neighbour, so a change to that neighbour marks the neighbour's
-   * chunk section for a rebuild and not the settling block's. The two are usually the same
-   * section, but a device standing on the top block of one is not, which is exactly the case that
-   * would be missed.</p>
+   * @param block the block
    *
-   * <p>Only a change directly below matters, so the column check is what keeps this from
-   * redrawing on every unrelated neighbour update. The range covers one block either side, which
-   * carries the update along a stack of settling blocks.</p>
+   * @return {@code true} if it settles onto what is under it
    *
-   * @param world   the world the block is in
-   * @param pos     the position of the settling block
-   * @param fromPos the position of the neighbour that changed
-   *
-   * @since 1.0
+   * @since 2026.12
    */
-  public static void markSurfaceRenderUpdate(World world, BlockPos pos, BlockPos fromPos) {
-    if (world == null || pos == null || fromPos == null) {
-      return;
-    }
-    if (fromPos.getX() != pos.getX() || fromPos.getZ() != pos.getZ()
-        || fromPos.getY() >= pos.getY()) {
-      return;
-    }
-    // Up to the device standing on a full stack of markings, which reads its height from a road
-    // that is not its neighbour.
-    world.markBlockRangeForRenderUpdate(pos.down(), pos.up(MAX_MARKING_LAYERS));
+  static boolean isSettling(Block block) {
+    return block instanceof ICsmRoadSurfaceAware || block instanceof ICsmRoadMarking
+        || block instanceof ICsmSurfaceRested;
+  }
+
+  /**
+   * Whether a stack on the surface at height {@code y} reaches a section above that of its first
+   * block, which the game does not redraw when the surface changes.
+   *
+   * @param y the height of the surface block
+   *
+   * @return {@code true} if some block of a full stack is in a higher section than its first
+   *
+   * @since 2026.12
+   */
+  static boolean isStackInNextSection(int y) {
+    return (y + 1) >> 4 != (y + 1 + MAX_MARKING_LAYERS) >> 4;
   }
 
   /**

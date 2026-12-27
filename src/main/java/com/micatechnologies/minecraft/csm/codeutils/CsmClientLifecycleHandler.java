@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -25,6 +26,35 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 @SideOnly(Side.CLIENT)
 public class CsmClientLifecycleHandler {
+
+  /** How many times the block atlas has been stitched. */
+  private static int atlasGeneration;
+
+  /**
+   * A number that changes each time the block atlas is stitched (a resource pack change, F3+T).
+   * For a renderer that keeps a baked model, a sprite or a display list of its own outside
+   * {@link CsmDisplayListCache} and {@link CsmSharedDisplayLists}: what it kept is out of date once
+   * this has changed.
+   *
+   * @return the atlas generation
+   */
+  public static int getAtlasGeneration() {
+    return atlasGeneration;
+  }
+
+  /**
+   * Releases every cached display list when the block atlas is stitched: the sprites may have
+   * moved, and a compiled list keeps the old texture coordinates. Fires on the client thread, which
+   * owns the GL context.
+   *
+   * @param event the stitch event
+   */
+  @SubscribeEvent
+  public void onAtlasStitched(TextureStitchEvent.Post event) {
+    atlasGeneration++;
+    CsmDisplayListCache.clearAll();
+    CsmSharedDisplayLists.clearAll();
+  }
 
   /**
    * Clears all client-side static caches on disconnect. The event fires on the netty thread,

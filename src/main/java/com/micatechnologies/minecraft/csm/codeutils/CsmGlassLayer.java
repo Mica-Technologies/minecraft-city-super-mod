@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.util.BlockRenderLayer;
 
 /**
@@ -35,6 +37,12 @@ public final class CsmGlassLayer {
       "blocks/technology/rack/door_mesh",         // a server cabinet's perforated door
       "blocks/transit/platforms/bag",             // the platform litter bin's clear bag
   };
+
+  /**
+   * The answers given so far, by sprite name: asked for every face of a glass-fronted block each
+   * time its chunk is drawn again, and a name's answer never changes.
+   */
+  private static final Map<String, Boolean> KNOWN = new ConcurrentHashMap<>();
 
   private CsmGlassLayer() {
   }
@@ -76,6 +84,7 @@ public final class CsmGlassLayer {
    * @return whether the face belongs to the pass
    */
   public static boolean belongsIn(String spriteName, BlockRenderLayer layer) {
-    return isGlass(spriteName) == (layer == BlockRenderLayer.TRANSLUCENT);
+    return KNOWN.computeIfAbsent(spriteName, CsmGlassLayer::isGlass)
+        == (layer == BlockRenderLayer.TRANSLUCENT);
   }
 }

@@ -123,6 +123,48 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
   }
 
   /**
+   * Whether this block leaves free space in its cell although it answers {@code true} to
+   * {@link #getBlockIsFullCube(IBlockState)}: a pole, a signal head, a wire. Such a block keeps
+   * what being a full cube gives it (torches stand on it, signals mount to it, redstone passes
+   * through it), but it must not push players out of its cell, suffocate them or shade the blocks
+   * round it, which vanilla does to anything it takes for a solid cube.
+   *
+   * @param state the block state
+   *
+   * @return {@code true} if a player can be in this block's cell
+   */
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return false;
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public boolean isNormalCube(IBlockState state) {
+    return !leavesRoomInCell(state) && super.isNormalCube(state);
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public boolean isBlockNormalCube(IBlockState state) {
+    return !leavesRoomInCell(state) && super.isBlockNormalCube(state);
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public boolean causesSuffocation(IBlockState state) {
+    return !leavesRoomInCell(state) && super.causesSuffocation(state);
+  }
+
+  /** Whether redstone passes through: as vanilla asks it, whatever room the block leaves. */
+  @Override
+  @SuppressWarnings("deprecation")
+  public boolean shouldCheckWeakPower(IBlockState state, IBlockAccess world, BlockPos pos,
+      EnumFacing side) {
+    return leavesRoomInCell(state) ? super.isNormalCube(state)
+        : super.shouldCheckWeakPower(state, world, pos, side);
+  }
+
+  /**
    * Overridden method from {@link Block} which retrieves the bounding box of the block from
    * {@link #getBlockBoundingBox(IBlockState, IBlockAccess, BlockPos)}.
    *

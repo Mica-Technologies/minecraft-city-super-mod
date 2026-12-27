@@ -9,11 +9,10 @@ import net.minecraft.world.IBlockAccess;
  * at the bottom of its own cell: a computer, a monitor, a keyboard or a radio set on a reception
  * desk. How far it drops, and onto what, comes from {@link CsmSurfaceRest}.
  *
- * <p>As with {@link ICsmRoadSurfaceAware}, three things must agree: the block's
- * {@code getOffset} (its drawing), its bounding box (selection and collision) and its
- * {@code neighborChanged} (a redraw when what is under it changes, through
- * {@link RoadSurfaceHeight#markSurfaceRenderUpdate}). A block that draws with a tile entity
- * renderer must apply the offset there too.</p>
+ * <p>As with {@link ICsmRoadSurfaceAware}, two things must agree: the block's
+ * {@code getOffset} (its drawing) and its bounding box (selection and collision). A block that draws
+ * with a tile entity renderer must apply the offset there too. The client redraws it when what is
+ * under it changes.</p>
  *
  * @version 1.0
  * @since 2026.12

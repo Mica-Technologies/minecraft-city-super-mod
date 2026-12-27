@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.ChunkCache;
 import net.minecraft.world.IBlockAccess;
@@ -364,6 +365,39 @@ public class BlockUtils {
       default:
         return direction.getOpposite();
     }
+  }
+
+  /** How thick a slab {@link #clipToBlock} leaves of a box that lies outside its block, blocks. */
+  private static final double MIN_CLICK_DEPTH = 0.125;
+
+  /**
+   * Clips a bounding box to its own block, for a block whose model reaches into its neighbours:
+   * the ray trace then only ever hits it inside the cell the game asked about. A box wholly outside
+   * the cell along an axis (a head pushed back onto a pole) becomes a thin slab against the face it
+   * is nearest to, so the block can still be clicked and broken.
+   *
+   * @param box the box, relative to the block's own corner
+   *
+   * @return the part of it inside the block, never empty
+   */
+  public static AxisAlignedBB clipToBlock(AxisAlignedBB box) {
+    return new AxisAlignedBB(
+        clipMin(box.minX, box.maxX), clipMin(box.minY, box.maxY), clipMin(box.minZ, box.maxZ),
+        clipMax(box.minX, box.maxX), clipMax(box.minY, box.maxY), clipMax(box.minZ, box.maxZ));
+  }
+
+  private static double clipMin(double min, double max) {
+    if (max <= 0.0) {
+      return 0.0;
+    }
+    return min >= 1.0 ? 1.0 - MIN_CLICK_DEPTH : Math.max(0.0, min);
+  }
+
+  private static double clipMax(double min, double max) {
+    if (max <= 0.0) {
+      return MIN_CLICK_DEPTH;
+    }
+    return min >= 1.0 ? 1.0 : Math.min(1.0, max);
   }
 
   /**

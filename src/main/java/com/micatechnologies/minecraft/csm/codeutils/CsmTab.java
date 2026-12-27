@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import com.micatechnologies.minecraft.csm.CsmRegistry;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -446,9 +447,9 @@ public abstract class CsmTab {
   /**
    * Loads the named class and checks that it is the expected kind of tab element.
    *
-   * <p>A failure here is logged rather than thrown: the mod is installed, so the class should be
-   * present, but one missing creative-tab entry is a far better outcome than a crash at
-   * pre-initialization.</p>
+   * <p>A failure here is noted rather than thrown at once, so that one start reports every broken
+   * entry; Core stops the load when all the tabs have been built. The mod is installed at this
+   * very version, so the class should be present.</p>
    *
    * @param className                 the fully-qualified name of the class to load
    * @param expectedType              the type the class must be assignable to
@@ -467,6 +468,7 @@ public abstract class CsmTab {
     } catch (ClassNotFoundException | ClassCastException e) {
       fmlPreInitializationEvent.getModLog()
           .error("Error loading tab element class: {}", className, e);
+      CsmRegistry.reportFailure(className, e);
       return null;
     }
   }
@@ -524,6 +526,7 @@ public abstract class CsmTab {
     } catch (Exception e) {
       fmlPreInitializationEvent.getModLog()
           .error("Error initializing tab element: {}", entryClass.getName(), e);
+      CsmRegistry.reportFailure(entryClass.getName(), e);
     }
     return null;
   }

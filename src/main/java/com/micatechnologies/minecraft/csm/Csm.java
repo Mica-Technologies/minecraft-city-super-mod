@@ -31,12 +31,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.block.Block;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -49,7 +47,6 @@ import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
@@ -176,10 +173,6 @@ public class Csm {
       // on the order Forge loads them in.
       logger.info("Registering network message(s)");
       CsmNetwork.CORE.registerMessage(
-          CitySuperModVariables.WorldSavedDataSyncMessageHandler.class,
-          CitySuperModVariables.WorldSavedDataSyncMessage.class, Side.SERVER,
-          Side.CLIENT);
-      CsmNetwork.CORE.registerMessage(
           com.micatechnologies.minecraft.csm.materials.CsmFabricateHandler.class,
           com.micatechnologies.minecraft.csm.materials.CsmFabricatePacket.class, Side.SERVER);
       CsmNetwork.CORE.registerMessage(
@@ -193,6 +186,7 @@ public class Csm {
       progressBar.step("Building Blocks and Items");
       logger.info("Building mod tabs and elements");
       CsmTab.initTabs(event);
+      CsmRegistry.throwOnFailures("blocks and items");
       logger.info("Finished building mod tabs and elements");
 
       // Call pre-initialization of the proxy (client or server/common)
@@ -210,11 +204,19 @@ public class Csm {
       logger.error("Error during pre-initialization", e);
       throw new RuntimeException("CSM pre-initialization failed", e);
     } finally {
-      try {
-        ProgressManager.pop(progressBar);
-      } catch (Exception ignored) {
-        // Progress bar may be incomplete if an error occurred above
-      }
+      popQuietly(progressBar);
+    }
+  }
+
+  /**
+   * Closes a loading bar. One whose steps were cut short by an error cannot be popped, and saying
+   * so would hide the error that is already on its way out.
+   */
+  private static void popQuietly(ProgressManager.ProgressBar progressBar) {
+    try {
+      ProgressManager.pop(progressBar);
+    } catch (RuntimeException ignored) {
+      // the bar is unfinished because an error stopped the phase; that error is the one to show
     }
   }
 
@@ -275,8 +277,10 @@ public class Csm {
           classByName.put(tileEntityName, tileEntityClass);
         } catch (Exception e) {
           logger.error("Failed to register tile entity for block: {}", tileEntityProvider, e);
+          CsmRegistry.reportFailure("tile entity of " + tileEntityProvider, e);
         }
       });
+      CsmRegistry.throwOnFailures("tile entities");
       logger.info("Finished registering tile entities");
       progressBar.step("Tile Entity Registration");
 
@@ -299,8 +303,9 @@ public class Csm {
       progressBar.step("Initialization Complete");
     } catch (Exception e) {
       logger.error("Error during initialization", e);
+      throw new RuntimeException("CSM initialization failed", e);
     } finally {
-      ProgressManager.pop(progressBar);
+      popQuietly(progressBar);
     }
   }
 
@@ -355,8 +360,9 @@ public class Csm {
       progressBar.step("Post-Initialization Complete");
     } catch (Exception e) {
       logger.error("Error during post-initialization", e);
+      throw new RuntimeException("CSM post-initialization failed", e);
     } finally {
-      ProgressManager.pop(progressBar);
+      popQuietly(progressBar);
     }
   }
 
@@ -538,52 +544,6 @@ public class Csm {
           .name(CsmConstants.MOD_NAMESPACE + "." + e.name)
           .tracker(e.trackingRange, e.updateFrequency, e.sendsVelocityUpdates)
           .build());
-    }
-  }
-
-  /**
-   * Handles the player log in event by sending the player the mod's world and map data.
-   *
-   * @param event the player log in event
-   *
-   * @see PlayerEvent.PlayerLoggedInEvent
-   * @see Mod.EventBusSubscriber
-   * @since 1.0.0
-   */
-  @SubscribeEvent
-  public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-    if (!event.player.world.isRemote) {
-      WorldSavedData mapdata = CitySuperModVariables.MapVariables.get(event.player.world);
-      WorldSavedData worlddata = CitySuperModVariables.WorldVariables.get(event.player.world);
-      if (mapdata != null) {
-        CsmNetwork.CORE.sendTo(new CitySuperModVariables.WorldSavedDataSyncMessage(0, mapdata),
-            (EntityPlayerMP) event.player);
-      }
-      if (worlddata != null) {
-        CsmNetwork.CORE.sendTo(new CitySuperModVariables.WorldSavedDataSyncMessage(1, worlddata),
-            (EntityPlayerMP) event.player);
-      }
-    }
-  }
-
-  /**
-   * Handles the player changed dimension event by sending the player the mod's world data.
-   *
-   * @param event the player changed dimension event
-   *
-   * @see PlayerEvent.PlayerChangedDimensionEvent
-   * @see Mod.EventBusSubscriber
-   * @since 1.0.0
-   */
-  @SubscribeEvent
-  public void onPlayerChangedDimension(
-      net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent event) {
-    if (!event.player.world.isRemote) {
-      WorldSavedData worlddata = CitySuperModVariables.WorldVariables.get(event.player.world);
-      if (worlddata != null) {
-        CsmNetwork.CORE.sendTo(new CitySuperModVariables.WorldSavedDataSyncMessage(1, worlddata),
-            (EntityPlayerMP) event.player);
-      }
     }
   }
 }

@@ -202,18 +202,21 @@ public abstract class AbstractTileEntity extends TileEntity {
 
   /**
    * Helper method which marks the tile entity as dirty, and schedules a world update for the
-   * block/tile entity. This method triggers re-rendering of the block.
+   * block/tile entity. This method triggers re-rendering of the block, and the block update it
+   * queues carries the tile entity's data to the clients at the end of the tick.
    *
    * @param world            the block/tile entity's world
    * @param pos              the block/tile entity's position
    * @param state            the block/tile entity's state
-   * @param sendClientUpdate whether to send a client update packet or not
+   * @param sendClientUpdate whether the clients need the data; it is sent either way
    */
   public void markDirtySync(World world, BlockPos pos, IBlockState state,
       boolean sendClientUpdate) {
     world.markBlockRangeForRenderUpdate(pos, pos);
     world.notifyBlockUpdate(pos, state, state, Constants.BlockFlags.DEFAULT);
-    markDirtySync(world, pos, sendClientUpdate);
+    // The block update above already queues this tile entity's data: the chunk map sends it with the
+    // tick's block changes. Sending it here too would send it twice and rebuild the section twice.
+    markDirtySync(world, pos, false);
   }
 
 
