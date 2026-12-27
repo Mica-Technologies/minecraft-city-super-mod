@@ -72,11 +72,11 @@ module a block ended up in.
 | [BlockItemIntegrityTool](docs/BlockItemIntegrityTool.md) | Deep integrity verification of all blocks, items, models, textures, sounds, and lang entries | `Check Block Item Integrity` |
 | [ForgeBlockstateValidator](docs/ForgeBlockstateValidator.md) | Validates all Forge blockstates for correct structure, model refs, and texture refs | `Validate Forge Blockstates` |
 | [TextureUsageAuditTool](docs/TextureUsageAuditTool.md) | Traces full blockstate→model→texture chain to find unused/missing textures | `Audit Texture Usage` |
-| [RegistryConsistencyTool](docs/RegistryConsistencyTool.md) | Cross-references Java classes, blockstates, models, and lang entries for consistency | `Check Registry Consistency` |
-| [ResourceUsageDetectionTool](docs/ResourceUsageDetectionTool.md) | Interactive GUI tool to check if a specific resource is used in the mod | — |
-| [BoundingBoxExtractionTool](docs/BoundingBoxExtractionTool.md) | Extracts and calculates bounding boxes from shared model JSON files | `Extract Bounding Boxes` |
+| [RegistryConsistencyTool](docs/RegistryConsistencyTool.md) | Cross-references registered blocks and items, blockstates, models, and lang entries for consistency | `Check Registry Consistency` |
+| [ResourceUsageDetectionTool](docs/ResourceUsageDetectionTool.md) | Lists every resource nothing in the mod refers to | — |
+| [BoundingBoxExtractionTool](docs/BoundingBoxExtractionTool.md) | Calculates bounding boxes from shared model JSON files; writes them into the blocks named after `--write`, and only those | `Extract Bounding Boxes` |
 | [BatchRenameTool](docs/BatchRenameTool.md) | Batch rename files and their contents using configurable replacement rules | `Process Batch Rename` |
-| LangFileSortTool | Alphabetically sorts every `.lang` file in every source tree, each in place | `Sort Lang File(s)` |
+| LangFileSortTool | Sorts every `.lang` file in every source tree by key, each in place; comments stay above their entry | `Sort Lang File(s)` |
 | SignModTool | Updates traffic sign blockstate files with 8-directional rotation variants | — |
 | [DynmapRenderdataTool](docs/DynmapRenderdataTool.md) | Generates Dynmap renderdata files (`csm-models.txt`, `csm-texture.txt`) for the Dynmap web map plugin | `Generate Dynmap Renderdata` |
 
@@ -101,6 +101,7 @@ These are kept for historical reference but are no longer actively used.
 ## Usage
 
 Each tool expects a single command-line argument: the path to the mod's root development directory.
+A tool that cannot start or does not finish exits with status 2.
 
 ```bash
 # Example: Run the BlockItemIntegrityTool
@@ -125,6 +126,6 @@ Some tools use dedicated input/output directories:
 See `docs/` for detailed documentation on individual tools:
 
 - [BlockItemIntegrityTool](docs/BlockItemIntegrityTool.md) — The most comprehensive tool; verifies the full resource chain
-- [ResourceUsageDetectionTool](docs/ResourceUsageDetectionTool.md) — Interactive resource usage checking
+- [ResourceUsageDetectionTool](docs/ResourceUsageDetectionTool.md) — Unused resources, by type
 - [BoundingBoxExtractionTool](docs/BoundingBoxExtractionTool.md) — Model bounding box extraction and rounding
 - [BatchRenameTool](docs/BatchRenameTool.md) — Batch file and content renaming

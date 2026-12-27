@@ -39,6 +39,9 @@ Exit status 1 if the candidate set has a plain-named reference, new since the ba
 the mappings rename. Without the mappings (``--mappings``, by default looked up in the Gradle
 cache) every new plain-named reference fails, as before. Pass release jars only: a ``-dev`` jar
 carries MCP names by design, and is flagged if given.
+
+``--baseline`` may be left out when the mappings are there: every plain-named reference they rename
+is then a gap, which is how the pull request and release builds run this.
 """
 
 import argparse
@@ -154,11 +157,18 @@ def collect(javap, jars, label):
     return refs
 
 
-# Members Forge patches into a Minecraft class. They are in no MCP-to-SRG table, so the owner
-# lookup below finds nothing and the name lookup would match an unrelated renamed member of the
-# same name and descriptor (TileEntity.onLoad against Chunk.onLoad, func_76631_c).
-FORGE_ADDED = {
+# Members Forge patches into a Minecraft class, or that it inherits from a JDK one. They are in no
+# MCP-to-SRG table, so the owner lookup below finds nothing and the name lookup would match an
+# unrelated renamed member of the same name and descriptor (TileEntity.onLoad against
+# Chunk.onLoad, func_76631_c). A name this check newly reports belongs here only if the class
+# itself, in the Forge sources, shows that nothing renames it.
+NEVER_RENAMED = {
     ("net/minecraft/tileentity/TileEntity", "onLoad", "()V"),
+    ("net/minecraft/client/settings/KeyBinding", "getDisplayName", "()Ljava/lang/String;"),
+    ("net/minecraft/inventory/Slot", "getSlotIndex", "()I"),
+    ("net/minecraft/world/WorldProvider", "getDimension", "()I"),
+    ("net/minecraft/client/resources/IResource", "close", "()V"),  # java.io.Closeable
+    ("net/minecraft/util/NonNullList", "isEmpty", "()Z"),          # java.util.AbstractList
 }
 
 
@@ -173,7 +183,7 @@ def is_renamed(owner, name, uses, renamed):
     for kind, desc in uses:
         if kind == "Field" and declared.get((owner, name), name in fields):
             return True
-        if kind != "Field" and (owner, name, desc) in FORGE_ADDED:
+        if kind != "Field" and (owner, name, desc) in NEVER_RENAMED:
             continue
         if kind != "Field" and declared.get((owner, name, desc), (name, desc) in methods):
             return True
@@ -192,8 +202,9 @@ def show(title, keys):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--baseline", nargs="+", required=True, metavar="JAR",
-                        help="known-good release jars, normally the previous release")
+    parser.add_argument("--baseline", nargs="+", default=[], metavar="JAR",
+                        help="known-good release jars, normally the previous release; without "
+                             "them every gap is reported, and the mappings are required")
     parser.add_argument("--candidate", nargs="+", required=True, metavar="JAR",
                         help="the release jars to check")
     parser.add_argument("--mappings", default=DEFAULT_MAPPINGS, metavar="SRG",
@@ -206,12 +217,15 @@ def main(argv=None):
         renamed = load_renamed(args.mappings)
         print("mappings  {0}: {1} renamed fields, {2} renamed methods"
               .format(args.mappings, len(renamed[0]), len(renamed[2])))
+    elif not args.baseline:
+        parser.error("no mappings at {0}, and no --baseline to compare with"
+                     .format(args.mappings))
     else:
         print("warning: no mappings at {0}; every new plain-named reference counts as a gap"
               .format(args.mappings))
 
     javap = find_javap()
-    baseline = collect(javap, expand(args.baseline), "baseline")
+    baseline = (collect(javap, expand(args.baseline), "baseline") if args.baseline else {})
     candidate = collect(javap, expand(args.candidate), "candidate")
 
     new = sorted(k for k in candidate if k not in baseline)

@@ -9,12 +9,17 @@ import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmLayout;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmToolUtility;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -40,19 +45,15 @@ public class BoundingBoxExtractionTool {
 
   // ==================== Configuration Constants ====================
 
-  /**
-   * When true, the tool writes generated bounding box methods directly into block Java source
-   * files, replacing existing getBlockBoundingBox() implementations. When false (default), the
-   * tool only writes snippet files to the output directory (original behavior).
-   */
-  private static final boolean WRITE_BACK_LIVE = true;
+  /** The argument before the registry names whose Java source is to be rewritten. */
+  private static final String WRITE_ARGUMENT = "--write";
 
   /**
-   * When true (and WRITE_BACK_LIVE is also true), the tool will add a new getBlockBoundingBox()
-   * method to block classes that don't already have one. When false, blocks without an existing
-   * method are skipped. This allows covering all calculable bounding boxes in the mod.
+   * The blocks whose bounding box is written into their Java source. Empty unless
+   * {@link #WRITE_ARGUMENT} was given, and then only the snippet files are written: most hand-made
+   * boxes in the mod are better than the ones calculated here.
    */
-  private static final boolean ADD_NEW_METHODS = true;
+  private static final Set<String> blocksToWrite = new TreeSet<>();
 
   /**
    * The default bounding box variant to use when no override is specified.
@@ -107,8 +108,23 @@ public class BoundingBoxExtractionTool {
 
   // ==================== Main Entry Point ====================
 
+  /**
+   * Runs the tool.
+   *
+   * @param args the repository root, then optionally {@code --write} and the registry names of the
+   *             blocks to write the calculated box into
+   */
   public static void main(String[] args) {
-    CsmToolUtility.doToolExecuteWrapped("CSM Bounding Box Extractor Tool", args,
+    String[] toolArgs = args;
+    if (args.length > 1 && args[1].equals(WRITE_ARGUMENT)) {
+      if (args.length == 2) {
+        System.err.println(WRITE_ARGUMENT + " needs the registry names of the blocks to write.");
+        System.exit(CsmToolUtility.EXIT_TOOL_FAILED);
+      }
+      blocksToWrite.addAll(Arrays.asList(args).subList(2, args.length));
+      toolArgs = new String[]{args[0]};
+    }
+    CsmToolUtility.doToolExecuteWrapped("CSM Bounding Box Extractor Tool", toolArgs,
         (devEnvironmentPath) -> {
           CsmLayout layout = new CsmLayout(devEnvironmentPath);
           File outputDir = new File(devEnvironmentPath, OUTPUT_PATH);
@@ -131,7 +147,7 @@ public class BoundingBoxExtractionTool {
           }
 
           Map<String, File> registryToJavaFile = null;
-          if (WRITE_BACK_LIVE) {
+          if (!blocksToWrite.isEmpty()) {
             registryToJavaFile = buildRegistryToJavaFileMap(layout);
             System.out.println(
                 "Mapped " + registryToJavaFile.size() + " block registry names to Java files");
@@ -145,17 +161,20 @@ public class BoundingBoxExtractionTool {
                 modelToRegistryNames, registryToJavaFile);
           }
 
+          for (String unmatched : blocksToWrite) {
+            System.out.println("  SKIP (no blockstate names a shared model with geometry): "
+                + unmatched);
+            blocksSkipped++;
+          }
+
           // Print summary
           System.out.println("\n========================================");
           System.out.println("Bounding Box Extraction Tool Report");
           System.out.println("========================================");
           System.out.println("Models scanned: " + modelsScanned);
           System.out.println("Blocks matched: " + blocksMatched);
-          if (WRITE_BACK_LIVE) {
-            System.out.println("Java files updated: " + filesUpdated);
-          }
+          System.out.println("Java files updated: " + filesUpdated);
           System.out.println("Blocks skipped: " + blocksSkipped);
-          System.out.println("WRITE_BACK_LIVE: " + WRITE_BACK_LIVE);
           System.out.println("DEFAULT_VARIANT: " + DEFAULT_VARIANT);
           System.out.println("========================================\n");
         });
@@ -268,7 +287,7 @@ public class BoundingBoxExtractionTool {
             subsystem, modelToRegistryNames, registryToJavaFile);
       } else if (modelFile.getName().endsWith(".json")) {
         try {
-          String jsonContent = FileUtils.readFileToString(modelFile);
+          String jsonContent = Files.readString(modelFile.toPath());
           JsonObject modelJson = new Gson().fromJson(jsonContent, JsonObject.class);
 
           if (!modelJson.has("elements")) {
@@ -290,7 +309,7 @@ public class BoundingBoxExtractionTool {
           writeOutputFiles(outputFolder, modelFile.getName(), rawFrom, rawTo);
 
           // Write back to Java files if enabled
-          if (WRITE_BACK_LIVE && registryToJavaFile != null) {
+          if (registryToJavaFile != null) {
             List<String> registryNames = modelToRegistryNames.getOrDefault(modelPathFragment,
                 List.of());
             if (registryNames.isEmpty()) {
@@ -298,6 +317,9 @@ public class BoundingBoxExtractionTool {
               // parents of other models, not directly referenced by blockstates)
             } else {
               for (String registryName : registryNames) {
+                if (!blocksToWrite.remove(registryName)) {
+                  continue; // Not asked for
+                }
                 blocksMatched++;
                 File javaFile = registryToJavaFile.get(registryName);
                 if (javaFile == null) {
@@ -308,26 +330,18 @@ public class BoundingBoxExtractionTool {
                 }
                 BBoxVariant variant = selectVariant(registryName, modelName);
                 String bboxCode = generateBBoxCode(rawFrom, rawTo, variant);
-                boolean updated = writeBackToJavaFile(javaFile, bboxCode);
-                if (updated) {
+                WriteResult result = writeBackToJavaFile(javaFile, bboxCode);
+                if (result == WriteResult.NO_METHOD && addMethodToJavaFile(javaFile, bboxCode)) {
+                  result = WriteResult.WRITTEN;
+                }
+                if (result == WriteResult.WRITTEN) {
                   filesUpdated++;
-                  System.out.println("  UPDATED: " + registryName + " (" + variant + ") -> "
+                  System.out.println("  WRITTEN: " + registryName + " (" + variant + ") -> "
                       + javaFile.getName());
-                } else if (ADD_NEW_METHODS) {
-                  boolean added = addMethodToJavaFile(javaFile, bboxCode);
-                  if (added) {
-                    filesUpdated++;
-                    System.out.println("  ADDED: " + registryName + " (" + variant + ") -> "
-                        + javaFile.getName());
-                  } else {
-                    blocksSkipped++;
-                    System.out.println(
-                        "  SKIP (failed to add): " + registryName + " -> " + javaFile.getName());
-                  }
                 } else {
                   blocksSkipped++;
-                  System.out.println(
-                      "  SKIP (no existing method): " + registryName + " -> " + javaFile.getName());
+                  System.out.println("  SKIP (" + result.reason + "): " + registryName + " -> "
+                      + javaFile.getName());
                 }
               }
             }
@@ -433,19 +447,19 @@ public class BoundingBoxExtractionTool {
     // Regular
     File regularFile = new File(outputFolder, modelFileName);
     String regularCode = generateBBoxCode(rawFrom, rawTo, BBoxVariant.REGULAR);
-    FileUtils.writeStringToFile(regularFile, regularCode, false);
+    FileUtils.writeStringToFile(regularFile, regularCode, StandardCharsets.UTF_8);
 
     // Rounded
     File roundedFile = new File(outputFolder,
         modelFileName.replace(".json", "_rounded.json"));
     String roundedCode = generateBBoxCode(rawFrom, rawTo, BBoxVariant.ROUNDED);
-    FileUtils.writeStringToFile(roundedFile, roundedCode, false);
+    FileUtils.writeStringToFile(roundedFile, roundedCode, StandardCharsets.UTF_8);
 
     // Reasonable
     File reasonableFile = new File(outputFolder,
         modelFileName.replace(".json", "_reasonable.json"));
     String reasonableCode = generateBBoxCode(rawFrom, rawTo, BBoxVariant.REASONABLE);
-    FileUtils.writeStringToFile(reasonableFile, reasonableCode, false);
+    FileUtils.writeStringToFile(reasonableFile, reasonableCode, StandardCharsets.UTF_8);
   }
 
   // ==================== Write-Back to Java Source ====================
@@ -458,18 +472,37 @@ public class BoundingBoxExtractionTool {
       "@Override\\s*\\r?\\n\\s*public\\s+AxisAlignedBB\\s+getBlockBoundingBox\\s*\\([^)]*\\)\\s*\\{");
 
   /**
-   * Replaces the existing getBlockBoundingBox method in a Java source file.
-   * Uses brace-counting to correctly handle methods with switch/if/nested blocks.
-   *
-   * @return true if the method was found and replaced, false if not found.
+   * A method that only returns one box of plain numbers: what this tool writes, and the only kind
+   * it may replace. A box that depends on the state, a tile entity or a neighbour was made by hand.
    */
-  private static boolean writeBackToJavaFile(File javaFile, String newMethodCode) {
+  private static final Pattern CONSTANT_BOX_BODY = Pattern.compile(
+      "\\{\\s*return\\s+new\\s+AxisAlignedBB\\s*\\([-+0-9.eEdDfF,\\s]*\\)\\s*;\\s*\\}");
+
+  /** What became of one write. */
+  private enum WriteResult {
+    WRITTEN(""),
+    NO_METHOD("the method could not be added"),
+    NOT_CONSTANT("its box is not a single constant"),
+    FAILED("the file could not be changed");
+
+    private final String reason;
+
+    WriteResult(String reason) {
+      this.reason = reason;
+    }
+  }
+
+  /**
+   * Replaces the existing getBlockBoundingBox method in a Java source file, if all it does is
+   * return a constant box.
+   */
+  private static WriteResult writeBackToJavaFile(File javaFile, String newMethodCode) {
     try {
       String content = Files.readString(javaFile.toPath());
       Matcher matcher = BBOX_SIGNATURE_PATTERN.matcher(content);
 
       if (!matcher.find()) {
-        return false; // No existing method to replace
+        return WriteResult.NO_METHOD;
       }
 
       // Walk backwards from @Override to find optional Javadoc
@@ -504,7 +537,8 @@ public class BoundingBoxExtractionTool {
       int openBrace = matcher.end() - 1; // Position of the opening {
       int braceDepth = 1;
       int pos = openBrace + 1;
-      boolean inString = false;
+      boolean inString = false; // Or in a character literal
+      char quote = 0;
       boolean inLineComment = false;
       boolean inBlockComment = false;
 
@@ -524,7 +558,7 @@ public class BoundingBoxExtractionTool {
         } else if (inString) {
           if (c == '\\') {
             pos++; // Skip escaped character
-          } else if (c == '"') {
+          } else if (c == quote) {
             inString = false;
           }
         } else {
@@ -534,8 +568,9 @@ public class BoundingBoxExtractionTool {
           } else if (c == '/' && next == '*') {
             inBlockComment = true;
             pos++;
-          } else if (c == '"') {
+          } else if (c == '"' || c == '\'') {
             inString = true;
+            quote = c;
           } else if (c == '{') {
             braceDepth++;
           } else if (c == '}') {
@@ -547,20 +582,23 @@ public class BoundingBoxExtractionTool {
 
       if (braceDepth != 0) {
         System.err.println("  ERROR: Unbalanced braces in " + javaFile.getName());
-        return false;
+        return WriteResult.FAILED;
       }
 
       int methodEnd = pos; // Position after the closing }
+      if (!CONSTANT_BOX_BODY.matcher(content.substring(openBrace, methodEnd)).matches()) {
+        return WriteResult.NOT_CONSTANT;
+      }
 
       String updated = content.substring(0, methodStart)
-          + newMethodCode
+          + withLineEndingsOf(content, newMethodCode)
           + content.substring(methodEnd);
 
       Files.writeString(javaFile.toPath(), updated);
-      return true;
+      return WriteResult.WRITTEN;
     } catch (IOException e) {
       System.err.println("  ERROR writing to " + javaFile.getName() + ": " + e.getMessage());
-      return false;
+      return WriteResult.FAILED;
     }
   }
 
@@ -597,7 +635,7 @@ public class BoundingBoxExtractionTool {
 
       // Insert the new method before the class closing brace, with a blank line separator
       String updated = content.substring(0, lastBrace)
-          + "\r\n" + newMethodCode + "\r\n"
+          + withLineEndingsOf(content, "\r\n" + newMethodCode + "\r\n")
           + content.substring(lastBrace);
 
       Files.writeString(javaFile.toPath(), updated);
@@ -606,6 +644,11 @@ public class BoundingBoxExtractionTool {
       System.err.println("  ERROR writing to " + javaFile.getName() + ": " + e.getMessage());
       return false;
     }
+  }
+
+  /** Gives generated code the line endings of the file it goes into. */
+  private static String withLineEndingsOf(String content, String code) {
+    return content.contains("\r\n") ? code : code.replace("\r\n", "\n");
   }
 
   /**
@@ -648,7 +691,8 @@ public class BoundingBoxExtractionTool {
       importBlock.append("\r\nimport ").append(imp).append(";");
     }
 
-    return content.substring(0, lastImportEnd) + importBlock + content.substring(lastImportEnd);
+    return content.substring(0, lastImportEnd) + withLineEndingsOf(content, importBlock.toString())
+        + content.substring(lastImportEnd);
   }
 
   // ==================== Rounding Methods (Preserved from Original) ====================
@@ -778,7 +822,7 @@ public class BoundingBoxExtractionTool {
     y2 = roundToPrecision(y2, 6);
     z2 = roundToPrecision(z2, 6);
 
-    return String.format(
+    return String.format(Locale.ROOT,
         "    /**\r\n"
             + "     * Retrieves the bounding box of the block.\r\n"
             + "     *\r\n"

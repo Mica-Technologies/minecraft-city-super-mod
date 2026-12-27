@@ -306,10 +306,10 @@ LANG = {
         "Falta altura libre en %s: los usuarios necesitan dos bloques libres encima",
         "För lite fri höjd vid %s: åkande behöver två fria block ovanför"),
     "csm.escalator.err.unloaded": (
-        "Part of the run at %s is not loaded: go closer",
-        "Ein Teil der Anlage bei %s ist nicht geladen: näher herangehen",
-        "Parte de la instalación en %s no está cargada: acércate",
-        "En del av anläggningen vid %s är inte laddad: gå närmare"),
+        "Part of the run at %s is not loaded: stand nearer the middle of the run and open this again",
+        "Ein Teil der Anlage bei %s ist nicht geladen: näher an die Mitte der Anlage gehen und erneut öffnen",
+        "Parte de la instalación en %s no está cargada: acércate al centro del tramo y abre esto de nuevo",
+        "En del av anläggningen vid %s är inte laddad: gå närmare banans mitt och öppna igen"),
     "csm.escalator.err.protected": (
         "You may not build at %s", "Bei %s darfst du nicht bauen", "No puedes construir en %s",
         "Du får inte bygga vid %s"),
@@ -319,8 +319,10 @@ LANG = {
         "Esta instalación necesita %1$s módulos de escalera; tienes %2$s",
         "Denna anläggning kräver %1$s rulltrappsmoduler; du har %2$s"),
     "csm.escalator.err.reach": (
-        "Stand closer to a landing to build", "Zum Bauen näher an einen Absatz treten",
-        "Acércate a un rellano para construir", "Ställ dig närmare en avsats för att bygga"),
+        "Stand closer to the run to build",
+        "Zum Bauen näher an die Anlage herangehen",
+        "Acércate más al tramo para construir",
+        "Gå närmare banan för att bygga"),
     "gui.csm.escalator.title": (
         "Escalator Planner", "Rolltreppenplaner", "Planificador de escaleras mecánicas",
         "Rulltrappsplanerare"),

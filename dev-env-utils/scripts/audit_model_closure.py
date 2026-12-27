@@ -391,7 +391,7 @@ def main():
               % (len(paths), len(by_hash), len(flagged), 100 * args.threshold,
                  " counting mounted directions" if args.mounted else ""))
     if args.json:
-        with open(args.json, "w", encoding="utf-8") as handle:
+        with open(args.json, "w", encoding="utf-8", newline="\n") as handle:
             json.dump({os.path.relpath(p, REPO_ROOT).replace(os.sep, "/"): r
                        for p, r in sorted(results.items())}, handle, indent=1)
     if args.max_flagged is not None and len(flagged) > args.max_flagged:

@@ -50,66 +50,61 @@ JAVA_PACKAGE = os.path.join("com", "micatechnologies", "minecraft", "csm")
 #: The asset domain every tree writes into. Modules do not get a domain of their own.
 ASSETS_CSM = os.path.join("assets", "csm")
 
+
+def _module_of_tab():
+    """{tab id: module} for every creative tab, read off which tree each tab class lives in.
+
+    A hidden tab has no id, so it goes by the name ``csm_block_index.scan_tabs`` gives it.
+    """
+    owners = {}
+    for module, path in cbi.tab_files():
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            match = cbi._TAB_ID_RE.search(re.sub(r"\s+", " ", handle.read()))
+        name = os.path.basename(path)[len("CsmTab"):-len(".java")].lower()
+        owners[match.group(1) if match else "tab" + name] = module
+    return owners
+
+
 # Which module ships the contents of each creative tab. Only needed for the handful of callers
-# that reason about tabs directly; ownership of a registry name comes from the tab *file's* tree,
-# which needs no table. Hidden tabs are named for the module whose classes they hold.
-MODULE_OF_TAB = {
-    "tabbuildingmaterials": "building",
-    "tabbuildinghidden": "building",
-    "tabhvac": "hvac",
-    "tablifesafety": "lifesafety",
-    "tabexitsemergency": "lifesafety",
-    "tabfireprotection": "lifesafety",
-    "tabemergencyservices": "lifesafety",
-    "tablighting": "lighting",
-    "tablightinghidden": "lighting",
-    "tabnovelties": "furnishings",
-    "tabfurniture": "furnishings",
-    "tabgaming": "furnishings",
-    "tabpowergrid": "powergrid",
-    "tabroadsigns": "roads",
-    "tabtrafficaccessories": "roads",
-    "tabtrafficpoles": "roads",
-    "tabworkzone": "roads",
-    "tabtrafficsignals": "roads",
-    "tabroadshidden": "roads",
-    "tabtechnology": "technology",
-    "tabtechcomputers": "technology",
-    "tabtechnetworking": "technology",
-    "tabsignage": "signage",
-    "tabsignagehidden": "signage",
-    "tabtransit": "transit",
-    "tabhealthcarepatientcare": "healthcare",
-    "tabhealthcareclinical": "healthcare",
-    "tabhealthcarehidden": "healthcare",
-    "tabvenuesseating": "venues",
-    "tabvenuesarena": "venues",
-    "tabvenuesconcourse": "venues",
-    "tabvenuesballpark": "venues",
-    "tabvenuesfootball": "venues",
-    "tabvenuesbowling": "venues",
-    "tabvenuescourts": "venues",
-    "tabvenuesgolf": "venues",
-    "tabvenuesskate": "venues",
-    "tabvenueshidden": "venues",
-    "tabmaterials": CORE,
-}
+# that reason about tabs directly.
+MODULE_OF_TAB = _module_of_tab()
 
 # Subsystem asset folder -> module, for a file no blockstate reaches. The folder names predate
 # the module split, so several map onto one module.
 MODULE_OF_FOLDER = {
     "buildingmaterials": "building",
+    "constructionsite": "building",
+    "doors": "building",
+    "escalators": "building",
+    "flooring": "building",
+    "garage": "building",
+    "glazing": "building",
+    "interior": "building",
+    "plaques": "building",
+    "stairsrailings": "building",
+    "wallfinish": "building",
     "furniture": "furnishings",
+    "market": "furnishings",
     "novelties": "furnishings",
+    "residential": "furnishings",
+    "healthcare": "healthcare",
     "hvac": "hvac",
     "lifesafety": "lifesafety",
     "lighting": "lighting",
     "materials": CORE,
+    "parks": "parks",
     "powergrid": "powergrid",
-    "technology": "technology",
+    "utilities": "powergrid",
+    "roadpaint": "roads",
+    "roadreflector": "roads",
+    "streetscape": "roads",
     "trafficaccessories": "roads",
     "trafficsignals": "roads",
     "trafficsigns": "roads",
+    "signage": "signage",
+    "technology": "technology",
+    "transit": "transit",
+    "venues": "venues",
 }
 
 _owner_cache = None
@@ -382,9 +377,16 @@ def _build_owner_map():
     return owners
 
 
-def owner_of_folder(folder_name, default=CORE):
-    """Return the module a subsystem asset folder belongs to (``trafficsigns`` -> ``roads``)."""
-    return MODULE_OF_FOLDER.get(folder_name, default)
+def owner_of_folder(folder_name):
+    """Return the module a subsystem asset folder belongs to (``trafficsigns`` -> ``roads``).
+
+    Raises KeyError for a folder ``MODULE_OF_FOLDER`` does not list: a guess would write the
+    generated files into the wrong jar.
+    """
+    if folder_name not in MODULE_OF_FOLDER:
+        raise KeyError("no module is known for asset folder %r: add it to MODULE_OF_FOLDER in "
+                       "csm_layout.py" % folder_name)
+    return MODULE_OF_FOLDER[folder_name]
 
 
 def sounds_json_files():
@@ -408,6 +410,21 @@ def owner_of_sound(sound_name):
                 for event in json.load(handle):
                     _sound_owner_cache.setdefault(event, module)
     return _sound_owner_cache.get(sound_name)
+
+
+def check_generated_sounds(names):
+    """Report which of a sound generator's sounds the tree lacks; return its ``--check`` status.
+
+    A sound has to have its ``.ogg`` and its entry in a ``sounds.json``. The audio itself is not
+    compared: Vorbis output differs from one encoder build to the next.
+    """
+    missing = [name for name in names
+               if resolve_asset("sounds/%s.ogg" % name) is None or owner_of_sound(name) is None]
+    for name in missing:
+        print("missing (re-run without --check): " + name)
+    if not missing:
+        print("%d sound(s) present" % len(names))
+    return 1 if missing else 0
 
 
 def lang_files(locale="en_us"):

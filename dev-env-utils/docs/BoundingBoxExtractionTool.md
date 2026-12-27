@@ -31,11 +31,16 @@ Constants in the source code (not configurable at runtime):
 Writes text files to `dev-env-utils/boundingBoxExtractorToolOutput/` with the calculated bounding
 box coordinates for each model.
 
-With `WRITE_BACK_LIVE` on it also rewrites the `getBoundingBox()` of **every mapped block in
-the repository**, not only the ones you were interested in — diff-check the result and revert
-the files you did not mean to touch. Each rewrite lands in the Java file that declares the
-block, in whichever source tree that is: the tool scans every tree's models, blockstates and
-sources, so a Roads block's box is written into the Roads module and never into Core.
+That is all it does by default. To write the box into the blocks' Java source as well, name them:
+
+```bash
+  -Dexec.args="/path/to/minecraft-city-super-mod --write my_block my_other_block"
+```
+
+Only the named blocks are touched, in the Java file that declares each one, whichever tree that is.
+A class with no `getBlockBoundingBox` gets one; an existing one is replaced only if all it does is
+return a single box of plain numbers, so a box that follows the block state or a neighbour is
+reported and left alone. The calculated box is in the model's own orientation. Read the diff.
 
 ## Limitations
 
@@ -43,9 +48,7 @@ sources, so a Roads block's box is written into the Roads module and never into 
    `assets/csm/models/block/`. Does not handle per-block or item models.
 2. **No rotation support** — Extracted bounding boxes don't account for model rotation transforms.
 3. **Hardcoded thresholds** — Rounding parameters require source code changes to modify.
-4. **No Java code generation** — Outputs raw coordinates rather than ready-to-paste Java code for
-   block class `getBoundingBox()` methods.
-5. **Silent on parse failures** — Malformed JSON files are skipped without clear error reporting.
+4. **Silent on parse failures** — Malformed JSON files are skipped without clear error reporting.
 
 ## Usage
 

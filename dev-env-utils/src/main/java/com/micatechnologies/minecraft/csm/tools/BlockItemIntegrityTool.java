@@ -7,12 +7,11 @@ import com.google.gson.JsonParser;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.AssetFolder;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmLayout;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmToolUtility;
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +23,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Predicate;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -98,24 +97,10 @@ public class BlockItemIntegrityTool {
           "trafficaccessories/AbstractBlockSignalBackplateFitted.java",
           "tabs/CsmTabRoadsHidden.java",
           "tabs/CsmTabLightingHidden.java"};
-  private static final String[] DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_BLOCKS =
-      {"AbstractBlock", "AbstractBlockRotatableNSEW", "AbstractBlockRotatableNSEWUD",
-          "AbstractPoweredBlockRotatableNSEWUD", "AbstractBrightLight", "AbstractBlockSetBasic",
-          "AbstractBlockFireAlarmSounderVoiceEvac", "AbstractBlockFireAlarmSounder",
-          "AbstractBlockFireAlarmDetector", "AbstractBlockFireAlarmActivator",
-          "AbstractBlockControllableCrosswalkAccessory", "AbstractBlockControllableSignal",
-          "AbstractBlockTrafficSignalRequester", "AbstractBlockTrafficSignalSensor",
-          "AbstractBlockTrafficSignalTickableRequester", "AbstractBlockTrafficSignalAPS",
-          "AbstractBlockSign", "AbstractBlockControllableSignalHead",
-          "AbstractBlockSignalBackplate", "AbstractBlockSignalBackplateFitted",
-          "AbstractBlockRotatableHZSixteen"};
-  private static final String[] DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_ITEMS = {"AbstractItem"};
   private static final String[] DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_TAB = {"CsmTab"};
 
   // Active configuration (loaded from config file or defaults)
   private static String[] SOURCE_FILE_EXCLUDES = DEFAULT_SOURCE_FILE_EXCLUDES;
-  private static String[] SOURCE_FILE_ELIGIBLE_EXTENDS_BLOCKS = DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_BLOCKS;
-  private static String[] SOURCE_FILE_ELIGIBLE_EXTENDS_ITEMS = DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_ITEMS;
   private static String[] SOURCE_FILE_ELIGIBLE_EXTENDS_TAB = DEFAULT_SOURCE_FILE_ELIGIBLE_EXTENDS_TAB;
 
   // Every path below is relative to a tree's assets/csm (or, for sources, to a tree's
@@ -133,16 +118,6 @@ public class BlockItemIntegrityTool {
   private static final String BLOCK_TEXTURES_FOLDER = "textures/blocks";
   private static final String ITEM_TEXTURES_FOLDER = "textures/items";
   private static final String SOUNDS_FOLDER = "sounds";
-
-  /**
-   * The per-module sound enums, by their path inside whichever tree ships them. Each module owns
-   * the sounds it ships and hands their names to Core's registrar, so there is no longer a single
-   * mod-wide sound class to parse.
-   */
-  private static final String[] SOUNDS_CLASS_FILE_PATHS_RELATIVE = {
-      "trafficsignals/RoadsSounds.java", "lifesafety/LifeSafetySounds.java",
-      "novelties/FurnishingsSounds.java", "technology/TechnologySounds.java",
-      "hvac/HvacSounds.java", "transit/TransitSounds.java"};
 
   private static final String SOUNDS_JSON_FILE = "sounds.json";
 
@@ -167,7 +142,7 @@ public class BlockItemIntegrityTool {
   private static final AtomicInteger unusedLangCount = new AtomicInteger(0);
   private static final AtomicInteger generatorSourceCount = new AtomicInteger(0);
 
-  private static final List<String> knownMetaLangs = new ArrayList<>();
+  private static final Set<String> knownMetaLangs = ConcurrentHashMap.newKeySet();
   private static final List<String> knownBlockIds = new ArrayList<>();
   private static final List<String> knownTabIds = new ArrayList<>();
   private static final List<String> knownItemIds = new ArrayList<>();
@@ -185,6 +160,9 @@ public class BlockItemIntegrityTool {
 
   /** Source files already scanned for meta text, so a many-times-registered class is read once. */
   private static final Set<String> scannedSourceFiles = ConcurrentHashMap.newKeySet();
+
+  /** Every key of each locale; see {@link #langKeysByLocale(AssetFolder)}. */
+  private static Map<String, Set<String>> langKeysByLocale;
 
   private static final List<String> loggedErrorMessages = new ArrayList<String>();
 
@@ -215,14 +193,6 @@ public class BlockItemIntegrityTool {
       if (config.has("sourceFileExcludes")) {
         SOURCE_FILE_EXCLUDES = jsonArrayToStringArray(config.getAsJsonArray("sourceFileExcludes"));
       }
-      if (config.has("eligibleExtendsBlocks")) {
-        SOURCE_FILE_ELIGIBLE_EXTENDS_BLOCKS =
-            jsonArrayToStringArray(config.getAsJsonArray("eligibleExtendsBlocks"));
-      }
-      if (config.has("eligibleExtendsItems")) {
-        SOURCE_FILE_ELIGIBLE_EXTENDS_ITEMS =
-            jsonArrayToStringArray(config.getAsJsonArray("eligibleExtendsItems"));
-      }
       if (config.has("eligibleExtendsTab")) {
         SOURCE_FILE_ELIGIBLE_EXTENDS_TAB =
             jsonArrayToStringArray(config.getAsJsonArray("eligibleExtendsTab"));
@@ -250,24 +220,19 @@ public class BlockItemIntegrityTool {
 
     CsmToolUtility.doToolExecuteWrapped("CSM Block/Item Integrity Verification Tool", args,
         (devEnvironmentPath) -> {
-          // List eligible source files (blocks and items)
-          List<File> blockSourceFiles = listEligibleBlockSourceFiles(devEnvironmentPath);
-          List<File> itemSourceFiles = listEligibleItemSourceFiles(devEnvironmentPath);
           List<File> tabSourceFiles = listEligibleTabSourceFiles(devEnvironmentPath);
-          List<String> soundFiles = listEligibleSoundFiles(devEnvironmentPath);
 
           // Build source file excludes
           List<File> sourceExcludes = buildSourceExcludes(devEnvironmentPath);
 
           // Verify block/item integrity
-          verifyBlockItemIntegritys(devEnvironmentPath, sourceExcludes, blockSourceFiles,
-              itemSourceFiles);
+          verifyBlockItemIntegritys(devEnvironmentPath, sourceExcludes);
 
           // Verify tab integrity
           verifyTabIntegritys(devEnvironmentPath, sourceExcludes, tabSourceFiles);
 
           // Verify sound file integrity
-          checkSoundFilesIntegrity(devEnvironmentPath, soundFiles);
+          checkSoundFilesIntegrity(devEnvironmentPath);
 
           // Check for unused files
           if (!DISABLE_UNUSED_CHECK) {
@@ -290,7 +255,8 @@ public class BlockItemIntegrityTool {
 
     // A non-zero exit on errors is what lets a CI job fail on one. Unused files and lang entries
     // do not fail it: whether to delete a leftover is a human call, and a new unused file is
-    // just as often an asset committed a step before the code that uses it.
+    // just as often an asset committed a step before the code that uses it. A run that could not
+    // finish, or that found too little to have looked at the mod, exits 2 from CsmToolUtility.
     if (errorCount.get() > 0) {
       System.exit(1);
     }
@@ -504,27 +470,49 @@ public class BlockItemIntegrityTool {
    * @param id         the block, item or tab id, for the error message
    */
   private static void checkLangEntry(AssetFolder langFolder, String key, String what, String id) {
-    Map<String, Boolean> foundByLocale = new TreeMap<>();
-    for (File langFile : langFolder.list()) {
-      if (!langFile.getName().endsWith(LANG_FILE_EXTENSION)) {
-        continue;
-      }
-      String locale = langFile.getName();
+    for (Map.Entry<String, Set<String>> locale : langKeysByLocale(langFolder).entrySet()) {
       validationsCount.incrementAndGet(); // Increment validation count
-      boolean found;
-      try {
-        found = Files.readString(langFile.toPath()).contains(key);
-      } catch (IOException e) {
-        found = false;
-      }
-      foundByLocale.merge(locale, found, (a, b) -> a || b);
-    }
-    for (Map.Entry<String, Boolean> entry : foundByLocale.entrySet()) {
-      if (!entry.getValue()) {
+      if (!locale.getValue().contains(key)) {
         logError("Lang file entry does not exist for " + what + ": " + id + " in any "
-            + entry.getKey() + " across the source trees");
+            + locale.getKey() + " across the source trees");
       }
     }
+  }
+
+  /**
+   * Returns the keys each locale defines, read once: every registration asks, and the lang files
+   * are megabytes together. Whole keys, so {@code itemGroup.tabtransitconveyors} cannot stand in
+   * for a missing {@code itemGroup.tabtransit}.
+   *
+   * @param langFolder the lang folder across every tree
+   *
+   * @return lang file name, e.g. {@code en_us.lang}, to the keys defined under that name in any tree
+   */
+  private static synchronized Map<String, Set<String>> langKeysByLocale(AssetFolder langFolder) {
+    if (langKeysByLocale == null) {
+      Map<String, Set<String>> keys = new TreeMap<>();
+      for (File langFile : langFolder.list()) {
+        if (!langFile.getName().endsWith(LANG_FILE_EXTENSION)) {
+          continue;
+        }
+        Set<String> localeKeys = keys.computeIfAbsent(langFile.getName(), k -> new HashSet<>());
+        try {
+          for (String line : Files.readAllLines(langFile.toPath())) {
+            int equals = line.indexOf('=');
+            if (equals > 0 && line.charAt(0) != '#') {
+              localeKeys.add(line.substring(0, equals));
+            }
+          }
+        } catch (IOException e) {
+          throw new UncheckedIOException("Could not read " + langFile, e);
+        }
+      }
+      if (keys.isEmpty()) {
+        throw new IllegalStateException("No lang files found in any source tree.");
+      }
+      langKeysByLocale = keys;
+    }
+    return langKeysByLocale;
   }
 
   public static void checkUnusedFiles(AssetFolder folder, AssetUsage usage) throws Exception {
@@ -576,125 +564,76 @@ public class BlockItemIntegrityTool {
         + reader + ", never loaded by the game): " + file.getPath());
   }
 
-  public static List<String> listEligibleSoundFiles(File devEnvironmentPath) {
-    List<String> soundNames = new ArrayList<>();
-    for (File soundsClassFile : listSoundsClassFiles(devEnvironmentPath)) {
-      soundNames.addAll(parseSoundNames(soundsClassFile));
-    }
-    return soundNames;
-  }
-
   /**
-   * Lists the per-module sound enum source files.
+   * Checks every sound event of every module's {@code sounds.json}, and that its files exist. That
+   * the module sound enums name exactly these events is {@code CsmSoundsTest}'s job.
    *
    * @param devEnvironmentPath the development environment root
-   *
-   * @return the sound enum source files
    */
-  public static List<File> listSoundsClassFiles(File devEnvironmentPath) {
-    List<File> soundsClassFiles = new ArrayList<>();
-    for (String relativePath : SOUNDS_CLASS_FILE_PATHS_RELATIVE) {
-      File found = layout(devEnvironmentPath).resolveSourceForRead(relativePath);
-      soundsClassFiles.add(found != null ? found : new File(devEnvironmentPath, relativePath));
-    }
-    return soundsClassFiles;
-  }
-
-  public static void checkSoundFilesIntegrity(File devEnvironmentPath, List<String> soundFiles) {
-    // Create common File objects
+  public static void checkSoundFilesIntegrity(File devEnvironmentPath) {
     AssetFolder soundsResourceFolder = AssetFolder.ofAsset(layout(devEnvironmentPath), SOUNDS_FOLDER);
-    List<File> soundsClassFiles = listSoundsClassFiles(devEnvironmentPath);
-    // One sounds.json per module that registers a sound; the game merges them, so the tool has
-    // to as well or every event but Core's reads as missing.
+    // One sounds.json per module that ships a sound; the game merges them.
     List<File> soundsJsonFiles = layout(devEnvironmentPath).soundsJsonFiles();
-
-    for (File soundsClassFile : soundsClassFiles) {
-      if (!soundsClassFile.exists()) {
-        logError("Sounds class file does not exist: " + soundsClassFile.getPath());
-      }
-    }
-
     if (soundsJsonFiles.isEmpty()) {
       logError("No " + SOUNDS_JSON_FILE + " exists in any source tree.");
     }
-
-    for (String soundFile : soundFiles) {
-      checkSoundFileIntegrity(soundsResourceFolder, soundsClassFiles, soundsJsonFiles, soundFile);
-    }
-  }
-
-  public static void checkSoundFileIntegrity(AssetFolder soundsResourceFolder,
-      List<File> soundsClassFiles, List<File> soundsJsonFiles, String soundFile) {
-    try {
-      validationsCount.incrementAndGet(); // Increment validation count
-
-      // Check for sound file in one of the per-module sound enums
-      boolean foundInSoundsClass = false;
-      for (File soundsClassFile : soundsClassFiles) {
-        if (soundsClassFile.exists()
-            && Files.readString(soundsClassFile.toPath()).contains("\"" + soundFile + "\"")) {
-          foundInSoundsClass = true;
-          break;
-        }
-      }
-      if (!foundInSoundsClass) {
-        logError("Sound file entry does not exist in sounds class file: " + soundFile);
-      }
-
-      // Check for sound file in sounds json file
-      validationsCount.incrementAndGet(); // Increment validation count
-      JsonObject soundsJson = new JsonObject();
-      for (File soundsJsonFile : soundsJsonFiles) {
+    for (File soundsJsonFile : soundsJsonFiles) {
+      try {
         JsonObject moduleSounds =
             JsonParser.parseString(Files.readString(soundsJsonFile.toPath())).getAsJsonObject();
         for (String event : moduleSounds.keySet()) {
-          soundsJson.add(event, moduleSounds.get(event));
+          checkSoundFileIntegrity(soundsResourceFolder, moduleSounds, event);
         }
+      } catch (Exception e) {
+        logError("Failed to read sounds json file: " + soundsJsonFile.getPath());
+        e.printStackTrace();
       }
-      if (!soundsJson.has(soundFile)) {
-        logError("Sound file entry does not exist in sounds json file: " + soundFile);
+    }
+  }
+
+  private static void checkSoundFileIntegrity(AssetFolder soundsResourceFolder,
+      JsonObject soundsJson, String soundFile) {
+    try {
+      JsonObject soundJson = soundsJson.getAsJsonObject(soundFile);
+      validationsCount.incrementAndGet(); // Increment validation count
+      if (!soundJson.has("category")) {
+        logError("Sound file entry does not have a category in sounds json file: " + soundFile);
+      }
+
+      validationsCount.incrementAndGet(); // Increment validation count
+      if (!soundJson.has("sounds")) {
+        logError("Sound file entry does not have sounds in sounds json file: " + soundFile);
       } else {
-        JsonObject soundJson = soundsJson.getAsJsonObject(soundFile);
-        validationsCount.incrementAndGet(); // Increment validation count
-        if (!soundJson.has("category")) {
-          logError("Sound file entry does not have a category in sounds json file: " + soundFile);
-        }
+        JsonArray soundsArray = soundJson.getAsJsonArray("sounds");
+        // Loop through sounds array
+        for (JsonElement soundElement : soundsArray) {
+          JsonObject soundObject = soundElement.getAsJsonObject();
 
-        validationsCount.incrementAndGet(); // Increment validation count
-        if (!soundJson.has("sounds")) {
-          logError("Sound file entry does not have sounds in sounds json file: " + soundFile);
-        } else {
-          JsonArray soundsArray = soundJson.getAsJsonArray("sounds");
-          // Loop through sounds array
-          for (JsonElement soundElement : soundsArray) {
-            JsonObject soundObject = soundElement.getAsJsonObject();
+          validationsCount.incrementAndGet(); // Increment validation count
 
-            validationsCount.incrementAndGet(); // Increment validation count
-
-            if (!soundObject.has("stream")) {
-              logError(
-                  "Sound file entry does not have a stream flag in sounds json file: " + soundFile);
-            }
-            if (!soundObject.has("name")) {
-              logError("Sound file entry does not have a name in sounds json file: " + soundFile);
+          if (!soundObject.has("stream")) {
+            logError(
+                "Sound file entry does not have a stream flag in sounds json file: " + soundFile);
+          }
+          if (!soundObject.has("name")) {
+            logError("Sound file entry does not have a name in sounds json file: " + soundFile);
+          } else {
+            String soundName = soundObject.get("name").getAsString();
+            String modPrefixCheck = MOD_PREFIX + ":";
+            if (!soundName.startsWith(modPrefixCheck)) {
+              logError("Sound file entry name does not have mod prefix in sounds json file: "
+                  + soundFile);
             } else {
-              String soundName = soundObject.get("name").getAsString();
-              String modPrefixCheck = MOD_PREFIX + ":";
-              if (!soundName.startsWith(modPrefixCheck)) {
-                logError("Sound file entry name does not have mod prefix in sounds json file: "
-                    + soundFile);
-              } else {
-                soundName = soundName.substring(modPrefixCheck.length());
-              }
+              soundName = soundName.substring(modPrefixCheck.length());
+            }
 
-              // Check for sound file in sounds resource folder
-              File soundFileOgg = soundsResourceFolder.file(soundName + SOUND_FILE_EXTENSION);
-              if (!soundFileOgg.exists()) {
-                logError(
-                    "Sound file (ID: " + soundFile + ") does not exist: " + soundFileOgg.getPath());
-              } else {
-                usedSoundFiles.add(soundFileOgg);
-              }
+            // Check for sound file in sounds resource folder
+            File soundFileOgg = soundsResourceFolder.file(soundName + SOUND_FILE_EXTENSION);
+            if (!soundFileOgg.exists()) {
+              logError(
+                  "Sound file (ID: " + soundFile + ") does not exist: " + soundFileOgg.getPath());
+            } else {
+              usedSoundFiles.add(soundFileOgg);
             }
           }
         }
@@ -705,25 +644,8 @@ public class BlockItemIntegrityTool {
     }
   }
 
-  public static List<String> parseSoundNames(File file) {
-    List<String> soundNames = new ArrayList<>();
-    Pattern pattern = Pattern.compile("\\w+\\(\"(.*?)\"\\)"); // Pattern to match the enum values.
-    try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-      String line;
-      while ((line = reader.readLine()) != null) {
-        Matcher matcher = pattern.matcher(line.trim());
-        if (matcher.find()) {
-          soundNames.add(matcher.group(1)); // Add the matched sound name to the list.
-        }
-      }
-    } catch (IOException e) {
-      logError("Failed to parse sound names from file: " + file.getPath());
-      e.printStackTrace();
-    }
-    return soundNames;
-  }
-
-  public static void logError(String error) {
+  // The block and item threads both report here.
+  public static synchronized void logError(String error) {
     if (loggedErrorMessages.contains(error) && !DEBUG) {
       suppressedErrorCount.incrementAndGet();
       return;
@@ -1420,43 +1342,9 @@ public class BlockItemIntegrityTool {
    *
    * @param devEnvironmentPath The dev environment path.
    * @param sourceExcludes     The list of source files to exclude from verification.
-   * @param blockSourceFiles   The list of eligible block source files.
-   * @param itemSourceFiles    The list of eligible item source files.
    */
-  public static void verifyBlockItemIntegritys(File devEnvironmentPath, List<File> sourceExcludes,
-      List<File> blockSourceFiles, List<File> itemSourceFiles) {
-    // Check if source files are empty
-    if (blockSourceFiles == null) {
-      System.err.println("No block source files found.");
-      return;
-    }
-    if (itemSourceFiles == null) {
-      System.err.println("No item source files found.");
-      return;
-    }
-
-    // Check if source files are eligible
-    if (blockSourceFiles.isEmpty()) {
-      System.err.println("No eligible block source files found.");
-      return;
-    }
-    if (itemSourceFiles.isEmpty()) {
-      System.err.println("No eligible item source files found.");
-      return;
-    }
-
-    // Print eligible source files
-    if (DEBUG) {
-      System.out.println("Eligible block source files:");
-      for (File sourceFile : blockSourceFiles) {
-        System.out.println("  " + sourceFile.getName());
-      }
-      System.out.println("Eligible item source files:");
-      for (File sourceFile : itemSourceFiles) {
-        System.out.println("  " + sourceFile.getName());
-      }
-    }
-
+  public static void verifyBlockItemIntegritys(File devEnvironmentPath,
+      List<File> sourceExcludes) {
     // Build useful files/object references
     final AssetFolder blockstateFolder =
         AssetFolder.ofAsset(layout(devEnvironmentPath), BLOCKSTATE_FOLDER);
@@ -1495,8 +1383,22 @@ public class BlockItemIntegrityTool {
     // how many it had looked for.
     System.out.println("Discovered " + knownBlockIds.size() + " blocks and " + knownItemIds.size()
         + " items from the creative tab registrations.");
-    System.out.println("On disk: " + blockstateFolder.walk(".json").size()
+    int blockstatesOnDisk = blockstateFolder.walk(".json").size();
+    System.out.println("On disk: " + blockstatesOnDisk
         + " blockstate files across " + blockstateFolder.dirs().size() + " source tree(s).");
+    // Nearly every blockstate belongs to a registered block, so finding under half of them means
+    // the discovery is broken, and a run that checked so little must not pass.
+    if (knownItemIds.isEmpty() || knownBlockIds.isEmpty()
+        || knownBlockIds.size() < blockstatesOnDisk / 2) {
+      throw new IllegalStateException("Only " + knownBlockIds.size() + " blocks and "
+          + knownItemIds.size() + " items were discovered for " + blockstatesOnDisk
+          + " blockstate files: the creative tab registrations were not read correctly.");
+    }
+
+    // join() does not pass on what a thread threw, so each hands its failure over.
+    AtomicReference<Throwable> threadFailure = new AtomicReference<>();
+    Thread.UncaughtExceptionHandler onFailure =
+        (thread, failure) -> threadFailure.compareAndSet(null, failure);
 
     Thread blocksThread = new Thread(() -> {
       for (CsmLayout.Registration registration : registrations) {
@@ -1514,6 +1416,7 @@ public class BlockItemIntegrityTool {
             blockstateFolder, langFolder, blockTexturesFolder, itemTexturesFolder, registration);
       }
     });
+    blocksThread.setUncaughtExceptionHandler(onFailure);
     blocksThread.start();
     if (DEBUG) {
       System.out.println("[THREADMGMT] Started block check thread.");
@@ -1534,6 +1437,7 @@ public class BlockItemIntegrityTool {
             blockstateFolder, langFolder, blockTexturesFolder, itemTexturesFolder, registration);
       }
     });
+    itemsThread.setUncaughtExceptionHandler(onFailure);
     itemsThread.start();
     if (DEBUG) {
       System.out.println("[THREADMGMT] Started item check thread.");
@@ -1549,36 +1453,12 @@ public class BlockItemIntegrityTool {
         System.out.println("[THREADMGMT] Threads joined.");
       }
     } catch (InterruptedException e) {
-      System.err.println(
-          "[THREADMGMT] Thread join interrupted. Remaining threads may not have completed. Results "
-              + "may be inaccurate.");
-      e.printStackTrace();
+      throw new IllegalStateException("Interrupted before every block and item was checked.", e);
     }
-  }
-
-  /**
-   * Gets the block/item ID from the source file contents.
-   *
-   * @param file         The source file.
-   * @param fileContents The contents of the source file.
-   * @param asItem       Whether to get the ID as an item or block.
-   *
-   * @return The block/item ID.
-   *
-   * @throws Exception If the block/item ID could not be found or an error occurred.
-   */
-  public static String getBlockItemIdFromSourceFileContents(File file, String fileContents,
-      boolean asItem) throws Exception {
-    String filterMethodName = asItem ? "getItemRegistryName" : "getBlockRegistryName";
-
-    String blockId = getIdFromSourceFileContents(file, fileContents, filterMethodName);
-
-    // Deliberately does NOT add to knownBlockIds/knownItemIds any more: those are seeded from the
-    // tab registrations, which is the only complete list.
-    if (DEBUG) {
-      System.out.println("Found " + (asItem ? "item" : "block") + " ID: " + blockId);
+    if (threadFailure.get() != null) {
+      throw new IllegalStateException("A check thread stopped before it had finished.",
+          threadFailure.get());
     }
-    return blockId;
   }
 
   public static String getIdFromSourceFileContents(File file, String fileContents,
@@ -1598,103 +1478,4 @@ public class BlockItemIntegrityTool {
     }
     return blockId;
   }
-
-  /**
-   * Lists all eligible block source files in the given dev environment path.
-   *
-   * @param devEnvironmentPath The dev environment path.
-   *
-   * @return The list of eligible block source files.
-   */
-  public static List<File> listEligibleBlockSourceFiles(File devEnvironmentPath) {
-    // Every tree's source folder: a block class lives in Core or in one of the module trees.
-    List<File> eligibleFiles = new ArrayList<>();
-    for (File sourceFileFolderPath : layout(devEnvironmentPath).javaPackageRoots()) {
-      eligibleFiles.addAll(listFilesMatchingCriteria(sourceFileFolderPath,
-          (file) -> isFileEligible(file.getParentFile(), file.getName(), false)));
-    }
-
-    // Return source files
-    return eligibleFiles;
-  }
-
-  /**
-   * Lists all eligible item source files in the given dev environment path.
-   *
-   * @param devEnvironmentPath The dev environment path.
-   *
-   * @return The list of eligible item source files.
-   */
-  public static List<File> listEligibleItemSourceFiles(File devEnvironmentPath) {
-    // Every tree's source folder: an item class lives in Core or in one of the module trees.
-    List<File> eligibleFiles = new ArrayList<>();
-    for (File sourceFileFolderPath : layout(devEnvironmentPath).javaPackageRoots()) {
-      eligibleFiles.addAll(listFilesMatchingCriteria(sourceFileFolderPath,
-          (file) -> isFileEligible(file.getParentFile(), file.getName(), true)));
-    }
-
-    // Return source files
-    return eligibleFiles;
-  }
-
-
-  /**
-   * Determines if a source file is eligible based on the file name and contents.
-   *
-   * @param dir     The directory of the source file.
-   * @param name    The name of the source file.
-   * @param asItems Whether to check for eligibility as an item or block.
-   *
-   * @return Whether the file is eligible.
-   */
-  public static boolean isFileEligible(File dir, String name, boolean asItems) {
-    // Check if ends with .java
-    if (!name.endsWith(SOURCE_FILE_EXTENSION)) {
-      return false;
-    }
-
-    // Read file and check if contains eligible extends
-    try {
-      String fileContents = Files.readString(new File(dir, name).toPath());
-      String fileContentsNoLineBreaks = fileContents == null
-          ? null
-          : fileContents.replaceAll("\\r\\n", " ").replaceAll("\\r", " ").replaceAll("\\n", " ")
-              .replaceAll("\\s+", " ").trim();
-      String[] eligibleExtends =
-          asItems ? SOURCE_FILE_ELIGIBLE_EXTENDS_ITEMS : SOURCE_FILE_ELIGIBLE_EXTENDS_BLOCKS;
-      for (String eligibleExtend : eligibleExtends) {
-        String extendsStatement = "extends " + eligibleExtend;
-        if (fileContentsNoLineBreaks != null && fileContentsNoLineBreaks.contains(
-            extendsStatement)) {
-          if (fileContentsNoLineBreaks.contains("extends AbstractBlockSetBasic")) {
-            String blockItemIdFromSourceFileContents =
-                getBlockItemIdFromSourceFileContents(new File(dir, name), fileContentsNoLineBreaks,
-                    false);
-            blockSetBlockIds.add(blockItemIdFromSourceFileContents);
-          }
-          return true;
-        }
-      }
-    } catch (Exception e) {
-      System.out.println("Error reading file: " + name);
-      e.printStackTrace();
-    }
-
-    return false;
-  }
-
-  private static List<File> listFilesMatchingCriteria(File directory, Predicate<File> criteria) {
-    List<File> matchedFiles = new ArrayList<>();
-    try (Stream<Path> paths = Files.walk(directory.toPath()).parallel()) { // Use parallel stream
-      paths.filter(Files::isRegularFile).map(Path::toFile).filter(criteria)
-          .forEach(matchedFiles::add);
-    } catch (IOException e) {
-      // Log or handle the error appropriately
-      System.out.println("Error listing files in root: " + directory.getPath());
-      e.printStackTrace();
-    }
-    return matchedFiles;
-  }
-
-
 }

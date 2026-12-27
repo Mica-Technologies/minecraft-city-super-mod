@@ -9,8 +9,9 @@ read entirely from source/resource files on disk (no running game).
 **Partial — built but never confirmed to have run to completion.**
 
 `WikiGeneratorTool.java` (~1050 lines) and `MinecraftModelRenderer.java` (~350 lines) are fully
-implemented, the Maven dependency on LOOHP's BlockModelRenderer is wired into
-`dev-env-utils/pom.xml`, and the `Generate_Wiki` IntelliJ run configuration exists. However,
+implemented, the Maven dependency on LOOHP's BlockModelRenderer is in the `wiki`
+profile of `dev-env-utils/pom.xml` (build with `-Pwiki`, or tick the profile in IntelliJ's Maven
+panel; without it both classes are left out of the build), and the `Generate_Wiki` IntelliJ run configuration exists. However,
 `dev-env-utils/wikiOutput/` currently contains **0 files** — the tool appears never to have been run
 to completion (or its output was cleared). The block/variant counts quoted below come from the
 original development session log, not a current run, and should be treated as approximate.

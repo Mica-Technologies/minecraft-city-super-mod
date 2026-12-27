@@ -1,22 +1,16 @@
 package com.micatechnologies.minecraft.csm.tools;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmLayout;
 import com.micatechnologies.minecraft.csm.tools.tool_framework.CsmToolUtility;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -24,8 +18,8 @@ import java.util.stream.Stream;
  *
  * <p>Checks:
  * <ul>
- *   <li>Java classes with registry names that have no blockstate file</li>
- *   <li>Blockstate files with no corresponding Java class</li>
+ *   <li>Registered blocks that have no blockstate file</li>
+ *   <li>Blockstate files with no registered block</li>
  *   <li>Blocks/items missing lang entries</li>
  *   <li>Lang entries with no corresponding block/item</li>
  *   <li>Block models with no corresponding blockstate reference</li>
@@ -41,17 +35,14 @@ public class RegistryConsistencyTool {
   private static final String ITEM_MODELS_DIR = "models/item";
   private static final String LANG_LOCALE = "en_us";
 
-  private static final Pattern REGISTRY_NAME_PATTERN =
-      Pattern.compile("return\\s*\"([a-z0-9_]+)\"\\s*;");
-
   public static void main(String[] args) {
     CsmToolUtility.doToolExecuteWrapped("CSM Registry Consistency Tool", args,
         (devEnvironmentPath) -> {
           CsmLayout layout = new CsmLayout(devEnvironmentPath);
-          System.out.println("Scanning Java source files for registry names ("
+          System.out.println("Reading the creative tab registrations ("
               + String.join(", ", layout.modules()) + ")...");
-          Map<String, String> blockRegistry = scanJavaRegistryNames(layout, true);
-          Map<String, String> itemRegistry = scanJavaRegistryNames(layout, false);
+          Map<String, String> blockRegistry = registeredNames(layout, true);
+          Map<String, String> itemRegistry = registeredNames(layout, false);
 
           System.out.println("Scanning blockstate files...");
           Set<String> blockstateNames = scanDirectories(layout.assetDirs(BLOCKSTATE_DIR),
@@ -75,7 +66,7 @@ public class RegistryConsistencyTool {
 
           int issues = 0;
 
-          // Check: Java blocks without blockstates
+          // Check: Registered blocks without blockstates
           System.out.println("\n--- Blocks without blockstate files ---");
           for (Map.Entry<String, String> entry : blockRegistry.entrySet()) {
             if (!blockstateNames.contains(entry.getKey())) {
@@ -85,19 +76,10 @@ public class RegistryConsistencyTool {
             }
           }
 
-          // Check: Blockstates without Java classes
-          System.out.println("\n--- Blockstate files without Java classes ---");
-          Set<String> allRegistryNames = new HashSet<>(blockRegistry.keySet());
-          // Also include block set variants (fence, slab, stairs)
-          Set<String> expandedNames = new HashSet<>(allRegistryNames);
-          for (String name : allRegistryNames) {
-            expandedNames.add(name + "_fence");
-            expandedNames.add(name + "_slab");
-            expandedNames.add(name + "_slab_double");
-            expandedNames.add(name + "_stairs");
-          }
+          // Check: Blockstates without registered blocks
+          System.out.println("\n--- Blockstate files without registered blocks ---");
           for (String bsName : blockstateNames) {
-            if (!expandedNames.contains(bsName)) {
+            if (!blockRegistry.containsKey(bsName)) {
               System.out.println("  ORPHAN BLOCKSTATE: " + bsName + ".json");
               issues++;
             }
@@ -124,8 +106,7 @@ public class RegistryConsistencyTool {
           // Check: Lang entries without blocks/items
           System.out.println("\n--- Lang entries without blocks/items ---");
           for (String langBlock : langBlocks.keySet()) {
-            if (!blockRegistry.containsKey(langBlock)
-                && !expandedNames.contains(langBlock)) {
+            if (!blockRegistry.containsKey(langBlock)) {
               System.out.println("  ORPHAN LANG: tile." + langBlock + ".name="
                   + langBlocks.get(langBlock));
               issues++;
@@ -143,8 +124,8 @@ public class RegistryConsistencyTool {
           System.out.println("\n========================================");
           System.out.println("Registry Consistency Report");
           System.out.println("========================================");
-          System.out.println("Java block classes: " + blockRegistry.size());
-          System.out.println("Java item classes: " + itemRegistry.size());
+          System.out.println("Registered blocks: " + blockRegistry.size());
+          System.out.println("Registered items: " + itemRegistry.size());
           System.out.println("Blockstate files: " + blockstateNames.size());
           System.out.println("Block model files: " + blockModelNames.size());
           System.out.println("Item model files: " + itemModelNames.size());
@@ -156,43 +137,15 @@ public class RegistryConsistencyTool {
   }
 
   /**
-   * Scans Java files for getBlockRegistryName() or getItemRegistryName() return values.
+   * Returns the registry name and class name of every block or item the creative tabs register.
+   * One class can register many blocks, and a name can be a constructor argument, so the tabs are
+   * the only complete list; a block set's fence, slab and stairs are in it too.
    */
-  private static Map<String, String> scanJavaRegistryNames(CsmLayout layout,
-      boolean blocks) {
+  private static Map<String, String> registeredNames(CsmLayout layout, boolean blocks) {
     Map<String, String> registry = new TreeMap<>();
-    String methodName = blocks ? "getBlockRegistryName" : "getItemRegistryName";
-
-    // Core and every module tree: a block class lives in whichever jar ships it.
-    for (File sourceDir : layout.javaPackageRoots()) {
-      try (Stream<Path> files = Files.walk(sourceDir.toPath())) {
-        files.filter(p -> p.toString().endsWith(".java"))
-            .forEach(p -> {
-              try {
-                String content = Files.readString(p);
-                if (!content.contains(methodName)) {
-                  return;
-                }
-                // Find the method and extract the return value
-                int methodIdx = content.indexOf(methodName);
-                while (methodIdx >= 0) {
-                  int returnIdx = content.indexOf("return", methodIdx);
-                  if (returnIdx >= 0 && returnIdx < methodIdx + 200) {
-                    Matcher m = REGISTRY_NAME_PATTERN.matcher(
-                        content.substring(returnIdx, Math.min(returnIdx + 100, content.length())));
-                    if (m.find()) {
-                      String className = p.getFileName().toString().replace(".java", "");
-                      registry.put(m.group(1), className);
-                    }
-                  }
-                  methodIdx = content.indexOf(methodName, methodIdx + 1);
-                }
-              } catch (IOException e) {
-                // Skip
-              }
-            });
-      } catch (IOException e) {
-        System.err.println("Error scanning Java files: " + e.getMessage());
+    for (CsmLayout.Registration registration : layout.registrations()) {
+      if (registration.item != blocks) {
+        registry.put(registration.registryName, registration.className);
       }
     }
     return registry;

@@ -7,9 +7,13 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Superseded runs on the same PR are pointless — the server smoke test is slow.
+permissions:
+  contents: read
+
+# Superseded runs on the same PR are pointless — the server smoke test is slow. A run started by
+# hand has no PR number, so those go by branch.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,10 +35,23 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Assemble mod with Gradle
         run: ./gradlew build -Dhttp.socketTimeout=60000 -Dhttp.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.http.connectionTimeout=60000
+
+      # A module jar that names a Minecraft member by its development name passes the build and
+      # the dev client, and crashes in a real launcher with NoSuchFieldError.
+      - name: Check the release jars were fully reobfuscated
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(./gradlew -q printModuleJarNames \
+            | tr -d '\r' | grep -E '^[A-Za-z0-9._+-]+\.jar$')
+          if [ "${#jars[@]}" -eq 0 ]; then
+            echo "::error::printModuleJarNames listed no jar names"
+            exit 1
+          fi
+          python3 dev-env-utils/scripts/check_reobf_refs.py --candidate "${jars[@]/#/build/libs/}"
 
       - name: Upload unit test report on failure
         if: failure()
@@ -114,7 +131,7 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # `./gradlew build` passing proves nothing about whether the mod can LOAD on a
       # dedicated server: client-only classes reached from common code, a client mod

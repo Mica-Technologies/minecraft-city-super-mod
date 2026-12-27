@@ -721,6 +721,14 @@ for _i, _n in enumerate((("Red flag (front)", "Rote Flagge (vorn)", "Bandera roj
                           "Blå flagga (bak)"),
                          ("Yellow flag", "Gelbe Flagge", "Bandera amarilla", "Gul flagga"))):
     L("csm.venues.golf.pin.%d" % _i, _n)
+for _i, _n in enumerate((("Putting green", "Grün", "Green", "Green"),
+                         ("Collar", "Vorgrün", "Antegreen", "Foregreen"),
+                         ("Fairway", "Fairway", "Calle", "Fairway"),
+                         ("Rough", "Rough", "Rough", "Ruff"),
+                         ("Tee", "Abschlag", "Salida", "Tee"),
+                         ("Green with the cup", "Grün mit Loch", "Green con hoyo",
+                          "Green med hål"))):
+    L("csm.venues.golf.cut.%d" % _i, _n)
 for _i, _n in enumerate((("Red tee", "Roter Abschlag", "Salida roja", "Röd tee"),
                          ("White tee", "Weißer Abschlag", "Salida blanca", "Vit tee"),
                          ("Blue tee", "Blauer Abschlag", "Salida azul", "Blå tee"),

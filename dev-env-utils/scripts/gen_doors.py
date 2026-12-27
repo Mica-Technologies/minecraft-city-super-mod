@@ -1708,14 +1708,14 @@ def write_auto_multi_objs(model_dir):
     coplanar faces), so an open door is the same picture as a shut one, moved."""
     written = []
     for fname, text in sorted(auto_multi_mtls().items()):
-        with open(os.path.join(model_dir, fname), "w", newline="\n") as fh:
+        with open(os.path.join(model_dir, fname), "w", newline="\n", encoding="utf-8") as fh:
             fh.write(text)
         written.append(("obj", fname))
     for obj_name, shut, dx, mtl_name in auto_multi_opens():
         with open(os.path.join(model_dir, shut + ".json"), encoding="utf-8") as fh:
             model = json.load(fh)
         text = obj_text(auto_multi_obj(model, dx), obj_name, mtl_name)
-        with open(os.path.join(model_dir, obj_name + ".obj"), "w", newline="\n") as fh:
+        with open(os.path.join(model_dir, obj_name + ".obj"), "w", newline="\n", encoding="utf-8") as fh:
             fh.write(text)
         written.append(("obj", obj_name + ".obj"))
     return written

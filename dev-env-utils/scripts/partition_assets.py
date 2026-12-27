@@ -86,12 +86,13 @@ MODULE_OF_FOLDER = layout.MODULE_OF_FOLDER
 
 # Whole subtrees whose owner is not worth deriving.
 FIXED_TREES = [
-    ("assets/csm/fonts", "roads"),            # the guide-sign legend font, read by CsmFontRenderer
+    ("assets/csm/fonts", "roads"),            # the guide-sign glyph metrics
     ("assets/csm/textures/fonts", "roads"),   # ...and its glyph sheet
     ("marytts", "tts"),                       # the MaryTTS engine config
 ]
 # Files that stay in Core no matter what reaches them.
 FIXED_CORE = [
+    "assets/csm/fonts/highway_gothic_wide.ttf",  # CsmFontRenderer draws every module's text in it
     "assets/csm/recipes",          # only Core's mod container is asked for recipes (F5)
     "assets/csm/textures/csm_icon.png",  # every module jar carries its own copy already
 ]

@@ -24,6 +24,9 @@ import wave
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import csm_layout as layout  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, 'modules', 'lifesafety', 'src', 'main', 'resources', 'assets', 'csm')
 RATE = 44100
@@ -336,6 +339,8 @@ def ensure_sounds_json(names):
 
 
 def main(argv):
+    if '--check' in argv:
+        sys.exit(layout.check_generated_sounds(list(SOUNDS)))
     names = argv or list(SOUNDS)
     for n in names:
         if n not in SOUNDS:

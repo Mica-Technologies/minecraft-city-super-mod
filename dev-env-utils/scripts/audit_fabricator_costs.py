@@ -53,6 +53,17 @@ POLE_NOUNS = {"pole", "mast", "crossarm", "standard", "post"}
 MOUNT_NOUNS = {"mount", "bracket", "backplate", "cover", "visor", "clamp", "hanger", "adapter",
                "coupler", "cap", "top", "base", "plate", "arm"}
 OPTICAL_WORDS = ["camera", "alpr", "radar", "lidar"]
+
+# Tabs a module registered a cost rule for: the rule is asked before the display-name rules.
+RULE_TABS = {"tabcommercialoffice", "tabemergencyservices", "tabescalators", "tabexitsemergency",
+             "tabfireprotection", "tabhealthcareclinical", "tabhealthcarepatientcare",
+             "tablifesafety", "tabmarketstore", "tabparks", "tabresidential", "tabroadmarkings",
+             "tabstairsrailings", "tabstreetscape", "tabtrafficsignals", "tabtransit",
+             "tabtransitconveyors", "tabtreesplants", "tabutilities", "tabvenuesarena",
+             "tabvenuesballpark", "tabvenuesbowling", "tabvenuesconcourse", "tabvenuescourts",
+             "tabvenuesfootball", "tabvenuesgolf", "tabvenuesseating", "tabvenuesskate"}
+# Blocks in those tabs their rule leaves to the display-name rules (it returns null for them).
+PRICED_BY_NAME = {"fire_pole", "booking_camera", "iv_pole"}
 METAL_FURNITURE_WORDS = ["hydrant", "chain", "chains", "barbed", "radiator", "grill", "grate",
                          "rail"]
 ELECTRONIC_NOVELTY_WORDS = ["record", "player", "jukebox", "radio", "television", "tv"]
@@ -162,8 +173,10 @@ def cost_for(registry, info, ancestors):
         return any(n in ancestors for n in names)
 
     noun = last_word(registry)
+    by_name = tab not in RULE_TABS or registry in PRICED_BY_NAME \
+        or registry.startswith("delineator_")
 
-    if noun in POLE_NOUNS:
+    if by_name and noun in POLE_NOUNS:
         if has_word(registry, "concrete"):
             return ("POLE_SECTION", "CONCRETE_MIX")
         if has_word(registry, "wood") or has_word(registry, "wooden") or noun == "crossarm":
@@ -366,10 +379,10 @@ def cost_for(registry, info, ancestors):
 
     # Never in the framing tab: see the note in CsmFabricatorCosts. A base plate and a
     # sole plate are structure, not brackets.
-    if tab not in ("tabstructureframing", "tabstreetscape") and noun in MOUNT_NOUNS:
+    if by_name and tab != "tabstructureframing" and noun in MOUNT_NOUNS:
         return ("SHEET_METAL", "FASTENER_KIT")
 
-    if has_any(registry, OPTICAL_WORDS):
+    if by_name and has_any(registry, OPTICAL_WORDS):
         return ("OPTICAL_SENSOR", "CONTROL_BOARD")
 
     if tab == "tabhvac":

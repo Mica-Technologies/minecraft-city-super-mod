@@ -116,7 +116,7 @@ def quads_from_obj(path, flip_v=True):
     material_textures = {}
     current = "#none"
     base = os.path.dirname(path)
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         parts = line.split()
         if not parts:
             continue
@@ -125,7 +125,7 @@ def quads_from_obj(path, flip_v=True):
             mtl_path = os.path.join(base, parts[1])
             if os.path.exists(mtl_path):
                 name = None
-                for mtl_line in open(mtl_path):
+                for mtl_line in open(mtl_path, encoding="utf-8"):
                     bits = mtl_line.split()
                     if not bits:
                         continue
@@ -240,7 +240,7 @@ def preview(model_path, texture_ref=None, **kwargs):
         else:
             textures = {key: load_texture(ref) for key, ref in material_textures.items()}
     else:
-        quads = quads_from_json(json.load(open(model_path)))
+        quads = quads_from_json(json.load(open(model_path, encoding="utf-8")))
         texture = load_texture(texture_ref)
         textures = {"*": texture, "#0": texture, "#all": texture, "#particle": texture}
     return render(quads, textures, **kwargs)

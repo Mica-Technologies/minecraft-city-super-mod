@@ -6,13 +6,16 @@ on:
     types:
       - completed
 
+permissions:
+  contents: write
+
 jobs:
   cleanup_pre_release:
     name: Cleanup Old/Outdated Mod Pre-Release(s)
     runs-on: ubuntu-latest
     steps:
       - name: Delete old pre-releases
-        uses: dev-drprasad/delete-older-releases@v0.3.2
+        uses: dev-drprasad/delete-older-releases@5494cd8b61c31b3c7a15f6267901195ec7df64e8 # v0.3.2
         with:
           delete_expired_data: '90'       # Delete releases older than 90 days
           delete_prerelease_only: 'true'  # Only target pre-releases

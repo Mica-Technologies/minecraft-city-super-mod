@@ -1,70 +1,41 @@
 # ResourceUsageDetectionTool
 
-Interactive GUI tool for checking whether a specific resource (blockstate, model, texture, sound,
-or lang entry) is used in the mod.
+Lists every resource in the mod that nothing refers to: blockstates, block and item models,
+textures, sounds and lang entries. It prints to the console and changes nothing.
+
+`BlockItemIntegrityTool` also reports unused files, follows more kinds of reference (OptiFine
+companions, names built in Java, generator source tiles) and is the one CI runs. Use this tool for a
+second list grouped by resource type, and check anything it names by hand before deleting it.
 
 ## How It Works
 
-1. Launches a JOptionPane dialog asking the user to select a resource type
-2. Prompts for the resource name
-3. Searches the codebase for references to that resource
-4. Reports whether the resource appears to be used or unused
+1. Reads every block and item the creative tabs register (`CsmLayout.registrations()`)
+2. Collects the resource files of every source tree, Core and each module
+3. Reads the references out of the blockstates, the block and item models, the MTL files and each
+   module's `sounds.json`, including the textures given inline on an OBJ model name
+   (`csm:foo.obj?skin=csm:blocks/bar`)
+4. Prints what is on disk and in none of those, and a summary per type
 
-## Supported Resource Types
-
-| Type | What It Checks |
+| Type | Reported when |
 |------|---------------|
-| Blockstate | Verifies blockstate JSON exists and has a matching lang entry |
-| Model | Checks if model file exists (basic existence check) |
-| Texture | **Not yet implemented** (TODO in source) |
-| Sound | Searches `sounds.json` for the sound entry |
-| Lang | Checks if the lang file exists |
+| Blockstate | No registered block has the name |
+| Block model | No blockstate or model names it |
+| Item model | No block or item has the name, or the block's blockstate has its own `inventory` variant |
+| Texture | No blockstate, model or MTL names it |
+| Sound | No `sounds.json` names the file |
+| Lang entry | No registered block, item or tab has the key (`en_us` only) |
 
 ## Known Limitations
 
-This tool has significant gaps that limit its usefulness for the cleanup project:
-
-1. **Texture checking is unimplemented** — The texture resource type is a placeholder with a TODO
-   comment. No actual checking is performed.
-
-2. **Substring matching is too broad** — Uses `Scanner`-based substring matching, not word-boundary
-   or JSON-aware matching. Searching for "fire" will match "campfire", "firehouse", etc.
-
-3. **No JSON parsing** — Sound checking does text search on `sounds.json` rather than parsing it
-   as structured JSON data.
-
-4. **No recursive tracing** — Doesn't follow the model parent chain. A model may be referenced
-   only by another model that is itself unused — this tool won't detect that.
-
-5. **No abstract class awareness** — Doesn't understand the mod's block hierarchy. Resources used
-   by `AbstractBlockSetBasic` (fence/stairs/slab variants) or other abstract patterns are not
-   traced.
-
-6. **Single-resource operation** — Can only check one resource at a time. No batch mode for
-   checking all resources of a type.
-
-7. **No Forge blockstate support** — Doesn't parse `forge_marker`, `defaults`, or `submodel`
-   references in Forge-format blockstate files.
-
-8. **Lang file hardcoded** — Only checks `en_us.lang`, ignoring other language files.
-
-## Planned Improvements
-
-See `assets/docs/agent_progress/MODEL_BLOCKSTATE_CLEANUP_PLAN.md` Phase 3.1 for the planned
-overhaul including:
-- Full texture usage detection via blockstate → model → texture chain tracing
-- Gson-based JSON parsing
-- Abstract block hierarchy understanding
-- Batch mode and report generation
-- Forge blockstate format support
+- References made only in Java code are not seen: a texture a renderer binds, an item model chosen
+  per setup, or a per-stack name.
+- A model used only by an unused model counts as used.
+- OBJ and MTL files are not reported.
 
 ## Usage
 
 ```bash
-# Via command line:
-mvn exec:java \
+mvn -q clean compile exec:java \
   -Dexec.mainClass="com.micatechnologies.minecraft.csm.tools.ResourceUsageDetectionTool" \
   -Dexec.args="/path/to/minecraft-city-super-mod"
 ```
-
-Requires a GUI environment (launches Swing dialogs).

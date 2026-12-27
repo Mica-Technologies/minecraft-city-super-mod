@@ -286,7 +286,7 @@ def main():
                 print('  %7d  %5.1fs  dl %-6d rating %.1f (%d)  %s | %s' % (
                     r['id'], r['duration'], r['num_downloads'], r['avg_rating'], r['num_ratings'],
                     r['name'][:60], ','.join(r['tags'][:8])))
-        with open(os.path.join(CACHE, 'candidates.json'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(CACHE, 'candidates.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(out, f, indent=1)
         return 0
 
@@ -313,7 +313,7 @@ def main():
                            license=info['license'])
         print('%-22s <- %d %s by %s (%.1fs)' % (ev, sid, info['name'][:40], info['username'],
                                                len(samples) / RATE))
-    with open(os.path.join(CACHE, 'credits.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(CACHE, 'credits.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(credits, f, indent=1, sort_keys=True)
 
     # sounds.json: every catalogue event that has an OGG

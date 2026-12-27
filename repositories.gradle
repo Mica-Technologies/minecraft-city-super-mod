@@ -5,7 +5,8 @@ repositories {
     flatDir { dirs 'libs' }
 
     // MaryTTS transitive deps not on Maven Central (were only on defunct JCenter/Bintray).
-    // Scoped with content filters so only the specific missing artifacts hit these repos.
+    // Scoped with content filters so only the specific missing artifacts hit these repos, whose jars
+    // are held to a checksum in modules.gradle (ttsJar): they end up inside a release.
     maven {
         name 'XNat JFrog'
         url 'https://nrgxnat.jfrog.io/artifactory/libs-release'

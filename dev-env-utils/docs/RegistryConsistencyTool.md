@@ -1,21 +1,21 @@
 # RegistryConsistencyTool
 
-Cross-references all registration sources (Java classes, blockstates, models, lang entries) to
+Cross-references all registration sources (creative tab registrations, blockstates, models, lang entries) to
 find orphans and inconsistencies.
 
 ## What It Checks
 
-1. **Blocks without blockstate files** — Java classes with `getBlockRegistryName()` that have
-   no corresponding blockstate JSON
-2. **Blockstate files without Java classes** — Orphan blockstate files with no block class.
-   Accounts for BlockSet variants (fence, slab, stairs)
+1. **Blocks without blockstate files** — Registered blocks that have no blockstate JSON
+2. **Blockstate files without registered blocks** — Orphan blockstate files. A block set's fence,
+   slab and stairs count as registered
 3. **Blocks without lang entries** — Blocks missing `tile.<id>.name=...` in en_us.lang
 4. **Items without lang entries** — Items missing `item.<id>.name=...` in en_us.lang
-5. **Orphan lang entries** — Lang entries with no corresponding Java class
+5. **Orphan lang entries** — Lang entries with no registered block or item
 
 ## How It Works
 
-- Scans all Java files for `getBlockRegistryName()` and `getItemRegistryName()` return values
+- Reads every block and item the creative tabs register (`CsmLayout.registrations()`), which is the
+  only complete list: one class can register many blocks
 - Scans blockstate directory for all `.json` files
 - Scans block/item model directories
 - Parses en_us.lang for `tile.*` and `item.*` entries
@@ -33,8 +33,8 @@ find orphans and inconsistencies.
 ========================================
 Registry Consistency Report
 ========================================
-Java block classes: 1261
-Java item classes: 15
+Registered blocks: 1321
+Registered items: 15
 Blockstate files: 1321
 Block model files: 1017
 Item model files: 15

@@ -25,7 +25,7 @@ import java.util.stream.Stream;
  *
  * <p>Checks for unused:
  * <ul>
- *   <li>Blockstate JSON files with no corresponding Java block class</li>
+ *   <li>Blockstate JSON files with no registered block</li>
  *   <li>Block model JSON files not referenced by any blockstate or other model</li>
  *   <li>Item model JSON files not needed (block has inventory variant or no matching block/item)</li>
  *   <li>Block textures (PNG) not referenced by any blockstate, model, or MTL file</li>
@@ -51,9 +51,6 @@ public class ResourceUsageDetectionTool {
 
   private static final String MOD_PREFIX = "csm:";
 
-  private static final Pattern REGISTRY_NAME_PATTERN =
-      Pattern.compile("return\\s*\"([a-z0-9_]+)\"\\s*;");
-
   public static void main(String[] args) {
     CsmToolUtility.doToolExecuteWrapped("CSM Resource Usage Detection Tool", args,
         (devEnvironmentPath) -> {
@@ -67,20 +64,12 @@ public class ResourceUsageDetectionTool {
           // Phase 1: Build all reference sets from source and asset files
           // ---------------------------------------------------------------
 
-          // 1a. Scan Java source for block/item registry names
-          System.out.println("Scanning Java source for registry names...");
-          Map<String, String> blockRegistry = scanJavaRegistryNames(layout, true);
-          Map<String, String> itemRegistry = scanJavaRegistryNames(layout, false);
-          Set<String> blockSetBaseNames = scanBlockSetBaseNames(layout);
+          // 1a. Read the registered blocks and items
+          System.out.println("Reading the creative tab registrations...");
+          Map<String, String> blockRegistry = registeredNames(layout, true);
+          Map<String, String> itemRegistry = registeredNames(layout, false);
 
-          // Build expanded block names (include _fence/_slab/_slab_double/_stairs for BlockSets)
-          Set<String> allKnownBlockNames = new HashSet<>(blockRegistry.keySet());
-          for (String baseName : blockSetBaseNames) {
-            allKnownBlockNames.add(baseName + "_fence");
-            allKnownBlockNames.add(baseName + "_slab");
-            allKnownBlockNames.add(baseName + "_slab_double");
-            allKnownBlockNames.add(baseName + "_stairs");
-          }
+          Set<String> allKnownBlockNames = blockRegistry.keySet();
 
           // 1b. Collect all files on disk
           System.out.println("Collecting files on disk...");
@@ -181,7 +170,7 @@ public class ResourceUsageDetectionTool {
           // Phase 3: Compute unused sets
           // ---------------------------------------------------------------
 
-          // 3a. Unused blockstates: on disk but no corresponding Java class
+          // 3a. Unused blockstates: on disk but no block registered under the name
           Set<String> unusedBlockstates = new TreeSet<>();
           for (String bs : diskBlockstates) {
             if (!allKnownBlockNames.contains(bs)) {
@@ -314,91 +303,18 @@ public class ResourceUsageDetectionTool {
   // =======================================================================
 
   /**
-   * Scans Java files for getBlockRegistryName() or getItemRegistryName() return values.
-   * Returns a map of registry name to class name.
+   * Returns the registry name and class name of every block or item the creative tabs register.
+   * One class can register many blocks, and a name can be a constructor argument, so the tabs are
+   * the only complete list; a block set's fence, slab and stairs are in it too.
    */
-  private static Map<String, String> scanJavaRegistryNames(CsmLayout layout,
-      boolean blocks) {
+  private static Map<String, String> registeredNames(CsmLayout layout, boolean blocks) {
     Map<String, String> registry = new TreeMap<>();
-    String methodName = blocks ? "getBlockRegistryName" : "getItemRegistryName";
-
-    // Core and every module tree.
-    for (File sourceDir : layout.javaPackageRoots()) {
-    try (Stream<Path> files = Files.walk(sourceDir.toPath())) {
-      files.filter(p -> p.toString().endsWith(".java"))
-          .forEach(p -> {
-            try {
-              String content = Files.readString(p);
-              if (!content.contains(methodName)) {
-                return;
-              }
-              int methodIdx = content.indexOf(methodName);
-              while (methodIdx >= 0) {
-                int returnIdx = content.indexOf("return", methodIdx);
-                if (returnIdx >= 0 && returnIdx < methodIdx + 200) {
-                  Matcher m = REGISTRY_NAME_PATTERN.matcher(
-                      content.substring(returnIdx,
-                          Math.min(returnIdx + 100, content.length())));
-                  if (m.find()) {
-                    String className = p.getFileName().toString().replace(".java", "");
-                    registry.put(m.group(1), className);
-                  }
-                }
-                methodIdx = content.indexOf(methodName, methodIdx + 1);
-              }
-            } catch (IOException e) {
-              // Skip unreadable files
-            }
-          });
-    } catch (IOException e) {
-      System.err.println("Error scanning Java files: " + e.getMessage());
-    }
+    for (CsmLayout.Registration registration : layout.registrations()) {
+      if (registration.item != blocks) {
+        registry.put(registration.registryName, registration.className);
+      }
     }
     return registry;
-  }
-
-  /**
-   * Scans Java files to find block classes extending AbstractBlockSetBasic and returns
-   * their base registry names (used to generate _fence/_slab/_slab_double/_stairs variants).
-   */
-  private static Set<String> scanBlockSetBaseNames(CsmLayout layout) {
-    Set<String> baseNames = new HashSet<>();
-
-    // Core and every module tree.
-    for (File sourceDir : layout.javaPackageRoots()) {
-    try (Stream<Path> files = Files.walk(sourceDir.toPath())) {
-      files.filter(p -> p.toString().endsWith(".java"))
-          .forEach(p -> {
-            try {
-              String content = Files.readString(p);
-              if (!content.contains("AbstractBlockSetBasic")) {
-                return;
-              }
-              if (!content.contains("getBlockRegistryName")) {
-                return;
-              }
-              int methodIdx = content.indexOf("getBlockRegistryName");
-              while (methodIdx >= 0) {
-                int returnIdx = content.indexOf("return", methodIdx);
-                if (returnIdx >= 0 && returnIdx < methodIdx + 200) {
-                  Matcher m = REGISTRY_NAME_PATTERN.matcher(
-                      content.substring(returnIdx,
-                          Math.min(returnIdx + 100, content.length())));
-                  if (m.find()) {
-                    baseNames.add(m.group(1));
-                  }
-                }
-                methodIdx = content.indexOf("getBlockRegistryName", methodIdx + 1);
-              }
-            } catch (IOException e) {
-              // Skip
-            }
-          });
-    } catch (IOException e) {
-      System.err.println("Error scanning BlockSet classes: " + e.getMessage());
-    }
-    }
-    return baseNames;
   }
 
   /**
@@ -549,7 +465,7 @@ public class ResourceUsageDetectionTool {
 
       if (key.equals("model") && element.isJsonPrimitive()) {
         String modelRef = element.getAsString();
-        normalizeAndAddModelRef(modelRef, modelRefs);
+        normalizeAndAddModelRef(modelRef, modelRefs, blockTexRefs, itemTexRefs);
       } else if (key.equals("textures") && element.isJsonObject()) {
         extractTextureRefs(element.getAsJsonObject(), blockTexRefs, itemTexRefs);
       } else if (element.isJsonObject()) {
@@ -573,11 +489,21 @@ public class ResourceUsageDetectionTool {
    *   <li>{@code "csm:trafficsigns/foo"} -> disk path {@code models/block/trafficsigns/foo.json}</li>
    *   <li>{@code "csm:block/trafficsigns/foo"} -> same</li>
    *   <li>{@code "cube_all"} -> vanilla model, skip</li>
+   *   <li>{@code "csm:trafficsigns/foo.obj?flip-v=true&skin=csm:blocks/bar"} -> an OBJ whose
+   *       materials are retextured inline: each option naming a texture uses that texture</li>
    * </ul>
    */
-  private static void normalizeAndAddModelRef(String modelRef, Set<String> modelRefs) {
+  private static void normalizeAndAddModelRef(String modelRef, Set<String> modelRefs,
+      Set<String> blockTexRefs, Set<String> itemTexRefs) {
     if (modelRef == null || modelRef.isEmpty()) {
       return;
+    }
+    int options = modelRef.indexOf('?');
+    if (options >= 0) {
+      for (String option : modelRef.substring(options + 1).split("&")) {
+        addTextureRef(option.substring(option.indexOf('=') + 1), blockTexRefs, itemTexRefs);
+      }
+      modelRef = modelRef.substring(0, options);
     }
     // Skip vanilla/Minecraft model references
     if (!modelRef.startsWith(MOD_PREFIX)) {
@@ -606,16 +532,17 @@ public class ResourceUsageDetectionTool {
       if (!element.isJsonPrimitive()) {
         continue;
       }
-      String value = element.getAsString();
-      if (value.isEmpty() || !value.startsWith(MOD_PREFIX)) {
-        continue;
-      }
-      String stripped = value.substring(MOD_PREFIX.length());
-      if (stripped.startsWith("blocks/")) {
-        blockTexRefs.add(stripped.substring("blocks/".length()));
-      } else if (stripped.startsWith("items/")) {
-        itemTexRefs.add(stripped.substring("items/".length()));
-      }
+      addTextureRef(element.getAsString(), blockTexRefs, itemTexRefs);
+    }
+  }
+
+  /** Records a texture by its path under the block or item textures; ignores any other value. */
+  private static void addTextureRef(String value, Set<String> blockTexRefs,
+      Set<String> itemTexRefs) {
+    if (value.startsWith(MOD_PREFIX + "blocks/")) {
+      blockTexRefs.add(value.substring((MOD_PREFIX + "blocks/").length()));
+    } else if (value.startsWith(MOD_PREFIX + "items/")) {
+      itemTexRefs.add(value.substring((MOD_PREFIX + "items/").length()));
     }
   }
 
@@ -642,7 +569,7 @@ public class ResourceUsageDetectionTool {
               // Extract parent reference
               if (json.has("parent")) {
                 String parent = json.get("parent").getAsString();
-                normalizeAndAddModelRef(parent, parentModelRefs);
+                normalizeAndAddModelRef(parent, parentModelRefs, blockTexRefs, itemTexRefs);
               }
 
               // Extract textures
