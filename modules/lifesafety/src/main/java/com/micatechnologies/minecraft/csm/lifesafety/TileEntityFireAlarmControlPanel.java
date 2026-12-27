@@ -76,6 +76,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   private static final String troubleAcknowledgedKey = "trA";
   /** The missing devices the last ACK covered, as a flat IntArray of x, y, z triples. */
   private static final String troubleAcknowledgedPosKey = "trP";
+  /** The missing devices found since the last ACK, as a flat IntArray of x, y, z triples. */
+  private static final String troubleFoundPosKey = "trF";
   /** The devices that have reported in this alarm, as a flat IntArray of x, y, z triples. */
   private static final String reportedDevicesKey = "aRp";
   private static final String alarmOriginPosKey = "aoP";
@@ -180,6 +182,11 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    * again each time its chunk came back. Saved, or every world load would beep again too.
    */
   private final Set<BlockPos> acknowledgedMissing = new HashSet<>();
+  /**
+   * The missing devices found since the last ACK, which the next one covers: by the time someone
+   * is at the panel, the chunk the device was in may no longer be loaded to find it missing in.
+   */
+  private final Set<BlockPos> unacknowledgedMissing = new HashSet<>();
   /** From {@link #troubleAcknowledgedKey}: acknowledged devices whose positions are not known. */
   private int acknowledgedUnknown;
   private String lastBuzzerSound = null;
@@ -252,6 +259,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     acknowledgedMissing.clear();
     acknowledgedMissing.addAll(
         SerializationUtils.getPositionInts(compound, troubleAcknowledgedPosKey));
+    unacknowledgedMissing.clear();
+    unacknowledgedMissing.addAll(
+        SerializationUtils.getPositionInts(compound, troubleFoundPosKey));
     reportedDevices.clear();
     if (alarm) {
       reportedDevices.addAll(SerializationUtils.getPositionInts(compound, reportedDevicesKey));
@@ -495,6 +505,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
     if (!acknowledgedMissing.isEmpty()) {
       SerializationUtils.setPositionInts(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
+    }
+    if (!unacknowledgedMissing.isEmpty()) {
+      SerializationUtils.setPositionInts(compound, troubleFoundPosKey, unacknowledgedMissing);
     }
     if (alarmOriginPos != null) {
       compound.setIntArray(alarmOriginPosKey, new int[] {alarmOriginPos.getX(),
@@ -1054,6 +1067,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       trouble = false;
       acknowledgedUnknown = 0;
       acknowledgedMissing.addAll(findMissingDevices());
+      acknowledgedMissing.addAll(unacknowledgedMissing);
+      unacknowledgedMissing.clear();
       changed = true;
     }
     if (!changed) {
@@ -1659,8 +1674,10 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       applianceZones.keySet().retainAll(connectedAppliances);
     }
     cachedVoiceEvacPositions = null;
-    acknowledgedMissing.removeIf(bp -> !connectedAppliances.contains(bp)
-        && !initiatingDevices.contains(bp) && !linkedBoosters.contains(bp));
+    Predicate<BlockPos> unlinked = bp -> !connectedAppliances.contains(bp)
+        && !initiatingDevices.contains(bp) && !linkedBoosters.contains(bp);
+    acknowledgedMissing.removeIf(unlinked);
+    unacknowledgedMissing.removeIf(unlinked);
     // Unlinking the last missing device resolves the trouble; there is nothing left to ACK
     if (findMissingDevices().isEmpty()) {
       trouble = false;
@@ -1678,11 +1695,17 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    */
   private void updateTrouble() {
     List<BlockPos> missing = findMissingDevices();
-    if (missing.isEmpty() && acknowledgedMissing.isEmpty() && acknowledgedUnknown == 0) {
+    if (missing.isEmpty() && acknowledgedMissing.isEmpty() && unacknowledgedMissing.isEmpty()
+        && acknowledgedUnknown == 0) {
       return;
     }
     if (acknowledgeAsFound(missing)) {
       markDirty();
+    }
+    for (BlockPos bp : missing) {
+      if (!acknowledgedMissing.contains(bp) && unacknowledgedMissing.add(bp)) {
+        markDirty();
+      }
     }
     if (!trouble && !acknowledgedMissing.containsAll(missing)) {
       trouble = true;
@@ -1692,8 +1715,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     // Put back, a device is new trouble if it goes missing again. One that is merely not loaded
     // stays acknowledged.
     Set<BlockPos> stillMissing = new HashSet<>(missing);
-    if (acknowledgedMissing.removeIf(
-        bp -> !stillMissing.contains(bp) && CsmChunks.isReallyLoaded(world, bp))) {
+    Predicate<BlockPos> putBack =
+        bp -> !stillMissing.contains(bp) && CsmChunks.isReallyLoaded(world, bp);
+    if (acknowledgedMissing.removeIf(putBack) | unacknowledgedMissing.removeIf(putBack)) {
       markDirty();
     }
   }
