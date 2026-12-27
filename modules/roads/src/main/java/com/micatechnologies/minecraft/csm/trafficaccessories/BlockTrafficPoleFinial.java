@@ -5,14 +5,12 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole.TRAFFIC_POLE_COLOR;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -48,7 +46,8 @@ import org.jetbrains.annotations.NotNull;
  * @author Mica Technologies
  * @since 2026.9.17
  */
-public class BlockTrafficPoleFinial extends AbstractBlock implements ICsmTrafficPoleIgnored {
+public class BlockTrafficPoleFinial extends AbstractBlock
+    implements ICsmOpenModelBlock, ICsmTrafficPoleIgnored {
 
   /**
    * The ornaments, in the order the Street Light Configuration Tool steps through them. Each
@@ -178,28 +177,6 @@ public class BlockTrafficPoleFinial extends AbstractBlock implements ICsmTraffic
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     return state.getValue(STYLE).getBoundingBox();
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return false;
-  }
-
-  @Override
-  @NotNull
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   /**

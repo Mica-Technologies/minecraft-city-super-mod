@@ -57,11 +57,10 @@ public abstract class AbstractBlockSignalBackplate extends AbstractBlockRotatabl
   public static final PropertyEnum<BackplateModelVariant> MODEL_VARIANT =
       PropertyEnum.create("modelvariant", BackplateModelVariant.class);
 
-
-  public AbstractBlockSignalBackplate(Material material, SoundType soundType,
-      String harvestToolClass, int harvestLevel, float hardness, float resistance,
-      float lightLevel, int lightOpacity) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+  public AbstractBlockSignalBackplate(String registryName, Material material,
+      SoundType soundType, String harvestToolClass, int harvestLevel, float hardness,
+      float resistance, float lightLevel, int lightOpacity) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
         lightLevel, lightOpacity, false);
     this.setDefaultState(this.blockState.getBaseState()
         .withProperty(FACING, EnumFacing.NORTH)

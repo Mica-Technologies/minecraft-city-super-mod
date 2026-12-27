@@ -106,19 +106,14 @@ public abstract class AbstractBlockTrafficPoleFooted extends AbstractBlockTraffi
   /** First metadata value of an upright pole with a base other than the default. */
   private static final int META_UPRIGHT_CHOICES = 6;
 
-  /** Constructs a footed pole whose registry name is fixed by its class. */
-  protected AbstractBlockTrafficPoleFooted() {
-    super();
-  }
-
   /**
-   * Constructs a footed pole with an explicit material, for a subclass whose registry name is a
-   * constructor argument; see {@link AbstractBlockTrafficPole#AbstractBlockTrafficPole(Material)}.
+   * Constructs a footed pole.
    *
-   * @param material the block material
+   * @param registryName the registry name
+   * @param material     the block material
    */
-  protected AbstractBlockTrafficPoleFooted(Material material) {
-    super(material);
+  protected AbstractBlockTrafficPoleFooted(String registryName, Material material) {
+    super(registryName, material);
   }
 
   @Override
@@ -192,8 +187,7 @@ public abstract class AbstractBlockTrafficPoleFooted extends AbstractBlockTraffi
       return Foot.EXTEND;
     }
     // Hanging in the open, or over plants, snow layers, water: nothing to stand on.
-    if (worldIn.isAirBlock(below) || belowBlock.isReplaceable(worldIn, below)
-        || BlockTrafficPoleConcrete.isNaturalClutter(belowBlock)) {
+    if (isOpenEnd(worldIn, below, belowBlock)) {
       return Foot.NONE;
     }
     // More pole below, or a CSM block that is its own mounting hardware (a hand-placed pole

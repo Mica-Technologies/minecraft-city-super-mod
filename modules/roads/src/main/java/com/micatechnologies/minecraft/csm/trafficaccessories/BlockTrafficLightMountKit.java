@@ -4,10 +4,6 @@ import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxVertexData;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -54,7 +50,6 @@ public class BlockTrafficLightMountKit extends AbstractBlockRotatableNSEWUD
   private static final float PIVOT_SIZE = 3.5f;
   private static final float COLLAR_HEIGHT = 1.5f;
   private static final float ARM_FRONT_Z = -2.0f;
-  private static final int MAX_SCAN_DISTANCE = 3;
 
   public BlockTrafficLightMountKit() {
     super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2.0F, 10.0F, 0F, 0);
@@ -108,9 +103,9 @@ public class BlockTrafficLightMountKit extends AbstractBlockRotatableNSEWUD
 
     // Find the primary signal (check forward then backward)
     BlockPos signalPos = null;
-    if (isSignalHead(source, pos.offset(facing))) {
+    if (SignalMountKitOrientation.isSignalHead(source, pos.offset(facing))) {
       signalPos = pos.offset(facing);
-    } else if (isSignalHead(source, pos.offset(facing.getOpposite()))) {
+    } else if (SignalMountKitOrientation.isSignalHead(source, pos.offset(facing.getOpposite()))) {
       signalPos = pos.offset(facing.getOpposite());
     }
 
@@ -118,39 +113,22 @@ public class BlockTrafficLightMountKit extends AbstractBlockRotatableNSEWUD
       return DEFAULT_BB;
     }
 
-    // Read primary signal info
-    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-    boolean horizontal = false;
-
-    float[] envelope = readSignalEnvelope(source, signalPos);
-    if (envelope != null) {
-      minX = envelope[0]; maxX = envelope[1]; minY = envelope[2]; maxY = envelope[3];
-      horizontal = envelope[4] != 0;
-    } else {
+    SignalEnvelope envelope = SignalEnvelope.read(source, signalPos);
+    if (envelope == null) {
       return DEFAULT_BB;
     }
-
-    // Scan vertically for add-on signals
-    for (int dy = 1; dy <= MAX_SCAN_DISTANCE; dy++) {
-      float[] addon = readSignalEnvelope(source, signalPos.down(dy));
-      if (addon != null) {
-        minX = Math.min(minX, addon[0]); maxX = Math.max(maxX, addon[1]);
-        minY = Math.min(minY, addon[2] - dy * 16f); maxY = Math.max(maxY, addon[3] - dy * 16f);
-      }
-      addon = readSignalEnvelope(source, signalPos.up(dy));
-      if (addon != null) {
-        minX = Math.min(minX, addon[0]); maxX = Math.max(maxX, addon[1]);
-        minY = Math.min(minY, addon[2] + dy * 16f); maxY = Math.max(maxY, addon[3] + dy * 16f);
-      }
-    }
+    SignalEnvelope.withAddOns(envelope, source, signalPos);
+    float minX = envelope.minX;
+    float maxX = envelope.maxX;
+    float minY = envelope.minY;
+    float maxY = envelope.maxY;
 
     // Compute BB from bracket geometry (NORTH-facing, in model units)
     float bbMinX, bbMaxX, bbMinY, bbMaxY;
     float bbMinZ = ARM_FRONT_Z;
     float bbMaxZ = 16.0f;
 
-    if (horizontal) {
+    if (envelope.horizontal) {
       float armCenterY = CENTER_Y;
       bbMinY = armCenterY - CHANNEL_OUTER / 2f;
       bbMaxY = armCenterY + CHANNEL_OUTER / 2f;
@@ -270,59 +248,5 @@ public class BlockTrafficLightMountKit extends AbstractBlockRotatableNSEWUD
   @Override
   public TileEntity createNewTileEntity(World worldIn, int meta) {
     return new TileEntityTrafficLightMountKit();
-  }
-
-  // --- Signal detection helpers (shared logic with renderer) ---
-
-  private static boolean isSignalHead(IBlockAccess world, BlockPos pos) {
-    return SignalMountKitOrientation.isSignalHead(world, pos);
-  }
-
-  /**
-   * Reads signal envelope from a block position. Returns {minX, maxX, minY, maxY, horizontal}
-   * in model units, or null if not a valid signal.
-   */
-  @Nullable
-  private static float[] readSignalEnvelope(IBlockAccess world, BlockPos pos) {
-    TileEntity te = BlockUtils.getTileEntitySafe(world, pos);
-
-    if (te instanceof TileEntityBlankoutBox || te instanceof TileEntityLaneControlSignal) {
-      return new float[]{
-          BlankoutBoxVertexData.BODY_X_MIN, BlankoutBoxVertexData.BODY_X_MAX,
-          BlankoutBoxVertexData.BODY_Y_MIN, BlankoutBoxVertexData.BODY_Y_MAX, 0f};
-    }
-
-    if (!(te instanceof TileEntityTrafficSignalHead)) return null;
-
-    TileEntityTrafficSignalHead signalHead = (TileEntityTrafficSignalHead) te;
-    IBlockState signalState = world.getBlockState(pos);
-    if (!(signalState.getBlock() instanceof AbstractBlockControllableSignalHead)) return null;
-
-    AbstractBlockControllableSignalHead signalBlock =
-        (AbstractBlockControllableSignalHead) signalState.getBlock();
-
-    int sectionCount = signalHead.getSectionCount();
-    if (sectionCount == 0) return null;
-
-    int[] sizes = signalBlock.getSectionSizes(sectionCount);
-    float[] yPos = signalBlock.getSectionYPositions(sectionCount, world, pos);
-    float[] xPos = signalBlock.getSectionXPositions(sectionCount, world, pos);
-    float yOffset = signalBlock.getSignalYOffset(world, pos);
-
-    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-
-    for (int i = 0; i < sectionCount; i++) {
-      float scale = sizes[i] / 12.0f;
-      float lMinX = CENTER_X + (2.0f - CENTER_X) * scale + xPos[i];
-      float lMaxX = CENTER_X + (14.0f - CENTER_X) * scale + xPos[i];
-      float lMinY = CENTER_Y + (0.0f - CENTER_Y) * scale + yPos[i];
-      float lMaxY = CENTER_Y + (12.0f - CENTER_Y) * scale + yPos[i];
-      minX = Math.min(minX, lMinX); maxX = Math.max(maxX, lMaxX);
-      minY = Math.min(minY, lMinY); maxY = Math.max(maxY, lMaxY);
-    }
-    minY += yOffset; maxY += yOffset;
-
-    return new float[]{minX, maxX, minY, maxY, signalBlock.isHorizontal(world, pos) ? 1f : 0f};
   }
 }

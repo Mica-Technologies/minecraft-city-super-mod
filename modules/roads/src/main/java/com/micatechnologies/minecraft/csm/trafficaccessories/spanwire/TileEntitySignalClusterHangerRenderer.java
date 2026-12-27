@@ -141,20 +141,11 @@ public class TileEntitySignalClusterHangerRenderer
     GL11.glTranslated(x, y, z);
 
     final long stateKey = te.getHardwareStateKey() * 31L + combinedLight;
-    int displayList = UNLINKED_LISTS.get(pos, stateKey);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
-      displayList = UNLINKED_LISTS.allocate(pos, stateKey);
-      if (displayList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(displayList, GL11.GL_COMPILE);
-        drawUnlinked(te, origin, skyLight, blockLight);
-        GL11.glEndList();
-      }
-    }
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    if (displayList == CsmDisplayListCache.NO_LIST) {
+    if (!UNLINKED_LISTS.call(pos, stateKey)) {
+      int displayList = UNLINKED_LISTS.begin(pos, stateKey);
       drawUnlinked(te, origin, skyLight, blockLight);
-    } else {
-      GL11.glCallList(displayList);
+      UNLINKED_LISTS.end(displayList);
     }
 
     GL11.glPopMatrix();

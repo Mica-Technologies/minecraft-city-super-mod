@@ -37,7 +37,8 @@ public class TrafficAccessoriesGuiProvider implements ICsmGuiProvider {
     } else if (id == 11 && tileEntity instanceof TileEntityVariableSpeedLimit) {
       returnValue = new BlockPortableSpeedLimitGui((TileEntityVariableSpeedLimit) tileEntity);
     } else if (id == 12 && tileEntity instanceof TileEntityOverheadSpeedLimit) {
-      returnValue = new BlockOverheadSpeedLimitGui((TileEntityOverheadSpeedLimit) tileEntity);
+      returnValue = new BlockOverheadSpeedLimitGui((TileEntityOverheadSpeedLimit) tileEntity,
+          "Overhead Speed Limit Sign");
     } else if (id == 13 && tileEntity instanceof TileEntityLaneControlSignal) {
       returnValue = new LaneControlSignalConfigGui((TileEntityLaneControlSignal) tileEntity);
     } else if (id == 14 && tileEntity instanceof TileEntityDynamicGuideSign) {
@@ -58,7 +59,8 @@ public class TrafficAccessoriesGuiProvider implements ICsmGuiProvider {
       returnValue =
           new LaneControlControllerGui((TileEntityLaneControlController) tileEntity);
     } else if (id == 18 && tileEntity instanceof TileEntityPoleMountSpeedLimit) {
-      returnValue = new BlockPoleMountSpeedLimitGui((TileEntityPoleMountSpeedLimit) tileEntity);
+      returnValue = new BlockOverheadSpeedLimitGui((TileEntityPoleMountSpeedLimit) tileEntity,
+          "Pole-Mount Speed Limit Sign");
     }
     return returnValue;
   }

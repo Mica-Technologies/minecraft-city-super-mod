@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableHZEight;
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
@@ -222,22 +221,10 @@ public class TileEntityBarricadeRenderer
     if (CsmRenderToggles.sharedBakesPerFrame) {
       drawSignHardware(barricade, panel, topY, combinedLight);
     } else {
-      int list = SIGN_HARDWARE_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = SIGN_HARDWARE_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawSignHardware(barricade, panel, topY, combinedLight);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
+      if (!SIGN_HARDWARE_LISTS.call(key)) {
+        int list = SIGN_HARDWARE_LISTS.begin(key);
         drawSignHardware(barricade, panel, topY, combinedLight);
+        SIGN_HARDWARE_LISTS.end(list);
       }
     }
 
@@ -246,20 +233,10 @@ public class TileEntityBarricadeRenderer
     if (CsmRenderToggles.sharedBakesPerFrame) {
       drawSignFace(barricade, panel, topY, combinedLight);
     } else {
-      int list = SIGN_FACE_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = SIGN_FACE_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawSignFace(barricade, panel, topY, combinedLight);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        GlStateManager.resetColor();
-      } else {
+      if (!SIGN_FACE_LISTS.call(key)) {
+        int list = SIGN_FACE_LISTS.begin(key);
         drawSignFace(barricade, panel, topY, combinedLight);
+        SIGN_FACE_LISTS.end(list);
       }
     }
   }
@@ -444,22 +421,10 @@ public class TileEntityBarricadeRenderer
       drawLamps(barricade, flashers, topY, lit, combinedLight);
     } else {
       long key = lampKey(block, flashers, lit, combinedLight);
-      int list = LAMP_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = LAMP_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawLamps(barricade, flashers, topY, lit, combinedLight);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
+      if (!LAMP_LISTS.call(key)) {
+        int list = LAMP_LISTS.begin(key);
         drawLamps(barricade, flashers, topY, lit, combinedLight);
+        LAMP_LISTS.end(list);
       }
     }
 

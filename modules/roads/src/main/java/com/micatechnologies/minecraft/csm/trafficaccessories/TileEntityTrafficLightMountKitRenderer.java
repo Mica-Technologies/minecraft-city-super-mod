@@ -5,14 +5,12 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxVertexData;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -20,17 +18,17 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 
 /**
  * TESR for the dynamic signal mount kit (Pelco Astro-brac style). Detects adjacent
  * {@link TileEntityTrafficSignalHead} blocks and renders a bracket that adapts to the
- * signal's orientation, section count, and sizes. Scans up to {@link #MAX_SCAN_DISTANCE}
- * blocks in both directions along the facing axis to detect add-on signals.
+ * signal's orientation, section count, and sizes. Scans the blocks above and below it
+ * for add-on signals ({@link SignalEnvelope}).
  *
  * <p>The bracket consists of 3 elements:
  * <ul>
@@ -110,18 +108,12 @@ public class TileEntityTrafficLightMountKitRenderer
   // plane; short of it would leave the bracket hanging off the boom with daylight between.
   private static final float SADDLE_BITE = 0.5f;
 
-  // How many blocks to scan in each direction for signal heads (handles add-on signals)
-  private static final int MAX_SCAN_DISTANCE = 3;
-
   private static final ResourceLocation WHITE_TEXTURE =
       new ResourceLocation("csm", "textures/blocks/white1px.png");
 
-  /** The bracket drawn when no head is beside it: a 3-section 12-inch vertical signal. */
-  private static final SignalInfo DEFAULT_SIGNAL_INFO = computeEnvelope(3,
-      new int[]{12, 12, 12},
-      new float[]{12.0f, 0.0f, -12.0f},
-      new float[]{0, 0, 0},
-      0.0f, false);
+  /** What the bracket holds when no head is beside it: a 3-section 12-inch vertical signal. */
+  private static final SignalEnvelope DEFAULT_ENVELOPE = SignalEnvelope.of(
+      new int[]{12, 12, 12}, new float[]{12.0f, 0.0f, -12.0f}, new float[]{0, 0, 0}, 0.0f, false);
 
   /** Ids for the bracket shapes, which are too many floats to pack into a list key. */
   private static final RenderAppearanceIds APPEARANCES = new RenderAppearanceIds();
@@ -161,7 +153,7 @@ public class TileEntityTrafficLightMountKitRenderer
     GL11.glScaled(0.0625, 0.0625, 0.0625);
     GL11.glTranslated(8, 8, 8);
 
-    float rotationAngle = getRotationAngle(facing);
+    float rotationAngle = RotationUtils.getAngleFromNorth(facing);
     GL11.glRotatef(rotationAngle, 0, 1, 0);
     GL11.glTranslated(-8, -8, -8);
 
@@ -174,26 +166,13 @@ public class TileEntityTrafficLightMountKitRenderer
     }
 
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    long key = ((long) layout.appearance << 40) | ((long) (scheme.ordinal() & 0xFF) << 32)
+        | (combinedLight & 0xFFFFFFFFL);
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !BRACKET_LISTS.call(key)) {
+      int list = bake ? BRACKET_LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       drawBracket(layout.info, scheme, combinedLight);
-    } else {
-      long key = ((long) layout.appearance << 40) | ((long) (scheme.ordinal() & 0xFF) << 32)
-          | (combinedLight & 0xFFFFFFFFL);
-      int list = BRACKET_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = BRACKET_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawBracket(layout.info, scheme, combinedLight);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawBracket(layout.info, scheme, combinedLight);
-      }
+      BRACKET_LISTS.end(list);
     }
 
     GL11.glPopMatrix();
@@ -554,47 +533,17 @@ public class TileEntityTrafficLightMountKitRenderer
    * Falls back to a default 3-section 12-inch vertical bracket if no signals are found.
    */
   private SignalInfo detectSignals(TileEntityTrafficLightMountKit te, EnumFacing facing) {
-    BlockPos origin = te.getPos();
-
-    // Find the primary signal: check forward first, then backward
-    BlockPos signalColumn = null;
-    if (isSignalHead(te, origin.offset(facing))) {
-      signalColumn = origin.offset(facing);
-    } else if (isSignalHead(te, origin.offset(facing.getOpposite()))) {
-      signalColumn = origin.offset(facing.getOpposite());
+    World world = te.getWorld();
+    BlockPos signalPos = te.getPos().offset(facing);
+    if (!SignalMountKitOrientation.isSignalHead(world, signalPos)) {
+      signalPos = te.getPos().offset(facing.getOpposite());
     }
-
-    if (signalColumn == null) {
-      return withBoom(te, facing, DEFAULT_SIGNAL_INFO);
+    SignalEnvelope envelope = null;
+    if (SignalMountKitOrientation.isSignalHead(world, signalPos)) {
+      envelope = SignalEnvelope.withAddOns(SignalEnvelope.read(world, signalPos), world,
+          signalPos);
     }
-
-    // Scan the signal column vertically: start at the found position, then scan
-    // up and down for additional signal heads (add-on signals)
-    SignalInfo merged = readSignalAt(te, signalColumn);
-
-    // Scan downward from signal column (add-on signals are placed 1-2 blocks below).
-    // Don't break on gaps — double add-on signals may be 2 blocks below with an empty
-    // block in between (legacy placement for world compatibility).
-    for (int dy = 1; dy <= MAX_SCAN_DISTANCE; dy++) {
-      BlockPos below = signalColumn.down(dy);
-      SignalInfo addon = readSignalAt(te, below);
-      if (addon != null) {
-        float yShift = -dy * 16.0f;
-        merged = mergeInfo(merged, addon, yShift);
-      }
-    }
-
-    // Scan upward as well (unusual but possible)
-    for (int dy = 1; dy <= MAX_SCAN_DISTANCE; dy++) {
-      BlockPos above = signalColumn.up(dy);
-      SignalInfo addon = readSignalAt(te, above);
-      if (addon != null) {
-        float yShift = dy * 16.0f;
-        merged = mergeInfo(merged, addon, yShift);
-      }
-    }
-
-    return withBoom(te, facing, merged != null ? merged : DEFAULT_SIGNAL_INFO);
+    return withBoom(te, facing, new SignalInfo(envelope != null ? envelope : DEFAULT_ENVELOPE));
   }
 
   /**
@@ -605,142 +554,20 @@ public class TileEntityTrafficLightMountKitRenderer
    * so a bracket left at its normal depth reaches straight past it and clamps thin air. Cached
    * on the tile entity, because finding it means walking back up to eight cells to the trailer
    * that owns it and this runs every frame.</p>
-   *
-   * <p>{@link #DEFAULT_SIGNAL_INFO} is shared, so it is copied before the boom is written in.</p>
    */
   private SignalInfo withBoom(TileEntityTrafficLightMountKit te, EnumFacing facing,
       SignalInfo info) {
     SignalTrailerBoom boom = te.getBoom(facing);
     if (boom != null) {
-      if (info == DEFAULT_SIGNAL_INFO) {
-        info = info.copy();
-      }
       info.boom = boom;
       info.backZ = CENTER_Z - boom.halfWidth + SADDLE_BITE;
     }
     return info;
   }
 
-  private boolean isSignalHead(TileEntityTrafficLightMountKit te, BlockPos pos) {
-    TileEntity check = te.getWorld().getTileEntity(pos);
-    return check instanceof TileEntityTrafficSignalHead
-        || check instanceof TileEntityBlankoutBox
-        || check instanceof TileEntityLaneControlSignal;
-  }
-
-  /**
-   * Reads signal info from a single block position. Returns null if the block is not a
-   * valid signal head.
-   */
-  @Nullable
-  private SignalInfo readSignalAt(TileEntityTrafficLightMountKit te, BlockPos pos) {
-    TileEntity checkTe = te.getWorld().getTileEntity(pos);
-
-    if (checkTe instanceof TileEntityBlankoutBox
-            || checkTe instanceof TileEntityLaneControlSignal) {
-      SignalInfo info = new SignalInfo();
-      info.minX = BlankoutBoxVertexData.BODY_X_MIN;
-      info.maxX = BlankoutBoxVertexData.BODY_X_MAX;
-      info.minY = BlankoutBoxVertexData.BODY_Y_MIN;
-      info.maxY = BlankoutBoxVertexData.BODY_Y_MAX;
-      info.horizontal = false;
-      return info;
-    }
-
-    if (!(checkTe instanceof TileEntityTrafficSignalHead)) return null;
-
-    TileEntityTrafficSignalHead signalHead = (TileEntityTrafficSignalHead) checkTe;
-    IBlockState signalState = te.getWorld().getBlockState(pos);
-    if (!(signalState.getBlock() instanceof AbstractBlockControllableSignalHead)) return null;
-
-    AbstractBlockControllableSignalHead signalBlock =
-        (AbstractBlockControllableSignalHead) signalState.getBlock();
-
-    int sectionCount = signalHead.getSectionCount();
-    if (sectionCount == 0) return null;
-
-    return computeEnvelope(sectionCount,
-        signalBlock.getSectionSizes(sectionCount),
-        signalBlock.getSectionYPositions(sectionCount, te.getWorld(), pos),
-        signalBlock.getSectionXPositions(sectionCount, te.getWorld(), pos),
-        signalBlock.getSignalYOffset(te.getWorld(), pos),
-        signalBlock.isHorizontal(te.getWorld(), pos));
-  }
-
-  /**
-   * Merges two signal infos, applying a Y shift to the second one (for signals at different
-   * block positions vertically). Horizontal flag is inherited from the primary signal.
-   */
-  private SignalInfo mergeInfo(@Nullable SignalInfo primary, @Nullable SignalInfo addon,
-      float yShift) {
-    if (addon == null) return primary;
-    if (primary == null) {
-      addon.minY += yShift;
-      addon.maxY += yShift;
-      return addon;
-    }
-    primary.minX = Math.min(primary.minX, addon.minX);
-    primary.maxX = Math.max(primary.maxX, addon.maxX);
-    primary.minY = Math.min(primary.minY, addon.minY + yShift);
-    primary.maxY = Math.max(primary.maxY, addon.maxY + yShift);
-    return primary;
-  }
-
-  /**
-   * Computes the min/max X and Y envelope across all signal sections, using the same
-   * coordinate system as the signal head renderer.
-   */
-  private static SignalInfo computeEnvelope(int sectionCount, int[] sectionSizes,
-      float[] sectionYPositions, float[] sectionXPositions,
-      float signalYOffset, boolean horizontal) {
-    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-    float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-
-    for (int i = 0; i < sectionCount; i++) {
-      float size = sectionSizes[i];
-      float scale = size / 12.0f;
-
-      float localMinX = CENTER_X + (2.0f - CENTER_X) * scale;
-      float localMaxX = CENTER_X + (14.0f - CENTER_X) * scale;
-      float localMinY = CENTER_Y + (0.0f - CENTER_Y) * scale;
-      float localMaxY = CENTER_Y + (12.0f - CENTER_Y) * scale;
-
-      float sMinX = localMinX + sectionXPositions[i];
-      float sMaxX = localMaxX + sectionXPositions[i];
-      float sMinY = localMinY + sectionYPositions[i];
-      float sMaxY = localMaxY + sectionYPositions[i];
-
-      minX = Math.min(minX, sMinX);
-      maxX = Math.max(maxX, sMaxX);
-      minY = Math.min(minY, sMinY);
-      maxY = Math.max(maxY, sMaxY);
-    }
-
-    minY += signalYOffset;
-    maxY += signalYOffset;
-
-    SignalInfo info = new SignalInfo();
-    info.minX = minX;
-    info.maxX = maxX;
-    info.minY = minY;
-    info.maxY = maxY;
-    info.horizontal = horizontal;
-    return info;
-  }
-
-  private static float getRotationAngle(EnumFacing facing) {
-    switch (facing) {
-      case NORTH: return 0f;
-      case WEST:  return 90f;
-      case SOUTH: return 180f;
-      case EAST:  return 270f;
-      default:    return 0f;
-    }
-  }
-
   private static class SignalInfo {
-    float minX, maxX, minY, maxY;
-    boolean horizontal;
+    final float minX, maxX, minY, maxY;
+    final boolean horizontal;
 
     /**
      * The trailer boom this bracket is clamped to, or {@code null} for the usual case of a pole
@@ -751,20 +578,16 @@ public class TileEntityTrafficLightMountKitRenderer
     /** Where the back of the bracket sits: {@link #DEFAULT_BACK_Z}, or the boom's near face. */
     float backZ = DEFAULT_BACK_Z;
 
-    float spineFrontZ() {
-      return backZ - SPINE_DEPTH;
+    SignalInfo(SignalEnvelope envelope) {
+      minX = envelope.minX;
+      maxX = envelope.maxX;
+      minY = envelope.minY;
+      maxY = envelope.maxY;
+      horizontal = envelope.horizontal;
     }
 
-    SignalInfo copy() {
-      SignalInfo copy = new SignalInfo();
-      copy.minX = minX;
-      copy.maxX = maxX;
-      copy.minY = minY;
-      copy.maxY = maxY;
-      copy.horizontal = horizontal;
-      copy.boom = boom;
-      copy.backZ = backZ;
-      return copy;
+    float spineFrontZ() {
+      return backZ - SPINE_DEPTH;
     }
 
     /** Every value the bracket's boxes are built from, as exact bits, for an appearance id. */

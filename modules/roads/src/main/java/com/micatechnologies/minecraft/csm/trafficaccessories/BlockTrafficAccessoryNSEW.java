@@ -80,42 +80,20 @@ public class BlockTrafficAccessoryNSEW extends AbstractBlockRotatableNSEW
   public static final PropertyEnum<MountColor> COLOR =
       PropertyEnum.create("color", MountColor.class);
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final BlockRenderLayer renderLayer;
   private final boolean fullCube;
 
   public BlockTrafficAccessoryNSEW(String registryName, AxisAlignedBB boundingBox,
       BlockRenderLayer renderLayer, float hardness, boolean fullCube) {
-    super(initRegistryName(registryName), SoundType.STONE, "pickaxe", 1, hardness, 10F, 0F, 0,
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, hardness, 10F, 0F, 0,
         false);
-    this.registryName = registryName;
     this.boundingBox = boundingBox;
     this.renderLayer = renderLayer;
     this.fullCube = fullCube;
     this.setDefaultState(this.blockState.getBaseState()
         .withProperty(FACING, EnumFacing.NORTH)
         .withProperty(COLOR, MountColor.WHITE));
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   @Override

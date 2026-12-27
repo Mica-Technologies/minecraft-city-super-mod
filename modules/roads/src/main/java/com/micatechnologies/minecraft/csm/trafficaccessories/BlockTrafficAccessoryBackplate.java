@@ -16,14 +16,6 @@ public class BlockTrafficAccessoryBackplate extends AbstractBlockSignalBackplate
     implements ICsmRetiringBlock {
 
   /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-  /**
    * Optional registry id this block retires into when randomTick'd. Non-null means the block
    * is deprecated and will auto-replace itself with the named block (see
    * {@link ICsmRetiringBlock}). Null means this is a live block and retirement is skipped.
@@ -37,8 +29,7 @@ public class BlockTrafficAccessoryBackplate extends AbstractBlockSignalBackplate
 
   public BlockTrafficAccessoryBackplate(String registryName,
       @Nullable String replacementBlockId) {
-    super(initRegistryName(registryName), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
     this.replacementBlockId = replacementBlockId;
   }
 
@@ -46,19 +37,6 @@ public class BlockTrafficAccessoryBackplate extends AbstractBlockSignalBackplate
   @Override
   public String getReplacementBlockId() {
     return replacementBlockId;
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   @Override

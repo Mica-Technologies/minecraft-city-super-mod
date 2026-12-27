@@ -4,7 +4,10 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmMultipartQuadCached;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
@@ -24,10 +27,8 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -74,16 +75,14 @@ import org.jetbrains.annotations.NotNull;
  * impossible to aim, so it was dropped.
  */
 public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
-    implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ICsmTrafficPoleIgnored,
-    ICsmMultipartQuadCached {
+    implements ICsmOpenModelBlock, ICsmTileEntityProvider, ICsmNoSnowAccumulation,
+    ICsmTrafficPoleIgnored, ICsmMultipartQuadCached {
 
   /**
-   * Carries the constructor arguments past {@code super()}. {@link #getBlockRegistryName()} and
-   * {@link #createBlockState()} are both called from the superclass constructor, before this
-   * class's fields exist. Same trick, and same reason, as
-   * {@link BlockTrafficAccessoryNSEWUD}.
+   * Carries the profile past {@code super()}, which calls {@link #createBlockState()} before this
+   * class's fields exist.
    */
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  private static final CsmPending<ICurvedArmProfile> PENDING = new CsmPending<>();
 
   /**
    * One {@link PropertyInteger} per distinct shape count, shared by every block that needs it.
@@ -94,12 +93,10 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
 
   /**
    * Set while a curve is tearing itself down, so that removing a sibling cell does not start a
-   * fresh demolition of the same curve from that sibling. Thread-local because world edits
-   * happen on the server thread and each demolition is one call stack.
+   * fresh demolition of the same curve from that sibling.
    */
-  private static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard DEMOLISHING = new CsmUnitGuard();
 
-  private final String registryName;
   private final ICurvedArmProfile profile;
   @Nullable
   private final MastArmCurveProfile mastArmProfile;
@@ -165,17 +162,12 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
 
   private BlockTrafficPoleMastArmCurve(String registryName, ICurvedArmProfile profile,
       @Nullable MastArmCurveProfile mastArmProfile) {
-    super(stash(registryName, profile), SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, PENDING.stash(profile, Material.ROCK), SoundType.STONE, "pickaxe", 1, 2F,
+        10F, 0F, 0);
     this.profile = profile;
     this.mastArmProfile = mastArmProfile;
     this.shapeProperty = shapeProperty(profile.getShapeCount());
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, ICurvedArmProfile profile) {
-    PENDING.set(new Object[]{registryName, profile});
-    return Material.ROCK;
+    PENDING.clear();
   }
 
   /**
@@ -320,7 +312,7 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    * @return the pending profile
    */
   protected static ICurvedArmProfile pendingProfile() {
-    return (ICurvedArmProfile) PENDING.get()[1];
+    return PENDING.resolve(null);
   }
 
   /**
@@ -330,14 +322,6 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    */
   protected PropertyInteger getShapeProperty() {
     return shapeProperty;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return (String) PENDING.get()[0];
   }
 
   /**
@@ -362,9 +346,8 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    ICurvedArmProfile pending =
-        profile != null ? profile : (ICurvedArmProfile) PENDING.get()[1];
-    return new CsmBlockStateContainer(this, FACING, shapeProperty(pending.getShapeCount()));
+    return new CsmBlockStateContainer(this, FACING,
+        shapeProperty(PENDING.resolve(profile).getShapeCount()));
   }
 
   /**
@@ -454,7 +437,9 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
       // Past the build limit the world reads as air, but nothing can be placed there.
       if (world.isOutsideBuildHeight(cell)
           || !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
-        refuse(world, pos, placer, cell);
+        CsmUnits.takeBack(world, pos, DEMOLISHING, placer, this, new TextComponentString(
+            String.format("Not enough room for a %s -- blocked at %d, %d, %d", profile.describe(),
+                cell.getX(), cell.getY(), cell.getZ())));
         return;
       }
     }
@@ -464,40 +449,12 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     } else {
       // The block just placed only marked the spot: the arm's first cell is beside it. Remove it
       // without starting a demolition of the arm that is about to be laid from here.
-      DEMOLISHING.set(true);
-      try {
-        world.setBlockToAir(pos);
-      } finally {
-        DEMOLISHING.set(false);
-      }
+      DEMOLISHING.run(() -> world.setBlockToAir(pos));
     }
     for (int i = rootHere ? 1 : 0; i < profile.getCellCount(); i++) {
       BlockPos cell = cellPos(pos, facing, i);
       world.setBlockState(cell, getDefaultState().withProperty(FACING, facing), 3);
       setCellIndex(world, cell, i);
-    }
-  }
-
-  private void refuse(World world, BlockPos pos, EntityLivingBase placer, BlockPos blockedBy) {
-    DEMOLISHING.set(true);
-    try {
-      world.setBlockToAir(pos);
-    } finally {
-      DEMOLISHING.set(false);
-    }
-    if (placer instanceof EntityPlayer) {
-      EntityPlayer player = (EntityPlayer) placer;
-      if (!player.capabilities.isCreativeMode) {
-        // The held stack is still whole here and shrinks after this, so with a full inventory the
-        // refund has nowhere to go and is dropped instead.
-        ItemStack refund = new ItemStack(this);
-        if (!player.inventory.addItemStackToInventory(refund)) {
-          player.dropItem(refund, false);
-        }
-      }
-      player.sendStatusMessage(new TextComponentString(
-          String.format("Not enough room for a %s -- blocked at %d, %d, %d",
-              profile.describe(), blockedBy.getX(), blockedBy.getY(), blockedBy.getZ())), true);
     }
   }
 
@@ -508,14 +465,14 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    * @param before the position as it was before the cell was placed
    */
   protected static void undoPlacement(World world, BlockSnapshot before) {
-    DEMOLISHING.set(true);
-    world.restoringBlockSnapshots = true;
-    try {
-      before.restore(true, false);
-    } finally {
-      world.restoringBlockSnapshots = false;
-      DEMOLISHING.set(false);
-    }
+    DEMOLISHING.run(() -> {
+      world.restoringBlockSnapshots = true;
+      try {
+        before.restore(true, false);
+      } finally {
+        world.restoringBlockSnapshots = false;
+      }
+    });
   }
 
   protected void setCellIndex(World world, BlockPos pos, int index) {
@@ -535,13 +492,8 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
    */
   @Override
   public void breakBlock(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state) {
-    if (!world.isRemote && !DEMOLISHING.get()) {
-      DEMOLISHING.set(true);
-      try {
-        demolishArm(world, pos, state);
-      } finally {
-        DEMOLISHING.set(false);
-      }
+    if (!world.isRemote && !DEMOLISHING.isActive()) {
+      DEMOLISHING.run(() -> demolishArm(world, pos, state));
     }
     super.breakBlock(world, pos, state);
   }
@@ -686,28 +638,6 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     double[] box = profile.getCellBox(cellIndexAt(source, pos));
     return new AxisAlignedBB(box[0], box[1], box[2], box[3], box[4], box[5]);
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return false;
-  }
-
-  @Nonnull
-  @Override
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 
   @Override

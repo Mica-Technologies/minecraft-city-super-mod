@@ -1,11 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Applies a mount configuration change on the server.
@@ -14,55 +10,48 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * the action both arrive from a client and neither can be trusted.
  */
 public class SpanWireMountConfigPacketHandler
-    implements IMessageHandler<SpanWireMountConfigPacket, IMessage> {
+    extends CsmBlockPacketHandler<SpanWireMountConfigPacket, TileEntitySpanWireHanger> {
+
+  public SpanWireMountConfigPacketHandler() {
+    super(TileEntitySpanWireHanger.class);
+  }
 
   @Override
-  public IMessage onMessage(SpanWireMountConfigPacket message, MessageContext ctx) {
-    final EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
-        return;
-      }
-      final TileEntity te = player.world.getTileEntity(message.getPos());
-      if (!(te instanceof TileEntitySpanWireHanger)) {
-        return;
-      }
-      final int ordinal = message.getActionOrdinal();
-      if (ordinal < 0 || ordinal >= SpanWireMountConfigAction.values().length) {
-        return;
-      }
-
-      final TileEntitySpanWireHanger hanger = (TileEntitySpanWireHanger) te;
-      switch (SpanWireMountConfigAction.values()[ordinal]) {
-        case CYCLE_MOUNT_STYLE:
-          hanger.cycleMountStyle();
-          break;
-        case CYCLE_COIL_STYLE:
-          hanger.cycleCoilStyle();
-          break;
-        case CYCLE_SIGNAL_SIDE:
-          hanger.cycleSignalSide();
-          break;
-        case TOGGLE_BOX_SPAN:
-          hanger.toggleBoxSpan();
-          break;
-        case CYCLE_SAG:
-          hanger.cycleSag();
-          break;
-        case CYCLE_CLUSTER_WIDTH:
-          if (hanger instanceof TileEntitySpanWireClusterMount) {
-            ((TileEntitySpanWireClusterMount) hanger).cycleClusterWidth();
-          }
-          break;
-        case CYCLE_HANGER_COLOR:
-          if (hanger instanceof TileEntitySignalClusterHanger) {
-            ((TileEntitySignalClusterHanger) hanger).cycleColor();
-          }
-          break;
-        default:
-          break;
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntitySpanWireHanger hanger,
+      SpanWireMountConfigPacket message) {
+    final SpanWireMountConfigAction action =
+        message.getAction(SpanWireMountConfigAction.values());
+    if (action == null) {
+      return;
+    }
+    switch (action) {
+      case CYCLE_MOUNT_STYLE:
+        hanger.cycleMountStyle();
+        break;
+      case CYCLE_COIL_STYLE:
+        hanger.cycleCoilStyle();
+        break;
+      case CYCLE_SIGNAL_SIDE:
+        hanger.cycleSignalSide();
+        break;
+      case TOGGLE_BOX_SPAN:
+        hanger.toggleBoxSpan();
+        break;
+      case CYCLE_SAG:
+        hanger.cycleSag();
+        break;
+      case CYCLE_CLUSTER_WIDTH:
+        if (hanger instanceof TileEntitySpanWireClusterMount) {
+          ((TileEntitySpanWireClusterMount) hanger).cycleClusterWidth();
+        }
+        break;
+      case CYCLE_HANGER_COLOR:
+        if (hanger instanceof TileEntitySignalClusterHanger) {
+          ((TileEntitySignalClusterHanger) hanger).cycleColor();
+        }
+        break;
+      default:
+        break;
+    }
   }
 }

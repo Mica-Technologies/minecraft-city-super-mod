@@ -38,14 +38,6 @@ public class BlockTrafficPoleImpact extends AbstractBlockTrafficPoleFooted {
   /** The tube fills its block from side to side. */
   private static final AxisAlignedBB BOUNDING_BOX = new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
 
-  /**
-   * Carries the constructor arguments past {@code super()}: {@link #getBlockRegistryName()} is
-   * called from the superclass constructor, before this class's fields exist. Same trick as
-   * {@link BlockTrafficPolePedestal}.
-   */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final TRAFFIC_POLE_COLOR color;
 
   /**
@@ -55,20 +47,8 @@ public class BlockTrafficPoleImpact extends AbstractBlockTrafficPoleFooted {
    * @param color        the pole's finish, reported to accessories that inherit a pole colour
    */
   public BlockTrafficPoleImpact(String registryName, TRAFFIC_POLE_COLOR color) {
-    super(stash(registryName));
-    this.registryName = registryName;
+    super(registryName, Material.ROCK);
     this.color = color;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

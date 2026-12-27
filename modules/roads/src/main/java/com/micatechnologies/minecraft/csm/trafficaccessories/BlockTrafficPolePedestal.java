@@ -2,8 +2,6 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
@@ -86,13 +84,6 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
   public static final PropertyEnum<EndStyle> END_SOUTH = PropertyEnum.create("ends",
       EndStyle.class);
 
-  /**
-   * Carries the constructor arguments past {@code super()}: {@link #getBlockRegistryName()} is
-   * called from the superclass constructor, before this class's fields exist. Same trick, and
-   * same reason, as {@link BlockTrafficPoleMastArmCurve}.
-   */
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
-
   /** The tube: 6 across, centred, full block length along model Z. */
   private static final AxisAlignedBB SHAFT_BOUNDING_BOX =
       new AxisAlignedBB(5 / 16.0, 5 / 16.0, 0.0, 11 / 16.0, 11 / 16.0, 1.0);
@@ -101,7 +92,6 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
   private static final AxisAlignedBB BASE_BOUNDING_BOX =
       new AxisAlignedBB(1.8 / 16.0, 1.8 / 16.0, 0.0, 14.2 / 16.0, 14.2 / 16.0, 1.0);
 
-  private final String registryName;
   private final TRAFFIC_POLE_COLOR color;
 
   /**
@@ -111,23 +101,8 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
    * @param color        the pole's finish, reported to accessories that inherit a pole colour
    */
   public BlockTrafficPolePedestal(String registryName, TRAFFIC_POLE_COLOR color) {
-    super(stash(registryName, color));
-    this.registryName = registryName;
+    super(registryName, Material.ROCK);
     this.color = color;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, TRAFFIC_POLE_COLOR color) {
-    PENDING.set(new Object[]{registryName, color});
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return (String) PENDING.get()[0];
   }
 
   @Override
@@ -229,45 +204,16 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
     }
 
     // Nothing worth abutting: air, plants, snow layers, water. The tube ends in the open.
-    if (worldIn.isAirBlock(beyond) || beyondBlock.isReplaceable(worldIn, beyond)
-        || isNaturalClutter(beyondBlock)) {
+    if (isOpenEnd(worldIn, beyond, beyondBlock)) {
       return EndStyle.CAP;
     }
 
     // Standing vertically on something that is not itself pole hardware: the pedestal base.
     // Another pole type below (a thick pole, a pole base block) or a CSM block that draws its
     // own mounting hardware gets a plain end so the two meet flush.
-    if (end == EnumFacing.DOWN && facing.getAxis() == EnumFacing.Axis.Y
-        && !(beyondBlock instanceof AbstractBlockTrafficPole)
-        && !(beyondBlock instanceof ICsmTrafficPoleIgnored)) {
+    if (standsOnGround(facing, end, beyondBlock)) {
       return EndStyle.BASE;
     }
     return EndStyle.NONE;
-  }
-
-  /**
-   * Whether a block is one of the vanilla natural/decorative blocks the pole family ignores
-   * for mounting (leaves, vines, torches, rails, carpets, ...). Those do not stop a tube
-   * ending in the open either, so an end against them still wears its cap. CSM's own opt-out
-   * marker, {@link ICsmTrafficPoleIgnored}, is deliberately not included: a signal head sat on
-   * the post top is solid hardware the tube should run straight into. A
-   * {@link ICsmTrafficPoleBystander} -- a tree, a bench, a crate -- is not hardware, so it counts
-   * as clutter here, as vanilla leaves and carpet do.
-   *
-   * @param block the block beyond the tube end
-   *
-   * @return {@code true} if the block is clutter the end should ignore
-   */
-  private static boolean isNaturalClutter(Block block) {
-    if (block instanceof ICsmTrafficPoleBystander) {
-      return true;
-    }
-    Class<?> blockClass = block.getClass();
-    for (Class<?> ignored : IGNORE_BLOCK) {
-      if (ignored != ICsmTrafficPoleIgnored.class && ignored.isAssignableFrom(blockClass)) {
-        return true;
-      }
-    }
-    return false;
   }
 }

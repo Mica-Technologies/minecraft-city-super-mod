@@ -3,8 +3,6 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPostTopFixture;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
@@ -74,13 +72,6 @@ public class BlockTrafficPoleDecorative extends AbstractBlockTrafficPole {
   public static final PropertyEnum<EndStyle> END_SOUTH = PropertyEnum.create("ends",
       EndStyle.class);
 
-  /**
-   * Carries the registry name past {@code super()}, which calls {@link #getBlockRegistryName()}
-   * before this class's fields exist. Same trick as {@link BlockTrafficPoleConcrete}.
-   */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final double poleRadius;
   private final TRAFFIC_POLE_COLOR color;
   private final AxisAlignedBB shaftBoundingBox;
@@ -98,32 +89,11 @@ public class BlockTrafficPoleDecorative extends AbstractBlockTrafficPole {
    */
   public BlockTrafficPoleDecorative(String registryName, double poleRadius, double shaftRadius,
       double baseRadius, TRAFFIC_POLE_COLOR color) {
-    super(stash(registryName));
-    this.registryName = registryName;
+    super(registryName, Material.ROCK);
     this.poleRadius = poleRadius;
     this.color = color;
     this.shaftBoundingBox = centredBox(shaftRadius);
     this.baseBoundingBox = centredBox(baseRadius);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.ROCK;
-  }
-
-  private static AxisAlignedBB centredBox(double radius) {
-    double lo = (8.0 - radius) / 16.0;
-    double hi = (8.0 + radius) / 16.0;
-    return new AxisAlignedBB(lo, lo, 0.0, hi, hi, 1.0);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING.get();
   }
 
   @Override
@@ -208,38 +178,14 @@ public class BlockTrafficPoleDecorative extends AbstractBlockTrafficPole {
     }
 
     // Nothing worth abutting: air, plants, snow layers, water. The shaft ends in the open.
-    if (worldIn.isAirBlock(beyond) || beyondBlock.isReplaceable(worldIn, beyond)
-        || isNaturalClutter(beyondBlock)) {
+    if (isOpenEnd(worldIn, beyond, beyondBlock)) {
       return EndStyle.CAP;
     }
 
     // Standing vertically on something that is not itself pole hardware: the cast base.
-    if (end == EnumFacing.DOWN && facing.getAxis() == EnumFacing.Axis.Y
-        && !(beyondBlock instanceof AbstractBlockTrafficPole)
-        && !(beyondBlock instanceof ICsmTrafficPoleIgnored)) {
+    if (standsOnGround(facing, end, beyondBlock)) {
       return EndStyle.BASE;
     }
     return EndStyle.NONE;
-  }
-
-  /**
-   * Whether a block is clutter an end should ignore: the vanilla natural blocks the pole family
-   * ignores for mounting, and CSM's bystanders, as for {@link BlockTrafficPoleConcrete}.
-   *
-   * @param block the block beyond the shaft end
-   *
-   * @return {@code true} if the end should wear its cap against it
-   */
-  private static boolean isNaturalClutter(Block block) {
-    if (block instanceof ICsmTrafficPoleBystander) {
-      return true;
-    }
-    Class<?> blockClass = block.getClass();
-    for (Class<?> ignored : IGNORE_BLOCK) {
-      if (ignored != ICsmTrafficPoleIgnored.class && ignored.isAssignableFrom(blockClass)) {
-        return true;
-      }
-    }
-    return false;
   }
 }

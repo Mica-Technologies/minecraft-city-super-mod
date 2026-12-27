@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -460,18 +461,7 @@ public final class SpanWireDefinition {
   public NBTTagCompound writeToNBT(NBTTagCompound compound) {
     compound.setLong(ANCHOR_A_KEY, anchorA.toLong());
     compound.setLong(ANCHOR_B_KEY, anchorB.toLong());
-    final long[] packed = new long[hangers.size()];
-    for (int i = 0; i < hangers.size(); i++) {
-      packed[i] = hangers.get(i).toLong();
-    }
-    // NBT has no long-array tag in 1.12, so hanger positions ride in an int array as
-    // high/low word pairs. BlockPos.toLong is lossless for any position a world can hold.
-    final int[] words = new int[packed.length * 2];
-    for (int i = 0; i < packed.length; i++) {
-      words[i * 2] = (int) (packed[i] >> 32);
-      words[i * 2 + 1] = (int) packed[i];
-    }
-    compound.setIntArray(HANGERS_KEY, words);
+    SerializationUtils.setPositionLongs(compound, HANGERS_KEY, hangers);
     compound.setDouble(SLACK_KEY, slack);
     // Written only for a box span, so an ordinary span's tag is byte for byte what it was before
     // tethers existed and a world that never builds one never grows the key.
@@ -507,15 +497,10 @@ public final class SpanWireDefinition {
     }
     final BlockPos anchorA = BlockPos.fromLong(compound.getLong(ANCHOR_A_KEY));
     final BlockPos anchorB = BlockPos.fromLong(compound.getLong(ANCHOR_B_KEY));
-    final int[] words = compound.getIntArray(HANGERS_KEY);
-    if (words.length % 2 != 0) {
+    if (compound.getIntArray(HANGERS_KEY).length % 2 != 0) {
       return null;
     }
-    final List<BlockPos> hangers = new ArrayList<>(words.length / 2);
-    for (int i = 0; i < words.length; i += 2) {
-      final long packed = ((long) words[i] << 32) | (words[i + 1] & 0xFFFFFFFFL);
-      hangers.add(BlockPos.fromLong(packed));
-    }
+    final List<BlockPos> hangers = SerializationUtils.getPositionLongs(compound, HANGERS_KEY);
     double slack = compound.hasKey(SLACK_KEY) ? compound.getDouble(SLACK_KEY)
         : SpanWireCatenary.DEFAULT_SLACK;
     if (Double.isNaN(slack) || slack < 1.0) {

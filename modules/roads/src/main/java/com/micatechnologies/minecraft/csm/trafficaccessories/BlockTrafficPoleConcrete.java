@@ -3,11 +3,10 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmModelStateRules;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPostTopFixture;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmRetiringBlock;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
@@ -95,40 +94,12 @@ public class BlockTrafficPoleConcrete extends AbstractBlockTrafficPole
   }
 
   /** What the model-north end of the shaft shows (unlisted; the blockstate's {@code endn}). */
-  public static final IUnlistedProperty<EndStyle> END_NORTH = new EndProperty("endn");
+  public static final IUnlistedProperty<EndStyle> END_NORTH =
+      new CsmUnlistedProperty<>("endn", EndStyle.class, EndStyle::getName);
 
   /** What the model-south end of the shaft shows (unlisted; the blockstate's {@code ends}). */
-  public static final IUnlistedProperty<EndStyle> END_SOUTH = new EndProperty("ends");
-
-  /** An unlisted end property: one {@link EndStyle}, named as the blockstate names it. */
-  private static final class EndProperty implements IUnlistedProperty<EndStyle> {
-
-    private final String name;
-
-    EndProperty(String name) {
-      this.name = name;
-    }
-
-    @Override
-    public String getName() {
-      return name;
-    }
-
-    @Override
-    public boolean isValid(EndStyle value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<EndStyle> getType() {
-      return EndStyle.class;
-    }
-
-    @Override
-    public String valueToString(EndStyle value) {
-      return value.getName();
-    }
-  }
+  public static final IUnlistedProperty<EndStyle> END_SOUTH =
+      new CsmUnlistedProperty<>("ends", EndStyle.class, EndStyle::getName);
 
   /**
    * What the owner picked for the top of the pole. Stored, and only an input to
@@ -218,14 +189,6 @@ public class BlockTrafficPoleConcrete extends AbstractBlockTrafficPole
   /** First metadata value of a pole lying on its side with a finial. */
   private static final int META_SIDEWAYS_FINIAL = 11;
 
-  /**
-   * Carries the constructor arguments past {@code super()}: {@link #getBlockRegistryName()} is
-   * called from the superclass constructor, before this class's fields exist. Same trick as
-   * {@link BlockTrafficPolePedestal}.
-   */
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final double poleRadius;
   private final AxisAlignedBB shaftBoundingBox;
   private final AxisAlignedBB baseBoundingBox;
@@ -239,31 +202,10 @@ public class BlockTrafficPoleConcrete extends AbstractBlockTrafficPole
    * @param baseRadius   the plinth's widest radius, likewise ({@code 8} and {@code 6})
    */
   public BlockTrafficPoleConcrete(String registryName, double poleRadius, double baseRadius) {
-    super(stash(registryName));
-    this.registryName = registryName;
+    super(registryName, Material.ROCK);
     this.poleRadius = poleRadius;
     this.shaftBoundingBox = centredBox(poleRadius);
     this.baseBoundingBox = centredBox(baseRadius);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(new Object[]{registryName});
-    return Material.ROCK;
-  }
-
-  private static AxisAlignedBB centredBox(double radius) {
-    double lo = (8.0 - radius) / 16.0;
-    double hi = (8.0 + radius) / 16.0;
-    return new AxisAlignedBB(lo, lo, 0.0, hi, hi, 1.0);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return (String) PENDING.get()[0];
   }
 
   @Override
@@ -476,16 +418,13 @@ public class BlockTrafficPoleConcrete extends AbstractBlockTrafficPole
     }
 
     // Nothing worth abutting: air, plants, snow layers, water. The shaft ends in the open.
-    if (worldIn.isAirBlock(beyond) || beyondBlock.isReplaceable(worldIn, beyond)
-        || isNaturalClutter(beyondBlock)) {
+    if (isOpenEnd(worldIn, beyond, beyondBlock)) {
       return top == TopStyle.FINIAL && end == topEnd(facing) ? EndStyle.FINIAL : EndStyle.CAP;
     }
 
     // Standing vertically on something that is not itself pole hardware: the plinth. Another
     // pole type below, or a CSM block that draws its own mounting hardware, meets it flush.
-    if (end == EnumFacing.DOWN && facing.getAxis() == EnumFacing.Axis.Y
-        && !(beyondBlock instanceof AbstractBlockTrafficPole)
-        && !(beyondBlock instanceof ICsmTrafficPoleIgnored)) {
+    if (standsOnGround(facing, end, beyondBlock)) {
       switch (base) {
         case OTHER:
           return EndStyle.BASEALT;
@@ -516,30 +455,6 @@ public class BlockTrafficPoleConcrete extends AbstractBlockTrafficPole
       String replacement = ((ICsmRetiringBlock) block).getReplacementBlockId();
       return replacement != null
           && CsmRegistry.getBlock(replacement) instanceof BlockTrafficPoleConcrete;
-    }
-    return false;
-  }
-
-  /**
-   * Whether a block is one of the vanilla natural/decorative blocks the pole family ignores for
-   * mounting. An end against them still wears its cap. The CSM opt-out marker is left out on
-   * purpose, as in {@link BlockTrafficPolePedestal}: a signal head on the pole top is solid
-   * hardware the shaft should run straight into. A {@link ICsmTrafficPoleBystander} is not
-   * hardware, so it counts as clutter, as vanilla leaves and carpet do.
-   *
-   * @param block the block beyond the shaft end
-   *
-   * @return {@code true} if the block is clutter the end should ignore
-   */
-  static boolean isNaturalClutter(Block block) {
-    if (block instanceof ICsmTrafficPoleBystander) {
-      return true;
-    }
-    Class<?> blockClass = block.getClass();
-    for (Class<?> ignored : IGNORE_BLOCK) {
-      if (ignored != ICsmTrafficPoleIgnored.class && ignored.isAssignableFrom(blockClass)) {
-        return true;
-      }
     }
     return false;
   }

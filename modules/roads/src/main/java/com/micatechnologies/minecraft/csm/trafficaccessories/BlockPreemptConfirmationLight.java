@@ -21,7 +21,28 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public abstract class BlockPreemptConfirmationLight extends BlockPreemptBeacon {
+public class BlockPreemptConfirmationLight extends BlockPreemptBeacon {
+
+  /** The kinds of confirmation light. */
+  public enum Lamp {
+    PAR_WHITE(false, 1.0f, 0.97f, 0.88f),
+    PAR_BLUE(false, 0.2f, 0.4f, 1.0f),
+    /** Red, so it lights for every emergency preempt and double flashes, as the beacon does. */
+    DOME_RED(true, 1.0f, 0.15f, 0.1f);
+
+    /** A 360 degree dome rather than a PAR lamp facing the approach. */
+    final boolean dome;
+    final float red;
+    final float green;
+    final float blue;
+
+    Lamp(boolean dome, float red, float green, float blue) {
+      this.dome = dome;
+      this.red = red;
+      this.green = green;
+      this.blue = blue;
+    }
+  }
 
   /** The PAR lamp's box facing north: the yoke and can on their mount stub. */
   static final AxisAlignedBB PAR_BOX =
@@ -79,6 +100,26 @@ public abstract class BlockPreemptConfirmationLight extends BlockPreemptBeacon {
   static final float[] DOME_POLE_LENS_FROM = {5.5f, 4.4f, 5.5f};
   static final float[] DOME_POLE_LENS_TO = {10.5f, 10.2f, 10.5f};
 
+  private final Lamp lamp;
+  private final AxisAlignedBB box;
+  private final float[] lensFrom;
+  private final float[] lensTo;
+
+  /** A light on top of a mast arm. */
+  public BlockPreemptConfirmationLight(String registryName, Lamp lamp) {
+    this(registryName, lamp, lamp.dome ? DOME_BOX : PAR_BOX,
+        lamp.dome ? DOME_LENS_FROM : PAR_LENS_FROM, lamp.dome ? DOME_LENS_TO : PAR_LENS_TO);
+  }
+
+  private BlockPreemptConfirmationLight(String registryName, Lamp lamp, AxisAlignedBB box,
+      float[] lensFrom, float[] lensTo) {
+    super(registryName);
+    this.lamp = lamp;
+    this.box = box;
+    this.lensFrom = lensFrom;
+    this.lensTo = lensTo;
+  }
+
   /**
    * Faces the player placing it, never up or down: it is placed onto the top of an arm, where the
    * clicked face would point it at the sky.
@@ -92,29 +133,47 @@ public abstract class BlockPreemptConfirmationLight extends BlockPreemptBeacon {
 
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return PAR_BOX;
+    return box;
   }
 
   @Override
   public float[] getBeaconLensFrom() {
-    return PAR_LENS_FROM;
+    return lensFrom;
   }
 
   @Override
   public float[] getBeaconLensTo() {
-    return PAR_LENS_TO;
+    return lensTo;
   }
 
-  /** A confirmation light answers its own approach only; the red dome overrides this. */
+  @Override
+  public float getBeaconColorR() {
+    return lamp.red;
+  }
+
+  @Override
+  public float getBeaconColorG() {
+    return lamp.green;
+  }
+
+  @Override
+  public float getBeaconColorB() {
+    return lamp.blue;
+  }
+
+  /** A PAR lamp answers its own approach only; the red dome answers all, as the beacon does. */
   @Override
   public boolean isLitForAnyEmergencyPreempt() {
-    return false;
+    return lamp.dome;
   }
 
-  /** A PAR lamp flashes once a second, longer than the beacon's double strobe. */
+  /**
+   * A PAR lamp flashes once a second, longer than the beacon's double strobe, which the dome
+   * keeps (0).
+   */
   @Override
   public long getBeaconCycleMillis() {
-    return 1000L;
+    return lamp.dome ? 0L : 1000L;
   }
 
   @Override
@@ -125,5 +184,37 @@ public abstract class BlockPreemptConfirmationLight extends BlockPreemptBeacon {
   @Override
   public long getBeaconFadeMillis() {
     return 120L;
+  }
+
+  /** One hung from a span wire, under a span wire mount. */
+  public static class SpanHung extends BlockPreemptConfirmationLight implements IPreemptSpanHung {
+
+    public SpanHung(String registryName, Lamp lamp) {
+      super(registryName, lamp, lamp.dome ? DOME_SPAN_BOX : PAR_SPAN_BOX,
+          lamp.dome ? DOME_SPAN_LENS_FROM : PAR_SPAN_LENS_FROM,
+          lamp.dome ? DOME_SPAN_LENS_TO : PAR_SPAN_LENS_TO);
+    }
+  }
+
+  /**
+   * One clamped to the side of a post or pedestal pole: place it on the face of the pole that
+   * looks up the approach.
+   */
+  public static class PoleMounted extends BlockPreemptConfirmationLight
+      implements IPreemptPoleMounted {
+
+    public PoleMounted(String registryName, Lamp lamp) {
+      super(registryName, lamp, lamp.dome ? DOME_POLE_BOX : PAR_POLE_BOX,
+          lamp.dome ? DOME_POLE_LENS_FROM : PAR_POLE_LENS_FROM,
+          lamp.dome ? DOME_POLE_LENS_TO : PAR_POLE_LENS_TO);
+    }
+
+    @Override
+    @Nonnull
+    public IBlockState getStateForPlacement(World worldIn, BlockPos pos, EnumFacing facing,
+        float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
+      return getDefaultState().withProperty(FACING,
+          IPreemptPoleMounted.placementFacing(facing, placer));
+    }
   }
 }

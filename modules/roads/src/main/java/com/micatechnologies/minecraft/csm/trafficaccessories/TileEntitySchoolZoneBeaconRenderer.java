@@ -201,27 +201,12 @@ public class TileEntitySchoolZoneBeaconRenderer
     // The housings are drawn ahead of the legend now rather than after it. Every face here is
     // opaque and none of the housings overlaps the panel face the legend sits on, so the order
     // changes no pixel; the bulbs still follow their housings.
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    long key = bodyKey(te, combined);
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !BODY_LISTS.call(key)) {
+      int list = bake ? BODY_LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       drawBody(te, sky, block);
-    } else {
-      long key = bodyKey(te, combined);
-      int list = BODY_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = BODY_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawBody(te, sky, block);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawBody(te, sky, block);
-      }
+      BODY_LISTS.end(list);
     }
 
     renderPanelText(te);
@@ -365,24 +350,11 @@ public class TileEntitySchoolZoneBeaconRenderer
         ((TEXT_BLACK >> 8) & 0xFF) / 255.0f, (TEXT_BLACK & 0xFF) / 255.0f, 1.0f);
 
     int speedLimit = te.getSpeedLimit();
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !LEGEND_LISTS.call(speedLimit)) {
+      int list = bake ? LEGEND_LISTS.begin(speedLimit) : CsmDisplayListCache.NO_LIST;
       drawLegend(fr, speedLimit);
-    } else {
-      int list = LEGEND_LISTS.get(speedLimit);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = LEGEND_LISTS.allocate(speedLimit);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawLegend(fr, speedLimit);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawLegend(fr, speedLimit);
-      }
+      LEGEND_LISTS.end(list);
     }
 
     GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);

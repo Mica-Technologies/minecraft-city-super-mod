@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.truss;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -54,9 +55,9 @@ public class BlockSignTruss extends AbstractBlock implements ISignTruss {
   /** A 2x2 quarter on the high side of the section's second cross axis. */
   public static final PropertyBool B_HIGH = PropertyBool.create("b_high");
 
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  /** {@link #large} for {@link #createBlockState}, which the superclass constructor calls. */
+  private static final CsmPending<Boolean> PENDING_LARGE = new CsmPending<>();
 
-  private final String registryName;
   private final boolean large;
 
   /**
@@ -66,10 +67,10 @@ public class BlockSignTruss extends AbstractBlock implements ISignTruss {
    * @param large        whether it is the 2x2 section (each block a quarter)
    */
   public BlockSignTruss(String registryName, boolean large) {
-    super(stash(registryName, large), SoundType.METAL, "pickaxe", 1, 3.0F, 12.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, PENDING_LARGE.stash(large, Material.IRON), SoundType.METAL, "pickaxe", 1,
+        3.0F, 12.0F, 0F, 0);
     this.large = large;
-    PENDING.remove();
+    PENDING_LARGE.clear();
     IBlockState d = blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Y)
         .withProperty(END_NEG, false).withProperty(END_POS, false).withProperty(BASE, false);
     if (large) {
@@ -78,26 +79,10 @@ public class BlockSignTruss extends AbstractBlock implements ISignTruss {
     setDefaultState(d);
   }
 
-  private static Material stash(String registryName, boolean large) {
-    PENDING.set(new Object[]{registryName, large});
-    return Material.IRON;
-  }
-
-  private boolean isLarge() {
-    Object[] p = PENDING.get();
-    return p != null ? (Boolean) p[1] : large;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    Object[] p = PENDING.get();
-    return registryName != null ? registryName : (String) p[0];
-  }
-
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    return isLarge()
+    return PENDING_LARGE.resolve(null)
         ? new CsmBlockStateContainer(this, AXIS, END_NEG, END_POS, BASE, A_HIGH, B_HIGH)
         : new CsmBlockStateContainer(this, AXIS, END_NEG, END_POS, BASE);
   }

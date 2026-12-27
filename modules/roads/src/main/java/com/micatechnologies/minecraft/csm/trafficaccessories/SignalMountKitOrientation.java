@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractTileEntitySignalCabinet;
 import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
@@ -43,8 +43,7 @@ public final class SignalMountKitOrientation {
   public static boolean isSignalHead(IBlockAccess world, BlockPos pos) {
     TileEntity te = BlockUtils.getTileEntitySafe(world, pos);
     return te instanceof TileEntityTrafficSignalHead
-        || te instanceof TileEntityBlankoutBox
-        || te instanceof TileEntityLaneControlSignal;
+        || te instanceof AbstractTileEntitySignalCabinet;
   }
 
   /**

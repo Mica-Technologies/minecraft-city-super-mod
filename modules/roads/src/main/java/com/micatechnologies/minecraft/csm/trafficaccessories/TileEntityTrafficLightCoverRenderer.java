@@ -6,10 +6,11 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalHeadPitch;
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractTileEntitySignalCabinet;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import java.util.ArrayList;
 import java.util.List;
@@ -120,7 +121,7 @@ public class TileEntityTrafficLightCoverRenderer
     } else if (facing == EnumFacing.UP) {
       GL11.glRotatef(90, 1, 0, 0);
     } else {
-      GL11.glRotatef(getRotationAngle(scan.renderFacing), 0, 1, 0);
+      GL11.glRotatef(RotationUtils.getAngleFromNorth(scan.renderFacing), 0, 1, 0);
     }
     GL11.glTranslated(-8, -8, -8);
 
@@ -144,26 +145,13 @@ public class TileEntityTrafficLightCoverRenderer
         : (style.ordinal() << 5) | (tie.ordinal() << 2) | variantOf(te.getPos());
 
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    long key = ((long) layout.appearance << 40) | ((long) (finish & 0xFF) << 32)
+        | (combinedLight & 0xFFFFFFFFL);
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !SHELL_LISTS.call(key)) {
+      int list = bake ? SHELL_LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
-    } else {
-      long key = ((long) layout.appearance << 40) | ((long) (finish & 0xFF) << 32)
-          | (combinedLight & 0xFFFFFFFFL);
-      int list = SHELL_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = SHELL_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawCover(scan, scheme, style, tie, variantOf(te.getPos()), combinedLight);
-      }
+      SHELL_LISTS.end(list);
     }
 
     GL11.glPopMatrix();
@@ -219,7 +207,7 @@ public class TileEntityTrafficLightCoverRenderer
         // otherwise the rotation/shift would be applied in mirrored coordinates.
         if (signalFacing == scan.renderFacing) {
           tiltAngle = AbstractBlockControllableSignalHead.getTiltedRotation(tilt, signalFacing)
-              - getBaseFacingAngle(signalFacing);
+              - RotationUtils.getAngleFromNorth(signalFacing);
           // Signal center expressed in the cover's (world-aligned) model space
           pivotX = 8f + (scan.signalPos.getX() - te.getPos().getX()) * 16f;
           pivotZ = 8f + (scan.signalPos.getZ() - te.getPos().getZ()) * 16f;
@@ -391,33 +379,10 @@ public class TileEntityTrafficLightCoverRenderer
     if (te instanceof TileEntityTrafficSignalHead) {
       return ((TileEntityTrafficSignalHead) te).getBodyTilt();
     }
-    if (te instanceof TileEntityBlankoutBox) {
-      return ((TileEntityBlankoutBox) te).getBodyTilt();
-    }
-    if (te instanceof TileEntityLaneControlSignal) {
-      return ((TileEntityLaneControlSignal) te).getBodyTilt();
+    if (te instanceof AbstractTileEntitySignalCabinet) {
+      return ((AbstractTileEntitySignalCabinet) te).getBodyTilt();
     }
     return null;
-  }
-
-  private static float getRotationAngle(EnumFacing facing) {
-    switch (facing) {
-      case NORTH: return 0f;
-      case WEST:  return 90f;
-      case SOUTH: return 180f;
-      case EAST:  return 270f;
-      default:    return 0f;
-    }
-  }
-
-  private static float getBaseFacingAngle(EnumFacing facing) {
-    switch (facing) {
-      case SOUTH: return 180.0f;
-      case WEST:  return 90.0f;
-      case NORTH: return 0.0f;
-      case EAST:  return 270.0f;
-      default:    return 0.0f;
-    }
   }
 
   /**

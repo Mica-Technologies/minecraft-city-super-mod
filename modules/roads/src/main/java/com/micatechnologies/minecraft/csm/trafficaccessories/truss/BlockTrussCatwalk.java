@@ -41,36 +41,15 @@ public class BlockTrussCatwalk extends AbstractBlockRotatableNSEW {
   /** The model's east end does not carry on. */
   public static final PropertyBool END_EAST = PropertyBool.create("end_east");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
   // facing north, in sixteenths (gen_sign_truss.py's CW_* numbers); railings to a fence's height
-  private static final AxisAlignedBB FLOOR = box(0, 0, 0, 16, 1, 16);
-  private static final AxisAlignedBB OUTER = box(0, 1, 0.5, 16, 24, 1.5);
-  private static final AxisAlignedBB WEST = box(0.5, 1, 1.5, 1.5, 24, 16);
-  private static final AxisAlignedBB EAST = box(14.5, 1, 1.5, 15.5, 24, 16);
-
-  private final String registryName;
+  private static final AxisAlignedBB FLOOR = RotationUtils.box16(0, 0, 0, 16, 1, 16);
+  private static final AxisAlignedBB OUTER = RotationUtils.box16(0, 1, 0.5, 16, 24, 1.5);
+  private static final AxisAlignedBB WEST = RotationUtils.box16(0.5, 1, 1.5, 1.5, 24, 16);
+  private static final AxisAlignedBB EAST = RotationUtils.box16(14.5, 1, 1.5, 15.5, 24, 16);
 
   public BlockTrussCatwalk(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 12.0F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 12.0F, 0F, 0);
     setDefaultState(getDefaultState().withProperty(END_WEST, false).withProperty(END_EAST, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  private static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1,
-      double z1) {
-    return new AxisAlignedBB(x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -98,7 +77,7 @@ public class BlockTrussCatwalk extends AbstractBlockRotatableNSEW {
 
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return RotationUtils.rotateBoundingBoxByFacing(box(0, 0, 0, 16, 16, 16),
+    return RotationUtils.rotateBoundingBoxByFacing(RotationUtils.box16(0, 0, 0, 16, 16, 16),
         state.getValue(FACING));
   }
 

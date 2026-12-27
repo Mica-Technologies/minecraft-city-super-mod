@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.spanwire;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,7 +104,8 @@ public class ItemSpanWireTool extends AbstractItem {
     if (pending == null || pending.equals(pos)) {
       pendingAnchor.select(player, pos);
       player.sendMessage(new TextComponentString(
-          "Span wire anchored at " + describe(pos) + ". Click the far anchor to string it."));
+          "Span wire anchored at " + CsmText.brackets(pos)
+              + ". Click the far anchor to string it."));
       return EnumActionResult.SUCCESS;
     }
 
@@ -136,7 +138,8 @@ public class ItemSpanWireTool extends AbstractItem {
     // Range first: looking at an anchor far away would load its chunk only to refuse it.
     if (!SpanWireGuyFinder.isInGuyRange(pending, pos) || !world.isBlockLoaded(pending)) {
       player.sendMessage(new TextComponentString(
-          "That ground anchor is too far from " + describe(pending) + " to guy to. It must be "
+          "That ground anchor is too far from " + CsmText.brackets(pending)
+              + " to guy to. It must be "
               + SpanWireGuyFinder.describeRange() + "."));
       return EnumActionResult.SUCCESS;
     }
@@ -148,14 +151,16 @@ public class ItemSpanWireTool extends AbstractItem {
     }
     ((TileEntitySpanWireAnchor) anchor).setGuyAnchor(pos);
     player.sendMessage(new TextComponentString(
-        "Back-guy run from " + describe(pending) + " down to " + describe(pos) + "."));
+        "Back-guy run from " + CsmText.brackets(pending) + " down to " + CsmText.brackets(pos)
+            + "."));
     return EnumActionResult.SUCCESS;
   }
 
   /** Drops any guy running to this ground anchor, without disturbing the span itself. */
   private EnumActionResult detachGuy(EntityPlayer player, World world, BlockPos pos) {
     SpanWireGuyFinder.clearGuysTo(world, pos);
-    player.sendMessage(new TextComponentString("Back-guys to " + describe(pos) + " removed."));
+    player.sendMessage(new TextComponentString(
+        "Back-guys to " + CsmText.brackets(pos) + " removed."));
     return EnumActionResult.SUCCESS;
   }
 
@@ -167,7 +172,8 @@ public class ItemSpanWireTool extends AbstractItem {
     }
     SpanWireManager.teardown(world, span);
     player.sendMessage(new TextComponentString(
-        "Span removed from " + describe(span.getAnchorA()) + " to " + describe(span.getAnchorB())
+        "Span removed from " + CsmText.brackets(span.getAnchorA()) + " to "
+            + CsmText.brackets(span.getAnchorB())
             + "."));
     return EnumActionResult.SUCCESS;
   }
@@ -183,7 +189,7 @@ public class ItemSpanWireTool extends AbstractItem {
     final double drop = hanger.getCableDrop();
     if (drop < 0.0) {
       player.sendMessage(new TextComponentString(
-          "Mount " + describe(pos) + " sits " + String.format("%.2f", -drop)
+          "Mount " + CsmText.brackets(pos) + " sits " + String.format("%.2f", -drop)
               + " blocks ABOVE the cable. Nothing hangs upward -- lower this mount."));
       return EnumActionResult.SUCCESS;
     }
@@ -191,17 +197,13 @@ public class ItemSpanWireTool extends AbstractItem {
         ? " -- too far for this mount's style to reach; raise this mount."
         : ".";
     player.sendMessage(new TextComponentString(
-        "Mount " + describe(pos) + " hangs " + String.format("%.2f", drop)
+        "Mount " + CsmText.brackets(pos) + " hangs " + String.format("%.2f", drop)
             + " blocks below the cable" + verdict));
     return EnumActionResult.SUCCESS;
   }
 
   private boolean isBoxSpanMode(EntityPlayer player) {
     return Boolean.TRUE.equals(boxSpanModeMap.get(player.getUniqueID()));
-  }
-
-  private static String describe(BlockPos pos) {
-    return "(" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")";
   }
 
   @Override

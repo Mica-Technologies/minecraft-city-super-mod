@@ -75,23 +75,14 @@ public class TileEntityBridgeCableAnchorRenderer
       draw(layout, origin, skyLight, blockLight);
     } else {
       final long stateKey = layout.getKey() * 31L + combinedLight;
-      int displayList = DISPLAY_LISTS.get(pos, stateKey);
-      if (displayList == CsmDisplayListCache.NO_LIST) {
+      Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
+      if (!DISPLAY_LISTS.call(pos, stateKey)) {
         // A new layout replaces the old outright: free the old lists rather than keep up to four
         // shapes of a cable that no longer exists.
         DISPLAY_LISTS.invalidate(pos);
-        displayList = DISPLAY_LISTS.allocate(pos, stateKey);
-        if (displayList != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(displayList, GL11.GL_COMPILE);
-          draw(layout, origin, skyLight, blockLight);
-          GL11.glEndList();
-        }
-      }
-      Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-      if (displayList == CsmDisplayListCache.NO_LIST) {
+        int displayList = DISPLAY_LISTS.begin(pos, stateKey);
         draw(layout, origin, skyLight, blockLight);
-      } else {
-        GL11.glCallList(displayList);
+        DISPLAY_LISTS.end(displayList);
       }
     }
 

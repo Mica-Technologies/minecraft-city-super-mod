@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.bridgecable;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +87,7 @@ public class ItemBridgeCableTool extends AbstractItem {
         pendingAnchor.clear(player);
         say(player, removed == 0 ? "That anchor owns no cables."
             : "Removed " + removed + " cable" + (removed == 1 ? "" : "s") + " from "
-                + describe(pos) + ".");
+                + CsmText.brackets(pos) + ".");
       } else {
         cyclePreset(player);
       }
@@ -100,7 +101,7 @@ public class ItemBridgeCableTool extends AbstractItem {
         return EnumActionResult.SUCCESS;
       }
       pendingAnchor.select(player, pos);
-      say(player, "Cable from " + describe(pos) + " (" + preset(player).description
+      say(player, "Cable from " + CsmText.brackets(pos) + " (" + preset(player).description
           + "). Click the anchor or block it runs to.");
       return EnumActionResult.SUCCESS;
     }
@@ -109,7 +110,8 @@ public class ItemBridgeCableTool extends AbstractItem {
     if (pending.distanceSq(pos) > (double) MAX_LENGTH * MAX_LENGTH
         || !worldIn.isBlockLoaded(pending)) {
       pendingAnchor.clear(player);
-      say(player, "The first anchor at " + describe(pending) + " is too far away. Start again.");
+      say(player, "The first anchor at " + CsmText.brackets(pending)
+          + " is too far away. Start again.");
       return EnumActionResult.SUCCESS;
     }
     final TileEntity owner = worldIn.getTileEntity(pending);
@@ -136,8 +138,8 @@ public class ItemBridgeCableTool extends AbstractItem {
       ((TileEntityBridgeCableAnchor) tileEntity).removeLinkTo(pending);
     }
     pendingAnchor.clear(player);
-    say(player, "Strung a " + preset.description + " from " + describe(pending) + " to "
-        + describe(pos) + ", " + String.format("%.1f", Math.sqrt(pending.distanceSq(pos)))
+    say(player, "Strung a " + preset.description + " from " + CsmText.brackets(pending) + " to "
+        + CsmText.brackets(pos) + ", " + String.format("%.1f", Math.sqrt(pending.distanceSq(pos)))
         + " blocks.");
     return EnumActionResult.SUCCESS;
   }
@@ -170,10 +172,6 @@ public class ItemBridgeCableTool extends AbstractItem {
 
   private static void say(EntityPlayer player, String message) {
     player.sendMessage(new TextComponentString(message));
-  }
-
-  private static String describe(BlockPos pos) {
-    return "(" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")";
   }
 
   @Override
