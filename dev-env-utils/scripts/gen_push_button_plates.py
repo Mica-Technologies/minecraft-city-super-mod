@@ -39,7 +39,6 @@ Usage:
     py -3 gen_push_button_plates.py --fragments   print the enum's street-name numbers
 """
 import argparse
-import io
 import os
 import re
 import sys
@@ -49,6 +48,7 @@ from PIL import Image
 from scipy import ndimage
 
 import shs_signs as shs
+from gen_common import png as _png
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'modules', 'roads', 'src', 'main', 'resources', 'assets', 'csm',
@@ -309,12 +309,6 @@ def faces():
         for suffix, which in zip(ARROW_SUFFIXES, (left, right, both, 'none')):
             out[name + suffix] = _on_face(_with_arrow(drawing, mask, which))
     return out
-
-
-def _png(img):
-    buf = io.BytesIO()
-    img.save(buf, 'PNG', optimize=True)
-    return buf.getvalue()
 
 
 def main():

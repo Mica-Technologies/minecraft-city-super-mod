@@ -49,6 +49,8 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import forge_multipart  # noqa: E402
+from gen_common import (  # noqa: E402
+    png as png_bytes, sprite_uv as uv, vadd, vcross, vdot, vlen, vmul, vsub)
 
 ROADS = layout.owner_of_folder("trafficaccessories")
 LIGHTING = layout.owner_of_folder("lighting")
@@ -69,44 +71,9 @@ AXIS = 8.0
 
 
 # =============================================================================== vector helpers
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vmul(a, k):
-    return (a[0] * k, a[1] * k, a[2] * k)
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def vlen(a):
-    return math.sqrt(vdot(a, a))
-
-
 def vnorm(a):
     n = vlen(a)
     return (a[0] / n, a[1] / n, a[2] / n) if n > 1e-12 else (0.0, 1.0, 0.0)
-
-
-def pingpong(x):
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u, v):
-    """Into the sprite's middle half, mirrored: block textures live in an atlas with no wrap, and
-    the border is where mip levels bleed."""
-    return (0.25 + 0.5 * pingpong(u), 1.0 - (0.25 + 0.5 * pingpong(v)))
 
 
 # =============================================================================== transforms
@@ -1718,12 +1685,6 @@ def mtl_text(materials, default):
     for name in materials:
         out += "newmtl %s\nmap_Kd %s\n" % (name, default)
     return out
-
-
-def png_bytes(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
 
 
 def outputs():

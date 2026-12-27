@@ -22,6 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from gen_miovision_obj import (Mesh, box, sweep_tube, add_wire_loop, WIRE_R, _nrm,  # noqa: E402
                                _out_path, _center, revolve, disc_down, lens_disc, join, straight)
+from gen_common import vcross as _cross  # noqa: E402
 
 
 # ---- JSON (Blockbench) -> OBJ baker, with an optional head tilt -----------------------------
@@ -131,10 +132,6 @@ def sphere(mesh, center, radius, mat, lat=12, lon=16):
 def _unit(v):
     m = math.sqrt(sum(c * c for c in v)) or 1.0
     return (v[0] / m, v[1] / m, v[2] / m)
-
-
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
 def lens_spot(mesh, surface_pt, radius, normal, mat, ring=14):

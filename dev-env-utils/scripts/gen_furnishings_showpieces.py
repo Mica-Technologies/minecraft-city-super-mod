@@ -42,6 +42,8 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import (  # noqa: E402
+    vadd as add, vcross as cross, vdot as dot, vmul as mul, vsub as sub)
 
 SCRIPT = "gen_furnishings_showpieces.py"
 OWNER = "furnishings"
@@ -55,26 +57,6 @@ MATERIAL = "body"
 # ==============================================================================================
 # vector helpers
 # ==============================================================================================
-def add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def mul(a, k):
-    return (a[0] * k, a[1] * k, a[2] * k)
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
 def norm(a):
     ln = math.sqrt(dot(a, a))
     if ln < 1e-12:

@@ -57,6 +57,11 @@ OUT_DIR = os.path.join(REPO_ROOT, "docs", "reference")
 # where the first argument is a call and the hardness is a constructor parameter. Splitting the
 # argument list keeps the four literals that are still there instead of throwing the call away.
 _SUPER_CALL_RE = re.compile(r'super\(')
+# A block made by a factory from CsmBlockSettings; see read_factory_stats.
+_TAB_FACTORY_RE = re.compile(r'initTabBlock\(\s*new\s+[\w.]+\s*\(')
+_SETTINGS_CONST_RE = re.compile(r'\bCsmBlockSettings (\w+) = ([^;]+);')
+_SETTINGS_OF_RE = re.compile(r'CsmBlockSettings\s*\.\s*of\s*\(')
+_SETTINGS_NAME_RE = re.compile(r'(?:(\w+)\s*\.\s*)?([A-Z][A-Z0-9_]*)\b')
 _NUMBER_RE = re.compile(r'^-?\d+(?:\.\d+)?[FfDd]?$')
 _TOOL_RE = re.compile(r'^(?:null|"[^"]*")$')
 
@@ -380,19 +385,76 @@ def read_class_stats():
                 text = re.sub(r"\s+", " ", handle.read())
             for call in _SUPER_CALL_RE.finditer(text):
                 args = _split_args(text, call.end() - 1)
-                # tool at 2 and harvest level at 3 are what identify this as the AbstractBlock
-                # constructor rather than some other super() in the file.
-                if not args or len(args) < 6:
-                    continue
-                if not _TOOL_RE.match(args[2]) or _number(args[3]) is None:
-                    continue
-                stats[filename[:-5]] = {
-                    "tool": "" if args[2] == "null" else args[2].strip('"'),
-                    "harvest": _number(args[3]) or "",
-                    "hardness": _number(args[4]) or "",
-                    "resistance": _number(args[5]) or "",
-                }
-                break
+                # A block whose registry name is a constructor argument passes it on first.
+                found = _stats_of(args) or _stats_of(args[1:])
+                if found:
+                    stats[filename[:-5]] = found
+                    break
+    return stats
+
+
+def _stats_of(args):
+    """The stats in the arguments (material, sound, tool, harvest, hardness, resistance, ...).
+
+    The tool at 2 and the harvest level at 3 are what identify a call as one that gives a
+    block's stats rather than some other call; anything else is None.
+    """
+    if len(args) < 6 or not _TOOL_RE.match(args[2]) or _number(args[3]) is None:
+        return None
+    return {
+        "tool": "" if args[2] == "null" else args[2].strip('"'),
+        "harvest": _number(args[3]) or "",
+        "hardness": _number(args[4]) or "",
+        "resistance": _number(args[5]) or "",
+    }
+
+
+def read_factory_stats():
+    """{registry_name: stats} for the blocks a tab makes from a factory and CsmBlockSettings.
+
+    The settings are written on the registration itself, or are a constant of the tab or of
+    another class, which may in turn be made from another constant:
+
+        initTabBlock(new BlockFactory("foo", CsmBlockSettings.of(Material.ROCK, ...)));
+        initTabBlock(new BlockFactory("foo", BRICK.light(1F, 0)));
+        initTabBlock(new BlockFactory("foo", MasonrySettings.BRICK));
+    """
+    constants = {}
+    for _module, root in index_tool.source_roots():
+        for dirpath, _dirs, filenames in os.walk(root):
+            for filename in filenames:
+                if filename.endswith(".java"):
+                    with io.open(os.path.join(dirpath, filename), encoding="utf-8",
+                                 errors="replace") as handle:
+                        text = handle.read()
+                    if "CsmBlockSettings" in text:
+                        for match in _SETTINGS_CONST_RE.finditer(re.sub(r"\s+", " ", text)):
+                            constants[(filename[:-5], match.group(1))] = match.group(2)
+
+    def resolve(expression, owner, depth=0):
+        call = _SETTINGS_OF_RE.match(expression)
+        if call:
+            return _stats_of(_split_args(expression, call.end() - 1))
+        name = _SETTINGS_NAME_RE.match(expression)
+        if not name or depth > 8:
+            return None
+        holder = name.group(1) or owner
+        value = constants.get((holder, name.group(2)))
+        return resolve(value, holder, depth + 1) if value else None
+
+    stats = {}
+    for _module, path in index_tool.tab_files():
+        with io.open(path, encoding="utf-8", errors="replace") as handle:
+            text = re.sub(r"\s+", " ", handle.read())
+        for call in _TAB_FACTORY_RE.finditer(text):
+            args = _split_args(text, call.end() - 1)
+            if len(args) < 2 or not args[0].startswith('"'):
+                continue
+            found = resolve(args[1], os.path.basename(path)[:-5])
+            if found:
+                registry = args[0].strip('"')
+                for suffix in ("",) + index_tool.BLOCK_SET_SUFFIXES:
+                    stats[registry + suffix] = found
     return stats
 
 
@@ -413,7 +475,7 @@ def escape(text):
     return text.replace("|", "\\|")
 
 
-def render_page(tab_id, entries, names, classes, stats):
+def render_page(tab_id, entries, names, classes, stats, factory_stats):
     slug, title, blurb = TABS[tab_id]
     lines = [
         "# {0}".format(title),
@@ -438,7 +500,8 @@ def render_page(tab_id, entries, names, classes, stats):
     for registry in entries:
         info = classes.get(registry, {})
         display = names.get(registry, registry)
-        resolved = resolve_stats(info.get("class"), classes, stats) or {}
+        resolved = (factory_stats.get(registry)
+                    or resolve_stats(info.get("class"), classes, stats) or {})
         lines.append("| {0} | `csm:{1}` | {2} | {3} | {4} | {5} |".format(
             escape(display),
             registry,
@@ -529,6 +592,7 @@ def main(argv=None):
     index, tabs, classes = index_tool.build_index()
     names = read_lang()
     stats = read_class_stats()
+    factory_stats = read_factory_stats()
 
     # Registry names carry the class they came from; fold that in so a page can resolve stats.
     for registry, info in index.items():
@@ -545,7 +609,8 @@ def main(argv=None):
     for tab_id in PAGE_ORDER:
         entries = sorted((r for r in index if page_tab(index[r]["tab"]) == tab_id),
                          key=lambda r: (names.get(r, r).lower(), r))
-        filename, text, counts[tab_id] = render_page(tab_id, entries, names, merged, stats)
+        filename, text, counts[tab_id] = render_page(tab_id, entries, names, merged, stats,
+                                                     factory_stats)
         pages[filename] = text
         total += counts[tab_id]
     filename, text = render_index(counts, total)
@@ -554,7 +619,8 @@ def main(argv=None):
     unknown = sorted({index[r]["tab"] for r in index} - set(TABS))
     named = sum(1 for r in index if r in names)
     statted = sum(1 for r in index
-                  if resolve_stats(index[r]["class"], classes, stats))
+                  if r in factory_stats
+                  or resolve_stats(index[r]["class"], classes, stats))
 
     print("Blocks              : {0}".format(total))
     print("With a display name : {0}  ({1} missing a lang entry)".format(named, total - named))

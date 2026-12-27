@@ -29,6 +29,7 @@ end; ``--layout`` lays the start end so its swimmers face north or east (``--rot
 the same pools as 0 and 1 with their ends swapped), which is what lets a starting block place
 itself from its lane number alone (BlockPoolStartingBlock).
 """
+import functools
 import json
 import math
 import os
@@ -41,6 +42,8 @@ import gen_venues_common as vc  # noqa: E402
 import venues_lines as vl  # noqa: E402
 import venues_units as vu  # noqa: E402
 import gen_venues_courts as gc  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
+from venues_units import tinted_cube  # noqa: E402
 
 GEN = "gen_venues_pool.py"
 C = vc.catalogue(GEN, "pool")
@@ -60,10 +63,6 @@ YELLOW = (240, 200, 30)
 TILE_TINT = (0xC4, 0xC6, 0xC8)       # SurfaceColours 15, the walls' colour: tiles not tinted
 #                                      by a handler are drawn in it
 LANE_BLACK = 12                       # VenueColours.BLACK
-
-
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
 
 
 def mul(c, t):
@@ -266,14 +265,6 @@ def _floor_anchor_icon():
 # ------------------------------------------------------------------------------------------
 # Tile, deck, gutter and the floor's line art
 # ------------------------------------------------------------------------------------------
-def tinted_cube(tex):
-    """A full block of one texture, every face tinted (a wall shows its sides)."""
-    return vc.model({"all": tex, "particle": tex},
-                    [{"from": [0, 0, 0], "to": [16, 16, 16],
-                      "faces": {n: {"texture": "#all", "cullface": n, "tintindex": 0}
-                                for n in ("north", "south", "east", "west", "up", "down")}}])
-
-
 C.add("pool_tile",
       'new BlockSportSurface("pool_tile", BlockArenaFloorBase.Surface.TILE, true, 15)',
       ("Pool Tile", "Beckenfliese", "Azulejo de Piscina", "Bassängkakel"),
@@ -412,15 +403,7 @@ C.add("pool_backstroke_flags",
       gc.run_models("backstroke_flags", flag_parts(), flag_end(), FLAG_TEX), None, tab=TAB)
 
 
-def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+run_state = functools.partial(vu.run_state, M)
 
 
 C.blocks[-1]["blockstate"] = run_state("backstroke_flags")
@@ -1042,17 +1025,7 @@ def main():
                                      "anchors": len(lay.anchors()), "ops": len(lay.ops)}
                           for lay in LAYOUTS}, indent=1))
         return 0
-    if "--check" in sys.argv:
-        stale = gc.write_java(JAVA, True)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        gc.write_java(JAVA, False)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vu.run(C, JAVA)
 
 
 if __name__ == "__main__":

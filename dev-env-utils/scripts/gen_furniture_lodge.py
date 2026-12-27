@@ -45,13 +45,11 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
+import functools
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -59,6 +57,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
 import gen_furniture_appliances as A  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import facing_variants, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = "furniture/lodge"
@@ -663,20 +663,7 @@ PIECES = [
 PIECE = {p: (kind, fins, names, spec) for p, kind, fins, names, spec in PIECES}
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
-def box_of(specs):
-    """The Java box of a piece standing on the floor, from its elements, whole pixels."""
-    built = [R.build(s) for s in specs]
-    lo = [max(0, int(math.floor(min(e["from"][i] for e in built)))) for i in range(3)]
-    hi = [min(16, int(math.ceil(max(e["to"][i] for e in built)))) for i in range(3)]
-    return lo + hi
-
-
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
+box_of = A.box_of
 
 
 def java_line(piece, reg):
@@ -737,10 +724,6 @@ def base_models():
     return out
 
 
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
-
-
 def light_state(piece, ftex, on, off):
     return {"forge_marker": 1,
             "defaults": {"model": BASE + piece, "textures": dict(ftex, lens=on)},
@@ -767,22 +750,11 @@ def single_state(piece, ftex):
             "variants": {"facing": facing_variants(), "inventory": [{}]}}
 
 
-def multipart_state(reg, rules):
-    parts = []
-    for part, when, r in rules:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
-        if r:
-            apply["y"] = r
-        parts.append({"when": when, "apply": apply} if when else {"apply": apply})
-    return {"multipart": parts}
+multipart_state = functools.partial(R.multipart_state, MODEL)
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for reg, _p, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()))
 
 
 def generate(assets):
@@ -855,34 +827,8 @@ def check_bounds():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="lodge_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("lodge furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "lodge furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

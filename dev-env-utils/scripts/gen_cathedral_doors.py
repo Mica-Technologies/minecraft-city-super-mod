@@ -40,10 +40,9 @@ import random
 
 from PIL import Image
 
-import gen_logistics
 import gen_scaffold as sc
+from gen_common import offset as _shift
 
-_shift = gen_logistics._shift
 box = sc._box
 
 TEX_REF = "csm:blocks/doors/%s"
@@ -719,5 +718,5 @@ def tab_lines():
         lines.append('    initTabBlock(new BlockCathedralTympanum("%s")); // %s'
                      % (tymp_name(v), _named(TYMP_NAMES, v)[0]))
     for name, names in PANELLING.items():
-        lines.append('    initTabBlock(new BlockCarvedPanelling("%s")); // %s' % (name, names[0]))
+        lines.append('    initTabBlock(new BlockFactory("%s", PANELLING)); // %s' % (name, names[0]))
     return lines

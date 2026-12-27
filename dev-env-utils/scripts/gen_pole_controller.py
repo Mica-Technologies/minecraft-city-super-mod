@@ -29,7 +29,6 @@ Usage:
     py -3 gen_pole_controller.py [--check] [--fragments]
 """
 import io
-import json
 import os
 import shutil
 import sys
@@ -41,6 +40,7 @@ import model_depth  # noqa: E402
 from gen_preempt_detector import box  # noqa: E402
 
 from PIL import Image  # noqa: E402
+from gen_common import write_json as dump  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'modules', 'roads', 'src', 'main', 'resources', 'assets', 'csm')
@@ -189,17 +189,6 @@ def green_png():
     buf = io.BytesIO()
     out.save(buf, format='PNG', optimize=True)
     return buf.getvalue()
-
-
-def text(obj):
-    return json.dumps(obj, indent=2) + '\n'
-
-
-def dump(path, data):
-    """Writes a JSON file as every file here is written (model_depth.py writes back through it)."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write(text(data))
 
 
 def files():

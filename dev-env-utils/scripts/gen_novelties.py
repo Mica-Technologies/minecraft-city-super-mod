@@ -32,17 +32,16 @@ import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 from collections import OrderedDict
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lc  # noqa: E402
-import gen_trees  # noqa: E402
 import model_depth  # noqa: E402
+from gen_common import pingpong, vadd, vcross, vdot, vsub  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "furnishings", "src", "main", "resources", "assets", "csm")
@@ -265,22 +264,6 @@ def json_bounds(elements):
 # ==========================================================================================
 # OBJ meshes
 # ==========================================================================================
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
 def vnorm(a):
     n = math.sqrt(vdot(a, a))
     return (a[0] / n, a[1] / n, a[2] / n) if n > 1e-12 else (0.0, 1.0, 0.0)
@@ -506,13 +489,6 @@ def torus(obj, mat, R, r, fr=IDENT, seg=24, sides=8, a0=0.0, a1=360.0, uvf=None,
             obj.quad(mat, rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1], fr)
 
 
-def pingpong(x):
-    """A triangle wave into 0..1: a texture mirrored rather than wrapped, so a strip of quads
-    round a ring never jumps back across the whole sprite."""
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
 def rbox(obj, mat, lo, hi, axis, deg, pivot, faces=("x-", "x+", "y-", "y+", "z-", "z+")):
     """obox turned deg about axis through pivot (lo, hi given unturned, in block space)."""
     fr = turned(axis, deg, pivot)
@@ -594,7 +570,7 @@ class Catalogue(object):
         self.sub = sub          # e.g. "novelties/props": texture and model folder
         self.textures = OrderedDict()
         self.files = OrderedDict()      # rel path -> text
-        self.blocks = []                # (registry, java path, lo, hi)
+        self.blocks = []                # (registry, java path of its box, lo, hi)
 
     def T(self, name):
         return "csm:blocks/%s/%s" % (self.sub, name)
@@ -664,22 +640,11 @@ class Catalogue(object):
         if args.boxes:
             print("\n".join(self.box_lines()))
             return 0
-        if not args.check:
-            written = self.generate(ASSETS)
-            print("wrote %d files under %s" % (len(written), ASSETS))
-            return 0
-        tmp = tempfile.mkdtemp(prefix="novelties_")
-        try:
-            written = self.generate(tmp)
-            stale = [rel for rel in written
-                     if not gen_trees.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-            if stale:
-                print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-                return 1
-            print("%s: up to date (%d files)" % (self.script, len(written)))
-            return 0
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        if args.check:
+            return gen_cli.check_tree(self.script, ASSETS, self.generate)
+        written = self.generate(ASSETS)
+        print("wrote %d files under %s" % (len(written), ASSETS))
+        return 0
 
 
 JAVA = "modules/furnishings/src/main/java/com/micatechnologies/minecraft/csm/"
@@ -728,7 +693,7 @@ def barberpole():
     obox(o, "plate", (6.2, 1.4, 15.4), (9.8, 14.8, 16.0))
     for y0 in (2.2, 12.8):
         obox(o, "chrome", (7.4, y0, 13.6), (8.6, y0 + 0.8, 15.4), faces=("x-", "x+", "y-", "y+"))
-    C.add_obj("barberpole", JAVA + "furniture/BlockBarberpole.java", "barberpole", o,
+    C.add_obj("barberpole", JAVA + "tabs/CsmTabNovelties.java", "barberpole", o,
               OrderedDict([("stripes", t_str), ("chrome", t_chrome), ("plate", t_plate)]),
               t_chrome)
 
@@ -775,7 +740,7 @@ def birdhouse():
         fbox((7.8, 19.6, 3.8), (8.2, 20.0, 5.0), "dowel"),
     ]
     els += gable_roof(25.5, 3.0, 1.0, 4.2, 11.8, 0.5, "roof")
-    C.add_json("birdhouse", JAVA + "furniture/BlockBirdhouse.java", "birdhouse",
+    C.add_json("birdhouse", JAVA + "tabs/CsmTabFurniture.java", "birdhouse",
                OrderedDict([("wood", "cedar"), ("front", "birdhouse_front"),
                             ("roof", "roof_green"), ("post", "post_grey"), ("dowel", "dowel")]),
                els, "cedar")
@@ -829,7 +794,7 @@ def doghouse():
             els.append(fbox((8 - h, W + k, z0), (8 + h, W + k + 1, z1), "wall",
                             faces=("north", "south", "up", "down")))
     els += gable_roof(16.0, 6.0, 1.4, 0.2, 15.8, 1.0, "roof", "trim")
-    C.add_json("doghouse", JAVA + "furniture/BlockDoghouse.java", "doghouse",
+    C.add_json("doghouse", JAVA + "tabs/CsmTabFurniture.java", "doghouse",
                OrderedDict([("wall", "siding_pine"), ("roof", "roof_red"), ("trim", "trim_white"),
                             ("inside", "inside_dark"), ("plate", "doghouse_plate")]),
                els, "siding_pine")
@@ -874,7 +839,7 @@ def waterpump():
         # Pump rod coming out of the cap into the handle.
         fbox((7.7, 14.2, 9.1), (8.3, 15.2, 9.9), "iron"),
     ]
-    C.add_json("waterpump", JAVA + "furniture/BlockWaterPump.java", "waterpump",
+    C.add_json("waterpump", JAVA + "tabs/CsmTabFurniture.java", "waterpump",
                OrderedDict([("stone", "stone_blocks"), ("top", "stone_top"),
                             ("iron", "cast_iron")]),
                els, "cast_iron")
@@ -902,7 +867,7 @@ def coffeecup():
     lathe(o, "coffee", [(0.74, 1.5), (0.0, 1.5)], c, sides=20, uvf=planar_uv(1.5))
     # Handle: half a ring on the east side.
     torus(o, "china", 0.42, 0.11, at(8.84, 0.98, 8), seg=8, sides=6, a0=-90, a1=90)
-    C.add_obj("coffeecup", JAVA + "novelties/BlockCoffeeCup.java", "coffeecup", o,
+    C.add_obj("coffeecup", JAVA + "tabs/CsmTabNovelties.java", "coffeecup", o,
               OrderedDict([("china", "china"), ("coffee", "coffee")]), "china")
 
 
@@ -930,7 +895,7 @@ def picnicbasket():
         fbox((7.7, 5.0, 9.9), (8.3, 7.6, 10.5), "wood"),
         fbox((7.65, 7.6, 5.5), (8.35, 8.2, 10.5), "wood"),
     ]
-    C.add_json("picnicbasket", JAVA + "novelties/BlockPicnicBasket.java", "picnicbasket",
+    C.add_json("picnicbasket", JAVA + "tabs/CsmTabNovelties.java", "picnicbasket",
                OrderedDict([("wicker", "wicker"), ("band", "wicker_band"), ("cloth", "gingham"),
                             ("wood", "handle_wood")]),
                els, "wicker")
@@ -974,7 +939,7 @@ def cookies():
     cookie(at(7.7, 0.21, 7.8))
     cookie(turned("y", 40, (8.3, 0.4, 8.2)).then(turned("z", 8)))
     cookie(turned("y", 110, (7.9, 0.58, 7.9)).then(turned("x", -6)))
-    C.add_obj("cookies", JAVA + "furniture/BlockCookies.java", "cookies", o,
+    C.add_obj("cookies", JAVA + "tabs/CsmTabNovelties.java", "cookies", o,
               OrderedDict([("plate", "plate"), ("cookie", "cookie")]), "cookie")
 
 
@@ -1099,7 +1064,7 @@ def gardenflamingo():
         fbox((7.4, 0.0, 8.8), (7.65, 8.2, 9.05), "wire"),
         fbox((8.35, 0.0, 8.8), (8.6, 8.2, 9.05), "wire"),
     ]
-    C.add_json("gardenflamingo", JAVA + "furniture/BlockGardenFlamingo.java", "gardenflamingo",
+    C.add_json("gardenflamingo", JAVA + "tabs/CsmTabNovelties.java", "gardenflamingo",
                OrderedDict([("pink", "flamingo_pink"), ("wing", "flamingo_wing"),
                             ("black", "beak_black"), ("pale", "beak_pale"), ("wire", "wire")]),
                els, "flamingo_pink")

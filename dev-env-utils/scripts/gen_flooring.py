@@ -24,7 +24,6 @@ edges of the texture, and a turned block would double them at one seam and lose 
 block's `axis`), and only turns end for end.
 """
 
-import argparse
 import os
 import random
 import sys
@@ -32,14 +31,15 @@ import sys
 from PIL import Image
 
 import gen_cmu
-import gen_logistics
 import gen_scaffold as sc
-import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift
+import gen_cli
 
 REPO = sc.REPO
 MODULE = sc.MODULE
 TEX_DIR = os.path.join(MODULE, "textures", "blocks", "flooring")
 MODEL_DIR = os.path.join(MODULE, "models", "block", "flooring")
+SET_MODEL_DIR = os.path.join(MODULE, "models", "block", "buildingmaterials")
 STATE_DIR = sc.STATE_DIR
 TEX_REF = "csm:blocks/flooring/%s"
 MODEL_REF = "csm:flooring/%s"
@@ -116,8 +116,7 @@ FULL_BLOCKS = {
         "Noppenbelagblock (Gummi)", "Gummigolvblock (Noppor)"),
 }
 
-# Full-block sets: name -> (drawing, colour, name in each language). The class for each is
-# gen_cmu.class_name(name).
+# Full-block sets: name -> (drawing, colour, name in each language).
 SETS = {
     "polished_concrete": ("concrete", (166, 166, 162), (
         "Polished Concrete", "Hormigón Pulido", "Geschliffener Beton", "Slipad Betong")),
@@ -130,8 +129,6 @@ SETS = {
 # --------------------------------------------------------------------------------------------
 # Textures -- each drawing takes a colour and a variant number (0 or 1)
 # --------------------------------------------------------------------------------------------
-
-_shift = gen_logistics._shift
 
 
 def _seed(name, variant):
@@ -375,30 +372,17 @@ def blockstates():
 # --------------------------------------------------------------------------------------------
 
 
-def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    for name, img in sorted(textures().items()):
-        img.save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-    for name, body in sorted(models().items()):
-        gen_cmu._write_json(os.path.join(model_dir, name + ".json"), body)
-        written.append(("model", name + ".json"))
-    for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(os.path.join(state_dir, name + ".json"), body)
-        written.append(("state", name + ".json"))
+def write_all(tex_dir, model_dir, state_dir, set_model_dir):
     # The sets: gen_cmu's five blockstates and six models each.
-    set_model_dir = os.path.join(os.path.dirname(model_dir), "buildingmaterials")
+    states, set_models = blockstates(), {}
     for name, (draw, _, _) in SETS.items():
         suffix = "_top" if draw == "hardwood" else ""
-        for state, body in sorted(gen_cmu.blockstates(name, TEX_REF, top_suffix=suffix).items()):
-            gen_cmu._write_json(os.path.join(state_dir, state + ".json"), body)
-            written.append(("state", state + ".json"))
-        for model, body in sorted(gen_cmu.models(name, TEX_REF, top_suffix=suffix).items()):
-            gen_cmu._write_json(os.path.join(set_model_dir, model + ".json"), body)
-            written.append(("setmodel", model + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+        states.update(gen_cmu.blockstates(name, TEX_REF, top_suffix=suffix))
+        set_models.update(gen_cmu.models(name, TEX_REF, top_suffix=suffix))
+    return gen_cli.write_folders([("tex", tex_dir, TEX_DIR, textures()),
+                                  ("model", model_dir, MODEL_DIR, models()),
+                                  ("setmodel", set_model_dir, SET_MODEL_DIR, set_models),
+                                  ("state", state_dir, STATE_DIR, states)])
 
 
 LANGS = gen_cmu.LANGS
@@ -427,67 +411,22 @@ def tab_lines():
         lines.append('    initTabBlock(new BlockFloorFinishBlock("%s_block")); // %s'
                      % (name, names[0]))
     for name, (_, _, names) in SETS.items():
-        lines.append("    initTabBlock(%s.class,\n        fmlPreInitializationEvent); // %s Set "
-                     "(Block, Fence, Slab, Stairs)" % (gen_cmu.class_name(name), names[0]))
+        settings = "MASONRY" if name == "polished_concrete" else "HARDWOOD"
+        lines.append(gen_cmu.tab_line(name, names[0], settings))
     return lines
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines.append("# tab registration, in CsmTabInteriorFinishes")
     lines += tab_lines()
     return "\n".join(lines)
 
 
-def _check():
-    import filecmp
-    import shutil
-    import tempfile
-    tmp = tempfile.mkdtemp(prefix="csm_flooring_")
-    try:
-        roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR,
-                 "setmodel": os.path.join(os.path.dirname(MODEL_DIR), "buildingmaterials")}
-        t = {k: os.path.join(tmp, k) for k in ("tex", "model", "state")}
-        t["setmodel"] = os.path.join(tmp, "buildingmaterials")
-        for d in t.values():
-            os.makedirs(d, exist_ok=True)
-        written = write_all(t["tex"], t["model"], t["state"])
-        drifted = [os.path.join(roots[k], f) for k, f in written
-                   if not os.path.exists(os.path.join(roots[k], f))
-                   or not filecmp.cmp(os.path.join(roots[k], f), os.path.join(t[k], f),
-                                      shallow=False)]
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + os.path.relpath(path, REPO))
-            return 1
-        print("%d generated flooring files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
-    if args.check:
-        return _check()
-    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-    print("Wrote %d flooring files" % len(written))
-    return 0
+    roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR,
+             "setmodel": SET_MODEL_DIR}
+    return gen_cli.folders_main(__doc__, "flooring", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

@@ -17,8 +17,8 @@ needs its constant in FurnishingsSounds; CsmSoundsTest fails the build until it 
     python dev-env-utils/scripts/gen_furniture_sounds.py drawer_open
 
 There is no --check: Vorbis output is not byte-stable across encoder builds. Re-run a sound after
-changing its function, listen to it, and commit the OGG with the change. Borrows the writer from
-gen_life_safety_sounds.py.
+changing its function, listen to it, and commit the OGG with the change. sound_common.py
+writes the files.
 """
 
 import os
@@ -27,16 +27,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csm_layout as layout  # noqa: E402
-import gen_life_safety_sounds as ls  # noqa: E402
-
-ls.ASSETS = os.path.join(ls.REPO, 'modules', 'furnishings', 'src', 'main', 'resources', 'assets',
-                         'csm')
-RATE = ls.RATE
-
-
-def t_of(seconds):
-    return np.arange(int(RATE * seconds)) / RATE
+import sound_common  # noqa: E402
+from sound_common import RATE, t_of  # noqa: E402
 
 
 def noise(seconds, seed):
@@ -626,18 +618,5 @@ SOUNDS = {
 }
 
 
-def main(argv):
-    if '--check' in argv:
-        sys.exit(layout.check_generated_sounds(list(SOUNDS)))
-    names = argv or list(SOUNDS)
-    for n in names:
-        if n not in SOUNDS:
-            sys.exit('no such sound: %s (have: %s)' % (n, ', '.join(SOUNDS)))
-    for n in names:
-        fn, rms = SOUNDS[n]
-        ls.write_ogg(n, fn(), rms)
-    ls.ensure_sounds_json(names)
-
-
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sound_common.main(sys.argv[1:], 'furnishings', SOUNDS)

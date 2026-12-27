@@ -42,16 +42,12 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
@@ -59,6 +55,8 @@ import gen_furniture_bedroom as B  # noqa: E402
 import gen_furniture_appliances as A  # noqa: E402
 import gen_furniture_living as L  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, fin, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = "furniture/outdoor"
@@ -86,10 +84,6 @@ def T(name):
 # ------------------------------------------------------------------------------------------
 # Textures
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
 def glossy(base, seed, size=16):
     return L.glossy(base, seed, size)
 
@@ -605,15 +599,7 @@ def swing(specs, hinge_x=0.0, hinge_z=8.0):
     return out
 
 
-def box_of(specs):
-    built = [R.build(s) for s in specs]
-    lo = [max(0, int(math.floor(min(e["from"][i] for e in built)))) for i in range(3)]
-    hi = [min(16, int(math.ceil(max(e["to"][i] for e in built)))) for i in range(3)]
-    return lo + hi
-
-
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
+box_of = A.box_of
 
 
 def geometry(specs, particle, display=None, parent="block/block"):
@@ -1102,10 +1088,6 @@ WALL_LIGHT = (octagon_z(8, 12, 2.2, 15.4, 16, "metal", caps=("north",))
 # ------------------------------------------------------------------------------------------
 # Catalogue
 # ------------------------------------------------------------------------------------------
-def fin(fid, tex, *names):
-    return (fid, dict(tex)) + names
-
-
 TEAK = fin("teak", {"wood": T("teak"), "wood_v": T("teak_v"), "edge": T("teak_edge"),
                     "slats": T("teak_slats")}, "Teak", "Teak", "teca", "teak")
 BLACK = fin("black", {"wood": T("powder_black"), "wood_v": T("powder_black"),
@@ -1295,10 +1277,6 @@ GROUPS = {"patio_table": "Outdoor & Backyard: patio",
           "pet_bed": "Outdoor & Backyard: pets",
           "hose_reel": "Outdoor & Backyard: around the yard"}
 PART_BLOCK = "bounce_castle_part"
-
-
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
 
 
 def java_for(piece, kind, spec, reg, fid):
@@ -1499,14 +1477,7 @@ EXTRA_LANG = {
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _p, _k, _f, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
 
 
 PART_MODEL = {"parent": "block/block", "textures": {"particle": T("vinyl_red")}, "elements": []}
@@ -1681,46 +1652,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="outdoor_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("outdoor furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "outdoor furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

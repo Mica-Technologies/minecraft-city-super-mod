@@ -45,6 +45,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import cell_uv as _uv, texture_keys as keys_of  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSETS = os.path.join(REPO, "modules", "transit", "src", "main", "resources", "assets", "csm")
@@ -193,40 +194,6 @@ def el(frm, to, tex, faces=ALL, per=None, uv=None, rot=None, run=False):
     `run` puts a full-height copy of it in every MIDDLE section."""
     return {"frm": list(frm), "to": list(to), "tex": tex, "faces": tuple(faces),
             "per": per or {}, "uv": uv or {}, "rot": rot, "run": run}
-
-
-def _span(a, b):
-    """A face's extent along one axis as uv, moved by whole blocks into 0..16 and never
-    clamped, so the grain carries across a block edge; a span across an edge starts at 0, and
-    one longer than a block is squeezed into the sprite (gen_ad_boards.py's rule)."""
-    shift = 16 * (min(a, b) // 16)
-    if max(a, b) - shift > 16:
-        return 0.0, min(16.0, abs(b - a))
-    return a - shift, b - shift
-
-
-def _uv(face, f, t):
-    x0, y0, z0 = f
-    x1, y1, z1 = t
-    vy = _span(16 - y1, 16 - y0)
-    if face == "north":
-        u = _span(16 - x1, 16 - x0)
-    elif face == "south":
-        u = _span(x0, x1)
-    elif face == "east":
-        u = _span(16 - z1, 16 - z0)
-    elif face == "west":
-        u = _span(z0, z1)
-    elif face == "up":
-        u, vy = _span(x0, x1), _span(z0, z1)
-    else:
-        u, vy = _span(x0, x1), _span(16 - z1, 16 - z0)
-    uv = [u[0], vy[0], u[1], vy[1]]
-    if uv[0] == uv[2]:
-        uv[2] = uv[0] + 0.01
-    if uv[1] == uv[3]:
-        uv[3] = uv[1] + 0.01
-    return [round(v, 4) for v in uv]
 
 
 def build(e, dy, cut_lo, cut_hi):
@@ -515,14 +482,6 @@ PARTS = {"glass": glass_parts, "cantilever": cantilever_parts, "flat": flat_part
 # Models, blockstates, items
 # ------------------------------------------------------------------------------------------
 FACINGS = (("north", 0), ("east", 90), ("south", 180), ("west", 270))
-
-
-def keys_of(els):
-    keys = set()
-    for e in els:
-        for f in e["faces"].values():
-            keys.add(f["texture"][1:])
-    return keys
 
 
 def livery(k, agency):

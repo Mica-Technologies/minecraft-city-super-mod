@@ -23,13 +23,11 @@ import copy
 import json
 import math
 import os
-import random
 import sys
-
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lsc  # noqa: E402
+from gen_common import vcross as _cross, vdot as _dot, vsub as _sub  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "venues", "src", "main", "resources", "assets", "csm")
@@ -51,6 +49,7 @@ draw_text_centred = lsc.draw_text_centred
 text_width = lsc.text_width
 facing_state = lsc.facing_state
 dump = lsc.dump
+run = lsc.run
 
 SEATING = "Sports & Venues - Seating & Venue"
 HIDDEN = "hidden"
@@ -81,16 +80,7 @@ def swatch(colour, seed, grain=3, size=16):
     return fill(colour, size=size, grain=grain, seed=seed)
 
 
-def brushed(colour, seed, size=16):
-    """Brushed metal: fine horizontal streaks."""
-    rng = random.Random(seed)
-    img = Image.new("RGBA", (size, size))
-    px = img.load()
-    rows = [rng.uniform(-0.06, 0.06) for _ in range(size)]
-    for y in range(size):
-        for x in range(size):
-            px[x, y] = shade(colour, 1.0 + rows[y] + rng.uniform(-0.015, 0.015)) + (255,)
-    return img
+brushed = lsc.brushed
 
 
 def tinted(el, faces=None):
@@ -99,6 +89,23 @@ def tinted(el, faces=None):
         if faces is None or name in faces:
             f["tintindex"] = 0
     return el
+
+
+def tint(el, idx):
+    """Marks every face of an element with a tint index."""
+    for f in el["faces"].values():
+        f["tintindex"] = idx
+    return el
+
+
+def only(el, *faces):
+    """An element with just the faces named."""
+    el["faces"] = {k: v for k, v in el["faces"].items() if k in faces}
+    return el
+
+
+def rgba(c, a=255):
+    return tuple(c[:3]) + (a,)
 
 
 def mirror_x(el):
@@ -130,18 +137,6 @@ def mirror_x(el):
 # ------------------------------------------------------------------------------------------
 # OBJ
 # ------------------------------------------------------------------------------------------
-def _sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def _dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
 def _norm(v):
     m = math.sqrt(_dot(v, v)) or 1.0
     return (v[0] / m, v[1] / m, v[2] / m)
@@ -363,8 +358,9 @@ def mtl_text(gen, materials):
     return "\n".join(text) + "\n"
 
 
-def obox(x0, x1, y0, y1, z0, z1, mat, faces="nsewud"):
-    """An upright box, in pixels, as polygons."""
+def obox(x0, x1, y0, y1, z0, z1, mat, faces="nsewud", over=None):
+    """An upright box, in pixels, as polygons. ``over`` gives a face another material and uv
+    rectangle: {"n": (mat, (u0, v0, u1, v1))}."""
     out = []
     if "n" in faces:
         out.append(Poly([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], mat, (0, 0, -1)))
@@ -378,6 +374,11 @@ def obox(x0, x1, y0, y1, z0, z1, mat, faces="nsewud"):
         out.append(Poly([(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)], mat, (0, 1, 0)))
     if "d" in faces:
         out.append(Poly([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], mat, (0, -1, 0)))
+    for p, side in zip(out, [f for f in "nsweud" if f in faces]):
+        if side in (over or {}):
+            # the corners run bottom-left, bottom-right, top-right, top-left; v runs down
+            p.mat, (u0, v0, u1, v1) = over[side]
+            p.uvs = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
     return out
 
 
@@ -450,37 +451,13 @@ def oplane_x(x, lo, hi, z0, z1, mat, both=True):
     return out
 
 
-def check_json(paths):
-    """Parses every JSON file the generator wrote, so a malformed one fails the run."""
-    for p in paths:
-        if p.endswith(".json") or p.endswith(".mcmeta"):
-            with open(p, encoding="utf-8") as fh:
-                json.load(fh)
-
-
 # ------------------------------------------------------------------------------------------
 # Shared by the event floor and later generators
 # ------------------------------------------------------------------------------------------
 ROT_Y = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
-def animation(cat, name, frames, frametime, interpolate=False):
-    """Registers an animated texture: ``frames`` is a list of functions drawing one square frame
-    each; the texture is their vertical strip, and its .mcmeta goes into the catalogue's extra
-    files, so the game plays it with nothing ticking."""
-    def draw():
-        imgs = [f() for f in frames]
-        w = imgs[0].width
-        strip = Image.new("RGBA", (w, w * len(imgs)))
-        for i, im in enumerate(imgs):
-            strip.paste(im, (0, i * w))
-        return strip
-    cat.textures[name] = draw
-    meta = {"animation": {"frametime": frametime}}
-    if interpolate:
-        meta["animation"]["interpolate"] = True
-    rel = "textures/blocks/%s/%s.png.mcmeta" % (cat.tex_dir, name)
-    cat.extra[rel] = json.dumps(meta, indent=2) + "\n"
+animation = lsc.Catalogue.add_animation
 
 
 def keyed_state(props, choose, inventory=None):

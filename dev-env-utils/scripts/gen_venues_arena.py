@@ -47,6 +47,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
+import venues_units as vu  # noqa: E402
 
 GEN = "gen_venues_arena.py"
 C = vc.catalogue(GEN, "arena")
@@ -1698,7 +1699,7 @@ def run_models(prefix, parts, end):
     return vc.corner_run_models(prefix, RUN_TEX, parts, end)
 
 
-def corner_state(prefix):
+def bench_state(prefix):
     return {"multipart": vc.corner_run_state(prefix, M)}
 
 
@@ -1709,15 +1710,15 @@ def run_item(prefix):
 C.add("player_bench", 'new BlockArenaRun("player_bench", BlockArenaRun.Kind.PLAYER_BENCH)',
       ("Player Bench", "Spielerbank", "Banquillo de Jugadores", "Spelarbänk"),
       run_models("player_bench", bench_parts(False), bench_end(False)),
-      corner_state("player_bench"), item=run_item("player_bench"), tab=ARENA)
+      bench_state("player_bench"), item=run_item("player_bench"), tab=ARENA)
 C.add("penalty_bench", 'new BlockArenaRun("penalty_bench", BlockArenaRun.Kind.PENALTY_BENCH)',
       ("Penalty Box Bench", "Strafbank", "Banco de Castigo", "Utvisningsbänk"),
       run_models("penalty_bench", bench_parts(True), bench_end(True)),
-      corner_state("penalty_bench"), item=run_item("penalty_bench"), tab=ARENA)
+      bench_state("penalty_bench"), item=run_item("penalty_bench"), tab=ARENA)
 C.add("scorers_table", 'new BlockArenaRun("scorers_table", BlockArenaRun.Kind.SCORERS_TABLE)',
       ("Scorer's Table", "Kampfrichtertisch", "Mesa de Anotadores", "Sekretariatsbord"),
       run_models("scorers_table", table_parts(), table_end()),
-      corner_state("scorers_table"), item=run_item("scorers_table"), tab=ARENA)
+      bench_state("scorers_table"), item=run_item("scorers_table"), tab=ARENA)
 
 # ------------------------------------------------------------------------------------------
 # Messages and the tab
@@ -1763,27 +1764,7 @@ def main():
         import json
         print(json.dumps(DOC, indent=1, default=str))
         return 0
-    if "--check" in sys.argv:
-        stale = []
-        for path, text in java_files().items():
-            if not os.path.exists(path):
-                stale.append(path)
-                continue
-            with open(path, encoding="utf-8") as fh:
-                if fh.read() != text:
-                    stale.append(path)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        for path, text in java_files().items():
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, f) for dp, _, fs in os.walk(C.assets) for f in fs]])
-    return rc
+    return vu.run(C, java_files())
 
 
 if __name__ == "__main__":

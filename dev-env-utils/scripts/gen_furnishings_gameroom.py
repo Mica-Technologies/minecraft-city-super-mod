@@ -28,20 +28,17 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lsc  # noqa: E402
 import model_depth  # noqa: E402
-import gen_trees  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = lsc.REPO
 ASSETS = os.path.join(REPO, "modules", "furnishings", "src", "main", "resources", "assets", "csm")
@@ -1383,23 +1380,7 @@ def generate(assets):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-    if not args.check:
-        print("wrote %d files under %s" % (len(generate(ASSETS)), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="gameroom_")
-    try:
-        stale = [rel for rel in generate(tmp)
-                 if not gen_trees.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("gen_furnishings_gameroom: up to date")
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "game room", ASSETS, generate)
 
 
 if __name__ == "__main__":

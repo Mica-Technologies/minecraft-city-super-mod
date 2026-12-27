@@ -41,6 +41,7 @@ Usage:
 Requires Pillow.
 """
 import copy
+import functools
 import math
 import os
 import sys
@@ -89,23 +90,10 @@ DARK = W("dark_grey")
 CHAR = W("charcoal")
 
 
-def front(frm, to, base, key, side="north", faces=hw.ALL):
-    """A box whose front (north, or ``side``) shows the whole of a texture."""
-    return el(frm, to, base, faces=faces, per={side: key}, uv={side: FULL})
-
-
-def plane(frm, to, key, side):
-    """A zero-thickness face showing the whole of a texture."""
-    return el(frm, to, key, faces=(side,), uv={side: FULL})
-
-
-def MI(name):
-    """An item model's parent: item models resolve from models/, so the block/ is needed."""
-    return "csm:block/%s/%s" % (C.model_dir, name)
-
-
-def tex(name, fn):
-    C.textures[name] = fn
+front = hw.front
+plane = hw.plane
+MI = C.item_model
+tex = C.add_texture
 
 
 def squash(img, size):
@@ -647,11 +635,7 @@ def _autopsy_top():
 # ==========================================================================================
 # Block helpers
 # ==========================================================================================
-def facing_block(reg, java, names, textures, elements, tab, extra=None, display=None):
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    C.add(reg, java, names, {reg: model(textures, elements, display=display)},
-          hc.facing_state(M(reg), extra), tab=tab)
+facing_block = functools.partial(hw.add_facing, C)
 
 
 def java_for(cls, reg, box6, mat, mount, collides):
@@ -672,29 +656,8 @@ def screen_prop(reg, box6, mat, mount, collides, names, textures, elements, tab,
                  names, textures, elements, tab, extra=on, display=display)
 
 
-def pair_block(reg, names, whole, axis, textures, java, tab, item_display=None):
-    """As the wards': first cell 0..16, second -16..0 (wide, the viewer's right) or 16..32
-    (tall)."""
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    if axis == 0:
-        first, second = cut(whole, 0, 0, 32, origin=0), cut(whole, 0, -32, 0, origin=-16)
-    else:
-        first, second = cut(whole, 1, -16, 16, origin=0), cut(whole, 1, 16, 48, origin=16)
-    models = {reg + "_first": model(textures, first),
-              reg + "_second": model(textures, second),
-              reg + "_item": model(textures, shift(whole, dx=8) if axis == 0 else whole,
-                                   display=item_display or ITEM_SMALL)}
-    state = hc.facing_state(M(reg + "_first"), {
-        "second": {"false": {}, "true": {"model": M(reg + "_second")}}})
-    state["variants"]["inventory"] = [{"model": M(reg + "_item")}]
-    C.add(reg, java, names, models, state, tab=tab)
-
-
-def pair_java(reg, box6, mat, mount, shape, collides=True):
-    extra = "" if collides else ", false"
-    return ('new BlockHealthcarePair("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, '
-            'BlockHealthcarePair.Shape.%s%s)' % (reg, B(*box6), mat, mount, shape, extra))
+pair_block = functools.partial(hw.add_pair, C)
+pair_java = hw.pair_java
 
 
 # ==========================================================================================
@@ -1845,13 +1808,7 @@ C.add("healthcare_unit_part", "new BlockHealthcareUnitPart()",
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

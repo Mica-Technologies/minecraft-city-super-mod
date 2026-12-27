@@ -58,7 +58,7 @@ SYMBOLS = {
 }
 
 
-def _inside_field(px, is_field):
+def inside_field(is_field):
     """The artwork inside the sign's coloured field: flood the non-field pixels in from the
     border (the white border and the transparent corners) and keep what it never reached."""
     h, w = is_field.shape
@@ -94,7 +94,7 @@ def build(code):
     h, w = px.shape[:2]
     field = px[int(h * 0.08), w // 2, :3].astype(int)
     is_field = (np.abs(px[:, :, :3].astype(int) - field).sum(axis=2) < 90) & (px[:, :, 3] > 200)
-    inside = _inside_field(px, is_field)
+    inside = inside_field(is_field)
 
     # the symbol is the top block of ink; the first empty row under it ends it
     per_row = inside.sum(axis=1)
@@ -138,7 +138,8 @@ def enum_aspects():
             re.finditer(r"^\s*([A-Z_]+)\(\d+,\s*\d+,\s*([0-9.]+)f", src, re.M)}
 
 
-def _same(path, img):
+def same_picture(path, img):
+    """Whether the file holds these pixels."""
     if not os.path.exists(path):
         return False
     cur = Image.open(path).convert("RGBA")
@@ -161,7 +162,7 @@ def main():
         atlas = stamped_atlas(atlas, square, col, row)
 
     if args.check:
-        drift = [p for p, img in list(pngs.items()) + [(ATLAS, atlas)] if not _same(p, img)]
+        drift = [p for p, img in list(pngs.items()) + [(ATLAS, atlas)] if not same_picture(p, img)]
         declared = enum_aspects()
         for name, aspect in aspects.items():
             if abs(declared.get(name, -1) - aspect) > 0.0015:

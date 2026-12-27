@@ -73,16 +73,13 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
+import functools
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_furniture_residential as R  # noqa: E402
@@ -90,6 +87,8 @@ import gen_furniture_kitchen as K  # noqa: E402
 import gen_furniture_bedroom as B  # noqa: E402
 import gen_furniture_appliances as A  # noqa: E402
 import forge_multipart as FM  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, facing_variants, fin, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = "furniture/office"
@@ -118,18 +117,7 @@ shift, clip = B.shift, B.clip
 # ------------------------------------------------------------------------------------------
 # Textures
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
-def noisy(base, seed, size=16, grain=0.03):
-    rng = random.Random(seed)
-    img = blank(size)
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            px[x, y] = R.shade(base, 1.0 + rng.uniform(-grain, grain)) + (255,)
-    return img
+noisy = A.noisy
 
 
 BINDER_COLOURS = [(30, 30, 34), (38, 58, 110), (232, 232, 228), (150, 34, 38), (110, 114, 120),
@@ -718,10 +706,6 @@ PANEL_FABRICS = [f for f in R.FABRICS if f[0] in ("charcoal", "navy", "oatmeal")
 BINDERS = {"books": OT("binders"), "books_b": OT("binders_b"), "book_tops": OT("binder_tops")}
 
 
-def fin(fid, tex, *names):
-    return (fid, dict(tex)) + names
-
-
 BLACK = fin("black", {"plastic": T("appliance_black"), "keys": OT("keys_black")},
             "Black", "Schwarz", "negro", "svart")
 WHITE_LAMP = fin("white", {"plastic": T("appliance_white"), "keys": OT("keys_black")},
@@ -751,29 +735,7 @@ DEFAULT_TEX.update({
 })
 
 
-def geometry(specs, particle, dy=0.0, display=None, centre=False):
-    """A base model: the elements built where they stand (so their UVs fit there), then moved
-    down by dy -- or, for an item, moved so the piece's middle is the block's."""
-    built = [R.build(s) for s in specs]
-    if centre:
-        lo = [min(e["from"][i] for e in built) for i in range(3)]
-        hi = [max(e["to"][i] for e in built) for i in range(3)]
-        move = [8 - (lo[i] + hi[i]) / 2.0 for i in range(3)]
-    else:
-        move = [0.0, -dy, 0.0]
-    if any(move):
-        for e in built:
-            for key in ("from", "to"):
-                e[key] = [round(e[key][i] + move[i], 3) for i in range(3)]
-            if "rotation" in e:
-                o = e["rotation"]["origin"]
-                e["rotation"]["origin"] = [round(o[i] + move[i], 3) for i in range(3)]
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": built}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 def bar(cx, y, zf, w=3.0, tex="frame"):
@@ -1747,10 +1709,6 @@ PIECE_METAL = "Material.WOOD, SoundType.METAL, BlockRenderLayer.SOLID"
 PIECE_CUTOUT = "Material.WOOD, SoundType.METAL, BlockRenderLayer.CUTOUT"
 
 
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
-
-
 def turned_box(specs):
     """The Java box of a piece with turned elements: every corner of every element turned as
     the game turns it, in whole pixels, inside the block across and up to 32 high."""
@@ -2138,10 +2096,6 @@ for _p in PIECES:
     GROUP_OF[_p[0]] = _g
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def java_for(piece, reg):
     _p, kind, _f, _n, spec = PIECE[piece]
     if kind in ("counter", "counter_lit"):
@@ -2259,10 +2213,6 @@ def base_models():
     return out
 
 
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
-
-
 def multipart_state(reg, rules):
     parts = []
     for part, when, r in rules:
@@ -2306,25 +2256,8 @@ def counter_state(piece, ftex, glow=None):
             "variants": variants}
 
 
-def tall_state(reg):
-    variants = {}
-    for f, r in ROT.items():
-        for upper in ("false", "true"):
-            v = {"model": MODEL + "%s_%s" % (reg, "upper" if upper == "true" else "lower")}
-            if r:
-                v["y"] = r
-            variants["facing=%s,upper=%s" % (f, upper)] = v
-    return {"variants": variants}
-
-
-def locker_rules():
-    rules = []
-    for half in ("lower", "upper"):
-        up = "true" if half == "upper" else "false"
-        rules += R.faced([("body_" + half, {"upper": up}),
-                          ("left_" + half, {"upper": up, "left": "false"}),
-                          ("right_" + half, {"upper": up, "right": "false"})])
-    return rules
+tall_state = functools.partial(R.tall_state, MODEL)
+locker_rules = B.closet_rules
 
 
 def closet_rules(extras):
@@ -2374,14 +2307,7 @@ EXTRA_LANG = {
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _p, _k, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
 
 
 def generate(assets):
@@ -2529,46 +2455,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="office_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("office furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "office furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

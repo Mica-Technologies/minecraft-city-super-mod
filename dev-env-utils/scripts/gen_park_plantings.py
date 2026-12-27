@@ -33,14 +33,11 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -48,16 +45,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import gen_trees  # noqa: E402
 import model_depth  # noqa: E402
+from gen_common import clamp, write_json as dump  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "parks", "src", "main", "resources", "assets", "csm")
 LOCALES = ["en_us", "de_de", "es_es", "sv_se"]
 TEX = "csm:blocks/parks/landscape/"
 MODEL = "csm:parks/landscape/"
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c)
 
 
 # ------------------------------------------------------------------------------------------
@@ -2953,13 +2948,6 @@ facing_prop("crop_row_boysenberry", [0, 0, 2, 16, 15, 14],
 # ------------------------------------------------------------------------------------------
 # Output
 # ------------------------------------------------------------------------------------------
-def dump(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-
-
 def lang_entries():
     out = {loc: {} for loc in LOCALES}
     for b in BLOCKS:
@@ -2999,30 +2987,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="plantings_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not gen_trees.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("park plantings are up to date")
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "park planting", ASSETS, generate, fragments)
 
 
 if __name__ == "__main__":

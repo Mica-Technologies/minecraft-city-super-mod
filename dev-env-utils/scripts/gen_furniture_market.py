@@ -79,15 +79,13 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
+import functools
 import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -99,6 +97,8 @@ import gen_furniture_appliances as A  # noqa: E402
 import gen_furniture_office as O  # noqa: E402
 import forge_multipart as FM  # noqa: E402
 import life_safety_gen_common as LS  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, facing_variants, fin, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = "furniture/market"
@@ -131,10 +131,6 @@ shade, clamp = R.shade, R.clamp
 # ------------------------------------------------------------------------------------------
 # Texture helpers
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
 def noisy(base, seed, size=16, grain=0.03, alpha=255):
     rng = random.Random(seed)
     img = blank(size)
@@ -2557,28 +2553,7 @@ DEFAULT_TEX.update({
     "curtain": T("charcoal"),
 })
 
-def geometry(specs, particle, display=None, centre=False, dy=0.0):
-    """A base model: the elements built where they stand (so their UVs fit there), then moved
-    down by dy -- or, for an item, moved so the piece's middle is the block's."""
-    built = [R.build(s) for s in specs]
-    move = [0.0, -dy, 0.0]
-    if centre:
-        lo = [min(e["from"][i] for e in built) for i in range(3)]
-        hi = [max(e["to"][i] for e in built) for i in range(3)]
-        move = [8 - (lo[i] + hi[i]) / 2.0 for i in range(3)]
-    if any(move):
-        for e in built:
-            for key in ("from", "to"):
-                e[key] = [round(e[key][i] + move[i], 3) for i in range(3)]
-            if "rotation" in e:
-                o = e["rotation"]["origin"]
-                e["rotation"]["origin"] = [round(o[i] + move[i], 3) for i in range(3)]
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": built}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 def stock_row(x0, x1, y0, zf, zb, kind_heights, seed, key="stock_a", pattern=None,
@@ -4028,10 +4003,6 @@ FIT_PARTS = {"body": FIT_BODY, "left": FIT_LEFT, "right": FIT_RIGHT, "closed": F
 # ------------------------------------------------------------------------------------------
 # Finishes
 # ------------------------------------------------------------------------------------------
-def fin(fid, tex, *names):
-    return (fid, dict(tex)) + names
-
-
 CASE_BLACK = {"shell": MT("case_black"), "frame": MT("case_black"), "liner": MT("liner"),
               "trim": T("stainless_dark"), "kick": MT("steel_grey")}
 CASE_WHITE = {"shell": MT("case_white"), "frame": MT("case_white"), "liner": MT("liner"),
@@ -4097,10 +4068,6 @@ FIX = 'new BlockBathroomFixture("%s", new int[]{%s}, FixtureMaterial.%s)'
 # The deli, butcher and seafood cases share a section, and join one another as one counter.
 SERVICE_JAVA = 'new BlockDisplayCase("%%s", new int[]{%s}, "service_case")'
 FIX_SOUND = 'new BlockBathroomFixture("%s", new int[]{%s}, FixtureMaterial.%s, %s, %sF)'
-
-
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
 
 
 def box_of(specs, tall=False):
@@ -5262,10 +5229,6 @@ add("fitting_room", "fitting",
 PIECE = {p[0]: p for p in PIECES}
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def java_for(piece, reg):
     _p, kind, _f, _n, spec, _g, _b = PIECE[piece]
     if kind in ("counter", "appliance"):
@@ -5429,18 +5392,7 @@ def verifone_state():
                          "inventory": [{"model": "csm:technology/shared_models/verifone_mx_915"}]}}
 
 
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
-
-
-def multipart_state(reg, rules):
-    parts = []
-    for part, when, r in rules:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
-        if r:
-            apply["y"] = r
-        parts.append({"when": when, "apply": apply} if when else {"apply": apply})
-    return {"multipart": parts}
+multipart_state = functools.partial(R.multipart_state, MODEL)
 
 
 def with_lit(rules, lit_parts):
@@ -5509,14 +5461,7 @@ ITEM_TEXTURES = {"fountain_drink": lambda: A.sprite(SODA_ROWS, SODA_PAL)}
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _p, _k, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
 
 
 def generate(assets):
@@ -5729,7 +5674,7 @@ def base_models_index(piece):
 
 # ------------------------------------------------------------------------------------------
 # Tab lines: the moved blocks (the produce crates from the Furniture tab, the Verifone from
-# Technology) keep their classes and registry names
+# Technology) keep their registry names
 # ------------------------------------------------------------------------------------------
 EVENT = "fmlPreInitializationEvent"
 
@@ -5737,19 +5682,24 @@ EVENT = "fmlPreInitializationEvent"
 class StoreDrink:
     """The fountain drink's registry name (StoreAppliances.FOUNTAIN_DRINK in Java)."""
     REGISTRY = "fountain_drink"
-MOVED_PRODUCE = ["BlockAppleCrate", "BlockBananaCrate", "BlockBeetCrate", "BlockCarrotBarrel",
-                 "BlockCarrotCrate", "BlockCornCrate", "BlockGoldenApples",
-                 "BlockGreenAppleCrate", "BlockLargeCrate", "BlockLettuceCrate",
-                 "BlockOnionCrate", "BlockOrangeCrate", "BlockPearCrate", "BlockPotatoeCrate",
-                 "BlockTomatoeCrate"]
-MOVED_NAMES = {"BlockAppleCrate": "Apple Crate", "BlockBananaCrate": "Banana Crate",
-               "BlockBeetCrate": "Beet Crate", "BlockCarrotBarrel": "Carrot Barrel",
-               "BlockCarrotCrate": "Carrot Crate", "BlockCornCrate": "Corn Crate",
-               "BlockGoldenApples": "Golden Apples", "BlockGreenAppleCrate": "Green Apple Crate",
-               "BlockLargeCrate": "Large Crate", "BlockLettuceCrate": "Lettuce Crate",
-               "BlockOnionCrate": "Onion Crate", "BlockOrangeCrate": "Orange Crate",
-               "BlockPearCrate": "Pear Crate", "BlockPotatoeCrate": "Potato Crate",
-               "BlockTomatoeCrate": "Tomato Crate", "BlockVerifoneMx915": "Verifone MX915"}
+#: (registry name, box facing north in sixteenths, display name)
+MOVED_PRODUCE = [
+    ("applecrate", "1, 0, 2.5, 15, 10, 13.5", "Apple Crate"),
+    ("bananacrate", "1, 0, 2.5, 15, 8, 13.5", "Banana Crate"),
+    ("beetcrate", "1, 0, 2.5, 15, 10, 13.5", "Beet Crate"),
+    ("carrotbarrel", "2, 0, 2, 14, 13, 14", "Carrot Barrel"),
+    ("carrotcrate", "1, 0, 2.5, 15, 8, 13.5", "Carrot Crate"),
+    ("corncrate", "1, 0, 2.5, 15, 9, 13.5", "Corn Crate"),
+    ("goldenapples", "1, 0, 2.5, 15, 10, 13.5", "Golden Apples"),
+    ("greenapplecrate", "1, 0, 2.5, 15, 10, 13.5", "Green Apple Crate"),
+    ("largecrate", "0, 0, 0.5, 32, 15, 15.5", "Large Crate"),
+    ("lettucecrate", "1, 0, 2.5, 15, 9, 13.5", "Lettuce Crate"),
+    ("onioncrate", "1, 0, 2.5, 15, 10, 13.5", "Onion Crate"),
+    ("orangecrate", "1, 0, 2.5, 15, 10, 13.5", "Orange Crate"),
+    ("pearcrate", "1, 0, 2.5, 15, 12, 13.5", "Pear Crate"),
+    ("potatoecrate", "1, 0, 2.5, 15, 9, 13.5", "Potato Crate"),
+    ("tomatoecrate", "1, 0, 2.5, 15, 10, 13.5", "Tomato Crate"),
+]
 GROUP_ORDER = ["Refrigerated", "Shelving", "Shops", "Merchandising", "Produce", "Butcher & Seafood",
                "Bakery & Hot Food", "Floral", "Coffee & Drinks", "Checkout", "Tobacco & Lottery",
                "Pharmacy", "Store", "Signs & Tags", "Apparel", "Kiosks", "Outdoor"]
@@ -5761,9 +5711,10 @@ def fragments():
         lines.append("    // ---- %s ----" % group)
         if group == "Produce":
             lines.append("    // Produce crates (moved from the Furniture tab)")
-            for cls in MOVED_PRODUCE:
-                lines.append("    initTabBlock(%s.class, %s); // %s" % (cls, EVENT,
-                                                                      MOVED_NAMES[cls]))
+            for reg, box, name in MOVED_PRODUCE:
+                lines.append('    initTabBlock(new BlockRotatableNSEWUDFactory.Bystander("%s",'
+                             % reg)
+                lines.append("        DECOR.box(%s))); // %s" % (box, name))
             lines.append("")
         if group == "Checkout":
             lines.append("    // Verifone MX915 (moved from the Technology tab)")
@@ -5789,46 +5740,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if "uv" in f and any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="market_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("market and store furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "market and store furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

@@ -18,12 +18,12 @@ hang on the same aircraft cable texture. Vanilla multipart blockstates; a finish
 naming its texture.
 """
 
-import argparse
 import json
 import os
 import sys
 
 import gen_linear_lights as lin
+import gen_cli
 
 REPO = lin.REPO
 BUILD = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -149,35 +149,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_acoustic_ceilings.py: %d file(s) differ:\n  %s" % (len(bad),
-                                                                         "\n  ".join(bad)))
-            return 1
-        print("gen_acoustic_ceilings.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "acoustic ceiling", outputs, fragments)
 
 
 if __name__ == "__main__":

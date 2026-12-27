@@ -45,6 +45,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shs_signs as shs  # noqa: E402
+from gen_guide_sign_symbols import inside_field, same_picture  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SHIELDS_DIR = os.path.join(REPO, "dev-env-utils", "src", "main", "resources", "guidesign",
@@ -77,37 +78,6 @@ def _face():
                         dict(shs.SHS_PALETTE))
 
 
-def _inside_oval(px, is_green):
-    """The marker's white artwork that is INSIDE the green oval: the bicycle and the numerals.
-
-    Found by flooding the non-green pixels in from the border -- that reaches the white plate
-    and everything outside it, and stops at the oval -- and taking what it never reached. A
-    plain "white pixel" test cannot do this: the plate is white too.
-    """
-    h, w = is_green.shape
-    not_green = ~is_green
-    seen = np.zeros((h, w), bool)
-    q = deque()
-    for x in range(w):
-        for y in (0, h - 1):
-            if not_green[y, x] and not seen[y, x]:
-                seen[y, x] = True
-                q.append((y, x))
-    for y in range(h):
-        for x in (0, w - 1):
-            if not_green[y, x] and not seen[y, x]:
-                seen[y, x] = True
-                q.append((y, x))
-    while q:
-        y, x = q.popleft()
-        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < h and 0 <= nx < w and not seen[ny, nx] and not_green[ny, nx]:
-                seen[ny, nx] = True
-                q.append((ny, nx))
-    return not_green & ~seen
-
-
 def build():
     """The squared source PNG, and the placement the book's numerals imply."""
     face = _face()
@@ -116,7 +86,7 @@ def build():
     green = np.array(shs.MOD_COLOURS["green"][:3])
     is_green = ((np.abs(px[:, :, :3].astype(int) - green).sum(axis=2) < 90)
                 & (px[:, :, 3] > 200))
-    inside = _inside_oval(px, is_green)
+    inside = inside_field(is_green)
 
     ys, xs = np.where(is_green)
     oy0, oy1 = ys.min(), ys.max()
@@ -251,13 +221,6 @@ def stamped_atlas(cells):
     return atlas
 
 
-def _same(path, img):
-    if not os.path.exists(path):
-        return False
-    cur = Image.open(path).convert("RGBA")
-    return cur.size == img.size and cur.tobytes() == img.tobytes()
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -274,7 +237,7 @@ def main():
     files = ((SHIELD_PNG, square), (US_SHIELD_PNG, us_square), (ATLAS, atlas))
 
     if args.check:
-        drift = [p for p, img in files if not _same(p, img)]
+        drift = [p for p, img in files if not same_picture(p, img)]
         if drift:
             print("DRIFT: %d file(s) differ from the generator:" % len(drift))
             for p in drift:

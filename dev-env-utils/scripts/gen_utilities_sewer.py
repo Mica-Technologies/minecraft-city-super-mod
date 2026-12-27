@@ -44,6 +44,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_utilities_meters as um  # noqa: E402
 import gen_utilities_water as gw  # noqa: E402
 import life_safety_gen_common as lc  # noqa: E402
+from gen_common import names_of  # noqa: E402
 
 REPO = um.REPO
 ASSETS = um.ASSETS
@@ -54,11 +55,6 @@ GEN = "gen_utilities_sewer.py"
 C = um.Catalogue(GEN, "utilities/sewer", "utilities/sewer", assets=ASSETS)
 box, fmt, extent = um.box, um.fmt, um.extent
 Poly = gw.Poly
-
-
-def names_of(*n):
-    assert len(n) == 4
-    return n
 
 
 def M(name):
@@ -74,15 +70,7 @@ def W(name):
     return "csm:blocks/utilities/water/" + name
 
 
-def model(tex, els, display=None, ao=True):
-    m = {"parent": "block/block", "textures": dict(tex)}
-    if not ao:
-        m["ambientocclusion"] = False
-    if els:
-        m["elements"] = els
-    if display:
-        m["display"] = display
-    return m
+model = gw.model
 
 
 def rule(name, when=None, y=0):

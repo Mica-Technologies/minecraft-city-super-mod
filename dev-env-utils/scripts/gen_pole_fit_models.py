@@ -49,6 +49,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
+from gen_common import json_text as dump  # noqa: E402
 
 # (model, relative to models/block/, and the blockstates that draw it). Every block named here
 # must be registered as ICsmPoleFitted, or the blockstate's polefit variants are never selected.
@@ -104,10 +105,6 @@ def fitted(model, delta):
         raise AssertionError("no element reaches the pole; is this model facing north with "
                              "the pole at +Z?")
     return out
-
-
-def dump(data):
-    return json.dumps(data, indent=2) + "\n"
 
 
 _NUMBER_ARRAY = re.compile(r"\[\s*((?:-?\d+(?:\.\d+)?(?:e-?\d+)?\s*,\s*)*-?\d+(?:\.\d+)?(?:e-?\d+)?)\s*\]",

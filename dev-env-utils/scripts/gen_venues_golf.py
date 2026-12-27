@@ -18,6 +18,7 @@ bucket of balls and the distance flags out on the range. **Mini-golf**: carpet i
 colours, the cup, a timber border along any side of a block, a ramp, a windmill, a loop and a
 scorecard stand. No brand.
 """
+import functools
 import json
 import math
 import os
@@ -30,6 +31,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
 import venues_units as vu  # noqa: E402
 import gen_venues_courts as gc  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
+from venues_units import tinted_cube  # noqa: E402
 
 GEN = "gen_venues_golf.py"
 TAB = "Sports & Venues - Golf"
@@ -44,10 +47,6 @@ ys = vu.ys
 
 WHITE = (240, 240, 236)
 BLACK = (24, 24, 26)
-
-
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
 
 
 # ------------------------------------------------------------------------------------------
@@ -370,15 +369,7 @@ def bench_end():
                                                              "frame")]
 
 
-def run_state(prefix):
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+run_state = functools.partial(vu.run_state, M)
 
 
 C.add("golf_bench", 'new BlockArenaRun("golf_bench", BlockArenaRun.Kind.GOLF_BENCH)',
@@ -545,13 +536,6 @@ def _carpet_cup():
     img = _carpet()
     vc.disc(img, 8, 8, 1.6, rgba((24, 24, 22)))
     return img
-
-
-def tinted_cube(tex):
-    return vc.model({"all": tex, "particle": tex},
-                    [{"from": [0, 0, 0], "to": [16, 16, 16],
-                      "faces": {n: {"texture": "#all", "cullface": n, "tintindex": 0}
-                                for n in ("north", "south", "east", "west", "up", "down")}}])
 
 
 C.add("minigolf_carpet",
@@ -884,11 +868,7 @@ def main():
         else:
             print(json.dumps({"layout": name, "objects": [list(o) for o in LAYOUTS[name]()]}))
         return 0
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vc.run(C)
 
 
 if __name__ == "__main__":

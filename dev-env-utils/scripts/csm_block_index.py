@@ -10,7 +10,7 @@ The mod is built from several source trees: Core at ``src/main`` plus one per op
 under ``modules/<name>/src/main`` (see ``modules.gradle``). Every tree contributes tab classes,
 block classes and blockstate files to the same ``csm`` namespace, so the index scans all of them
 and reports the same totals the game does. ``module_of_source`` / ``module_of_blockstate`` say
-which tree a file came from, which is what the asset partitioning tooling needs.
+which tree a file came from, which is what the asset ownership tools need.
 
 Two kinds of registration exist in the tab files and both are handled:
 
@@ -294,7 +294,11 @@ def scan_tabs():
         for match in _TAB_CTOR_RE.finditer(text):
             qualified_name, explicit = match.group(1), match.group(2)
             if explicit:
-                entries.append((explicit, _source_class(qualified_name, classes)))
+                class_name = _source_class(qualified_name, classes)
+                entries.append((explicit, class_name))
+                if (classes.get(class_name) or {}).get("is_block_set"):
+                    for suffix in BLOCK_SET_SUFFIXES:
+                        entries.append((explicit + suffix, class_name))
             else:
                 # No-arg constructor: the class supplies its own registry name.
                 add_by_class(qualified_name)
@@ -308,44 +312,6 @@ def scan_tabs():
             registry = info["constants"].get(constant)
             entries.append((registry, holder) if registry
                            else (None, "{0}.{1}".format(holder, constant)))
-
-        tabs[tab_id] = entries
-    return tabs, classes
-
-
-def scan_item_tabs():
-    """Return {tab_id: [(registry_name, class_name), ...]} for every item in every tab.
-
-    Mirrors :func:`scan_tabs` for ``initTabItem``. Items whose registry name is only known at
-    runtime come back with ``None`` as the registry name.
-    """
-    classes = scan_sources()
-    tabs = {}
-    for _module, path in _tab_files():
-        filename = os.path.basename(path)
-        with open(path, "r", encoding="utf-8", errors="replace") as handle:
-            text = _normalize(handle.read())
-        tab_id_match = _TAB_ID_RE.search(text)
-        tab_id = (tab_id_match.group(1) if tab_id_match
-                  else "tab" + filename[len("CsmTab"):-len(".java")].lower())
-        entries = []
-
-        def add_by_class(qualified_name):
-            class_name = _source_class(qualified_name, classes)
-            info = classes.get(class_name) or {}
-            registry = info.get("item_registry")
-            entries.append((registry, class_name) if registry else (None, class_name))
-
-        for match in _TAB_ITEM_CLASS_RE.finditer(text):
-            add_by_class(match.group(1))
-        for match in _TAB_ITEM_CLASS_IF_LOADED_RE.finditer(text):
-            add_by_class(match.group(1))
-        for match in _TAB_ITEM_CTOR_RE.finditer(text):
-            qualified_name, explicit = match.group(1), match.group(2)
-            if explicit:
-                entries.append((explicit, _source_class(qualified_name, classes)))
-            else:
-                add_by_class(qualified_name)
 
         tabs[tab_id] = entries
     return tabs, classes

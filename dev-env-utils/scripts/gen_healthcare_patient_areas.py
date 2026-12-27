@@ -36,6 +36,7 @@ Usage:
 
 Requires Pillow.
 """
+import functools
 import math
 import os
 import random
@@ -83,23 +84,10 @@ RUBBER = W("rubber")
 BEECH = W("beech")
 
 
-def MI(name):
-    """An item model's parent: item models resolve from models/, so the block/ is needed."""
-    return "csm:block/%s/%s" % (C.model_dir, name)
-
-
-def front(frm, to, base, key, side="north", faces=hw.ALL):
-    """A box whose front (north, or ``side``) shows the whole of a texture."""
-    return el(frm, to, base, faces=faces, per={side: key}, uv={side: FULL})
-
-
-def plane(frm, to, key, side):
-    """A zero-thickness face showing the whole of a texture."""
-    return el(frm, to, key, faces=(side,), uv={side: FULL})
-
-
-def tex(name, fn):
-    C.textures[name] = fn
+MI = C.item_model
+front = hw.front
+plane = hw.plane
+tex = C.add_texture
 
 
 # ==========================================================================================
@@ -280,13 +268,7 @@ def _toy_box_front():
 # ==========================================================================================
 # Block helpers
 # ==========================================================================================
-def facing_block(reg, java, names, textures, elements, tab, extra=None, display=None):
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    C.add(reg, java, names, {reg: model(textures, elements, display=display)},
-          hc.facing_state(M(reg), extra), tab=tab)
-
-
+facing_block = functools.partial(hw.add_facing, C)
 java_for = hcn.java_for
 
 
@@ -303,24 +285,7 @@ def screen_prop(reg, box6, mat, mount, collides, names, textures, elements, tab,
                  names, textures, elements, tab, extra=on, display=display)
 
 
-def pair_block(reg, names, whole, axis, textures, java, tab, item_display=None):
-    """As the wards': first cell 0..16, second -16..0 (wide) or 16..32 (tall)."""
-    textures = dict(textures)
-    textures.setdefault("particle", next(iter(textures.values())))
-    if axis == 0:
-        first, second = cut(whole, 0, 0, 32, origin=0), cut(whole, 0, -32, 0, origin=-16)
-    else:
-        first, second = cut(whole, 1, -16, 16, origin=0), cut(whole, 1, 16, 48, origin=16)
-    models = {reg + "_first": model(textures, first),
-              reg + "_second": model(textures, second),
-              reg + "_item": model(textures, shift(whole, dx=8) if axis == 0 else whole,
-                                   display=item_display or ITEM_SMALL)}
-    state = hc.facing_state(M(reg + "_first"), {
-        "second": {"false": {}, "true": {"model": M(reg + "_second")}}})
-    state["variants"]["inventory"] = [{"model": M(reg + "_item")}]
-    C.add(reg, java, names, models, state, tab=tab)
-
-
+pair_block = functools.partial(hw.add_pair, C)
 pair_java = hcn.pair_java
 
 
@@ -858,13 +823,7 @@ C.add("lecture_hall_seat", "new BlockLectureSeating()",
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

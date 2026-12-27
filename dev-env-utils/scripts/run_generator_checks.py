@@ -24,7 +24,9 @@ import time
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
 TIMEOUT_SECONDS = 900
-HAS_CHECK = re.compile(r"""\.py --check\b|["']--check["']""")
+# a shared command line (gen_cli, sound_common) has --check without the script saying so
+HAS_CHECK = re.compile(
+    r"""\.py --check\b|["']--check["']|\bgen_cli\.\w+_main\b|\bsound_common\.main\b""")
 
 FONTS = "downloads its fonts"
 DRAWINGS = "downloads the official sign drawings"

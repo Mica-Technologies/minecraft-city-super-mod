@@ -44,14 +44,12 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
+import functools
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -62,6 +60,8 @@ import gen_furniture_appliances as A  # noqa: E402
 import forge_multipart as FM  # noqa: E402
 import life_safety_gen_common as LS  # noqa: E402
 import gen_healthcare_common as HC  # noqa: E402
+import gen_cli  # noqa: E402
+from gen_furniture_residential import blank, facing_variants, fin, jbox, names_with  # noqa: E402
 
 ASSETS = R.ASSETS
 SUB = "furniture/living"
@@ -84,10 +84,6 @@ def T(name):
 # ------------------------------------------------------------------------------------------
 # Textures
 # ------------------------------------------------------------------------------------------
-def blank(size):
-    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
-
-
 def solid(colour, seed, size=16, grain=3):
     return R.flat(colour, seed, size=size, grain=grain)
 
@@ -1867,19 +1863,11 @@ CRATE = ([el([1, 0.5, 1], [15, 13.5, 15], "crate")]
 # ------------------------------------------------------------------------------------------
 # Catalogue
 # ------------------------------------------------------------------------------------------
-def fin(fid, tex, *names):
-    return (fid, dict(tex)) + names
-
-
 BLACK = fin("black", {"bezel": T("tv_bezel")}, "Black", "Schwarz", "negro", "svart")
 WOODS = [(f, dict(t), *n) for f, t, *n in R.WOODS]
 PIECE_WOOD = "Material.WOOD, SoundType.WOOD, BlockRenderLayer.SOLID"
 PIECE_METAL = "Material.WOOD, SoundType.METAL, BlockRenderLayer.SOLID"
 PIECE_PLANT = "Material.PLANTS, SoundType.PLANT, BlockRenderLayer.CUTOUT"
-
-
-def jbox(box):
-    return ", ".join(R._num(v) for v in box)
 
 
 def box_of(specs, wide=False):
@@ -2095,10 +2083,6 @@ GROUPS = {"flat_screen_tv": "Living room: TV and audio", "upright_piano": "Music
 FAN_ALL = FAN_BODY + FAN_BOWL + FAN_BLADES
 
 
-def names_with(names, fnames):
-    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
-
-
 def java_for(piece, kind, spec, reg):
     j = spec.get("java")
     if kind == "mat":
@@ -2139,29 +2123,7 @@ def entries():
 # ------------------------------------------------------------------------------------------
 # Models
 # ------------------------------------------------------------------------------------------
-def geometry(specs, particle, dy=0.0, display=None, centre=False):
-    """A base model: the elements built where they stand (so their UVs fit there), then moved
-    down by dy -- or, for an item, moved so the piece's middle is the block's."""
-    built = [R.build(s) for s in specs]
-    if centre:
-        lo = [min(e["from"][i] for e in built) for i in range(3)]
-        hi = [max(e["to"][i] for e in built) for i in range(3)]
-        shift = [8 - (lo[i] + hi[i]) / 2.0 for i in range(3)]
-    else:
-        shift = [0.0, -dy, 0.0]
-    if any(shift):
-        for e in built:
-            for key in ("from", "to"):
-                e[key] = [round(e[key][i] + shift[i], 3) for i in range(3)]
-            if "rotation" in e:
-                o = e["rotation"]["origin"]
-                e["rotation"]["origin"] = [round(o[i] + shift[i], 3) for i in range(3)]
-    tex = {k: DEFAULT_TEX[k] for k in sorted(R.used_keys(specs) | {particle})}
-    tex["particle"] = "#" + particle
-    out = {"parent": "block/block", "textures": tex, "elements": built}
-    if display:
-        out["display"] = display
-    return out
+geometry = functools.partial(R.piece_model, DEFAULT_TEX)
 
 
 def item_display(specs, tall=False):
@@ -2235,10 +2197,6 @@ def base_models():
 # ------------------------------------------------------------------------------------------
 CHANNELS = ["off", "news", "sports", "nature", "bars", "static", "menu_food",
             "menu_drinks"]
-
-
-def facing_variants():
-    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
 
 
 def switch_tex(key, off, on):
@@ -2345,14 +2303,7 @@ def counter_state(piece, spec, ftex):
     return forge(BASE + piece + "_floor", tex, variants, BASE + piece + "_item", item_tex)
 
 
-def multipart(reg, rules):
-    parts = []
-    for part, when, r in rules:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
-        if r:
-            apply["y"] = r
-        parts.append({"when": when, "apply": apply} if when else {"apply": apply})
-    return {"multipart": parts}
+multipart = functools.partial(R.multipart_state, MODEL)
 
 
 FAN_RULES = [("body", {}, 0), ("blades", {"fan": "false"}, 0),
@@ -2409,14 +2360,7 @@ EXTRA_LANG = {
 
 
 def lang_entries():
-    out = {loc: {} for loc in R.LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc][key] = names[i]
-    for reg, _p, _k, _t, names, _j in entries():
-        for i, loc in enumerate(R.LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return R.lang_tables(((e[0], e[-2]) for e in entries()), EXTRA_LANG)
 
 
 # The hidden relay a linked light switch places: invisible, but it needs a model to load.
@@ -2538,46 +2482,12 @@ def fragments():
 
 
 def check_bounds():
-    bad = []
-    for name, data in base_models():
-        for e in data["elements"]:
-            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
-                bad.append("%s: element out of range: %s" % (name, e))
-            for f in e["faces"].values():
-                if any(v < 0 or v > 16 for v in f["uv"]):
-                    bad.append("%s: uv out of range: %s" % (name, e))
-    return bad
+    return R.model_problems(base_models())
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="living_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not R.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("living extras are up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "living extras", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

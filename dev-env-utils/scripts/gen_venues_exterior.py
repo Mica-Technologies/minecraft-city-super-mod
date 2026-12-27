@@ -44,6 +44,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
+from gen_venues_common import rgba, only  # noqa: E402
+from venues_units import unit_java, ys  # noqa: E402
 
 GEN = "gen_venues_exterior.py"
 C = vc.catalogue(GEN, "exterior")
@@ -86,16 +88,6 @@ BOOTH = (36, 62, 112)
 ROOF = (60, 62, 66)
 
 
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
-
-
-def only(el, *faces):
-    """Keeps just the named faces of an element."""
-    el["faces"] = {k: v for k, v in el["faces"].items() if k in faces}
-    return el
-
-
 def uv(el, face, tex, rect):
     """Gives one face its own texture and uv window."""
     el["faces"][face] = {"texture": "#" + tex, "uv": [round(v, 3) for v in rect]}
@@ -105,10 +97,6 @@ def uv(el, face, tex, rect):
 def rot(el, axis, angle, origin):
     el["rotation"] = {"origin": [round(v, 3) for v in origin], "axis": axis, "angle": angle}
     return el
-
-
-def ys(y):
-    return {"y": y} if y else {}
 
 
 def tall(frm, to, tex, faces=("north", "south", "east", "west", "up", "down")):
@@ -123,32 +111,6 @@ def tall(frm, to, tex, faces=("north", "south", "east", "west", "up", "down")):
         out.append(wbox([frm[0], y, frm[2]], [to[0], top, to[2]], tex, faces=tuple(f)))
         y = top
     return out
-
-
-def unit_cells(boxes_px):
-    """The arena generator's rule: every cell a box reaches 6 px into, but the master."""
-    def axis(lo, hi, tol=6.0):
-        out = []
-        for c in range(int(math.floor(lo / 16.0)), int(math.ceil(hi / 16.0))):
-            ov = min(hi, 16.0 * (c + 1)) - max(lo, 16.0 * c)
-            if ov >= min(tol, hi - lo - 1e-6):
-                out.append(c)
-        return out
-    cells = set()
-    for b in boxes_px:
-        for cx in axis(b[0], b[3]):
-            for cy in axis(b[1], b[4]):
-                for cz in axis(b[2], b[5]):
-                    cells.add((cx, cy, cz))
-    cells.discard((0, 0, 0))
-    return sorted(cells, key=lambda c: (c[1], c[2], c[0]))
-
-
-def unit_java(cls, reg, boxes_px):
-    """The tab line of a unit: its footprint written from its boxes."""
-    flat_c = ", ".join("%d, %d, %d" % c for c in unit_cells(boxes_px))
-    flat_b = ", ".join(", ".join("%d" % int(round(v)) for v in b) for b in boxes_px)
-    return 'new %s("%s", new int[]{%s}, new int[]{%s})' % (cls, reg, flat_c, flat_b)
 
 
 def icon_display(scale, dy=0.0):
@@ -799,19 +761,7 @@ C.add("press_box_module",
 # ------------------------------------------------------------------------------------------
 # OBJ helpers
 # ------------------------------------------------------------------------------------------
-def obox(x0, x1, y0, y1, z0, z1, mat, faces="nsewud", over=None):
-    """vc.obox, with some faces given another material and uv rectangle:
-    over = {"n": (mat, (u0, v0, u1, v1))}."""
-    polys = vc.obox(x0, x1, y0, y1, z0, z1, mat, faces)
-    if over:
-        order = [f for f in "nsewud" if f in faces]
-        for p, f in zip(polys, order):
-            if f in over:
-                m, (u0, v0, u1, v1) = over[f]
-                p.mat = m
-                # every face's corners start at its bottom-left as seen from outside
-                p.uvs = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
-    return polys
+obox = vc.obox
 
 
 def turned(polys, pivot, angle_x):
@@ -1187,11 +1137,7 @@ for _i, _n in enumerate((("BOX OFFICE", "BOX OFFICE", "BOX OFFICE", "BOX OFFICE"
 # Main
 # ------------------------------------------------------------------------------------------
 def main():
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, f) for dp, _, fs in os.walk(C.assets) for f in fs]])
-    return rc
+    return vc.run(C)
 
 
 if __name__ == "__main__":

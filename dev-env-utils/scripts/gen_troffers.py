@@ -30,8 +30,6 @@ one is not halved by a down face's shading; the unlit lens is drawn at half to m
 sits in its own block, and every element is split at the block line.
 """
 
-import argparse
-import io
 import json
 import math
 import os
@@ -39,6 +37,8 @@ import random
 import sys
 
 from PIL import Image
+from gen_common import json_bytes as js, opaque as clamp, png
+import gen_cli
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MODULE = os.path.join(REPO, "modules", "lighting", "src", "main", "resources", "assets", "csm")
@@ -53,10 +53,6 @@ LENS_ON = (255, 254, 246)
 # The lens is drawn unshaded ("shade": false), or a down face's directional shading halves it and a
 # lit troffer reads grey; the unlit lens is darkened by the same half so it matches the ceiling.
 LENS_OFF = (122, 124, 128)
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def swatch(colour, seed, amp=2.0, size=32):
@@ -410,16 +406,6 @@ def catalogue():
 # Output
 # --------------------------------------------------------------------------------------------
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-def js(d):
-    return (json.dumps(d, indent=2) + "\n").encode()
-
-
 def outputs():
     out = {}
     tex = {"body": swatch(BODY, 4411), "lens_on": swatch(LENS_ON, 4412, 1.0),
@@ -504,34 +490,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
-    out = outputs()
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            # git may have checked a text file out with CRLF endings; compare it as LF
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and p.endswith(".json"):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_troffers.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_troffers.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "troffer", outputs, fragments)
 
 
 if __name__ == "__main__":

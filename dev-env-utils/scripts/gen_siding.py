@@ -26,18 +26,15 @@ drawn with the shadow line on its TOP row, because the butt of the board above o
 the light comes from above.
 """
 
-import argparse
-import filecmp
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 import gen_cmu
-import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift, opaque as _clamp
+import gen_cli
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -91,14 +88,6 @@ VGROOVE_PITCH = 8  # a board, groove included: four to a block, about a 9 in boa
 # --------------------------------------------------------------------------------------------
 # Drawing
 # --------------------------------------------------------------------------------------------
-
-def _clamp(colour):
-    return tuple(max(0, min(255, int(round(c)))) for c in colour[:3]) + (255,)
-
-
-def _shift(colour, d):
-    return _clamp([c + d for c in colour[:3]])
-
 
 def _blank(body):
     return Image.new("RGBA", (SIZE, SIZE), _clamp(body))
@@ -278,20 +267,14 @@ def top_texture(name):
 # --------------------------------------------------------------------------------------------
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
+    textures = {}
     for name in ORDER:
-        side_texture(name).save(os.path.join(tex_dir, name + ".png"))
-        top_texture(name).save(os.path.join(tex_dir, name + "_top.png"))
-        written += [("tex", name + ".png"), ("tex", name + "_top.png")]
-        for state, body in sorted(gen_cmu.blockstates(name, TEX_REF).items()):
-            gen_cmu._write_json(os.path.join(state_dir, state + ".json"), body)
-            written.append(("state", state + ".json"))
-        for model, body in sorted(gen_cmu.models(name, TEX_REF).items()):
-            gen_cmu._write_json(os.path.join(model_dir, model + ".json"), body)
-            written.append(("model", model + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+        textures[name] = side_texture(name)
+        textures[name + "_top"] = top_texture(name)
+    return gen_cli.write_folders([
+        ("tex", tex_dir, TEX_DIR, textures),
+        ("model", model_dir, MODEL_DIR, gen_cmu.for_sets(gen_cmu.models, ORDER, TEX_REF)),
+        ("state", state_dir, STATE_DIR, gen_cmu.for_sets(gen_cmu.blockstates, ORDER, TEX_REF))])
 
 
 LANGS = gen_cmu.LANGS
@@ -311,63 +294,20 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
+    lines = lang_lines(LANGS, lang_entries())
     lines.append("# tab registration, in CsmTabBuildingMaterials, AFTER the stucco sets")
     lines.append("# (the paneling goes in CsmTabInteriorFinishes, after the hardwood sets)")
     lines.append("")
     for name in ORDER:
-        lines.append("    initTabBlock(%s.class,"
-                     "\n        fmlPreInitializationEvent); // %s Set (Block, Fence, Slab, Stairs)"
-                     % (gen_cmu.class_name(name), PROFILES[name]["lang"][0]))
+        settings = {"siding_lap": "MASONRY", "paneling_knotty_cedar": "HARDWOOD"}
+        lines.append(gen_cmu.tab_line(name, PROFILES[name]["lang"][0],
+                                      settings.get(name, "TIMBER_SIDING")))
     return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-
-    if args.fragments:
-        print(fragments())
-        return 0
-
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-
-    if not args.check:
-        written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-        print("Wrote %d files for %d profile(s)" % (len(written), len(ORDER)))
-        return 0
-
-    tmp = tempfile.mkdtemp(prefix="csm_siding_")
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_all(tmp_roots["tex"], tmp_roots["model"], tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = os.path.join(roots[kind], filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            if not os.path.exists(here) or not filecmp.cmp(here, there, shallow=False):
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated siding files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.folders_main(__doc__, "siding", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

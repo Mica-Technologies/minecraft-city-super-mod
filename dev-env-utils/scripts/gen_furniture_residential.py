@@ -38,21 +38,19 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import copy
 import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csm_layout as layout  # noqa: E402
 import model_depth  # noqa: E402
+from gen_common import clamp, shade  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "furnishings", "src", "main", "resources", "assets", "csm")
@@ -68,14 +66,6 @@ SIDES = ("north", "south", "east", "west")
 
 def T(name):
     return TEX + name
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c)
-
-
-def shade(c, k):
-    return clamp(tuple(v * k for v in c[:3]))
 
 
 # ------------------------------------------------------------------------------------------
@@ -944,19 +934,6 @@ def single_state(piece, ftex):
                          "inventory": [{}]}}
 
 
-def multipart_state(reg, piece):
-    parts = []
-    for part, when, r in MULTI[piece]["rules"]:
-        apply = {"model": MODEL + "%s_%s" % (reg, part)}
-        if r:
-            apply["y"] = r
-        rule = {"apply": apply}
-        if when:
-            rule = {"when": when, "apply": apply}
-        parts.append(rule)
-    return {"multipart": parts}
-
-
 EXTRA_LANG = {
     "itemGroup.tabresidential": ("CSM: Residential", "CSM: Wohnen", "CSM: Residencial",
                                  "CSM: Bostad"),
@@ -966,14 +943,7 @@ EXTRA_LANG = {
 
 
 def lang_entries():
-    out = {loc: {} for loc in LOCALES}
-    for key, names in EXTRA_LANG.items():
-        for i, loc in enumerate(LOCALES):
-            out[loc][key] = names[i]
-    for reg, _piece, _kind, _fid, _ftex, names in entries():
-        for i, loc in enumerate(LOCALES):
-            out[loc]["tile.%s.name" % reg] = names[i]
-    return out
+    return lang_tables(((e[0], e[-1]) for e in entries()), EXTRA_LANG)
 
 
 def write_lang(lang_dir, values_by_locale):
@@ -1037,7 +1007,7 @@ def generate(assets):
             dump(os.path.join(assets, rel),
                  {"parent": "csm:block/%s/base/%s_item" % (SUB, piece), "textures": dict(ftex)})
             written.append(rel)
-            state = multipart_state(reg, piece)
+            state = multipart_state(MODEL, reg, MULTI[piece]["rules"])
         rel = "blockstates/%s.json" % reg
         dump(os.path.join(assets, rel), state)
         written.append(rel)
@@ -1060,15 +1030,6 @@ def fragments():
     return "\n".join(lines)
 
 
-def same_file(a, b):
-    if not os.path.exists(b):
-        return False
-    if a.endswith(".png"):
-        return (Image.open(a).convert("RGBA").tobytes()
-                == Image.open(b).convert("RGBA").tobytes())
-    return layout.same_generated_text(a, b)
-
-
 def check_bounds():
     """Every element inside -16..32 and every UV inside 0..16, or the game clamps them."""
     bad = []
@@ -1085,36 +1046,110 @@ def check_bounds():
                     bad.append("uv out of range: %s" % e)
     return bad
 
+# ------------------------------------------------------------------------------------------
+# Shared by the other furniture generators
+# ------------------------------------------------------------------------------------------
+def blank(size):
+    return Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+
+def names_with(names, fnames):
+    """Each language's name with its finish in brackets."""
+    return ["%s (%s)" % (n, f) for n, f in zip(names, fnames)]
+
+
+def fin(fid, tex, *names):
+    """A finish: (id, texture overrides, a name per language)."""
+    return (fid, dict(tex)) + names
+
+
+def jbox(box):
+    return ", ".join(_num(v) for v in box)
+
+
+def facing_variants():
+    return {f: ({"y": r} if r else {}) for f, r in ROT.items()}
+
+
+def piece_model(textures, specs, particle, dy=0.0, display=None, centre=False):
+    """A base model: the elements built where they stand (so their UVs fit there), then moved
+    down by dy -- or, for an item, moved so the piece's middle is the block's. ``textures`` gives
+    each key's texture."""
+    built = [build(s) for s in specs]
+    if centre:
+        lo = [min(e["from"][i] for e in built) for i in range(3)]
+        hi = [max(e["to"][i] for e in built) for i in range(3)]
+        move = [8 - (lo[i] + hi[i]) / 2.0 for i in range(3)]
+    else:
+        move = [0.0, -dy, 0.0]
+    if any(move):
+        for e in built:
+            for key in ("from", "to"):
+                e[key] = [round(e[key][i] + move[i], 3) for i in range(3)]
+            if "rotation" in e:
+                o = e["rotation"]["origin"]
+                e["rotation"]["origin"] = [round(o[i] + move[i], 3) for i in range(3)]
+    tex = {k: textures[k] for k in sorted(used_keys(specs) | {particle})}
+    tex["particle"] = "#" + particle
+    out = {"parent": "block/block", "textures": tex, "elements": built}
+    if display:
+        out["display"] = display
+    return out
+
+
+def multipart_state(prefix, reg, rules):
+    """The multipart of a piece from (part, when, y rotation) rules; ``prefix`` is where its models
+    are."""
+    parts = []
+    for part, when, r in rules:
+        apply = {"model": prefix + "%s_%s" % (reg, part)}
+        if r:
+            apply["y"] = r
+        parts.append({"when": when, "apply": apply} if when else {"apply": apply})
+    return {"multipart": parts}
+
+
+def tall_state(prefix, reg):
+    """The blockstate of a two-block piece: its lower and upper models at the four facings."""
+    variants = {}
+    for f, r in ROT.items():
+        for upper in ("false", "true"):
+            v = {"model": prefix + "%s_%s" % (reg, "upper" if upper == "true" else "lower")}
+            if r:
+                v["y"] = r
+            variants["facing=%s,upper=%s" % (f, upper)] = v
+    return {"variants": variants}
+
+
+def model_problems(models):
+    """Every element inside -16..32 and every UV inside 0..16, or the game clamps them."""
+    bad = []
+    for name, data in models:
+        for e in data["elements"]:
+            if any(v < -16 or v > 32 for v in e["from"] + e["to"]):
+                bad.append("%s: element out of range: %s" % (name, e))
+            for f in e["faces"].values():
+                if any(v < 0 or v > 16 for v in f["uv"]):
+                    bad.append("%s: uv out of range: %s" % (name, e))
+    return bad
+
+
+def lang_tables(pieces, extra=None):
+    """{language: {key: name}} for the ``extra`` {key: names}, then the (registry, names)
+    ``pieces``."""
+    out = {loc: {} for loc in LOCALES}
+    for key, names in (extra or {}).items():
+        for i, loc in enumerate(LOCALES):
+            out[loc][key] = names[i]
+    for reg, names in pieces:
+        for i, loc in enumerate(LOCALES):
+            out[loc]["tile.%s.name" % reg] = names[i]
+    return out
+
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    bad = check_bounds()
-    if bad:
-        print("\n".join(bad))
-        return 1
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="residential_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("residential furniture is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "residential furniture", ASSETS,
+                             generate, fragments, check_bounds)
 
 
 if __name__ == "__main__":

@@ -26,18 +26,14 @@ The shared geometry carries no texture of its own -- it names ``#stud`` and ``#t
 block's own model binds those. That is what will let the wood framing reuse all of it.
 """
 
-import argparse
-import filecmp
-import io
-import json
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image, ImageDraw
 import model_depth  # noqa: E402
+from gen_common import write_json as _write_json
+import gen_cli
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -420,25 +416,6 @@ def shared_models():
     return models
 
 
-def inventory_model(stud_tex, track_tex):
-    """One complete bay, so the item reads as a piece of wall rather than a lone post. The track
-    is split around both studs for the same no-coplanar-faces reason the world models are."""
-    return {
-        "parent": "block/block",
-        "textures": {"stud": stud_tex, "track": track_tex, "particle": track_tex},
-        "elements": [
-            _box(WALL_X0, 0, 0, WALL_X1, TRACK, STUD_Z0),
-            _box(WALL_X0, 0, STUD_Z1, WALL_X1, TRACK, 16 - STUD_Z1),
-            _box(WALL_X0, 0, 16 - STUD_Z0, WALL_X1, TRACK, 16),
-            _box(WALL_X0, 16 - TRACK, 0, WALL_X1, 16, STUD_Z0),
-            _box(WALL_X0, 16 - TRACK, STUD_Z1, WALL_X1, 16, 16 - STUD_Z1),
-            _box(WALL_X0, 16 - TRACK, 16 - STUD_Z0, WALL_X1, 16, 16),
-            _box(WALL_X0, TRACK, STUD_Z0, WALL_X1, 16 - TRACK, STUD_Z1, web="#stud"),
-            _box(WALL_X0, TRACK, 16 - STUD_Z1, WALL_X1, 16 - TRACK, 16 - STUD_Z0, web="#stud"),
-        ],
-    }
-
-
 # --------------------------------------------------------------------------------------------
 # Horizontal structure: members that SPAN rather than join
 # --------------------------------------------------------------------------------------------
@@ -743,22 +720,22 @@ def span_blockstate(name):
 
 
 SPANS = [
-    ("wood_joist", "BlockWoodJoist", "span_wood_joist", "wood_plate", None,
+    ("wood_joist", "span_wood_joist", "wood_plate", None,
      "Wood Joist", "Vigueta de Madera", "Holzbalken", "Tr\u00e4bj\u00e4lke"),
-    ("wood_i_joist", "BlockWoodIJoist", "span_wood_i_joist", "wood_plate", None,
+    ("wood_i_joist", "span_wood_i_joist", "wood_plate", None,
      "Wood I-Joist", "Vigueta I de Madera", "Holz-I-Tr\u00e4ger", "I-balk av Tr\u00e4"),
-    ("bar_joist", "BlockBarJoist", "span_bar_joist", "steel_track", None,
+    ("bar_joist", "span_bar_joist", "steel_track", None,
      "Open-Web Bar Joist", "Vigueta de Celos\u00eda", "Gittertr\u00e4ger",
      "F\u00f6rvandlingsbalk"),
-    ("joist_girder", "BlockJoistGirder", "span_joist_girder", "steel_track", None,
+    ("joist_girder", "span_joist_girder", "steel_track", None,
      "Joist Girder", "Viga de Celos\u00eda", "Gitterunterzug", "Fackverksbalk"),
-    ("metal_roof_deck", "BlockMetalRoofDeck", "span_metal_roof_deck", "steel_track", None,
+    ("metal_roof_deck", "span_metal_roof_deck", "steel_track", None,
      "Metal Roof Deck", "Chapa Colaborante", "Trapezblech", "Takpl\u00e5t"),
-    ("metal_roof_deck_concrete", "BlockMetalRoofDeckConcrete", "span_metal_roof_deck_concrete",
+    ("metal_roof_deck_concrete", "span_metal_roof_deck_concrete",
      "steel_track", "concrete_topping",
      "Metal Deck with Concrete", "Chapa Colaborante con Hormig\u00f3n",
      "Verbunddecke", "Takpl\u00e5t med Betong"),
-    ("ceiling_joist", "BlockCeilingJoist", "span_ceiling_joist", "wood_plate", None,
+    ("ceiling_joist", "span_ceiling_joist", "wood_plate", None,
      "Ceiling Joist", "Vigueta de Techo", "Deckenbalken", "Takbj\u00e4lke"),
 ]
 
@@ -1028,60 +1005,64 @@ def insulated_entries():
     return out
 
 
-def _entry(name, cls, flavour, en, es, de, sv, stud="steel_stud", track="steel_track"):
-    return {"name": name, "class": cls, "flavour": flavour,
+def _entry(name, flavour, en, es, de, sv, stud="steel_stud", track="steel_track"):
+    return {"name": name, "flavour": flavour,
             "stud": stud, "track": track,
             "lang": {"en_us": en, "es_es": es, "de_de": de, "sv_se": sv}}
 
 
-def _wood(name, cls, flavour, en, es, de, sv):
-    return _entry(name, cls, flavour, en, es, de, sv, stud="wood_stud", track="wood_plate")
+def _wood(name, flavour, en, es, de, sv):
+    return _entry(name, flavour, en, es, de, sv, stud="wood_stud", track="wood_plate")
 
+
+# What the block is to FramingMember, by the shape it is drawn in; every other shape is a stud wall.
+MEMBERS = {"door": "DOOR_OPENING", "hmframe": "DOOR_OPENING", "window": "WINDOW_OPENING",
+           "runner": "RUNNER"}
 
 CATALOGUE = [
-    _entry("steel_stud_wall", "BlockSteelStudWall", "wall",
+    _entry("steel_stud_wall", "wall",
            "Steel Stud Wall", "Muro de Montantes de Acero",
            "St\u00e4nderwand (Stahl)", "Regelv\u00e4gg av St\u00e5l"),
-    _entry("steel_stud_wall_narrow", "BlockSteelStudWallNarrow", "narrow",
+    _entry("steel_stud_wall_narrow", "narrow",
            "Steel Stud Wall (Narrow)", "Muro de Montantes de Acero (Estrecho)",
            "St\u00e4nderwand (Stahl, Schmal)", "Regelv\u00e4gg av St\u00e5l (Smal)"),
-    _entry("steel_stud_wall_braced", "BlockSteelStudWallBraced", "braced",
+    _entry("steel_stud_wall_braced", "braced",
            "Steel Stud Wall (Braced)", "Muro de Montantes de Acero (Arriostrado)",
            "St\u00e4nderwand (Stahl, Ausgesteift)", "Regelv\u00e4gg av St\u00e5l (Kryssad)"),
-    _entry("steel_stud_wall_door", "BlockSteelStudWallDoor", "door",
+    _entry("steel_stud_wall_door", "door",
            "Steel Stud Wall (Door Opening)", "Muro de Montantes de Acero (Vano de Puerta)",
            "St\u00e4nderwand (Stahl, T\u00fcr\u00f6ffnung)",
            "Regelv\u00e4gg av St\u00e5l (D\u00f6rr\u00f6ppning)"),
-    _entry("steel_stud_wall_window", "BlockSteelStudWallWindow", "window",
+    _entry("steel_stud_wall_window", "window",
            "Steel Stud Wall (Window Opening)", "Muro de Montantes de Acero (Vano de Ventana)",
            "St\u00e4nderwand (Stahl, Fenster\u00f6ffnung)",
            "Regelv\u00e4gg av St\u00e5l (F\u00f6nster\u00f6ppning)"),
-    _entry("steel_track", "BlockSteelTrack", "runner",
+    _entry("steel_track", "runner",
            "Steel Track", "Canal de Acero", "Stahlprofilschiene", "St\u00e5lskena"),
-    _entry("hollow_metal_door_frame", "BlockHollowMetalDoorFrame", "hmframe",
+    _entry("hollow_metal_door_frame", "hmframe",
            "Hollow Metal Door Frame", "Marco de Puerta de Acero",
            "Stahlzarge", "St\u00e5ld\u00f6rrkarm"),
-    _wood("wood_stud_wall", "BlockWoodStudWall", "wall",
+    _wood("wood_stud_wall", "wall",
           "Wood Stud Wall", "Muro de Montantes de Madera",
           "St\u00e4nderwand (Holz)", "Regelv\u00e4gg av Tr\u00e4"),
-    _wood("wood_stud_wall_narrow", "BlockWoodStudWallNarrow", "narrow",
+    _wood("wood_stud_wall_narrow", "narrow",
           "Wood Stud Wall (Narrow)", "Muro de Montantes de Madera (Estrecho)",
           "St\u00e4nderwand (Holz, Schmal)", "Regelv\u00e4gg av Tr\u00e4 (Smal)"),
-    _wood("wood_stud_wall_braced", "BlockWoodStudWallBraced", "braced",
+    _wood("wood_stud_wall_braced", "braced",
           "Wood Stud Wall (Braced)", "Muro de Montantes de Madera (Arriostrado)",
           "St\u00e4nderwand (Holz, Ausgesteift)", "Regelv\u00e4gg av Tr\u00e4 (Kryssad)"),
-    _wood("wood_stud_wall_blocking", "BlockWoodStudWallBlocking", "blocking",
+    _wood("wood_stud_wall_blocking", "blocking",
           "Wood Stud Wall (Fire Blocking)", "Muro de Montantes de Madera (Cortafuego)",
           "St\u00e4nderwand (Holz, Brandsperre)", "Regelv\u00e4gg av Tr\u00e4 (Brandstopp)"),
-    _wood("wood_stud_wall_door", "BlockWoodStudWallDoor", "door",
+    _wood("wood_stud_wall_door", "door",
           "Wood Stud Wall (Door Opening)", "Muro de Montantes de Madera (Vano de Puerta)",
           "St\u00e4nderwand (Holz, T\u00fcr\u00f6ffnung)",
           "Regelv\u00e4gg av Tr\u00e4 (D\u00f6rr\u00f6ppning)"),
-    _wood("wood_stud_wall_window", "BlockWoodStudWallWindow", "window",
+    _wood("wood_stud_wall_window", "window",
           "Wood Stud Wall (Window Opening)", "Muro de Montantes de Madera (Vano de Ventana)",
           "St\u00e4nderwand (Holz, Fenster\u00f6ffnung)",
           "Regelv\u00e4gg av Tr\u00e4 (F\u00f6nster\u00f6ppning)"),
-    _wood("wood_plate", "BlockWoodPlate", "runner",
+    _wood("wood_plate", "runner",
           "Wood Sole Plate", "Solera de Madera", "Schwelle (Holz)", "Syll av Tr\u00e4"),
 ]
 
@@ -1089,13 +1070,6 @@ CATALOGUE = [
 # --------------------------------------------------------------------------------------------
 # Writing
 # --------------------------------------------------------------------------------------------
-
-def _write_json(path, obj):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with io.open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(obj, fh, indent=2)
-        fh.write("\n")
-
 
 def write_all(tex_dir, shared_dir, model_dir, state_dir):
     """Writes every generated file and returns the paths written, relative to their roots."""
@@ -1140,7 +1114,7 @@ def write_all(tex_dir, shared_dir, model_dir, state_dir):
         written.append(("state", name + ".json"))
 
     geometry = span_models()
-    for name, _cls, shape, body, topping, _en, _es, _de, _sv in SPANS:
+    for name, shape, body, topping, _en, _es, _de, _sv in SPANS:
         textures = {"body": TEX_REF % body, "particle": TEX_REF % body}
         if topping:
             textures["topping"] = TEX_REF % topping
@@ -1214,75 +1188,25 @@ def fragments():
     lines.append("## spanning members")
     for lang in ("en_us", "es_es", "de_de", "sv_se"):
         lines.append("### " + lang)
-        idx = {"en_us": 5, "es_es": 6, "de_de": 7, "sv_se": 8}[lang]
+        idx = {"en_us": 4, "es_es": 5, "de_de": 6, "sv_se": 7}[lang]
         for span in SPANS:
             lines.append("tile.%s.name=%s" % (span[0], span[idx]))
         for rafter in RAFTERS:
-            lines.append("tile.%s.name=%s" % (rafter[0], rafter[idx - 2]))
+            lines.append("tile.%s.name=%s" % (rafter[0], rafter[idx - 1]))
         lines.append("")
     lines.append("# tab registration, in CsmTabStructureFraming.initTabElements")
     lines.append("")
     for entry in CATALOGUE:
-        lines.append("    initTabBlock(%s.class, fmlPreInitializationEvent); // %s"
-                     % (entry["class"], entry["lang"]["en_us"]))
+        family = "BlockWoodFraming" if entry["stud"] == "wood_stud" else "BlockSteelFraming"
+        lines.append('    initTabBlock(new %s("%s", FramingMember.%s)); // %s'
+                     % (family, entry["name"], MEMBERS.get(entry["flavour"], "STUD_WALL"),
+                        entry["lang"]["en_us"]))
     return "\n".join(lines)
 
 
-def structural_entries():
-    """(registry name, class name, per-language display name) for every structural member."""
-    langs = ("en_us", "es_es", "de_de", "sv_se")
-    out = []
-    for shape, stem, _model, *shape_names in STRUCTURAL:
-        for suffix, _tex, *finish_names in FINISHES:
-            names = {lang: "%s (%s)" % (shape_names[i], finish_names[i])
-                     for i, lang in enumerate(langs)}
-            cls = "Block%s%s" % (stem, suffix.capitalize())
-            out.append(("%s_%s" % (shape, suffix), cls, names))
-    return out
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang and tab-registration lines and exit")
-    args = ap.parse_args()
-
-    if args.fragments:
-        print(fragments())
-        return 0
-
     roots = {"tex": TEX_DIR, "shared": SHARED_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-
-    if not args.check:
-        written = write_all(TEX_DIR, SHARED_DIR, MODEL_DIR, STATE_DIR)
-        print("Wrote %d files for %d block(s)" % (len(written), len(CATALOGUE)))
-        return 0
-
-    tmp = tempfile.mkdtemp(prefix="csm_framing_")
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_all(tmp_roots["tex"], tmp_roots["shared"], tmp_roots["model"],
-                            tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = os.path.join(roots[kind], filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            if not os.path.exists(here) or not filecmp.cmp(here, there, shallow=False):
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated framing files are up to date" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.folders_main(__doc__, "framing", roots, write_all, fragments)
 
 
 if __name__ == "__main__":

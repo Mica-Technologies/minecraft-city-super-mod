@@ -27,12 +27,9 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
@@ -41,6 +38,7 @@ import gen_park_plantings as pp  # noqa: E402
 import gen_trees  # noqa: E402
 import corner_elements as ce  # noqa: E402
 import model_depth  # noqa: E402
+import gen_cli  # noqa: E402
 
 ASSETS = pp.ASSETS
 LOCALES = pp.LOCALES
@@ -1102,30 +1100,7 @@ def fragments():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="amenities_")
-    try:
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not gen_trees.same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("park amenities are up to date")
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "park amenity", ASSETS, generate, fragments)
 
 
 if __name__ == "__main__":

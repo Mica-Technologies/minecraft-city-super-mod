@@ -358,6 +358,10 @@ def _build_owner_map():
             for match in pattern.finditer(text):
                 if match.group(2):
                     owners.setdefault(match.group(2), module)
+                    info = classes.get(cbi._source_class(match.group(1), classes)) or {}
+                    if info.get("is_block_set"):
+                        for suffix in cbi.BLOCK_SET_SUFFIXES:
+                            owners.setdefault(match.group(2) + suffix, module)
                 else:
                     add_by_class(match.group(1), module)
 

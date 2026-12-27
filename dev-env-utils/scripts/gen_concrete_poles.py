@@ -66,6 +66,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import model_depth  # noqa: E402
+from gen_common import write_json as dump  # noqa: E402
 
 OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_DIR = layout.asset_dir_for_write(OWNER, "models/block/trafficaccessories/shared_models")
@@ -643,13 +644,6 @@ def same_image(a, b):
 # ------------------------------------------------------------------------------------------
 # Output
 # ------------------------------------------------------------------------------------------
-def dump(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-
-
 def read_json(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)

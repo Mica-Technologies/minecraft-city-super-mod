@@ -99,7 +99,7 @@ def cmaswreath():
     gn.rbox(o, "ribbon", (4.8, by - 0.7, bz), (7.6, by + 0.7, bz + 0.5), "z", -22, (7.6, by, bz))
     gn.rbox(o, "ribbon", (8.0, by - 3.0, bz + 0.05), (8.9, by, bz + 0.3), "z", 18, (8.2, by, bz))
     gn.rbox(o, "ribbon", (7.1, by - 3.0, bz + 0.05), (8.0, by, bz + 0.3), "z", -18, (7.8, by, bz))
-    C.add_obj("cmaswreath", JAVA + "furniture/BlockCmasWreath.java", "cmaswreath", o,
+    C.add_obj("cmaswreath", JAVA + "tabs/CsmTabNovelties.java", "cmaswreath", o,
               OrderedDict([("needles", "needles"), ("berry", "berry"), ("cone", "cone"),
                            ("ribbon", "ribbon")]), "needles")
 
@@ -152,7 +152,7 @@ def pumpkins():
     pumpkin(o, "orange", 6.2, 8.2, 3.6, 5.2, 10)
     pumpkin(o, "deep", 11.4, 10.6, 2.6, 3.8, -14)
     pumpkin(o, "white", 10.8, 5.0, 1.9, 2.8, 6)
-    C.add_obj("pumpkins", JAVA + "novelties/BlockPumpkins.java", "pumpkins", o,
+    C.add_obj("pumpkins", JAVA + "tabs/CsmTabNovelties.java", "pumpkins", o,
               OrderedDict([("orange", "pumpkin_orange"), ("deep", "pumpkin_deep"),
                            ("white", "pumpkin_white"), ("stem", "stem")]), "pumpkin_orange")
 
@@ -247,7 +247,7 @@ def nutcracker():
         fbox((7.6, 13.8, 7.6), (8.4, 14.5, 8.4), "white"),
         fbox((7.75, 14.5, 7.75), (8.25, 14.9, 8.25), "red"),
     ]
-    C.add_json("nutcracker", JAVA + "novelties/BlockNutcracker.java", "nutcracker",
+    C.add_json("nutcracker", JAVA + "tabs/CsmTabNovelties.java", "nutcracker",
                OrderedDict([("red", "nut_red"), ("white", "nut_white"), ("black", "nut_black"),
                             ("gold", "nut_gold"), ("skin", "nut_skin"), ("green", "nut_green"),
                             ("face", "nut_face"), ("jacket", "nut_jacket"),
@@ -331,7 +331,7 @@ def scarecrow():
         fbox((5.8, 25.8, 6.6), (10.2, 27.8, 10.6), "hat"),
         fbox((5.75, 25.8, 6.55), (10.25, 26.3, 10.65), "band"),
     ]
-    C.add_json("scarecrow", JAVA + "novelties/BlockScarecrow.java", "scarecrow",
+    C.add_json("scarecrow", JAVA + "tabs/CsmTabNovelties.java", "scarecrow",
                OrderedDict([("post", "post_wood"), ("shirt", "flannel"), ("straw", "straw"),
                             ("denim", "denim"), ("rope", "rope"), ("burlap", "burlap"),
                             ("face", "sack_face"), ("hat", "hat_straw"),
@@ -396,7 +396,7 @@ def snowman():
         tl, th = ((0.0, -0.12, -0.12), (1.6, 0.12, 0.12)) if side > 0 else \
             ((-1.6, -0.12, -0.12), (0.0, 0.12, 0.12))
         gn.obox(o, "stick", tl, th, twig)
-    C.add_obj("snowman", JAVA + "furniture/BlockSnowman.java", "snowman", o,
+    C.add_obj("snowman", JAVA + "tabs/CsmTabNovelties.java", "snowman", o,
               OrderedDict([("snow", "snow"), ("coal", "coal"), ("hat", "hat_black"),
                            ("band", "hat_red"), ("carrot", "carrot"), ("scarf", "scarf"),
                            ("stick", "stick")]), "snow")

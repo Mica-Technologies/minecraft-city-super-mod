@@ -79,6 +79,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csm_layout as layout  # noqa: E402
 import forge_multipart  # noqa: E402
+from gen_common import sprite_uv as uv, vadd, vcross, vdot, vlen, vmul, vnorm, vsub  # noqa: E402
 
 OWNER = layout.owner_of_folder("trafficaccessories")
 MODEL_REL = "models/block/trafficaccessories/shared_models"
@@ -145,48 +146,8 @@ INSET = 0.01
 
 
 # --------------------------------------------------------------------------------------------
-# Vector helpers
+# Mesh
 # --------------------------------------------------------------------------------------------
-
-def vsub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def vadd(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def vmul(a, k):
-    return (a[0] * k, a[1] * k, a[2] * k)
-
-
-def vdot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def vlen(a):
-    return math.sqrt(vdot(a, a))
-
-
-def vnorm(a):
-    n = vlen(a) or 1e-9
-    return (a[0] / n, a[1] / n, a[2] / n)
-
-
-def vcross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def pingpong(x):
-    x = x % 2.0
-    return x if x <= 1.0 else 2.0 - x
-
-
-def uv(u_frac, v_frac):
-    """Into the sprite's middle half (the block atlas has no wrap mode, and the border bleeds
-    under mipmapping); flip-v is on, so v is written inverted."""
-    return (0.25 + 0.5 * pingpong(u_frac), 1.0 - (0.25 + 0.5 * pingpong(v_frac)))
-
 
 class Mesh:
     """Positions, uvs, normals and triangles for one OBJ file, in 0..16 units."""

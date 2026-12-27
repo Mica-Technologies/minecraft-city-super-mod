@@ -30,6 +30,7 @@ the players' bench, the chain-link fence with its windscreen and the divider cur
 ball machine, the courtside scoreboard (sets, games and points) and an outdoor pole-mounted
 basketball hoop. No brand.
 """
+import functools
 import json
 import math
 import os
@@ -43,6 +44,7 @@ import gen_venues_common as vc  # noqa: E402
 import venues_lines as vl  # noqa: E402
 import venues_units as vu  # noqa: E402
 import court_layouts as cl  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
 
 GEN = "gen_venues_courts.py"
 C = vc.catalogue(GEN, "courts")
@@ -73,10 +75,6 @@ ORANGE = (232, 104, 30)
 RED = (196, 36, 36)
 NAVY = (30, 44, 84)
 SAND = (214, 192, 146)
-
-
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
 
 
 def grain(base, seed, spread, size=32, flecks=()):
@@ -549,16 +547,7 @@ def run_models(prefix, parts, end, tex):
             prefix + "_item": vc.model(tex, parts + end + [vc.mirror_x(e) for e in end])}
 
 
-def run_state(prefix):
-    """A straight run's multipart: the body, and an end where the run stops."""
-    rules = []
-    for facing, y in FACINGS:
-        def ap(name):
-            return dict({"model": M(name)}, **ys(y))
-        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
-        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
-        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
-    return {"multipart": rules}
+run_state = functools.partial(vu.run_state, M)
 
 
 # The bench joins into a run (BlockArenaRun) and turns L and T corners by itself (its shape
@@ -1087,23 +1076,6 @@ def layout_json(name):
 # ------------------------------------------------------------------------------------------
 # Main
 # ------------------------------------------------------------------------------------------
-def write_java(files, check):
-    stale = []
-    for path, text in files.items():
-        if check:
-            if not os.path.exists(path):
-                stale.append(path)
-                continue
-            with open(path, encoding="utf-8") as fh:
-                if fh.read() != text:
-                    stale.append(path)
-        else:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-    return stale
-
-
 def main():
     if "--layout" in sys.argv:
         name = sys.argv[sys.argv.index("--layout") + 1]
@@ -1127,19 +1099,7 @@ def main():
                                      "anchors": lay.anchors(), "ops": len(lay.ops)}
                           for lay in LAYOUTS}, indent=1))
         return 0
-    files = dict(JAVA)
-    files.update(TEST_JAVA)
-    if "--check" in sys.argv:
-        stale = write_java(files, True)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        write_java(files, False)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vu.run(C, {**JAVA, **TEST_JAVA})
 
 
 if __name__ == "__main__":

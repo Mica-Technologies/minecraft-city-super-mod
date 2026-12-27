@@ -53,11 +53,7 @@ from gen_healthcare_common import (  # noqa: E402
 C = hc.catalogue("gen_healthcare_wards.py", "wards")
 T = C.T
 M = C.M
-
-
-def MI(name):
-    """An item model's parent: item models resolve from models/, so the block/ is needed."""
-    return "csm:block/%s/%s" % (C.model_dir, name)
+MI = C.item_model
 PC = hc.PATIENT_CARE
 CL = hc.CLINICAL
 HID = hc.HIDDEN
@@ -260,8 +256,7 @@ ITEM_TALL = {"gui": {"rotation": [30, 225, 0], "translation": [0, -2.5, 0],
 # ==========================================================================================
 # Textures
 # ==========================================================================================
-def tex(name, fn):
-    C.textures[name] = fn
+tex = C.add_texture
 
 
 for i, (n, c, g) in enumerate((
@@ -1212,6 +1207,56 @@ def pair_block(reg, names, whole, axis, textures, java, tab, item_display=None, 
     C.add(reg, java, names, models, state, tab=tab)
 
 
+def front(frm, to, base, key, side="north", faces=ALL):
+    """A box whose front (north, or ``side``) shows the whole of a texture."""
+    return el(frm, to, base, faces=faces, per={side: key}, uv={side: [0, 0, 16, 16]})
+
+
+def plane(frm, to, key, side):
+    """A zero-thickness face showing the whole of a texture."""
+    return el(frm, to, key, faces=(side,), uv={side: [0, 0, 16, 16]})
+
+
+# What follows is for the other departments, each binding its own catalogue to the first argument.
+def add_facing(cat, reg, java, names, textures, elements, tab, extra=None, display=None):
+    textures = dict(textures)
+    textures.setdefault("particle", next(iter(textures.values())))
+    cat.add(reg, java, names, {reg: model(textures, elements, display=display)},
+            hc.facing_state(cat.M(reg), extra), tab=tab)
+
+
+def add_pair(cat, reg, names, whole, axis, textures, java, tab, item_display=None):
+    """A two-cell piece, as pair_block: first cell 0..16, second -16..0 (wide) or 16..32 (tall)."""
+    textures = dict(textures)
+    textures.setdefault("particle", next(iter(textures.values())))
+    if axis == 0:
+        first, second = cut(whole, 0, 0, 32, origin=0), cut(whole, 0, -32, 0, origin=-16)
+    else:
+        first, second = cut(whole, 1, -16, 16, origin=0), cut(whole, 1, 16, 48, origin=16)
+    models = {reg + "_first": model(textures, first),
+              reg + "_second": model(textures, second),
+              reg + "_item": model(textures, shift(whole, dx=8) if axis == 0 else whole,
+                                   display=item_display or ITEM_SMALL)}
+    state = hc.facing_state(cat.M(reg + "_first"), {
+        "second": {"false": {}, "true": {"model": cat.M(reg + "_second")}}})
+    state["variants"]["inventory"] = [{"model": cat.M(reg + "_item")}]
+    cat.add(reg, java, names, models, state, tab=tab)
+
+
+def pair_java(reg, box6, mat, mount, shape, collides=True):
+    extra = "" if collides else ", false"
+    return ('new BlockHealthcarePair("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, '
+            'BlockHealthcarePair.Shape.%s%s)' % (reg, B(*box6), mat, mount, shape, extra))
+
+
+def java_for(cls, reg, box6, mat, mount, collides, seat=None):
+    java = 'new %s("%s", %s, HealthcareMaterial.%s, BlockHealthcare.Mount.%s, %s)' % (
+        cls, reg, B(*box6), mat, mount, "true" if collides else "false")
+    if seat:
+        java += ".withSeat(%g, %g)" % seat
+    return java
+
+
 pair_block("patient_headwall",
            ("Patient Headwall", "Patienten-Wandversorgungseinheit",
             "Cabecero de pared del paciente", "Patientens sängvägg"),
@@ -1860,13 +1905,7 @@ for key, names in (
 
 
 def main():
-    rc = C.main()
-    if rc == 0 and "--check" not in sys.argv and "--fragments" not in sys.argv:
-        written = []
-        for root, _dirs, files in os.walk(hc.ASSETS):
-            written += [os.path.join(root, f) for f in files]
-        hc.check_json(written)
-    return rc
+    return hc.run(C)
 
 
 if __name__ == "__main__":

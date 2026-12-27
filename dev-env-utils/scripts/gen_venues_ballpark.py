@@ -45,6 +45,10 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_venues_common as vc  # noqa: E402
 import ballpark_field as bf  # noqa: E402
+import venues_units as vu  # noqa: E402
+from gen_venues_common import rgba  # noqa: E402
+from venues_units import (  # noqa: E402
+    board_polys, icon_display, sb_boxes, unit_cells, unit_java, wrap, ys)
 
 GEN = "gen_venues_ballpark.py"
 C = vc.catalogue(GEN, "ballpark")
@@ -84,32 +88,9 @@ CONCRETE = (168, 166, 160)
 BOARD_GREEN = (24, 58, 40)
 
 
-def rgba(c, a=255):
-    return tuple(c[:3]) + (a,)
-
-
-def ys(y):
-    return {"y": y} if y else {}
-
-
-def only(el, *faces):
-    el["faces"] = {k: v for k, v in el["faces"].items() if k in faces}
-    return el
-
-
 def rot(el, axis, angle, origin):
     el["rotation"] = {"origin": [round(v, 3) for v in origin], "axis": axis, "angle": angle}
     return el
-
-
-def icon_display(scale, dy=0.0, rot_y=225):
-    return {"gui": {"rotation": [30, rot_y, 0], "translation": [0, dy, 0],
-                    "scale": [scale, scale, scale]},
-            "ground": {"translation": [0, 3, 0], "scale": [scale * 0.5] * 3},
-            "fixed": {"translation": [0, dy, 0], "scale": [scale, scale, scale]},
-            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0],
-                                      "scale": [scale * 0.6] * 3},
-            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [scale * 0.7] * 3}}
 
 
 def item_of(model_name, scale, dy=0.0):
@@ -631,17 +612,6 @@ C.add("pitchers_mound_slope",
 # ------------------------------------------------------------------------------------------
 # BallparkLayouts.java
 # ------------------------------------------------------------------------------------------
-def wrap(text):
-    wrapped = []
-    for line in text.split("\n"):
-        while len(line) > 100:
-            cut = line.rfind(", ", 0, 99)
-            wrapped.append(line[:cut + 1])
-            line = "          " + line[cut + 2:]
-        wrapped.append(line)
-    return "\n".join(wrapped)
-
-
 def layouts_java():
     out = ["package com.micatechnologies.minecraft.csm.venues.ballpark;\n",
            "/**",
@@ -1343,56 +1313,9 @@ SB_LARGE = {"x0": -16, "x1": 176, "y0": 48, "y1": 128, "z0": 2, "z1": 14}
 SB_SMALL = {"x0": 0, "x1": 48, "y0": 0, "y1": 32, "z0": 10, "z1": 16}
 
 
-def board_polys(b, legs):
-    P = []
-    P += vc.obox(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"], "cab", "sewud")
-    P += vc.obox(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"], "face", "n")
-    # a cap along the top and a lip round the face
-    P += vc.obox(b["x0"] - 1, b["x1"] + 1, b["y1"], b["y1"] + 2, b["z0"] - 1, b["z1"] + 1, "cap")
-    P += vc.obox(b["x0"] - 1, b["x1"] + 1, b["y0"] - 1, b["y0"], b["z0"] - 1, b["z1"], "cap")
-    P += vc.obox(b["x0"] - 1, b["x0"], b["y0"], b["y1"], b["z0"] - 1, b["z1"], "cap", "nsewd")
-    P += vc.obox(b["x1"], b["x1"] + 1, b["y0"], b["y1"], b["z0"] - 1, b["z1"], "cap", "nsewd")
-    for (x0, x1) in legs:
-        P += vc.obox(x0, x1, 2, b["y0"] - 1, 5, 11, "steel", "nsew")
-        P += vc.obox(x0 - 3, x1 + 3, 0, 2, 2, 14, "base")
-    return P
-
-
 SB_LEGS = [(5, 11), (149, 155)]
 write_obj("scoreboard", "scoreboard", board_polys(SB_LARGE, SB_LEGS))
 write_obj("count_board", "scoreboard", board_polys(SB_SMALL, []))
-
-
-def unit_cells(boxes_px):
-    """The arena generator's rule: every cell a box reaches 6 px into, but the master."""
-    def axis(lo, hi, tol=6.0):
-        out = []
-        for c in range(int(math.floor(lo / 16.0)), int(math.ceil(hi / 16.0))):
-            ov = min(hi, 16.0 * (c + 1)) - max(lo, 16.0 * c)
-            if ov >= min(tol, hi - lo - 1e-6):
-                out.append(c)
-        return out
-    cells = set()
-    for b in boxes_px:
-        for cx in axis(b[0], b[3]):
-            for cy in axis(b[1], b[4]):
-                for cz in axis(b[2], b[5]):
-                    cells.add((cx, cy, cz))
-    cells.discard((0, 0, 0))
-    return sorted(cells, key=lambda c: (c[1], c[2], c[0]))
-
-
-def unit_java(cls, reg, boxes_px, extra=""):
-    flat_c = ", ".join("%d, %d, %d" % c for c in unit_cells(boxes_px))
-    flat_b = ", ".join(", ".join("%d" % int(round(v)) for v in b) for b in boxes_px)
-    return 'new %s("%s"%s, new int[]{%s}, new int[]{%s})' % (cls, reg, extra, flat_c, flat_b)
-
-
-def sb_boxes(b, legs):
-    out = [(b["x0"], b["y0"], b["z0"], b["x1"], b["y1"], b["z1"])]
-    for (x0, x1) in legs:
-        out.append((x0, 0, 5, x1, b["y0"], 11))
-    return out
 
 
 @C.texture("scoreboard_icon")
@@ -1686,27 +1609,7 @@ def main():
     if "--doc" in sys.argv:
         print(json.dumps(doc(), indent=1, default=str))
         return 0
-    if "--check" in sys.argv:
-        stale = []
-        for path, text in java_files().items():
-            if not os.path.exists(path):
-                stale.append(path)
-                continue
-            with open(path, encoding="utf-8") as fh:
-                if fh.read() != text:
-                    stale.append(path)
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-    rc = C.main()
-    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
-        for path, text in java_files().items():
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        vc.check_json([os.path.join(C.assets, rel) for rel in
-                       [os.path.join(dp, fn) for dp, _, fs in os.walk(C.assets) for fn in fs]])
-    return rc
+    return vu.run(C, java_files())
 
 
 if __name__ == "__main__":

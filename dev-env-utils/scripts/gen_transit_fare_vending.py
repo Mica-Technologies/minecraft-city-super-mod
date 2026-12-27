@@ -13,18 +13,15 @@ half sits in the air above its block and was shaded by the lower block's neighbo
     python gen_transit_fare_vending.py            # write
     python gen_transit_fare_vending.py --check    # fail if the tree differs
 """
-import argparse
 import json
 import os
-import shutil
 import sys
-import tempfile
 
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import life_safety_gen_common as lsc  # noqa: E402
 import model_depth  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ASSETS = os.path.join(REPO, "modules", "transit", "src", "main", "resources", "assets", "csm")
@@ -304,34 +301,8 @@ def generate(assets):
     return written
 
 
-def same(a, b):
-    if not os.path.exists(b):
-        return False
-    if a.endswith(".png"):
-        ia, ib = Image.open(a).convert("RGBA"), Image.open(b).convert("RGBA")
-        return ia.size == ib.size and ia.tobytes() == ib.tobytes()
-    return open(a, "rb").read().replace(b"\r\n", b"\n") == open(b, "rb").read().replace(b"\r\n", b"\n")
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="farevend_")
-    try:
-        written = generate(tmp)
-        stale = [r for r in written if not same(os.path.join(tmp, r), os.path.join(ASSETS, r))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("fare vending machine is up to date (%d files)" % len(written))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "fare vending machine", ASSETS, generate)
 
 
 if __name__ == "__main__":

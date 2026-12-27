@@ -166,8 +166,96 @@ def check_connected(reg, cells):
 
 
 def unit_java(cls, reg, boxes_px, extra=""):
+    """The Java that constructs a unit: its footprint written from its boxes."""
     cells = unit_cells(boxes_px)
     check_connected(reg, cells)
     flat_c = ", ".join("%d, %d, %d" % c for c in cells)
     flat_b = ", ".join(", ".join("%d" % int(round(v)) for v in b) for b in boxes_px)
     return 'new %s("%s"%s, new int[]{%s}, new int[]{%s})' % (cls, reg, extra, flat_c, flat_b)
+
+
+def run_state(M, prefix):
+    """A straight run's multipart: the body, and an end where the run stops. ``M`` is
+    the catalogue's model name function."""
+    rules = []
+    for facing, y in FACINGS:
+        def ap(name):
+            return dict({"model": M(name)}, **ys(y))
+        rules.append({"when": {"facing": facing}, "apply": ap(prefix)})
+        rules.append({"when": {"facing": facing, "end_l": "true"}, "apply": ap(prefix + "_end_l")})
+        rules.append({"when": {"facing": facing, "end_r": "true"}, "apply": ap(prefix + "_end_r")})
+    return {"multipart": rules}
+
+
+def tinted_cube(tex):
+    return vc.model({"all": tex, "particle": tex},
+                    [{"from": [0, 0, 0], "to": [16, 16, 16],
+                      "faces": {n: {"texture": "#all", "cullface": n, "tintindex": 0}
+                                for n in ("north", "south", "east", "west", "up", "down")}}])
+
+
+def wrap(text):
+    """Java text with its lines broken at a comma before column 100."""
+    wrapped = []
+    for line in text.split("\n"):
+        while len(line) > 100:
+            cut = line.rfind(", ", 0, 99)
+            wrapped.append(line[:cut + 1])
+            line = "          " + line[cut + 2:]
+        wrapped.append(line)
+    return "\n".join(wrapped)
+
+
+def board_polys(b, legs):
+    """A scoreboard's cabinet, face, cap and lip, and its legs."""
+    P = []
+    P += vc.obox(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"], "cab", "sewud")
+    P += vc.obox(b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"], "face", "n")
+    # a cap along the top and a lip round the face
+    P += vc.obox(b["x0"] - 1, b["x1"] + 1, b["y1"], b["y1"] + 2, b["z0"] - 1, b["z1"] + 1, "cap")
+    P += vc.obox(b["x0"] - 1, b["x1"] + 1, b["y0"] - 1, b["y0"], b["z0"] - 1, b["z1"], "cap")
+    P += vc.obox(b["x0"] - 1, b["x0"], b["y0"], b["y1"], b["z0"] - 1, b["z1"], "cap", "nsewd")
+    P += vc.obox(b["x1"], b["x1"] + 1, b["y0"], b["y1"], b["z0"] - 1, b["z1"], "cap", "nsewd")
+    for (x0, x1) in legs:
+        P += vc.obox(x0, x1, 2, b["y0"] - 1, 5, 11, "steel", "nsew")
+        P += vc.obox(x0 - 3, x1 + 3, 0, 2, 2, 14, "base")
+    return P
+
+
+def sb_boxes(b, legs):
+    """The boxes of ``board_polys``."""
+    out = [(b["x0"], b["y0"], b["z0"], b["x1"], b["y1"], b["z1"])]
+    for (x0, x1) in legs:
+        out.append((x0, 0, 5, x1, b["y0"], 11))
+    return out
+
+
+def write_java(files, check):
+    """Writes ``files`` ({path: text}), or, with ``check``, returns the paths out of date."""
+    stale = []
+    for path, text in files.items():
+        if check:
+            if not os.path.exists(path):
+                stale.append(path)
+                continue
+            with open(path, encoding="utf-8") as fh:
+                if fh.read() != text:
+                    stale.append(path)
+        else:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+    return stale
+
+
+def run(catalogue, java):
+    """vc.run for a generator that also writes Java files ({path: text})."""
+    if "--check" in sys.argv:
+        stale = write_java(java, True)
+        if stale:
+            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
+            return 1
+    rc = vc.run(catalogue)
+    if rc == 0 and "--fragments" not in sys.argv and "--check" not in sys.argv:
+        write_java(java, False)
+    return rc

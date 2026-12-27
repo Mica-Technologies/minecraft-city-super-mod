@@ -16,9 +16,6 @@ Every model faces north (the front toward -z); Forge blockstates turn it. The la
 written into the module's four lang files by key.
 """
 
-import argparse
-import io
-import json
 import os
 import random
 import sys
@@ -27,6 +24,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import model_depth  # noqa: E402
+from gen_common import json_bytes as js, opaque as clamp, png  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HVAC = os.path.join(REPO, "modules", "hvac", "src", "main", "resources", "assets", "csm")
@@ -41,10 +40,6 @@ WHITE = (226, 228, 224)
 GRAPHITE = (70, 74, 80)
 DARK = (30, 32, 36)
 BLUE = (70, 130, 220)
-
-
-def clamp(c):
-    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
 
 
 def shade(c, k):
@@ -220,16 +215,6 @@ BOUNDARY_NAMES = ("HVAC Zone Boundary", "HVAC-Zonengrenze", "Límite de zona HVA
 LOCALES = ("en_us", "de_de", "es_es", "sv_se")
 
 
-def png(img):
-    buf = io.BytesIO()
-    img.save(buf, "PNG", optimize=True)
-    return buf.getvalue()
-
-
-def js(d):
-    return (json.dumps(d, indent=2) + "\n").encode()
-
-
 def facing_state(model_name):
     return {"forge_marker": 1, "defaults": {"model": MODEL_REF % model_name},
             "variants": {"facing": {"north": {}, "east": {"y": 90}, "south": {"y": 180},
@@ -294,37 +279,16 @@ def fragments():
     print("    initTabBlock(new BlockHvacZoneBoundary()); // HVAC Zone Boundary")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    a = ap.parse_args()
-    if a.fragments:
-        fragments()
-        return 0
+def separated_outputs():
+    """``outputs`` with the faces that z-fight separated and the hidden ones pruned, as every
+    JSON-model generator does; in memory, so writing and --check see the same models."""
     out = outputs()
-    # separate the faces that z-fight and prune the hidden ones, as every JSON-model generator
-    # does; in memory, so writing and --check see the same models
     model_depth.separate_outputs(out, HVAC, js)
-    if a.check:
-        bad = []
-        for p, data in out.items():
-            have = open(p, "rb").read() if os.path.exists(p) else None
-            if have is not None and (p.endswith(".json") or p.endswith(".lang")):
-                have = have.replace(b"\r\n", b"\n")
-            if have != data:
-                bad.append(os.path.relpath(p, REPO))
-        if bad:
-            print("gen_hvac_data_hall.py: %d file(s) differ:\n  %s" % (len(bad), "\n  ".join(bad)))
-            return 1
-        print("gen_hvac_data_hall.py: up to date")
-        return 0
-    for p, data in out.items():
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-    print("wrote %d files" % len(out))
-    return 0
+    return out
+
+
+def main():
+    return gen_cli.outputs_main(__doc__.splitlines()[0], "data hall", separated_outputs, fragments)
 
 
 if __name__ == "__main__":

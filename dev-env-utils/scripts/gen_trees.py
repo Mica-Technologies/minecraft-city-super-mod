@@ -32,19 +32,16 @@ Usage:
 
 Requires Pillow.
 """
-import argparse
-import json
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csm_layout as layout  # noqa: E402
+from gen_common import write_json as dump  # noqa: E402
+import gen_cli  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(REPO, "modules", "parks", "src", "main", "resources", "assets", "csm")
@@ -1704,13 +1701,6 @@ def write_lang(lang_dir, entries):
 # ------------------------------------------------------------------------------------------
 # Output
 # ------------------------------------------------------------------------------------------
-def dump(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-
-
 def save_png(path, img):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
@@ -1811,41 +1801,8 @@ def fragments():
     return "\n".join(lines)
 
 
-def same_file(a, b):
-    if not os.path.exists(b):
-        return False
-    if a.endswith(".png"):
-        return (Image.open(a).convert("RGBA").tobytes()
-                == Image.open(b).convert("RGBA").tobytes())
-    return layout.same_generated_text(a, b)
-
-
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true")
-    ap.add_argument("--fragments", action="store_true")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
-    if not args.check:
-        written = generate(ASSETS)
-        print("wrote %d files under %s" % (len(written), ASSETS))
-        return 0
-    tmp = tempfile.mkdtemp(prefix="trees_")
-    try:
-        # Lang files hold other lines too: start the temp copy from the tree's own.
-        shutil.copytree(os.path.join(ASSETS, "lang"), os.path.join(tmp, "lang"))
-        written = generate(tmp)
-        stale = [rel for rel in written
-                 if not same_file(os.path.join(tmp, rel), os.path.join(ASSETS, rel))]
-        if stale:
-            print("out of date (re-run without --check):\n  " + "\n  ".join(stale))
-            return 1
-        print("tree kit assets are up to date")
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return gen_cli.tree_main(__doc__.split("\n\n")[0], "tree kit", ASSETS, generate, fragments)
 
 
 if __name__ == "__main__":

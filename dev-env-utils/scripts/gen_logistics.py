@@ -16,20 +16,15 @@ block model gets and reads as round at any distance you see a pallet from. Bundl
 length of the cell, so two laid end to end are one long bundle.
 """
 
-import argparse
-import filecmp
-import os
 import random
-import shutil
 import sys
-import tempfile
 
 from PIL import Image
 
-import csm_layout
 import gen_cmu
 import gen_scaffold as sc
-import model_depth  # noqa: E402
+from gen_common import lang_lines, offset as _shift
+import gen_cli
 
 REPO = sc.REPO
 TEX_DIR = sc.TEX_DIR
@@ -73,10 +68,6 @@ BOXES = {
 # --------------------------------------------------------------------------------------------
 # Textures
 # --------------------------------------------------------------------------------------------
-
-def _shift(colour, d):
-    return tuple(max(0, min(255, int(round(c + d)))) for c in colour[:3]) + (255,)
-
 
 def _canvas(seed, base, amount):
     rng = random.Random(seed)
@@ -438,19 +429,10 @@ def blockstates():
 # --------------------------------------------------------------------------------------------
 
 def write_all(tex_dir, model_dir, state_dir):
-    written = []
-    os.makedirs(tex_dir, exist_ok=True)
-    for name, fn in sorted(TEXTURES.items()):
-        fn().save(os.path.join(tex_dir, name + ".png"))
-        written.append(("tex", name + ".png"))
-    for name, body in sorted(models().items()):
-        gen_cmu._write_json(os.path.join(model_dir, name + ".json"), body)
-        written.append(("model", name + ".json"))
-    for name, body in sorted(blockstates().items()):
-        gen_cmu._write_json(os.path.join(state_dir, name + ".json"), body)
-        written.append(("state", name + ".json"))
-    model_depth.separate_dirs([(tex_dir, TEX_DIR), (model_dir, MODEL_DIR), (state_dir, STATE_DIR)], written, gen_cmu._write_json)
-    return written
+    textures = {name: draw() for name, draw in TEXTURES.items()}
+    return gen_cli.write_folders([("tex", tex_dir, TEX_DIR, textures),
+                                  ("model", model_dir, MODEL_DIR, models()),
+                                  ("state", state_dir, STATE_DIR, blockstates())])
 
 
 LANGS = gen_cmu.LANGS
@@ -461,61 +443,12 @@ def lang_entries():
 
 
 def fragments():
-    lines = ["# lang lines, one per language file under assets/csm/lang/", ""]
-    for lang in LANGS:
-        lines.append("## " + lang)
-        for key, names in lang_entries():
-            lines.append("%s=%s" % (key, names[lang]))
-        lines.append("")
-    return "\n".join(lines)
-
-
-def check(label, write_fn, roots):
-    tmp = tempfile.mkdtemp(prefix="csm_%s_" % label)
-    try:
-        tmp_roots = {k: os.path.join(tmp, k) for k in roots}
-        for path in tmp_roots.values():
-            os.makedirs(path, exist_ok=True)
-        written = write_fn(tmp_roots["tex"], tmp_roots["model"], tmp_roots["state"])
-        drifted = []
-        for kind, filename in written:
-            here = os.path.join(roots[kind], filename)
-            there = os.path.join(tmp_roots[kind], filename)
-            # text compared ignoring line endings: core.autocrlf checks the tree out as CRLF
-            # on Windows, while the generator writes LF
-            same = (os.path.exists(here) and filecmp.cmp(here, there, shallow=False)
-                    if filename.endswith(".png")
-                    else csm_layout.same_generated_text(there, here))
-            if not same:
-                drifted.append(os.path.relpath(here, REPO))
-        if drifted:
-            print("DRIFT: %d file(s) differ from the generator:" % len(drifted))
-            for path in drifted:
-                print("  " + path)
-            return 1
-        print("%d generated %s files are up to date" % (len(written), label))
-        return 0
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    return "\n".join(lang_lines(LANGS, lang_entries()))
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true",
-                    help="write nothing; exit 1 if the tree differs from what would be generated")
-    ap.add_argument("--fragments", action="store_true",
-                    help="print the lang lines and exit")
-    args = ap.parse_args()
-    if args.fragments:
-        print(fragments())
-        return 0
     roots = {"tex": TEX_DIR, "model": MODEL_DIR, "state": STATE_DIR}
-    if args.check:
-        return check("logistics", write_all, roots)
-    written = write_all(TEX_DIR, MODEL_DIR, STATE_DIR)
-    print("Wrote %d logistics files" % len(written))
-    return 0
+    return gen_cli.folders_main(__doc__, "logistics", roots, write_all, fragments)
 
 
 if __name__ == "__main__":
