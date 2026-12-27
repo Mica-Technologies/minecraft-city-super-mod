@@ -36,7 +36,8 @@ import net.minecraft.world.World;
  * </ul>
  *
  * <p>A run is one fixture: a click switches every segment of it, and redstone powering any
- * segment powers the whole run. The models come from
+ * segment powers the whole run, up to {@link LinearLightRun#MAX_SEGMENTS} segments; in a longer
+ * one each segment answers for itself. The models come from
  * {@code dev-env-utils/scripts/gen_linear_lights.py}.</p>
  *
  * @since 2026.10
@@ -48,8 +49,11 @@ public class BlockLinearLight extends AbstractBrightLight {
   public static final PropertyBool HUNG = PropertyBool.create("hung");
   public static final PropertyBool CABLE = PropertyBool.create("cable");
 
-  /** The most segments a click or a redstone change walks along a run, each way. */
-  private static final int MAX_RUN = 64;
+  /**
+   * Set on the server thread while a run is being switched. Every segment changed tells its
+   * neighbours, which are segments of the same run: they have nothing to work out again.
+   */
+  private static boolean switching;
 
   private static final AxisAlignedBB BOX_SURFACE = new AxisAlignedBB(6.5 / 16, 13 / 16.0, 0,
       9.5 / 16, 1, 1);
@@ -136,32 +140,63 @@ public class BlockLinearLight extends AbstractBrightLight {
     return BlockFaceShape.UNDEFINED;
   }
 
-  /** Every segment of the run through {@code pos}, this one first, at most MAX_RUN each way. */
-  private static List<BlockPos> run(World world, BlockPos pos, IBlockState state) {
-    List<BlockPos> out = new ArrayList<>();
-    out.add(pos);
+  /** The run through {@code pos}, never reading a chunk that is not loaded. */
+  private static LinearLightRun run(World world, BlockPos pos, IBlockState state) {
     boolean hung = hung(world, pos);
-    EnumFacing facing = state.getValue(FACING);
-    for (EnumFacing side : new EnumFacing[]{facing, facing.getOpposite()}) {
-      BlockPos at = pos;
-      for (int i = 0; i < MAX_RUN && joins(world, at, state, side, hung); i++) {
-        at = at.offset(side);
-        out.add(at);
+    return LinearLightRun.walk(pos, state.getValue(FACING), (at, side) -> {
+      if (!world.isBlockLoaded(at.offset(side))) {
+        return LinearLightRun.Next.UNLOADED;
       }
-    }
-    return out;
+      return joins(world, at, state, side, hung) ? LinearLightRun.Next.JOINED
+          : LinearLightRun.Next.END;
+    });
   }
 
-  /** Puts {@code stateValue} on every other segment of the run, with its light-up air. */
-  private void spread(World world, List<BlockPos> run, int stateValue) {
-    boolean lit = stateValue == 1 || stateValue == 3;
-    for (int i = 1; i < run.size(); i++) {
-      BlockPos at = run.get(i);
-      IBlockState other = world.getBlockState(at);
-      if (other.getBlock() instanceof BlockLinearLight && other.getValue(STATE) != stateValue) {
-        world.setBlockState(at, other.withProperty(STATE, stateValue), 3);
-        ((BlockLinearLight) other.getBlock()).handleAirLightBlock(lit, world, at);
+  /**
+   * The automatic state (0 off, 1 on) redstone asks of a run; {@code current} while part of the
+   * run or of its surroundings is not loaded and no power was found in the rest.
+   */
+  private static int automaticState(World world, LinearLightRun run, int current) {
+    boolean known = run.isComplete();
+    for (BlockPos at : run.getSegments()) {
+      if (!world.isAreaLoaded(at, 2)) {
+        known = false;
+      } else if (world.isBlockPowered(at)) {
+        return 1;
       }
+    }
+    return known ? 0 : current;
+  }
+
+  /**
+   * Puts {@code stateValue} on every segment of the run, with its light-up air, then tells the
+   * blocks around the changed segments once.
+   *
+   * @param automaticOnly leave the segments a player switched by hand as they are
+   */
+  private static void switchRun(World world, LinearLightRun run, int stateValue,
+      boolean automaticOnly) {
+    boolean lit = stateValue == 1 || stateValue == 3;
+    List<BlockPos> changed = new ArrayList<>();
+    boolean outer = switching;
+    switching = true;
+    try {
+      for (BlockPos at : run.getSegments()) {
+        IBlockState other = world.getBlockState(at);
+        if (!(other.getBlock() instanceof BlockLinearLight)
+            || other.getValue(STATE) == stateValue
+            || automaticOnly && other.getValue(STATE) > 1) {
+          continue;
+        }
+        world.setBlockState(at, other.withProperty(STATE, stateValue), 2);
+        ((BlockLinearLight) other.getBlock()).handleAirLightBlock(lit, world, at);
+        changed.add(at);
+      }
+      for (BlockPos at : changed) {
+        world.notifyNeighborsOfStateChange(at, world.getBlockState(at).getBlock(), false);
+      }
+    } finally {
+      switching = outer;
     }
   }
 
@@ -169,10 +204,26 @@ public class BlockLinearLight extends AbstractBrightLight {
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY,
       float hitZ) {
-    boolean result = super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY,
-        hitZ);
-    if (!world.isRemote) {
-      spread(world, run(world, pos, state), world.getBlockState(pos).getValue(STATE));
+    if (world.isRemote) {
+      return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+    }
+    boolean result;
+    boolean outer = switching;
+    switching = true;
+    try {
+      result = super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+    } finally {
+      switching = outer;
+    }
+    IBlockState now = world.getBlockState(pos);
+    if (now.getBlock() instanceof BlockLinearLight) {
+      LinearLightRun run = run(world, pos, now);
+      int stateValue = now.getValue(STATE);
+      if (stateValue <= 1) {
+        // back to automatic: any powered segment lights the whole run
+        stateValue = automaticState(world, run, stateValue);
+      }
+      switchRun(world, run, stateValue, false);
     }
     return result;
   }
@@ -180,7 +231,7 @@ public class BlockLinearLight extends AbstractBrightLight {
   @Override
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
       BlockPos fromPos) {
-    if (world.isRemote) {
+    if (world.isRemote || switching) {
       return;
     }
     int current = state.getValue(STATE);
@@ -188,27 +239,7 @@ public class BlockLinearLight extends AbstractBrightLight {
     if (current > 1) {
       return;
     }
-    List<BlockPos> run = run(world, pos, state);
-    boolean powered = false;
-    for (BlockPos at : run) {
-      if (world.isBlockPowered(at)) {
-        powered = true;
-        break;
-      }
-    }
-    int wanted = powered ? 1 : 0;
-    if (current != wanted) {
-      world.setBlockState(pos, state.withProperty(STATE, wanted), 3);
-      handleAirLightBlock(powered, world, pos);
-    }
-    for (int i = 1; i < run.size(); i++) {
-      BlockPos at = run.get(i);
-      IBlockState other = world.getBlockState(at);
-      if (other.getBlock() instanceof BlockLinearLight && other.getValue(STATE) <= 1
-          && other.getValue(STATE) != wanted) {
-        world.setBlockState(at, other.withProperty(STATE, wanted), 3);
-        ((BlockLinearLight) other.getBlock()).handleAirLightBlock(powered, world, at);
-      }
-    }
+    LinearLightRun run = run(world, pos, state);
+    switchRun(world, run, automaticState(world, run, current), true);
   }
 }

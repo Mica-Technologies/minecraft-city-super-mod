@@ -196,7 +196,9 @@ public class TileEntityObstructionBeaconRenderer
 
     // Darker surroundings, bigger bloom: 0 in full light, 1 in the pitch dark.
     BlockPos p = te.getPos();
-    int sky = world.getLightFor(EnumSkyBlock.SKY, p) - world.getSkylightSubtracted();
+    // calculateSkylightSubtracted: a client's getSkylightSubtracted is always 0, noon and night.
+    int sky = world.getLightFor(EnumSkyBlock.SKY, p)
+        - world.calculateSkylightSubtracted(partialTicks);
     float dark = 1f - Math.max(0, Math.min(15, sky)) / 15f;
     float bloom = style.bloom * (DAYLIGHT_BLOOM + (1 - DAYLIGHT_BLOOM) * dark);
     double dist = Math.sqrt(x * x + y * y + z * z);

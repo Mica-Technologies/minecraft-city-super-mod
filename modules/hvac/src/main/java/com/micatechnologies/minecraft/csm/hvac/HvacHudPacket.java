@@ -32,6 +32,11 @@ public class HvacHudPacket implements IMessage {
 
   private static final Map<UUID, LastSent> LAST_SENT = new ConcurrentHashMap<>();
 
+  /** Forgets a player who has logged out. */
+  static void forget(UUID player) {
+    LAST_SENT.remove(player);
+  }
+
   private static final class LastSent {
     final boolean visible;
     final float temperature;

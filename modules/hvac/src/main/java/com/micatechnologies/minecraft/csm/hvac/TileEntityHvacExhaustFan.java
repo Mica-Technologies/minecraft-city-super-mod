@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
@@ -21,7 +22,8 @@ import net.minecraftforge.energy.IEnergyStorage;
  * @author Mica Technologies
  * @since 2026.10
  */
-public class TileEntityHvacExhaustFan extends AbstractTileEntity implements IEnergyStorage {
+public class TileEntityHvacExhaustFan extends AbstractTileEntity
+    implements IEnergyStorage, IHvacLinkedDevice {
 
   private static final String NBT_ENERGY_KEY = "energy";
   private static final int MAX_ENERGY = 1000;
@@ -30,6 +32,10 @@ public class TileEntityHvacExhaustFan extends AbstractTileEntity implements IEne
   private static final int ENERGY_PER_TICK = 5;
 
   private int storedEnergy = 0;
+
+  /** The thermostat this fan is linked to, or null. */
+  @Nullable
+  private BlockPos ownerPos;
 
   /** Air exhausted in the last step, cubic feet a minute; for {@code /csmhvac}. */
   transient float exhaustCfm;
@@ -54,16 +60,35 @@ public class TileEntityHvacExhaustFan extends AbstractTileEntity implements IEne
     }
   }
 
+  @Nullable
+  @Override
+  public BlockPos getOwnerPos() {
+    return ownerPos;
+  }
+
+  @Override
+  public void setOwnerPos(@Nullable BlockPos owner) {
+    ownerPos = owner != null ? owner.toImmutable() : null;
+    if (world != null) {
+      markDirty();
+    }
+  }
+
   // region NBT
 
   @Override
   public void readNBT(NBTTagCompound compound) {
     storedEnergy = compound.getInteger(NBT_ENERGY_KEY);
+    ownerPos = compound.hasKey(TileEntityHvacHeater.NBT_OWNER)
+        ? BlockPos.fromLong(compound.getLong(TileEntityHvacHeater.NBT_OWNER)) : null;
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(NBT_ENERGY_KEY, storedEnergy);
+    if (ownerPos != null) {
+      compound.setLong(TileEntityHvacHeater.NBT_OWNER, ownerPos.toLong());
+    }
     return compound;
   }
 

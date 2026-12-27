@@ -60,7 +60,13 @@ public final class HvacThermalWorld implements IWorldEventListener {
   static final float DT = STEP_TICKS / 20.0f;
 
   /** Minimum ticks between rescans of one space, so a flapping door costs one scan a second. */
-  private static final long RESCAN_DEBOUNCE_TICKS = 20L;
+  static final long RESCAN_DEBOUNCE_TICKS = 20L;
+
+  /**
+   * The most that minimum grows to for a room changed again as soon as each rescan is done (a door
+   * on a clock, a piston wall): see {@link #nextRescanDelay}.
+   */
+  static final long RESCAN_DELAY_MAX_TICKS = 200L;
 
   /**
    * Ticks after which every space is rescanned whether or not anything was seen to change: a
@@ -97,6 +103,12 @@ public final class HvacThermalWorld implements IWorldEventListener {
    * load) would otherwise all come due on the same tick as well.
    */
   private static final int RESCANS_PER_STEP = 4;
+
+  /**
+   * Most cells in the spaces rescanned in one step, unless a single space alone has more: three
+   * office floors of 2,600, at 4-5 ms each. Four halls of 25,000 in one step were 60-100 ms.
+   */
+  static final int RESCAN_CELLS_PER_STEP = 8_000;
 
   /**
    * How long one tick may spend flooding rooms for anchors that have none yet. When a building's
@@ -155,6 +167,9 @@ public final class HvacThermalWorld implements IWorldEventListener {
   private final Map<UUID, ThermalAnchor> playerAnchors = new HashMap<>();
   private final Map<UUID, Long> playerNextScan = new HashMap<>();
 
+  /** Each player's last flood that stopped at an unloaded chunk; not repeated until it loads. */
+  private final Map<UUID, UnloadedFlood> playerFloods = new HashMap<>();
+
   private final List<TooLarge> tooLarge = new ArrayList<>();
 
   /**
@@ -179,7 +194,8 @@ public final class HvacThermalWorld implements IWorldEventListener {
    * space owns a cell. A space's couplings depend on nothing but who owns the cells beyond its
    * walls, so they need resolving again only when a cube those cells lie in has a stamp newer
    * than the space's own. Cubes rather than chunk columns, so a rescan of one floor of a tower
-   * does not send every floor of it back to be resolved.
+   * does not send every floor of it back to be resolved. Emptied whenever every space has been
+   * looked at, after which no stamp in it can matter.
    */
   private final it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap sectionStamp =
       new it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap();
@@ -260,6 +276,9 @@ public final class HvacThermalWorld implements IWorldEventListener {
 
     /** The chunks the cells lie in ({@link #chunkKey}). */
     final LongOpenHashSet chunks = new LongOpenHashSet();
+
+    /** The room size limit it passed; a higher limit since may let it be a room. */
+    final int limit = ThermalScanner.maxCells();
 
     long lastUsed;
 
@@ -402,8 +421,9 @@ public final class HvacThermalWorld implements IWorldEventListener {
 
   /**
    * Tries to attach every unattached anchor that is due, flooding new rooms only until the
-   * budget is spent; the rest wait for the next tick ({@link #attachBacklog}). An anchor waiting
-   * for a chunk is passed over without a flood until that chunk loads.
+   * budget is spent; the rest wait for the next tick ({@link #attachBacklog}), but for those whose
+   * own cell is in a room just found, which join it. An anchor waiting for a chunk is passed over
+   * without a flood until that chunk loads.
    */
   private void attachPending(long now, long budgetNanos) {
     long start = System.nanoTime();
@@ -411,7 +431,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
     java.util.Set<UnloadedFlood> live = java.util.Collections.newSetFromMap(
         new IdentityHashMap<>());
     attachBacklog = false;
-    boolean floodAllowed = true;
+    boolean withinBudget = true;
     for (ThermalAnchor a : new ArrayList<>(anchors.values())) {
       if (a.space != null || now < a.retryTick) {
         if (a.space == null && a.waitFlood != null && !a.waitFlood.stale) {
@@ -426,15 +446,25 @@ public final class HvacThermalWorld implements IWorldEventListener {
         }
         continue;
       }
-      if (!attach(a, now, floodAllowed)) {
-        attachBacklog = true;
+      if (!withinBudget) {
+        // Looking at the blocks round every anchor still due costs far more than the budget when a
+        // district loads: one map lookup each until the next tick.
+        long own = ThermalScanner.pack(a.pos.getX(), a.pos.getY(), a.pos.getZ());
+        ThermalSpace s = cellToSpace.get(own);
+        if (s != null) {
+          join(a, s, own);
+        } else {
+          attachBacklog = true;
+        }
         continue;
       }
+      attach(a, now);
       if (a.waitFlood != null) {
         live.add(a.waitFlood);
       }
-      floodAllowed = System.nanoTime() - start < budgetNanos;
+      withinBudget = System.nanoTime() - start < budgetNanos;
     }
+    live.addAll(playerFloods.values());
     unloadedFloods.retainAll(live);
   }
 
@@ -497,12 +527,8 @@ public final class HvacThermalWorld implements IWorldEventListener {
    * Finds or builds the space for an anchor. The anchor's own cell is tried first -- thermostats,
    * vents and most units are not full blocks, so they sit in the room's air -- then its six
    * neighbours, for a unit that fills its cell.
-   *
-   * @param floodAllowed false once this tick's flood budget is spent: an anchor that would need a
-   *                     flood is left due, for the next tick
-   * @return false if the anchor was left for later because it needed a flood
    */
-  private boolean attach(ThermalAnchor a, long now, boolean floodAllowed) {
+  private void attach(ThermalAnchor a, long now) {
     ThermalCellSource cellSource = HvacAirflow.worldSource(world);
     ThermalScanner.Status last = ThermalScanner.Status.NOT_ENCLOSED;
     long sky = ThermalAnchor.NO_CELL;
@@ -546,9 +572,6 @@ public final class HvacThermalWorld implements IWorldEventListener {
           waitOn = addChunk(waitOn, shared.chunk);
           break;
         }
-        if (!floodAllowed) {
-          return false;
-        }
         ThermalScanner.Result r = scan(cellSource, x, y, z);
         if (r.status == ThermalScanner.Status.OK) {
           s = createSpace(r, key, now);
@@ -567,7 +590,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
         }
       }
       join(a, s, key);
-      return true;
+      return;
     }
     a.status = last;
     a.openAt = last == ThermalScanner.Status.NOT_ENCLOSED ? sky : ThermalAnchor.NO_CELL;
@@ -584,7 +607,6 @@ public final class HvacThermalWorld implements IWorldEventListener {
     a.retryTick = now + (last == ThermalScanner.Status.UNLOADED ? RETRY_UNLOADED_TICKS
         : last == ThermalScanner.Status.TOO_LARGE ? RETRY_TOO_LARGE_TICKS
             : RETRY_NOT_ENCLOSED_TICKS);
-    return true;
   }
 
   private static it.unimi.dsi.fastutil.longs.LongArrayList addChunk(
@@ -619,6 +641,11 @@ public final class HvacThermalWorld implements IWorldEventListener {
   }
 
   private boolean inTooLarge(long key, long now) {
+    if (tooLarge.isEmpty()) {
+      return false;
+    }
+    int limit = ThermalScanner.maxCells();
+    tooLarge.removeIf(t -> t.limit < limit); // hvac.maxRoomCells was raised: flood it again
     for (TooLarge t : tooLarge) {
       if (t.cells.contains(key)) {
         t.lastUsed = now;
@@ -685,6 +712,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
         }
       }
       if (owner != null) {
+        s.rescanDelay = Math.max(s.rescanDelay, owner.rescanDelay);
         int r0 = s.regionOfCell(cell);
         sum[r0] += owner.temperatureAt(cell);
         count[r0]++;
@@ -834,8 +862,8 @@ public final class HvacThermalWorld implements IWorldEventListener {
   }
 
   /**
-   * Rescans every space that is due: dirty ones a second after the change, the rest every five
-   * minutes.
+   * Rescans every space that is due: dirty ones a second after the change (or later, for one that
+   * keeps changing), the rest every five minutes, as far as one step's budget goes.
    * Each is taken apart, its anchors (remembering their region's temperature) reattach, and the
    * spaces they build inherit the old cells' temperatures. A space whose rescan cannot complete
    * because part of it is unloaded is put back exactly as it was.
@@ -855,27 +883,33 @@ public final class HvacThermalWorld implements IWorldEventListener {
         s.waitChunks = null;
       }
       long age = now - s.lastScanTick;
-      if (s.dirty && age >= RESCAN_DEBOUNCE_TICKS) {
+      if (s.dirty && age >= s.rescanDelay) {
         due.add(s);
       } else if (age >= RESCAN_PERIOD_TICKS) {
         periodic.add(s);
       }
     }
-    if (due.size() > RESCANS_PER_STEP) {
-      due.sort((a, b) -> Long.compare(a.lastScanTick, b.lastScanTick));
-      due = new ArrayList<>(due.subList(0, RESCANS_PER_STEP));
-    }
-    perf.dirtyRescans += due.size();
-    if (!periodic.isEmpty() && due.size() < RESCANS_PER_STEP) {
+    int changed = due.size();
+    due.sort((a, b) -> Long.compare(a.lastScanTick, b.lastScanTick));
+    if (!periodic.isEmpty()) {
       periodic.sort((a, b) -> Long.compare(a.lastScanTick, b.lastScanTick));
       due.add(periodic.get(0));
-      perf.periodicRescans++;
     }
+    int[] volumes = new int[due.size()];
+    for (int i = 0; i < volumes.length; i++) {
+      volumes[i] = due.get(i).volume;
+    }
+    int take = rescansThisStep(volumes);
+    due = new ArrayList<>(due.subList(0, take));
+    perf.dirtyRescans += Math.min(take, changed);
+    perf.periodicRescans += Math.max(0, take - changed);
     if (due.isEmpty()) {
       return;
     }
     List<List<ThermalAnchor>> anchorsOf = new ArrayList<>();
     for (ThermalSpace s : due) {
+      // The spaces built from it take this on, in createSpace.
+      s.rescanDelay = nextRescanDelay(s.rescanDelay, now - s.lastScanTick);
       List<ThermalAnchor> list = new ArrayList<>(s.anchors);
       anchorsOf.add(list);
       for (ThermalAnchor a : list) {
@@ -893,7 +927,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
       for (ThermalAnchor a : list) {
         boolean live = a.kind == ThermalAnchor.PLAYER || anchors.get(a.pos) == a;
         if (live && a.space == null) {
-          attach(a, now, true);
+          attach(a, now);
         }
       }
     }
@@ -916,6 +950,38 @@ public final class HvacThermalWorld implements IWorldEventListener {
       }
     }
     detached.clear();
+  }
+
+  /**
+   * How many of the spaces due, longest waiting first, are rescanned in one step: at most
+   * {@link #RESCANS_PER_STEP}, and within {@link #RESCAN_CELLS_PER_STEP} cells but for the first.
+   *
+   * @param volumes the cells of each
+   */
+  static int rescansThisStep(int[] volumes) {
+    int take = 0;
+    long cells = 0;
+    while (take < volumes.length && take < RESCANS_PER_STEP) {
+      cells += volumes[take];
+      if (take > 0 && cells > RESCAN_CELLS_PER_STEP) {
+        break;
+      }
+      take++;
+    }
+    return take;
+  }
+
+  /**
+   * How long a space being rescanned must wait before it may be again: twice as long each time it
+   * was changed again as soon as it could be rescanned, back to a second once it has been quiet.
+   * A room beside a door on a clock was otherwise flooded every second for as long as it ran.
+   *
+   * @param delay the wait that applied to this rescan
+   * @param age   ticks since the space was last scanned
+   */
+  static long nextRescanDelay(long delay, long age) {
+    return age > delay + 2 * STEP_TICKS ? RESCAN_DEBOUNCE_TICKS
+        : Math.min(RESCAN_DELAY_MAX_TICKS, delay * 2);
   }
 
   private void restore(ThermalSpace s, List<ThermalAnchor> list, long now) {
@@ -980,6 +1046,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
         s.outdoor = outdoorAt(s.sampleCell);
       }
     }
+    sectionStamp.clear();
     settleNewSpaces();
   }
 
@@ -1275,6 +1342,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
     }
     playerAnchors.clear();
     playerNextScan.clear();
+    playerFloods.clear();
     spaces.clear();
     cellToSpace.clear();
     cellToSpace.trim();
@@ -1480,18 +1548,26 @@ public final class HvacThermalWorld implements IWorldEventListener {
 
   /**
    * Runs {@code seconds} of simulated time at once, for testing: the blocks are taken as they are
-   * now, then the controllers and physics are stepped as fast as they will go.
+   * now, then the controllers and physics are stepped as fast as they will go. Stops early after
+   * {@code maxNanos}, since the server does nothing else meanwhile and its watchdog would in the
+   * end take it for hung.
+   *
+   * @return how many seconds were run
    */
-  void fastForward(int seconds) {
+  int fastForward(int seconds, long maxNanos) {
     if (lightweight) {
-      return;
+      return 0;
     }
+    long start = System.nanoTime();
     long now = world.getTotalWorldTime();
     maintain(now, Long.MAX_VALUE);
-    for (int i = 0; i < seconds; i++) {
+    int done = 0;
+    while (done < seconds && System.nanoTime() - start < maxNanos) {
       step();
+      done++;
     }
     updatePlayers(now);
+    return done;
   }
 
   // endregion
@@ -1585,7 +1661,7 @@ public final class HvacThermalWorld implements IWorldEventListener {
         Long next = playerNextScan.get(id);
         if ((next == null || now >= next)
             && cellSource.classify(pos.getX(), pos.getY(), pos.getZ()) == ThermalCellSource.AIR
-            && !inTooLarge(key, now)) {
+            && !inTooLarge(key, now) && unloadedFloodHolding(key) == null) {
           playerNextScan.put(id, now + PLAYER_SCAN_INTERVAL_TICKS);
           ThermalScanner.Result r = scan(cellSource, pos.getX(), pos.getY(), pos.getZ());
           if (r.status == ThermalScanner.Status.OK) {
@@ -1597,6 +1673,11 @@ public final class HvacThermalWorld implements IWorldEventListener {
             here = s;
           } else if (r.status == ThermalScanner.Status.TOO_LARGE) {
             rememberTooLarge(new TooLarge(r.cells, now));
+          } else if (r.status == ThermalScanner.Status.UNLOADED) {
+            UnloadedFlood flood = new UnloadedFlood(r.cells,
+                chunkKey(r.unloadedX >> 4, r.unloadedZ >> 4));
+            unloadedFloods.add(flood);
+            playerFloods.put(id, flood);
           }
         }
       }
@@ -1608,11 +1689,16 @@ public final class HvacThermalWorld implements IWorldEventListener {
         HvacHudPacket.send(player, false, 0f, false);
       }
     }
+    java.util.Set<UUID> online = new java.util.HashSet<>();
+    for (EntityPlayer p : world.playerEntities) {
+      online.add(p.getUniqueID());
+    }
+    playerNextScan.keySet().retainAll(online);
+    playerFloods.keySet().retainAll(online);
+    playerFloods.values().removeIf(f -> f.stale);
     playerAnchors.keySet().removeIf(id -> {
-      for (EntityPlayer p : world.playerEntities) {
-        if (p.getUniqueID().equals(id)) {
-          return false;
-        }
+      if (online.contains(id)) {
+        return false;
       }
       ThermalAnchor a = playerAnchors.get(id);
       if (a != null) {

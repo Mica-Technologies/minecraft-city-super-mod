@@ -20,10 +20,11 @@ import net.minecraft.world.World;
  * <ul>
  *   <li>{@code info [x y z]} -- the room at your feet (or a position): size, regions, envelope,
  *   outdoor and room temperatures, heat delivered and lost.</li>
- *   <li>{@code spaces} -- every room the simulation holds in this dimension.</li>
+ *   <li>{@code spaces [page]} -- every room the simulation holds in this dimension.</li>
  *   <li>{@code settemp <F>} -- sets every region of the room at your feet to a temperature, to
  *   start a test from cold or hot.</li>
- *   <li>{@code ff <seconds>} -- runs that much simulated time at once.</li>
+ *   <li>{@code ff <seconds>} -- runs that much simulated time at once, or as much of it as ten
+ *   seconds allow.</li>
  *   <li>{@code rescan} -- rescans the room at your feet now, and says how long it took.</li>
  *   <li>{@code perf [reset]} -- what the simulation has cost the server tick since the counters
  *   were last reset: time per step by phase, rescans and why, cells flooded, block changes seen.</li>
@@ -36,6 +37,12 @@ public class CommandHvac extends CommandBase {
 
   private static final int MAX_FAST_FORWARD = 36_000;
 
+  /** How long {@code ff} may hold the server; its watchdog ends one held for a minute. */
+  private static final long FAST_FORWARD_NANOS = 10_000_000_000L;
+
+  /** Rooms {@code spaces} lists at once: a district has over a thousand. */
+  private static final int SPACES_PER_PAGE = 15;
+
   @Override
   public String getName() {
     return "csmhvac";
@@ -43,7 +50,7 @@ public class CommandHvac extends CommandBase {
 
   @Override
   public String getUsage(ICommandSender sender) {
-    return "/csmhvac <info [x y z]|why [x y z]|spaces|settemp <F>|ff <seconds>|rescan"
+    return "/csmhvac <info [x y z]|why [x y z]|spaces [page]|settemp <F>|ff <seconds>|rescan"
         + "|perf [reset]>";
   }
 
@@ -86,13 +93,7 @@ public class CommandHvac extends CommandBase {
         why(sender, w, at);
         break;
       case "spaces":
-        say(sender, w.spaces().size() + " spaces:");
-        for (ThermalSpace s : w.spaces()) {
-          BlockPos p = BlockPos.fromLong(s.sampleCell);
-          say(sender, String.format("  #%d at %d %d %d: %d cells, %d regions, mean %.1fF,"
-                  + " outdoor %.1fF, %d anchors", s.id, p.getX(), p.getY(), p.getZ(), s.volume,
-              s.regionCount, s.meanTemperature(), s.outdoor, s.anchors.size()));
-        }
+        spaces(sender, w, args);
         break;
       case "settemp": {
         if (args.length < 2) {
@@ -112,12 +113,25 @@ public class CommandHvac extends CommandBase {
         if (s == null) {
           throw new CommandException("You are not standing in a room the simulation knows.");
         }
+        if (s.idle) {
+          throw new CommandException("Room #" + s.id + " is asleep: its system is switched off,"
+              + " so it is not measured until the system is on again.");
+        }
         s.dirty = true;
+        s.waitChunks = null;
         s.lastScanTick = Long.MIN_VALUE / 2;
         long t0 = System.nanoTime();
         w.maintain(w.world.getTotalWorldTime(), Long.MAX_VALUE);
-        say(sender, String.format("Rescanned room #%d (%d cells) in %.1f ms.", s.id, s.volume,
-            (System.nanoTime() - t0) / 1e6));
+        double ms = (System.nanoTime() - t0) / 1e6;
+        ThermalSpace after = w.spaceAt(at);
+        if (after == s) {
+          throw new CommandException("Room #" + s.id + " was left as it was: it reaches a chunk"
+              + " that is not loaded.");
+        }
+        say(sender, after == null
+            ? String.format("Rescanned room #%d in %.1f ms; it is no longer a room here.", s.id, ms)
+            : String.format("Rescanned room #%d in %.1f ms: now #%d, %d cells (was %d).", s.id, ms,
+                after.id, after.volume, s.volume));
         break;
       }
       case "ff": {
@@ -126,9 +140,13 @@ public class CommandHvac extends CommandBase {
         }
         int seconds = parseInt(args[1], 1, MAX_FAST_FORWARD);
         long t0 = System.nanoTime();
-        w.fastForward(seconds);
-        say(sender, String.format("Ran %d simulated seconds in %.0f ms.", seconds,
+        int done = w.fastForward(seconds, FAST_FORWARD_NANOS);
+        say(sender, String.format("Ran %d simulated seconds in %.0f ms.", done,
             (System.nanoTime() - t0) / 1e6));
+        if (done < seconds) {
+          say(sender, String.format("Stopped there so the server is not held up; run it again for"
+              + " the other %d.", seconds - done));
+        }
         info(sender, w, at);
         break;
       }
@@ -137,6 +155,24 @@ public class CommandHvac extends CommandBase {
         break;
       default:
         throw new WrongUsageException(getUsage(sender));
+    }
+  }
+
+  private static void spaces(ICommandSender sender, HvacThermalWorld w, String[] args)
+      throws CommandException {
+    List<ThermalSpace> all = w.spaces();
+    int pages = Math.max(1, (all.size() + SPACES_PER_PAGE - 1) / SPACES_PER_PAGE);
+    int page = args.length >= 2 ? parseInt(args[1], 1, pages) : 1;
+    say(sender, String.format("%d spaces, page %d of %d:", all.size(), page, pages));
+    int from = (page - 1) * SPACES_PER_PAGE;
+    for (ThermalSpace s : all.subList(from, Math.min(all.size(), from + SPACES_PER_PAGE))) {
+      BlockPos p = BlockPos.fromLong(s.sampleCell);
+      say(sender, String.format("  #%d at %d %d %d: %d cells, %d regions, mean %.1fF,"
+              + " outdoor %.1fF, %d anchors", s.id, p.getX(), p.getY(), p.getZ(), s.volume,
+          s.regionCount, s.meanTemperature(), s.outdoor, s.anchors.size()));
+    }
+    if (page < pages) {
+      say(sender, "More: /csmhvac spaces " + (page + 1));
     }
   }
 

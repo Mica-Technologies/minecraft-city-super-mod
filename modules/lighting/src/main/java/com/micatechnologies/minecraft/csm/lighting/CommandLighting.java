@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.lighting;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -23,7 +23,8 @@ import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
  *   <li>{@code relight <x1 y1 z1> <x2 y2 z2>} -- gives every lit bright light in the box the
  *   lightupair it is missing. Lights that arrived already lit (setblock, fill, clone, a WorldEdit
  *   or FAWE paste) heal themselves on their random tick anyway; this is for doing a whole
- *   building at once. Only loaded chunks are visited.</li>
+ *   building at once. Only loaded chunks are visited. The lights are found at once and seen to a
+ *   few a tick ({@link LightRelightQueue}).</li>
  * </ul>
  *
  * @author Mica Technologies
@@ -77,9 +78,7 @@ public class CommandLighting extends CommandBase {
           "That box holds " + volume + " blocks; relight at most " + MAX_VOLUME + " at once.");
     }
 
-    long t0 = System.nanoTime();
-    int lit = 0;
-    int added = 0;
+    LongArrayList lights = new LongArrayList();
     int skippedChunks = 0;
     for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
       for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
@@ -104,13 +103,9 @@ public class CommandLighting extends CommandBase {
             for (int x = xa; x <= xb; x++) {
               for (int z = za; z <= zb; z++) {
                 IBlockState state = section.get(x & 15, y & 15, z & 15);
-                Block block = state.getBlock();
-                if (block instanceof AbstractBrightLight && AbstractBrightLight.isLit(state)) {
-                  lit++;
-                  if (((AbstractBrightLight) block).ensureAirLightBlock(world,
-                      new BlockPos(x, y, z))) {
-                    added++;
-                  }
+                if (state.getBlock() instanceof AbstractBrightLight
+                    && AbstractBrightLight.isLit(state)) {
+                  lights.add(new BlockPos(x, y, z).toLong());
                 }
               }
             }
@@ -118,8 +113,12 @@ public class CommandLighting extends CommandBase {
         }
       }
     }
-    say(sender, String.format("Checked %d lit lights, added %d lightupair, in %.0f ms.", lit,
-        added, (System.nanoTime() - t0) / 1e6));
+    if (lights.isEmpty()) {
+      say(sender, "No lit lights in that box.");
+    } else {
+      LightRelightQueue.add(world, lights, sender);
+      say(sender, "Found " + lights.size() + " lit lights; checking them a few at a time.");
+    }
     if (skippedChunks > 0) {
       say(sender, skippedChunks + " chunks in the box were not loaded and were skipped.");
     }

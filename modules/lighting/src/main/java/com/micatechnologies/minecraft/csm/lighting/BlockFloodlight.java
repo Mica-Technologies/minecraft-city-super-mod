@@ -221,7 +221,7 @@ public class BlockFloodlight extends AbstractBrightLight {
       }
       target = other != null ? other : this;
     }
-    return target.getDefaultState().withProperty(FACING, facing);
+    return powered(target.getDefaultState().withProperty(FACING, facing), world, pos);
   }
 
   /** The visible block, whose item every companion drops and is picked as. */
