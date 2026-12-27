@@ -164,7 +164,7 @@ public abstract class AbstractTankTile extends AbstractBlock
           BlockPos cell = origin.add(x, y, z);
           if (world.isOutsideBuildHeight(cell) || !cell.equals(pos)
               && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
-            TankUnits.refuse(world, pos, placer, getUnitBlock(), cell);
+            TankUnits.refuse(world, pos, placer, stack, cell);
             return;
           }
         }
@@ -174,7 +174,7 @@ public abstract class AbstractTankTile extends AbstractBlock
     for (int[] c : shape.miscountedCells()) {
       BlockPos cell = origin.add(c[0], c[1], c[2]);
       if (sameShape(world.getBlockState(cell))) {
-        TankUnits.refuse(world, pos, placer, getUnitBlock(), cell);
+        TankUnits.refuse(world, pos, placer, stack, cell);
         return;
       }
     }

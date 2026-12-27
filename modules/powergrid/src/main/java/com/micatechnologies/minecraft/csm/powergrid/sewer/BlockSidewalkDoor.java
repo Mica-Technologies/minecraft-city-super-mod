@@ -202,7 +202,7 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
     for (BlockPos cell : cells) {
       if (!cell.equals(pos) && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
           || touchesAnother(world, cell, cells, state.getValue(FACING))) {
-        UnitPlacement.refuse(GUARD, world, pos, placer, this, cell,
+        UnitPlacement.refuse(GUARD, world, pos, placer, stack, cell,
             "csm.utilities.hatch.blocked");
         return;
       }
