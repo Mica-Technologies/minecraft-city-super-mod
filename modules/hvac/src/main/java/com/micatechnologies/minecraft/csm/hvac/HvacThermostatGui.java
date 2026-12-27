@@ -21,6 +21,8 @@ public class HvacThermostatGui extends GuiScreen {
   private static final int BTN_CLOSE = 4;
   private static final int BTN_SWITCH = 5;
   private static final int TEMP_STEP = 5;
+  /** How long after a press the screen keeps its own values, in ticks. */
+  private static final int OWN_VALUES_TICKS = 40;
 
   private static final int GUI_WIDTH = 240;
   private static final int GUI_HEIGHT = 210;
@@ -33,12 +35,38 @@ public class HvacThermostatGui extends GuiScreen {
 
   private final TileEntityHvacThermostatBase thermostat;
   private final BlockPos blockPos;
+  /**
+   * The settings as shown. After a press they are the player's own for a while: the server's
+   * answer to an earlier press must not take the next one back to where it was.
+   */
+  private int low;
+  private int high;
+  private int switchMode;
+  private int ownValuesFor;
+  private GuiButton switchButton;
   private int guiLeft;
   private int guiTop;
 
   public HvacThermostatGui(TileEntityHvacThermostatBase thermostat) {
     this.thermostat = thermostat;
     this.blockPos = thermostat.getPos();
+    readThermostat();
+  }
+
+  private void readThermostat() {
+    low = thermostat.getTargetTempLow();
+    high = thermostat.getTargetTempHigh();
+    switchMode = thermostat.getSwitchMode();
+  }
+
+  @Override
+  public void updateScreen() {
+    if (ownValuesFor > 0) {
+      ownValuesFor--;
+    } else {
+      readThermostat();
+      switchButton.displayString = switchLabel();
+    }
   }
 
   @Override
@@ -63,8 +91,9 @@ public class HvacThermostatGui extends GuiScreen {
     buttonList.add(new GuiButton(BTN_HIGH_PLUS, col2Btn, maxY, btnW, btnH, "+"));
 
     // The switch, as on a real thermostat, and Close
-    buttonList.add(new GuiButton(BTN_SWITCH, guiLeft + 14, guiTop + GUI_HEIGHT - 20, 100, 16,
-        switchLabel()));
+    switchButton = new GuiButton(BTN_SWITCH, guiLeft + 14, guiTop + GUI_HEIGHT - 20, 100, 16,
+        switchLabel());
+    buttonList.add(switchButton);
     buttonList.add(new GuiButton(BTN_CLOSE, guiLeft + GUI_WIDTH - 94, guiTop + GUI_HEIGHT - 20,
         80, 16, "Close"));
   }
@@ -88,8 +117,8 @@ public class HvacThermostatGui extends GuiScreen {
 
     // Current temperature — large display
     float currentTemp = thermostat.getCurrentTemperature();
-    int lowTarget = thermostat.getTargetTempLow();
-    int highTarget = thermostat.getTargetTempHigh();
+    int lowTarget = low;
+    int highTarget = high;
     int tempColor = currentTemp < lowTarget ? COLOR_COLD
         : currentTemp > highTarget ? COLOR_HOT : COLOR_COMFORT;
     String tempStr = Math.round(currentTemp) + "\u00B0F";
@@ -181,10 +210,6 @@ public class HvacThermostatGui extends GuiScreen {
 
   @Override
   protected void actionPerformed(GuiButton button) throws IOException {
-    int low = thermostat.getTargetTempLow();
-    int high = thermostat.getTargetTempHigh();
-    int switchMode = thermostat.getSwitchMode();
-
     switch (button.id) {
       case BTN_SWITCH:
         // Auto, Heat, Cool, Off, round again.
@@ -209,18 +234,14 @@ public class HvacThermostatGui extends GuiScreen {
         return;
     }
 
-    // Shown at once; the server's sync confirms it. A second press before that sync must count
-    // from this one, not from the old setpoints.
-    thermostat.setConfig(low, high, switchMode);
-    if (button.id == BTN_SWITCH) {
-      button.displayString = switchLabel();
-    }
+    ownValuesFor = OWN_VALUES_TICKS;
+    switchButton.displayString = switchLabel();
     CsmHvac.NETWORK.sendToServer(new HvacThermostatConfigPacket(blockPos, low, high,
         switchMode));
   }
 
   private String switchLabel() {
-    return "Mode: " + HvacStatus.SWITCH_NAMES[thermostat.getSwitchMode()];
+    return "Mode: " + HvacStatus.SWITCH_NAMES[switchMode];
   }
 
   @Override
