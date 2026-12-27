@@ -1087,6 +1087,9 @@ Every handler follows these, most of them through `codeutils/CsmPacketUtils`:
   fare gate and vending machine keep their own stricter 6-block checks. `mayEdit(player, pos)` is
   the same test plus not a spectator, allowed to build, outside spawn protection and inside the
   world border: use it where a packet changes a block's settings.
+- **A tool that changes a block asks `player.canPlayerEdit` first.** Vanilla checks spawn
+  protection before an item is used on a block, but not adventure mode, so `onItemUse` and
+  `onItemUseFirst` must. It honours a `CanPlaceOn` tag, which lets a map hand out one tool.
 - **Permissions mirror the in-world gating:**
 
   | Packet | Check |

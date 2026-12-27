@@ -183,6 +183,9 @@ public class ItemFireAlarmLinker extends AbstractItem {
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     IBlockState state = worldIn.getBlockState(pos);
     ItemStack heldStack = player.getHeldItem(hand);
     String problem = selectionProblem(heldStack, worldIn);

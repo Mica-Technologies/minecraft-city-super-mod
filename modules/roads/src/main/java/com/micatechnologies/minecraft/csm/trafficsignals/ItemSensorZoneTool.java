@@ -42,6 +42,9 @@ public class ItemSensorZoneTool extends AbstractItem implements ICsmSignalTool {
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     // Sneak + right-click a sensor opens its configuration GUI (zone status / clear, and aim angle
     // for angled sensors). Handled before the server-only body below: openGui dispatches the client
     // GUI, and returning SUCCESS on both sides keeps the normal zone-selection logic from also

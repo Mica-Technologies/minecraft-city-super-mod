@@ -52,6 +52,9 @@ public class ItemIntercomLinker extends AbstractItem {
   @Override
   public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos clicked,
       EnumFacing side, float hitX, float hitY, float hitZ, EnumHand hand) {
+    if (!player.canPlayerEdit(clicked, side, player.getHeldItem(hand))) {
+      return EnumActionResult.PASS;
+    }
     BlockPos pos = clicked;
     IBlockState state = world.getBlockState(pos);
     if (state.getBlock() instanceof BlockSchoolClockSpeakerPanel) {

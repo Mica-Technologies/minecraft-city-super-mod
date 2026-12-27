@@ -62,6 +62,9 @@ public class ItemDoorCloser extends AbstractItem {
   @Nonnull
   public EnumActionResult onItemUseFirst(EntityPlayer player, World worldIn, BlockPos pos,
       EnumFacing facing, float hitX, float hitY, float hitZ, EnumHand hand) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.PASS;
+    }
     IBlockState state = worldIn.getBlockState(pos);
     if (!(state.getBlock() instanceof BlockBuildingDoor)) {
       return EnumActionResult.PASS;

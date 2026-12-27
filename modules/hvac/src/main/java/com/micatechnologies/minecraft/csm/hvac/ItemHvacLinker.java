@@ -54,6 +54,9 @@ public class ItemHvacLinker extends AbstractItem {
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     TileEntity te = worldIn.getTileEntity(pos);
     if (te == null && worldIn.getBlockState(pos).getBlock() instanceof BlockHvacExhaustFanPart) {
       // a lab exhaust fan's other cells: the fan is its master's

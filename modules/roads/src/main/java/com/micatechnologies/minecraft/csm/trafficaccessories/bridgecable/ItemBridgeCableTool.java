@@ -71,6 +71,9 @@ public class ItemBridgeCableTool extends AbstractItem {
   @Override
   public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
       EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     if (worldIn.isRemote) {
       return EnumActionResult.SUCCESS;
     }

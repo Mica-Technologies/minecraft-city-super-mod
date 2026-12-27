@@ -51,6 +51,9 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
       float hitX,
       float hitY,
       float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     if (!worldIn.isRemote) {
       IBlockState state = worldIn.getBlockState(pos);
       Block clickedBlock = state.getBlock();

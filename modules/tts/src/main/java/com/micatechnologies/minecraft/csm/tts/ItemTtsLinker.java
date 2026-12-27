@@ -52,6 +52,9 @@ public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
   @Override
   public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
       EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))) {
+      return EnumActionResult.FAIL;
+    }
     TileEntity te = worldIn.getTileEntity(pos);
     if (worldIn.isRemote) {
       // Selections and links are the server's; the client only swings its arm.
