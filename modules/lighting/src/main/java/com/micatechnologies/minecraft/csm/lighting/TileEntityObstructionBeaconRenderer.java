@@ -1,6 +1,5 @@
 package com.micatechnologies.minecraft.csm.lighting;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
@@ -296,23 +295,11 @@ public class TileEntityObstructionBeaconRenderer
    */
   private static void callPart(Style style, int part) {
     long key = listKey(style.index, part);
-    int list = LISTS.get(key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        drawPart(style, part);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!LISTS.call(key)) {
+      int list = LISTS.begin(key);
       drawPart(style, part);
+      LISTS.end(list);
     }
-    // The vertex colours leave GL's current colour at the last vertex's, which GlStateManager does
-    // not know about (a direct draw resets its cache afterwards; a replay does not).
-    GlStateManager.resetColor();
   }
 
   /**

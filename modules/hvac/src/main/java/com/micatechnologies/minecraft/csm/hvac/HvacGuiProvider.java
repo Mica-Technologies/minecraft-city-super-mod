@@ -24,12 +24,10 @@ public class HvacGuiProvider implements ICsmGuiProvider {
   @Override
   public Object getClientGuiElement(int id, EntityPlayer player, World world, BlockPos pos) {
     TileEntity tileEntity = world.getTileEntity(pos);
-    Object returnValue = null;
-    if (id == 6 && tileEntity instanceof TileEntityHvacThermostat) {
-      returnValue = new HvacThermostatGui((TileEntityHvacThermostat) tileEntity);
-    } else if (id == 7 && tileEntity instanceof TileEntityHvacZoneThermostat) {
-      returnValue = new HvacZoneThermostatGui((TileEntityHvacZoneThermostat) tileEntity);
+    if (id == 6 && tileEntity instanceof TileEntityHvacThermostat
+        || id == 7 && tileEntity instanceof TileEntityHvacZoneThermostat) {
+      return new HvacThermostatGui((TileEntityHvacThermostatBase) tileEntity);
     }
-    return returnValue;
+    return null;
   }
 }

@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPostTopFixture;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -73,9 +74,6 @@ public class BlockObstructionBeacon extends AbstractBlock
   /** Whether the beacon is flashing. */
   public static final PropertyBool LIT = PropertyBool.create("lit");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB floorBox;
   private final AxisAlignedBB[] wallBoxes;
   private final int light;
@@ -90,35 +88,18 @@ public class BlockObstructionBeacon extends AbstractBlock
    */
   public BlockObstructionBeacon(String registryName, double[] floorBox, double[] wallBox,
       int light) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0.0F, 0);
-    PENDING.remove();
-    this.registryName = registryName;
-    this.floorBox = box(floorBox);
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0.0F, 0);
+    this.floorBox = RotationUtils.box16(floorBox);
     // north, east, south, west: the wall behind at +z, -x, -z, +x
     this.wallBoxes = new AxisAlignedBB[4];
     double[] b = wallBox;
-    wallBoxes[0] = box(b);
-    wallBoxes[1] = box(new double[]{16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]});
-    wallBoxes[2] = box(new double[]{16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]});
-    wallBoxes[3] = box(new double[]{b[2], b[1], 16 - b[3], b[5], b[4], 16 - b[0]});
+    wallBoxes[0] = RotationUtils.box16(b);
+    wallBoxes[1] = RotationUtils.box16(16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]);
+    wallBoxes[2] = RotationUtils.box16(16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]);
+    wallBoxes[3] = RotationUtils.box16(b[2], b[1], 16 - b[3], b[5], b[4], 16 - b[0]);
     this.light = light;
     setDefaultState(blockState.getBaseState().withProperty(MOUNT, Mount.FLOOR)
         .withProperty(LIT, true));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  private static AxisAlignedBB box(double[] b) {
-    return new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0, b[4] / 16.0,
-        b[5] / 16.0);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   /** Whether this is the white strobe (L-865) rather than the red flashing beacon (L-864). */

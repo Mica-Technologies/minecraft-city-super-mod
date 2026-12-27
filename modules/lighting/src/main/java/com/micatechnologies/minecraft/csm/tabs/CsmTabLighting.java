@@ -1,29 +1,23 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.BlockFactory;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWFactory;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.lighting.BlockDecorativeChainFactory;
+import com.micatechnologies.minecraft.csm.lighting.BlockBallastMount;
 import com.micatechnologies.minecraft.csm.lighting.BlockBrightLightFactory;
 import com.micatechnologies.minecraft.csm.lighting.BlockFloodlight;
 import com.micatechnologies.minecraft.csm.lighting.BlockLinearLight;
 import com.micatechnologies.minecraft.csm.lighting.BlockLinearLightHanger;
 import com.micatechnologies.minecraft.csm.lighting.BlockBrightLightPoleColoredFactory;
-import com.micatechnologies.minecraft.csm.lighting.BlockAltoLLM;
-import com.micatechnologies.minecraft.csm.lighting.BlockFBM;
-import com.micatechnologies.minecraft.csm.lighting.BlockFBM2;
-import com.micatechnologies.minecraft.csm.lighting.BlockHBM;
-import com.micatechnologies.minecraft.csm.lighting.BlockHBM2;
-import com.micatechnologies.minecraft.csm.lighting.BlockHighbayMount;
-import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM;
-import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM2;
-import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM3;
-import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM4;
-import com.micatechnologies.minecraft.csm.lighting.BlockNOVTM5;
 import com.micatechnologies.minecraft.csm.lighting.BlockObstructionBeacon;
-import com.micatechnologies.minecraft.csm.lighting.BlockPCRM;
-import com.micatechnologies.minecraft.csm.lighting.BlockRBM;
 import com.micatechnologies.minecraft.csm.lighting.BlockTroffer;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -34,6 +28,23 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 4)
 public class CsmTabLighting extends CsmTab {
+
+  /**
+   * The chain a pendant hangs lower on. Only a chain: it gives no light, ignores redstone and
+   * cannot be switched. There is one for each metal the pendants come in.
+   */
+  private static final CsmBlockSettings PENDANT_CHAIN =
+      CsmBlockSettings.of(Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 10F)
+          .box(new AxisAlignedBB(0.339375, 0.0, 0.346875, 0.660625, 1.0, 0.653125));
+
+  /** What holds a fixture to a ceiling. */
+  private static final CsmBlockSettings MOUNT =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 1F, 10F)
+          .layer(BlockRenderLayer.SOLID);
+
+  /** What holds a fixture to a pole or a wall. */
+  private static final CsmBlockSettings BRACKET =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F);
 
   /**
    * Gets the ID (unique identifier) of the tab.
@@ -333,22 +344,23 @@ public class CsmTabLighting extends CsmTab {
     initTabBlock(new BlockBrightLightFactory("ceilmissionbronze", new AxisAlignedBB(0.187500, 0.678125, 0.187500, 0.812500, 1.000000, 0.812500), 0));
     initTabBlock(new BlockBrightLightFactory("ceilmissionnickel", new AxisAlignedBB(0.187500, 0.678125, 0.187500, 0.812500, 1.000000, 0.812500), 0));
     // Chain that extends any pendant's drop
-    initTabBlock(new BlockDecorativeChainFactory("pendchainblack"));
-    initTabBlock(new BlockDecorativeChainFactory("pendchainbronze"));
-    initTabBlock(new BlockDecorativeChainFactory("pendchainnickel"));
+    initTabBlock(new BlockFactory("pendchainblack", PENDANT_CHAIN));
+    initTabBlock(new BlockFactory("pendchainbronze", PENDANT_CHAIN));
+    initTabBlock(new BlockFactory("pendchainnickel", PENDANT_CHAIN));
 
-    initTabBlock(BlockAltoLLM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockFBM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockFBM2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHBM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHBM2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHighbayMount.class, fmlPreInitializationEvent);
-    initTabBlock(BlockNOVTM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockNOVTM2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockNOVTM3.class, fmlPreInitializationEvent);
-    initTabBlock(BlockNOVTM4.class, fmlPreInitializationEvent);
-    initTabBlock(BlockNOVTM5.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPCRM.class, fmlPreInitializationEvent);
-    initTabBlock(BlockRBM.class, fmlPreInitializationEvent);
+    // Fixture mounts and brackets
+    initTabBlock(new BlockRotatableNSEWFactory("altollm", MOUNT.box(0, 0, 0, 16, 4, 16)));
+    initTabBlock(new BlockRotatableNSEWFactory("fbm", MOUNT.box(7, 0, -16, 9, 16, 16)));
+    initTabBlock(new BlockBallastMount("fbm2", MOUNT.box(7, -6, -16, 9, 16, 16)));
+    initTabBlock(new BlockRotatableNSEWFactory("hbm", MOUNT.box(7, 0, 0, 9, 16, 16).fullCube()));
+    initTabBlock(new BlockBallastMount("hbm2", MOUNT.box(7, -6, 0, 9, 16, 16).fullCube()));
+    initTabBlock(new BlockRotatableNSEWUDFactory("highbaymount", MOUNT.box(6, -4, 6, 10, 16, 10).fullCube()));
+    initTabBlock(new BlockRotatableNSEWUDFactory.PoleFitted("novtm", BRACKET.box(5, 1, -16, 11, 19, 19)));
+    initTabBlock(new BlockRotatableNSEWUDFactory.PoleFitted("novtm2", BRACKET.box(5, 3, -16, 11, 19, 19)));
+    initTabBlock(new BlockRotatableNSEWFactory.PoleFitted("novtm3", BRACKET.box(5, 3, -16, 11, 19, 19)));
+    initTabBlock(new BlockRotatableNSEWFactory.PoleFitted("novtm4", BRACKET.box(6, -1, -16, 10, 4, 19)));
+    initTabBlock(new BlockRotatableNSEWFactory.PoleFitted("novtm5", BRACKET.box(6, -1, 0, 10, 4, 19)));
+    initTabBlock(new BlockRotatableNSEWUDFactory("pcrm", BRACKET.box(6, 0, 10, 10, 7, 16)));
+    initTabBlock(new BlockRotatableNSEWUDFactory("rbm", BRACKET.box(6, 0, 10.1, 10, 7, 16)));
   }
 }

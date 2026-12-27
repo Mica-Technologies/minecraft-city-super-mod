@@ -1,15 +1,14 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Network packet sent from client to server when a player adjusts thermostat settings in the GUI.
  */
-public class HvacThermostatConfigPacket implements IMessage {
+public class HvacThermostatConfigPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int targetTempLow;
   private int targetTempHigh;
   private int switchMode;
@@ -19,7 +18,7 @@ public class HvacThermostatConfigPacket implements IMessage {
 
   public HvacThermostatConfigPacket(BlockPos pos, int targetTempLow, int targetTempHigh,
       int switchMode) {
-    this.pos = pos;
+    super(pos);
     this.targetTempLow = targetTempLow;
     this.targetTempHigh = targetTempHigh;
     this.switchMode = switchMode;
@@ -27,7 +26,7 @@ public class HvacThermostatConfigPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.targetTempLow = buf.readInt();
     this.targetTempHigh = buf.readInt();
     this.switchMode = buf.readByte();
@@ -35,14 +34,10 @@ public class HvacThermostatConfigPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.targetTempLow);
     buf.writeInt(this.targetTempHigh);
     buf.writeByte(this.switchMode);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getTargetTempLow() {

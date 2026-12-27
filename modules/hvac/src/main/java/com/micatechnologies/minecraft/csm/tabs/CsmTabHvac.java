@@ -1,20 +1,10 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacCooler;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacVentFactory;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacCoolerBlack;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacCoolerSilver;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacHeater;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacHeaterBlack;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacHeaterSilver;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuCooler;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuCoolerBlack;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuCoolerSilver;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuHeater;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuHeaterBlack;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacRtuHeaterSilver;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacThermostat;
 import com.micatechnologies.minecraft.csm.hvac.BlockExposedDuct;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacCrac;
@@ -23,7 +13,7 @@ import com.micatechnologies.minecraft.csm.hvac.BlockHvacExhaustGrille;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacLabExhaustFan;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacPackagedRtu;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacPtac;
-import com.micatechnologies.minecraft.csm.hvac.BlockHvacPtacWallGrille;
+import com.micatechnologies.minecraft.csm.hvac.BlockHvacUnit;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacZoneBoundary;
 import com.micatechnologies.minecraft.csm.hvac.BlockExposedServiceHanger;
 import com.micatechnologies.minecraft.csm.hvac.BlockHvacVentRelay;
@@ -43,6 +33,14 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 2)
 public class CsmTabHvac extends CsmTab {
+
+  /**
+   * The outside end of a PTAC's wall sleeve: the louvre grille on a building's face under each
+   * hotel room window, its back against the wall, at the height of a PTAC on the floor inside.
+   */
+  private static final CsmBlockSettings PTAC_WALL_GRILLE =
+      CsmBlockSettings.of(Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 10F)
+          .box(0.25, 1, 15, 15.75, 8, 16);
 
   /**
    * Gets the ID (unique identifier) of the tab.
@@ -134,24 +132,24 @@ public class CsmTabHvac extends CsmTab {
     initTabBlock(new BlockHvacVentFactory("svd5", Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 255, new AxisAlignedBB(0.0, 0.0, 0.0, 1.0, 1.0, 1.0), true, true, false, BlockRenderLayer.SOLID, false, false));
 
     // Functional HVAC blocks — Standard units
-    initTabBlock(BlockHvacHeater.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacHeaterBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacHeaterSilver.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacCooler.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacCoolerBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacCoolerSilver.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockHvacUnit("hvac_heater", BlockHvacUnit.Kind.HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_heater_black", BlockHvacUnit.Kind.HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_heater_silver", BlockHvacUnit.Kind.HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_cooler", BlockHvacUnit.Kind.COOLER));
+    initTabBlock(new BlockHvacUnit("hvac_cooler_black", BlockHvacUnit.Kind.COOLER));
+    initTabBlock(new BlockHvacUnit("hvac_cooler_silver", BlockHvacUnit.Kind.COOLER));
     // PTACs and the wall sleeve grille (gen_hvac_units.py --fragments)
     initTabBlock(new BlockHvacPtac("hvac_ptac")); // PTAC Unit (Heat and Cool)
     initTabBlock(new BlockHvacPtac("hvac_ptac_almond")); // PTAC Unit (Heat and Cool, Almond)
-    initTabBlock(new BlockHvacPtacWallGrille()); // PTAC Wall Sleeve Grille
+    initTabBlock(new BlockRotatableNSEWFactory("hvac_ptac_wall_grille", PTAC_WALL_GRILLE)); // PTAC Wall Sleeve Grille
 
     // Functional HVAC blocks — Rooftop units
-    initTabBlock(BlockHvacRtuHeater.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacRtuHeaterBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacRtuHeaterSilver.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacRtuCooler.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacRtuCoolerBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockHvacRtuCoolerSilver.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockHvacUnit("hvac_rtu_heater", BlockHvacUnit.Kind.RTU_HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_rtu_heater_black", BlockHvacUnit.Kind.RTU_HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_rtu_heater_silver", BlockHvacUnit.Kind.RTU_HEATER));
+    initTabBlock(new BlockHvacUnit("hvac_rtu_cooler", BlockHvacUnit.Kind.RTU_COOLER));
+    initTabBlock(new BlockHvacUnit("hvac_rtu_cooler_black", BlockHvacUnit.Kind.RTU_COOLER));
+    initTabBlock(new BlockHvacUnit("hvac_rtu_cooler_silver", BlockHvacUnit.Kind.RTU_COOLER));
     // Large packaged rooftop units, multi-block (gen_hvac_units.py --fragments)
     initTabBlock(new BlockHvacPackagedRtu("hvac_rtu_large")); // Large Rooftop Unit
     initTabBlock(new BlockHvacPackagedRtu("hvac_rtu_large_black")); // Large Rooftop Unit (Black)

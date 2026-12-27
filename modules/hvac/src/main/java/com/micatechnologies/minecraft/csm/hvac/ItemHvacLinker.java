@@ -1,8 +1,10 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
+import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockUnitPart;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import java.util.List;
+import net.minecraft.block.Block;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -58,17 +60,11 @@ public class ItemHvacLinker extends AbstractItem {
       return EnumActionResult.FAIL;
     }
     TileEntity te = worldIn.getTileEntity(pos);
-    if (te == null && worldIn.getBlockState(pos).getBlock() instanceof BlockHvacExhaustFanPart) {
-      // a lab exhaust fan's other cells: the fan is its master's
-      BlockPos master = BlockHvacLabExhaustFan.findMaster(worldIn, pos);
-      if (master != null) {
-        pos = master;
-        te = worldIn.getTileEntity(master);
-      }
-    } else if (te == null
-        && worldIn.getBlockState(pos).getBlock() instanceof BlockHvacPackagedRtuPart) {
-      // a large rooftop unit's other cells: the unit is its master's
-      BlockPos master = BlockHvacPackagedRtu.findMaster(worldIn, pos);
+    Block clicked = worldIn.getBlockState(pos).getBlock();
+    if (te == null && (clicked instanceof BlockHvacExhaustFanPart
+        || clicked instanceof BlockHvacPackagedRtuPart)) {
+      // another cell of a lab exhaust fan or a large rooftop unit: the device is its master's
+      BlockPos master = ((AbstractBlockUnitPart) clicked).findMaster(worldIn, pos);
       if (master != null) {
         pos = master;
         te = worldIn.getTileEntity(master);

@@ -41,6 +41,6 @@ public class CsmTabHvacHidden extends CsmTab {
     // --- gen_hvac_exhaust.py --fragments ---
     initTabBlock(new BlockHvacExhaustFanPart());
     // --- gen_hvac_units.py --fragments ---
-    initTabBlock(new BlockHvacPackagedRtuPart("hvac_rtu_large_part"));
+    initTabBlock(new BlockHvacPackagedRtuPart());
   }
 }

@@ -54,6 +54,23 @@ class HvacLinksTest {
   }
 
   @Test
+  void unitsAndFansSaveTheirEnergy() {
+    AbstractTileEntityHvacPowered[] from = {new TileEntityHvacHeater(),
+        new TileEntityHvacExhaustFan()};
+    AbstractTileEntityHvacPowered[] to = {new TileEntityHvacHeater(),
+        new TileEntityHvacExhaustFan()};
+    for (int i = 0; i < from.length; i++) {
+      assertEquals(100, from[i].receiveEnergy(250, true));
+      assertEquals(0, from[i].getEnergyStored(), "only asked");
+      assertEquals(100, from[i].receiveEnergy(250, false), "100 at a time");
+      NBTTagCompound saved = from[i].writeNBT(new NBTTagCompound());
+      assertEquals(100, saved.getInteger("energy"));
+      to[i].readNBT(saved);
+      assertEquals(100, to[i].getEnergyStored());
+    }
+  }
+
+  @Test
   void aPrimaryListsAndForgetsEveryKindOfDevice() {
     TileEntityHvacThermostat t = new TileEntityHvacThermostat();
     assertFalse(t.lists(DEVICE));

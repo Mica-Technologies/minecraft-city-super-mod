@@ -8,8 +8,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Configuration GUI for the HVAC thermostat. Shows a visual temperature gauge with the
- * comfort range highlighted, and explains the behavior clearly.
+ * Configuration GUI for the HVAC thermostat and the zone thermostat. Shows a visual temperature
+ * gauge with the comfort range highlighted, and the status of the system or the zone.
  */
 @SideOnly(Side.CLIENT)
 public class HvacThermostatGui extends GuiScreen {
@@ -31,12 +31,12 @@ public class HvacThermostatGui extends GuiScreen {
   private static final int COLOR_GAUGE_BG = 0xFF222222;
   private static final int COLOR_NEEDLE = 0xFFFFFFFF;
 
-  private final TileEntityHvacThermostat thermostat;
+  private final TileEntityHvacThermostatBase thermostat;
   private final BlockPos blockPos;
   private int guiLeft;
   private int guiTop;
 
-  public HvacThermostatGui(TileEntityHvacThermostat thermostat) {
+  public HvacThermostatGui(TileEntityHvacThermostatBase thermostat) {
     this.thermostat = thermostat;
     this.blockPos = thermostat.getPos();
   }
@@ -83,7 +83,8 @@ public class HvacThermostatGui extends GuiScreen {
     int cx = guiLeft + GUI_WIDTH / 2;
 
     // Title
-    drawCenteredString(fontRenderer, "HVAC Thermostat", cx, guiTop + 6, 0xFFFFFF);
+    drawCenteredString(fontRenderer, thermostat instanceof TileEntityHvacThermostat
+        ? "HVAC Thermostat" : "HVAC Zone Thermostat", cx, guiTop + 6, 0xFFFFFF);
 
     // Current temperature — large display
     float currentTemp = thermostat.getCurrentTemperature();
@@ -149,10 +150,20 @@ public class HvacThermostatGui extends GuiScreen {
     drawCenteredString(fontRenderer, highTarget + "\u00B0F", valueCenterX, maxY + 4, COLOR_HOT);
 
     // === Status ===
-    drawStatus(HvacStatusText.lines(thermostat, true, thermostat.getTotalUnitCount(),
-        thermostat.getLinkedZoneCount()), cx, guiTop + 134, guiTop + GUI_HEIGHT - 22);
+    drawStatus(statusLines(), cx, guiTop + 134, guiTop + GUI_HEIGHT - 22);
 
     super.drawScreen(mouseX, mouseY, partialTicks);
+  }
+
+  /** A primary thermostat's status counts its zones and their units, a zone's its own units. */
+  private java.util.List<HvacStatusText.Line> statusLines() {
+    if (thermostat instanceof TileEntityHvacThermostat) {
+      TileEntityHvacThermostat primary = (TileEntityHvacThermostat) thermostat;
+      return HvacStatusText.lines(primary, true, primary.getTotalUnitCount(),
+          primary.getLinkedZoneCount());
+    }
+    TileEntityHvacZoneThermostat zone = (TileEntityHvacZoneThermostat) thermostat;
+    return HvacStatusText.lines(zone, false, zone.getLinkedUnitCount(), 0);
   }
 
   /** Draws status lines from {@code top}, as many as fit above {@code bottom}. */

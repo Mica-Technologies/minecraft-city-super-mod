@@ -121,7 +121,9 @@ class ExhaustBlocksTest {
   void theLabFanFillsTwoByTwoByFiveAndEveryPartFindsItsMaster() {
     for (EnumFacing f : EnumFacing.HORIZONTALS) {
       BlockPos master = new BlockPos(10, 64, 10);
-      List<BlockPos> cells = BlockHvacLabExhaustFan.partCells(master, f);
+      IBlockState labState =
+          lab.getDefaultState().withProperty(BlockHvacLabExhaustFan.FACING, f);
+      List<BlockPos> cells = lab.unitCells(master, labState);
       assertEquals(19, cells.size());
       Set<BlockPos> all = new HashSet<>(cells);
       all.add(master);
@@ -136,16 +138,13 @@ class ExhaustBlocksTest {
       assertEquals(1, maxX - minX, "two wide facing " + f);
 
       Map<BlockPos, IBlockState> m = new HashMap<>();
-      m.put(master, lab.getDefaultState().withProperty(BlockHvacLabExhaustFan.FACING, f));
+      m.put(master, labState);
       for (int i = 0; i < cells.size(); i++) {
-        int[] c = BlockHvacLabExhaustFan.CELLS[i];
-        m.put(cells.get(i), part.getDefaultState().withProperty(BlockHvacExhaustFanPart.FACING, f)
-            .withProperty(BlockHvacExhaustFanPart.PIECE,
-                BlockHvacLabExhaustFan.pieceAt(c[0], c[1], c[2])));
+        m.put(cells.get(i), lab.unitPart(labState, i));
       }
       IBlockAccess w = world(m);
       for (BlockPos p : cells) {
-        assertEquals(master, BlockHvacLabExhaustFan.findMaster(w, p), p + " facing " + f);
+        assertEquals(master, part.findMaster(w, p), p + " facing " + f);
         assertNotNull(part.getBlockBoundingBox(m.get(p), w, p));
       }
       // the nozzle stands over the master: three drawing parts in its column
@@ -161,7 +160,7 @@ class ExhaustBlocksTest {
       assertEquals(3, drawing);
       // with the master gone a part is an orphan
       m.remove(master);
-      assertNull(BlockHvacLabExhaustFan.findMaster(world(m), cells.get(0)));
+      assertNull(part.findMaster(world(m), cells.get(0)));
     }
   }
 }

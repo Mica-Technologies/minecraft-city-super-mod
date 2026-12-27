@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.block.state.IBlockState;
@@ -105,8 +106,7 @@ public class TileEntityHvacThermostatRenderer
     World world = tileEntity.getWorld();
     IBlockState state = world.getBlockState(tileEntity.getPos());
 
-    if (!(state.getBlock() instanceof BlockHvacThermostat)
-        && !(state.getBlock() instanceof BlockHvacZoneThermostat)) {
+    if (!(state.getBlock() instanceof AbstractBlockHvacThermostat)) {
       return;
     }
 
@@ -193,20 +193,7 @@ public class TileEntityHvacThermostatRenderer
     GlStateManager.translate(x + 0.5, y + 0.5, z + 0.5);
 
     // Rotate to face the correct direction
-    switch (facing) {
-      case SOUTH:
-        GlStateManager.rotate(180, 0, 1, 0);
-        break;
-      case WEST:
-        GlStateManager.rotate(90, 0, 1, 0);
-        break;
-      case EAST:
-        GlStateManager.rotate(-90, 0, 1, 0);
-        break;
-      case NORTH:
-      default:
-        break;
-    }
+    GlStateManager.rotate(RotationUtils.getAngleFromNorth(facing), 0, 1, 0);
 
     // Flip 180 so text faces outward (toward the player) instead of into the wall
     GlStateManager.rotate(180, 0, 1, 0);

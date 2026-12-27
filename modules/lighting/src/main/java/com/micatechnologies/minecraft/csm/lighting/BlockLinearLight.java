@@ -60,28 +60,10 @@ public class BlockLinearLight extends AbstractBrightLight {
   private static final AxisAlignedBB BOX_HUNG = new AxisAlignedBB(6.5 / 16, 10 / 16.0, 0,
       9.5 / 16, 13 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockLinearLight(String registryName) {
-    this(initRegistryName(registryName), registryName);
-  }
-
-  private BlockLinearLight(Void ignored, String registryName) {
-    this.registryName = registryName;
+    super(registryName);
     setDefaultState(getDefaultState().withProperty(FRONT, false).withProperty(BACK, false)
         .withProperty(HUNG, false).withProperty(CABLE, false));
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

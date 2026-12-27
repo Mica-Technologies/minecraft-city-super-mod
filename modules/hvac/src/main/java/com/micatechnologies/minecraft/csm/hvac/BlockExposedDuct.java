@@ -51,40 +51,25 @@ public class BlockExposedDuct extends AbstractBlock implements ICsmPipe {
   public static final PropertyBool DOWN = PropertyBool.create("down");
   public static final PropertyBool ROD = PropertyBool.create("rod");
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final String kind;
   /** Half the cross-section across and up, in sixteenths. */
   private final double halfWide;
   private final double halfHigh;
 
   public BlockExposedDuct(String registryName) {
-    super(pending(registryName), SoundType.METAL, "pickaxe", 0, 1.5F, 6F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 1.5F, 6F, 0F, 0);
     this.kind = kindOf(registryName);
     this.halfWide = "pipe".equals(kind) ? 2 : 6;
     this.halfHigh = "pipe".equals(kind) ? 2 : "duct_rect".equals(kind) ? 4 : 6;
-    PENDING_REGISTRY_NAME.remove();
     setDefaultState(blockState.getBaseState().withProperty(AXIS, Axis.Z)
         .withProperty(NORTH, false).withProperty(EAST, false).withProperty(SOUTH, false)
         .withProperty(WEST, false).withProperty(UP, false).withProperty(DOWN, false)
         .withProperty(ROD, false));
   }
 
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
   private static String kindOf(String name) {
     return name.startsWith("duct_round") ? "duct_round"
         : name.startsWith("duct_rect") ? "duct_rect" : "pipe";
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull
