@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
+import net.minecraft.util.EnumFacing;
+
 /**
  * Utility class for providing a summary of sensor information for a
  * {@link TrafficSignalControllerCircuit}, including the cumulative count of waiting entities at all
@@ -706,6 +708,41 @@ public class TrafficSignalSensorSummary {
    */
   public int getNonProtectedTotalSouth() {
     return nonProtectedTotalSouth;
+  }
+
+  /** The vehicles waiting in the main zones of the sensors facing {@code direction}. */
+  int getStandard(EnumFacing direction) {
+    return byFacing(direction, standardEast, standardWest, standardNorth, standardSouth);
+  }
+
+  /** The vehicles waiting in the left turn zones of the sensors facing {@code direction}. */
+  int getLeft(EnumFacing direction) {
+    return byFacing(direction, leftEast, leftWest, leftNorth, leftSouth);
+  }
+
+  /** The vehicles waiting in the protected zones of the sensors facing {@code direction}. */
+  int getProtected(EnumFacing direction) {
+    return byFacing(direction, protectedEast, protectedWest, protectedNorth, protectedSouth);
+  }
+
+  /** The vehicles waiting in the right turn zones of the sensors facing {@code direction}. */
+  int getRight(EnumFacing direction) {
+    return byFacing(direction, rightEast, rightWest, rightNorth, rightSouth);
+  }
+
+  private static int byFacing(EnumFacing direction, int east, int west, int north, int south) {
+    switch (direction) {
+      case EAST:
+        return east;
+      case WEST:
+        return west;
+      case NORTH:
+        return north;
+      case SOUTH:
+        return south;
+      default:
+        return 0;
+    }
   }
 
   // endregion

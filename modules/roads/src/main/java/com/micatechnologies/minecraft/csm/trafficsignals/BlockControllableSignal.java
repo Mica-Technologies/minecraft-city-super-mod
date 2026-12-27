@@ -35,7 +35,6 @@ import net.minecraft.world.World;
  */
 public class BlockControllableSignal extends AbstractBlockControllableSignalHead {
 
-  final String registryName;
   final SIGNAL_SIDE signalSide;
   final boolean flash;
   final Supplier<TrafficSignalSectionInfo[]> sectionInfoSupplier;
@@ -52,16 +51,8 @@ public class BlockControllableSignal extends AbstractBlockControllableSignalHead
   final boolean addon;
   final boolean allowsHorizontalFlip;
 
-  /**
-   * ThreadLocal used to pass the registry name to the superclass constructor. The AbstractBlock
-   * constructor calls getBlockRegistryName() before subclass fields are initialized, so we
-   * store the name here before calling super() and read it in getBlockRegistryName().
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
   BlockControllableSignal(Builder builder) {
-    super(initRegistryName(builder));
-    this.registryName = builder.registryName;
+    super(builder.registryName, Material.ROCK);
     this.signalSide = builder.signalSide;
     this.flash = builder.flash;
     this.sectionInfoSupplier = builder.sectionInfoSupplier;
@@ -81,11 +72,6 @@ public class BlockControllableSignal extends AbstractBlockControllableSignalHead
     // their adjacent main signal. Otherwise honor the builder's explicit choice.
     this.allowsHorizontalFlip = builder.allowsHorizontalFlip && !builder.horizontal
         && !builder.addon;
-  }
-
-  private static Material initRegistryName(Builder builder) {
-    PENDING_REGISTRY_NAME.set(builder.registryName);
-    return Material.ROCK;
   }
 
   /**
@@ -119,15 +105,6 @@ public class BlockControllableSignal extends AbstractBlockControllableSignalHead
       return this == FLASHING_GREEN && isClearance(colorState)
           && bulbColor == TrafficSignalBulbColor.GREEN;
     }
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    // During super() construction, registryName is still null — read from ThreadLocal
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING_REGISTRY_NAME.get();
   }
 
   @Override

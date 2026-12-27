@@ -67,24 +67,15 @@ public class BlockTrafficSignalControllerPole extends BlockTrafficSignalControll
   /** What the cabinet is mounted on, from the block behind it (actual state only). */
   public static final PropertyEnum<Mount> MOUNT = PropertyEnum.create("mount", Mount.class);
 
+  /** How far down a pole the power lookup walks to find its foot. */
+  static final int MAX_POLE_WALK = 32;
+
   /**
    * The cabinet, its rain cap and the rails or arms up to the back of its cell, facing north
    * (from {@code gen_pole_controller.py}).
    */
-  /** How far down a pole the power lookup walks to find its foot. */
-  static final int MAX_POLE_WALK = 32;
-
   private static final AxisAlignedBB NORTH_BOUNDING_BOX =
       new AxisAlignedBB(2.6 / 16.0, 0.5 / 16.0, 7.4 / 16.0, 13.4 / 16.0, 1.0, 1.0);
-
-  /**
-   * Carries the registry name past {@code super()}: {@link #getBlockRegistryName()} is called
-   * from the superclass constructor, before this class's fields exist. Same trick as
-   * {@code BlockTrafficPolePedestal}.
-   */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
 
   /**
    * A pole-mounted controller cabinet.
@@ -92,24 +83,9 @@ public class BlockTrafficSignalControllerPole extends BlockTrafficSignalControll
    * @param registryName the block's registry name ({@code signalcontroller_pole_<colour>})
    */
   public BlockTrafficSignalControllerPole(String registryName) {
-    super(stash(registryName), SoundType.METAL, 0);
-    this.registryName = registryName;
-    PENDING.remove();
+    super(registryName, Material.IRON, SoundType.METAL, 0);
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(POWERED, false).withProperty(MOUNT, Mount.WALL));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return PENDING.get();
   }
 
   // --- state ---------------------------------------------------------------------------------

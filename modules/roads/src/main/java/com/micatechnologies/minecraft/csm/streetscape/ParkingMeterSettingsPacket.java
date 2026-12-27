@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * A meter's settings from its owner's screen. The server checks the sender may change them and
@@ -10,9 +10,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @version 1.0
  */
-public class ParkingMeterSettingsPacket implements IMessage {
+public class ParkingMeterSettingsPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int emeraldsPerBlock;
   private int minutesPerBlock;
   private int maxMinutes;
@@ -25,7 +24,7 @@ public class ParkingMeterSettingsPacket implements IMessage {
 
   public ParkingMeterSettingsPacket(BlockPos pos, int emeraldsPerBlock, int minutesPerBlock,
       int maxMinutes, double moneyPerBlock, boolean collect, int spaces) {
-    this.pos = pos;
+    super(pos);
     this.emeraldsPerBlock = emeraldsPerBlock;
     this.minutesPerBlock = minutesPerBlock;
     this.maxMinutes = maxMinutes;
@@ -36,7 +35,7 @@ public class ParkingMeterSettingsPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     emeraldsPerBlock = buf.readInt();
     minutesPerBlock = buf.readInt();
     maxMinutes = buf.readInt();
@@ -47,17 +46,13 @@ public class ParkingMeterSettingsPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(emeraldsPerBlock);
     buf.writeInt(minutesPerBlock);
     buf.writeInt(maxMinutes);
     buf.writeDouble(moneyPerBlock);
     buf.writeBoolean(collect);
     buf.writeByte(spaces);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getEmeraldsPerBlock() {

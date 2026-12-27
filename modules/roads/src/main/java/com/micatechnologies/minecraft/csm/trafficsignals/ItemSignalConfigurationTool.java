@@ -8,7 +8,7 @@ import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPSEuro;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlockTrafficSignalAPSEuro;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
 import java.util.List;
 import net.minecraft.block.Block;
@@ -155,7 +155,7 @@ public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSig
       // In sign plate mode, move a US push button on to its next sign plate
       else if (mode == ItemSignalConfigurationToolMode.CHANGE_APS_SIGN_PLATE) {
         if (clickedBlock instanceof AbstractBlockTrafficSignalAPS
-            && !(clickedBlock instanceof AbstractBlockTrafficSignalAPSEuro)) {
+            && !(clickedBlock instanceof BlockTrafficSignalAPSEuro)) {
           PushButtonPlate plate =
               AbstractBlockTrafficSignalAPS.cyclePlate(worldIn, pos, state);
           if (plate != null) {
@@ -195,234 +195,16 @@ public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSig
           result = EnumActionResult.PASS;
         }
       }
-      // If in toggle controller nightly flash setting mode, toggle controller nightly flash
-      // setting if clicked
+      // If in a mode that changes one of the controller's settings, move the setting on if clicked
       // block is a controller
-      else if (mode == ItemSignalConfigurationToolMode.TOGGLE_CONTROLLER_NIGHTLY_FLASH_SETTING) {
+      else if (getControllerSetting(mode) != null) {
         TileEntity tileEntity = worldIn.getTileEntity(pos);
         if (tileEntity instanceof TileEntityTrafficSignalController) {
-          // Invert nighttime flash setting on controller
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean newSetting = !tileEntityTrafficSignalController.getNightlyFallbackToFlashMode();
-          tileEntityTrafficSignalController.setNightlyFallbackToFlashMode(newSetting);
-
-          // Notify player
+          SignalControllerConfigAction setting = getControllerSetting(mode);
+          // A typed time that is not in the list goes on to the second value, as if from the first
+          String newValue = setting.step((TileEntityTrafficSignalController) tileEntity, 1);
           player.sendMessage(new TextComponentString(
-              "Set traffic signal controller nightly flash setting to " + newSetting));
-
-          // Mark result as success
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in toggle controller power loss flash setting mode, toggle controller power loss
-      // flash setting if
-      // clicked block is a controller
-      else if (mode == ItemSignalConfigurationToolMode.TOGGLE_CONTROLLER_POWER_LOSS_FLASH_SETTING) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          // Invert power loss flash setting on controller
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean newSetting = !tileEntityTrafficSignalController.getPowerLossFallbackToFlashMode();
-          tileEntityTrafficSignalController.setPowerLossFallbackToFlashMode(newSetting);
-
-          // Notify player
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller power loss flash setting to " + newSetting));
-
-          // Mark result as success
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in toggle controller overlap pedestrian signals setting mode, toggle controller
-      // overlap pedestrian
-      // signals setting if clicked block is a controller
-      else if (mode
-          == ItemSignalConfigurationToolMode.TOGGLE_CONTROLLER_OVERLAP_PEDESTRIAN_SIGNALS_SETTING) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          // Invert overlap pedestrian signals setting on controller
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean newSetting = !tileEntityTrafficSignalController.getOverlapPedestrianSignals();
-          tileEntityTrafficSignalController.setOverlapPedestrianSignals(newSetting);
-
-          // Notify player
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller overlap pedestrian signals setting to " + newSetting));
-
-          // Mark result as success
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller LPI setting mode, cycle through LPI values if clicked block is a
-      // controller
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_LPI_SETTING) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-
-          long[] lpiOptions = {0, 20, 40, 60, 100, 140};
-          String[] lpiLabels = {"0s (Disabled)", "1s", "2s", "3s", "5s", "7s"};
-          int nextIndex = findNextIndex(lpiOptions,
-              tileEntityTrafficSignalController.getLeadPedestrianIntervalTime());
-          tileEntityTrafficSignalController.setLeadPedestrianIntervalTime(lpiOptions[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller lead pedestrian interval to "
-                  + lpiLabels[nextIndex]));
-
-          // Mark result as success
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller yellow time mode, cycle through yellow time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_YELLOW_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {40, 60, 80, 100, 120};
-          String[] labels = {"2s", "3s", "4s", "5s", "6s"};
-          int nextIndex = findNextIndex(options, controller.getYellowTime());
-          controller.setYellowTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller yellow time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller all red time mode, cycle through all red time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_ALL_RED_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {0, 20, 40, 60, 80};
-          String[] labels = {"0s", "1s", "2s", "3s", "4s"};
-          int nextIndex = findNextIndex(options, controller.getAllRedTime());
-          controller.setAllRedTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller all red time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller flash don't walk time mode, cycle through ped clearance time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_FLASH_DONT_WALK_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {140, 200, 300, 400, 600};
-          String[] labels = {"7s", "10s", "15s", "20s", "30s"};
-          int nextIndex = findNextIndex(options, controller.getFlashDontWalkTime());
-          controller.setFlashDontWalkTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller ped clearance time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller dedicated ped signal time mode, cycle through ped signal time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_DEDICATED_PED_SIGNAL_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {140, 160, 200, 300, 400};
-          String[] labels = {"7s", "8s", "10s", "15s", "20s"};
-          int nextIndex = findNextIndex(options, controller.getDedicatedPedSignalTime());
-          controller.setDedicatedPedSignalTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller ped signal time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller min green time mode, cycle through min green time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_MIN_GREEN_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {100, 140, 200, 300, 400, 500};
-          String[] labels = {"5s", "7s", "10s", "15s", "20s", "25s"};
-          int nextIndex = findNextIndex(options, controller.getMinGreenTime());
-          controller.setMinGreenTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller min green time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller max green time mode, cycle through max green time values
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_MAX_GREEN_TIME) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {600, 900, 1000, 1200, 1400, 1600, 1800};
-          String[] labels = {"30s", "45s", "50s", "60s", "70s", "80s", "90s"};
-          int nextIndex = findNextIndex(options, controller.getMaxGreenTime());
-          controller.setMaxGreenTime(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller max green time to " + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller min green time secondary mode
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_MIN_GREEN_TIME_SECONDARY) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {100, 140, 200, 300, 400, 500};
-          String[] labels = {"5s", "7s", "10s", "15s", "20s", "25s"};
-          int nextIndex = findNextIndex(options, controller.getMinGreenTimeSecondary());
-          controller.setMinGreenTimeSecondary(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller min green time (secondary) to "
-                  + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller max green time secondary mode
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_MAX_GREEN_TIME_SECONDARY) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          long[] options = {600, 900, 1000, 1200, 1400, 1600, 1800};
-          String[] labels = {"30s", "45s", "50s", "60s", "70s", "80s", "90s"};
-          int nextIndex = findNextIndex(options, controller.getMaxGreenTimeSecondary());
-          controller.setMaxGreenTimeSecondary(options[nextIndex]);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller max green time (secondary) to "
-                  + labels[nextIndex]));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in toggle controller all red flash mode, toggle all red flash setting
-      else if (mode == ItemSignalConfigurationToolMode.TOGGLE_CONTROLLER_ALL_RED_FLASH) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean newSetting = !controller.getAllRedFlash();
-          controller.setAllRedFlash(newSetting);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller all red flash to " + newSetting));
-          result = EnumActionResult.PASS;
-        }
-      }
-      // If in cycle controller ramp meter night mode, cycle through Green/Flash/Off
-      else if (mode == ItemSignalConfigurationToolMode.CYCLE_CONTROLLER_RAMP_METER_NIGHT_MODE) {
-        TileEntity tileEntity = worldIn.getTileEntity(pos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController controller
-              = (TileEntityTrafficSignalController) tileEntity;
-          int newMode = (controller.getRampMeterNightMode() + 1) % 3;
-          controller.setRampMeterNightMode(newMode);
-          player.sendMessage(new TextComponentString(
-              "Set traffic signal controller ramp meter night mode to "
-                  + controller.getRampMeterNightModeName()));
+              "Set traffic signal controller " + setting.getToolName() + " to " + newValue));
           result = EnumActionResult.PASS;
         }
       }
@@ -587,7 +369,7 @@ public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSig
         // street-name plate opens its name editor here, so a name can be changed without
         // cycling the plate round
         if (clickedBlock instanceof AbstractBlockTrafficSignalAPS
-            && !(clickedBlock instanceof AbstractBlockTrafficSignalAPSEuro)
+            && !(clickedBlock instanceof BlockTrafficSignalAPSEuro)
             && player instanceof EntityPlayerMP
             && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
           TileEntity te = worldIn.getTileEntity(pos);
@@ -640,18 +422,45 @@ public class ItemSignalConfigurationTool extends AbstractItem implements ICsmSig
   }
 
   /**
-   * Finds the current value in the options array and returns the next index (wrapping around). If
-   * the current value is not found, returns 0.
+   * The controller setting a mode of the tool changes.
+   *
+   * @param mode the tool's mode
+   *
+   * @return the setting, or {@code null} if the mode does something else
    */
-  private static int findNextIndex(long[] options, long currentValue) {
-    int currentIndex = 0;
-    for (int i = 0; i < options.length; i++) {
-      if (options[i] == currentValue) {
-        currentIndex = i;
-        break;
-      }
+  static SignalControllerConfigAction getControllerSetting(ItemSignalConfigurationToolMode mode) {
+    switch (mode) {
+      case TOGGLE_CONTROLLER_NIGHTLY_FLASH_SETTING:
+        return SignalControllerConfigAction.TOGGLE_NIGHTLY_FLASH;
+      case TOGGLE_CONTROLLER_POWER_LOSS_FLASH_SETTING:
+        return SignalControllerConfigAction.TOGGLE_POWER_LOSS_FLASH;
+      case TOGGLE_CONTROLLER_OVERLAP_PEDESTRIAN_SIGNALS_SETTING:
+        return SignalControllerConfigAction.TOGGLE_OVERLAP_PED_SIGNALS;
+      case CYCLE_CONTROLLER_LPI_SETTING:
+        return SignalControllerConfigAction.CYCLE_LPI_TIME;
+      case CYCLE_CONTROLLER_YELLOW_TIME:
+        return SignalControllerConfigAction.CYCLE_YELLOW_TIME;
+      case CYCLE_CONTROLLER_ALL_RED_TIME:
+        return SignalControllerConfigAction.CYCLE_ALL_RED_TIME;
+      case CYCLE_CONTROLLER_FLASH_DONT_WALK_TIME:
+        return SignalControllerConfigAction.CYCLE_FLASH_DONT_WALK_TIME;
+      case CYCLE_CONTROLLER_DEDICATED_PED_SIGNAL_TIME:
+        return SignalControllerConfigAction.CYCLE_DEDICATED_PED_SIGNAL_TIME;
+      case CYCLE_CONTROLLER_MIN_GREEN_TIME:
+        return SignalControllerConfigAction.CYCLE_MIN_GREEN_TIME;
+      case CYCLE_CONTROLLER_MAX_GREEN_TIME:
+        return SignalControllerConfigAction.CYCLE_MAX_GREEN_TIME;
+      case CYCLE_CONTROLLER_MIN_GREEN_TIME_SECONDARY:
+        return SignalControllerConfigAction.CYCLE_MIN_GREEN_TIME_SECONDARY;
+      case CYCLE_CONTROLLER_MAX_GREEN_TIME_SECONDARY:
+        return SignalControllerConfigAction.CYCLE_MAX_GREEN_TIME_SECONDARY;
+      case TOGGLE_CONTROLLER_ALL_RED_FLASH:
+        return SignalControllerConfigAction.TOGGLE_ALL_RED_FLASH;
+      case CYCLE_CONTROLLER_RAMP_METER_NIGHT_MODE:
+        return SignalControllerConfigAction.CYCLE_RAMP_METER_NIGHT_MODE;
+      default:
+        return null;
     }
-    return (currentIndex + 1) % options.length;
   }
 
   @Override

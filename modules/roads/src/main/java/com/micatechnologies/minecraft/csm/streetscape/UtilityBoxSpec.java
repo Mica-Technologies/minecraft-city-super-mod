@@ -130,9 +130,14 @@ public final class UtilityBoxSpec {
 
   /** The part of the unit's box inside the root cell, facing north. */
   public AxisAlignedBB getRootCellBoxNorth() {
-    return new AxisAlignedBB(Math.max(0, unitBox.minX), Math.max(0, unitBox.minY),
-        Math.max(0, unitBox.minZ), Math.min(1, unitBox.maxX), Math.min(1, unitBox.maxY),
-        Math.min(1, unitBox.maxZ));
+    return clipToCell(unitBox);
+  }
+
+  /** The part of a box inside the cell it is relative to. */
+  static AxisAlignedBB clipToCell(AxisAlignedBB box) {
+    return new AxisAlignedBB(Math.max(0, box.minX), Math.max(0, box.minY),
+        Math.max(0, box.minZ), Math.min(1, box.maxX), Math.min(1, box.maxY),
+        Math.min(1, box.maxZ));
   }
 
   /**

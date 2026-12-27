@@ -231,223 +231,37 @@ public class TrafficSignalPhases {
       TrafficSignalProgrammedPhasePlan programmedPhasePlan) {
     // Create a new TrafficSignalPhase array
     phases = new TrafficSignalPhase[PHASE_INDEX_COUNT];
+    List<TrafficSignalControllerCircuit> circuits = trafficSignalControllerCircuits.getCircuits();
 
-    // Create a new TrafficSignalPhase object for off phase
-    TrafficSignalPhase offPhase = new TrafficSignalPhase(TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
-        null,
-        TrafficSignalPhaseApplicability.NO_POWER);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      offPhase.addOffSignals(circuit.getFlashingLeftSignals());
-      offPhase.addOffSignals(circuit.getFlashingRightSignals());
-      offPhase.addOffSignals(circuit.getLeftSignals());
-      offPhase.addOffSignals(circuit.getRightSignals());
-      offPhase.addOffSignals(circuit.getThroughSignals());
-      offPhase.addOffSignals(circuit.getProtectedSignals());
-      offPhase.addOffSignals(circuit.getPedestrianSignals());
-      offPhase.addOffSignals(circuit.getBeaconSignals());
-      offPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      offPhase.addOffSignals(circuit.getPedestrianAccessorySignals());
-      offPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      offPhase.addOffSignals(circuit.getQueueJumpSignals());
-    }
-    phases[PHASE_INDEX_OFF] = offPhase;
+    phases[PHASE_INDEX_OFF] =
+        uniformPhase(circuits, TrafficSignalPhaseApplicability.NO_POWER, OFF);
+    phases[PHASE_INDEX_ALL_RED] =
+        uniformPhase(circuits, TrafficSignalPhaseApplicability.ALL_RED, RED);
 
-    // Create a new TrafficSignalPhase object for first flash phase
-    TrafficSignalPhase flashPhase1 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.NONE);
-    int circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      // First circuit should flash yellow, even circuits should be off, odd circuits should
-      // flash red
-      if (circuitIndex == 1) {
-        // Check if circuit has protected signals
-        boolean hasProtectedSignals = circuit.getProtectedSignals().size() > 0;
-
-        // Get should flash filtered signal lists
-        Tuple<List<BlockPos>, List<BlockPos>> flashingLeftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> flashingRightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> leftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> rightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> throughSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getThroughSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> protectedSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getProtectedSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> pedestrianBeaconSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getPedestrianBeaconSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> beaconSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getBeaconSignals());
-        flashPhase1.addRedSignals(flashingLeftSignals.getFirst());
-        flashPhase1.addOffSignals(flashingLeftSignals.getSecond());
-        flashPhase1.addRedSignals(leftSignals.getFirst());
-        flashPhase1.addOffSignals(leftSignals.getSecond());
-        flashPhase1.addYellowSignals(throughSignals.getFirst());
-        flashPhase1.addOffSignals(throughSignals.getSecond());
-        flashPhase1.addYellowSignals(pedestrianBeaconSignals.getFirst());
-        flashPhase1.addOffSignals(pedestrianBeaconSignals.getSecond());
-        flashPhase1.addYellowSignals(beaconSignals.getFirst());
-        flashPhase1.addOffSignals(beaconSignals.getSecond());
-        flashPhase1.addOffSignals(circuit.getPedestrianSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianAccessorySignals());
-        flashPhase1.addOffSignals(circuit.getNoTurnBlankoutSignals());
-        flashPhase1.addOffSignals(circuit.getQueueJumpSignals());
-        if (hasProtectedSignals) {
-          flashPhase1.addRedSignals(flashingRightSignals.getFirst());
-          flashPhase1.addOffSignals(flashingRightSignals.getSecond());
-          flashPhase1.addRedSignals(rightSignals.getFirst());
-          flashPhase1.addOffSignals(rightSignals.getSecond());
-          flashPhase1.addYellowSignals(protectedSignals.getFirst());
-          flashPhase1.addOffSignals(protectedSignals.getSecond());
-        } else {
-          flashPhase1.addYellowSignals(flashingRightSignals.getFirst());
-          flashPhase1.addOffSignals(flashingRightSignals.getSecond());
-          flashPhase1.addYellowSignals(rightSignals.getFirst());
-          flashPhase1.addOffSignals(rightSignals.getSecond());
-          flashPhase1.addRedSignals(protectedSignals.getFirst());
-          flashPhase1.addOffSignals(protectedSignals.getSecond());
-        }
-      } else if (circuitIndex % 2 == 0) {
-        flashPhase1.addOffSignals(circuit.getFlashingLeftSignals());
-        flashPhase1.addOffSignals(circuit.getFlashingRightSignals());
-        flashPhase1.addOffSignals(circuit.getLeftSignals());
-        flashPhase1.addOffSignals(circuit.getRightSignals());
-        flashPhase1.addOffSignals(circuit.getThroughSignals());
-        flashPhase1.addOffSignals(circuit.getProtectedSignals());
-        // Beacons: YELLOW even when this circuit's other signals are off — renderer flashes them
-        flashPhase1.addYellowSignals(circuit.getBeaconSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianBeaconSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianAccessorySignals());
-        flashPhase1.addOffSignals(circuit.getNoTurnBlankoutSignals());
-        flashPhase1.addOffSignals(circuit.getQueueJumpSignals());
+    // Flash and fault flash: odd circuits are lit in the first half and even ones in the second.
+    // The first circuit is the main road and flashes yellow, the others red; a fault is all red.
+    TrafficSignalPhase flash1 = newPhase(TrafficSignalPhaseApplicability.NONE);
+    TrafficSignalPhase flash2 = newPhase(TrafficSignalPhaseApplicability.NONE);
+    TrafficSignalPhase fault1 = newPhase(TrafficSignalPhaseApplicability.NONE);
+    TrafficSignalPhase fault2 = newPhase(TrafficSignalPhaseApplicability.NONE);
+    for (int i = 0; i < circuits.size(); i++) {
+      TrafficSignalControllerCircuit circuit = circuits.get(i);
+      boolean odd = i % 2 == 0;
+      if (i == 0) {
+        addMainRoadFlash(world, flash1, circuit);
       } else {
-        // Get should flash filtered signal lists
-        Tuple<List<BlockPos>, List<BlockPos>> flashingLeftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> flashingRightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> leftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> rightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> throughSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getThroughSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> protectedSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getProtectedSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> pedestrianBeaconSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getPedestrianBeaconSignals());
-        flashPhase1.addRedSignals(flashingLeftSignals.getFirst());
-        flashPhase1.addOffSignals(flashingLeftSignals.getSecond());
-        flashPhase1.addRedSignals(flashingRightSignals.getFirst());
-        flashPhase1.addOffSignals(flashingRightSignals.getSecond());
-        flashPhase1.addRedSignals(leftSignals.getFirst());
-        flashPhase1.addOffSignals(leftSignals.getSecond());
-        flashPhase1.addRedSignals(rightSignals.getFirst());
-        flashPhase1.addOffSignals(rightSignals.getSecond());
-        flashPhase1.addRedSignals(throughSignals.getFirst());
-        flashPhase1.addOffSignals(throughSignals.getSecond());
-        flashPhase1.addRedSignals(protectedSignals.getFirst());
-        flashPhase1.addOffSignals(protectedSignals.getSecond());
-        flashPhase1.addRedSignals(pedestrianBeaconSignals.getFirst());
-        flashPhase1.addOffSignals(pedestrianBeaconSignals.getSecond());
-        // Beacons: set to YELLOW (solid on) in flash mode — the TESR renderer handles
-        // visual flashing via bulbFlashing in the signal head's default section infos.
-        // Setting them to alternating RED/OFF here would double-flash with the renderer.
-        flashPhase1.addYellowSignals(circuit.getBeaconSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianSignals());
-        flashPhase1.addOffSignals(circuit.getPedestrianAccessorySignals());
-        flashPhase1.addOffSignals(circuit.getNoTurnBlankoutSignals());
-        flashPhase1.addOffSignals(circuit.getQueueJumpSignals());
+        addRedFlash(world, odd ? flash1 : flash2, circuit);
       }
-      circuitIndex++;
+      addDarkFlash(odd ? flash2 : flash1, circuit);
+      addHeadsAndBeacons(odd ? fault1 : fault2, circuit, RED);
+      addPedestrianSideOff(odd ? fault1 : fault2, circuit);
+      addHeadsAndBeacons(odd ? fault2 : fault1, circuit, OFF);
+      addPedestrianSideOff(odd ? fault2 : fault1, circuit);
     }
-    phases[PHASE_INDEX_FLASH_1] = flashPhase1;
-
-    // Create a new TrafficSignalPhase object for second flash phase
-    TrafficSignalPhase flashPhase2 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.NONE);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      // Odd circuits should be off, even circuits should flash red
-      if (circuitIndex % 2 == 0) {
-        // Get should flash filtered signal lists
-        Tuple<List<BlockPos>, List<BlockPos>> flashingLeftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> flashingRightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getFlashingRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> leftSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getLeftSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> rightSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getRightSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> throughSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getThroughSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> protectedSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getProtectedSignals());
-        Tuple<List<BlockPos>, List<BlockPos>> pedestrianBeaconSignals
-            = TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world,
-            circuit.getPedestrianBeaconSignals());
-        flashPhase2.addRedSignals(flashingLeftSignals.getFirst());
-        flashPhase2.addOffSignals(flashingLeftSignals.getSecond());
-        flashPhase2.addRedSignals(flashingRightSignals.getFirst());
-        flashPhase2.addOffSignals(flashingRightSignals.getSecond());
-        flashPhase2.addRedSignals(leftSignals.getFirst());
-        flashPhase2.addOffSignals(leftSignals.getSecond());
-        flashPhase2.addRedSignals(rightSignals.getFirst());
-        flashPhase2.addOffSignals(rightSignals.getSecond());
-        flashPhase2.addRedSignals(throughSignals.getFirst());
-        flashPhase2.addOffSignals(throughSignals.getSecond());
-        flashPhase2.addRedSignals(protectedSignals.getFirst());
-        flashPhase2.addOffSignals(protectedSignals.getSecond());
-        flashPhase2.addRedSignals(pedestrianBeaconSignals.getFirst());
-        flashPhase2.addOffSignals(pedestrianBeaconSignals.getSecond());
-        // Beacons: set to YELLOW (solid on) — renderer handles visual flashing
-        flashPhase2.addYellowSignals(circuit.getBeaconSignals());
-        flashPhase2.addOffSignals(circuit.getPedestrianSignals());
-        flashPhase2.addOffSignals(circuit.getPedestrianAccessorySignals());
-        flashPhase2.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      } else {
-        flashPhase2.addOffSignals(circuit.getFlashingLeftSignals());
-        flashPhase2.addOffSignals(circuit.getFlashingRightSignals());
-        flashPhase2.addOffSignals(circuit.getLeftSignals());
-        flashPhase2.addOffSignals(circuit.getRightSignals());
-        flashPhase2.addOffSignals(circuit.getThroughSignals());
-        flashPhase2.addOffSignals(circuit.getProtectedSignals());
-        // Beacons: YELLOW even when this circuit's other signals are off — renderer flashes them
-        flashPhase2.addYellowSignals(circuit.getBeaconSignals());
-        flashPhase2.addOffSignals(circuit.getPedestrianBeaconSignals());
-        flashPhase2.addOffSignals(circuit.getPedestrianSignals());
-        flashPhase2.addOffSignals(circuit.getPedestrianAccessorySignals());
-        flashPhase2.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_FLASH_2] = flashPhase2;
+    phases[PHASE_INDEX_FLASH_1] = flash1;
+    phases[PHASE_INDEX_FLASH_2] = flash2;
+    phases[PHASE_INDEX_FAULT_1] = fault1;
+    phases[PHASE_INDEX_FAULT_2] = fault2;
 
     // ADVANCED (ASC-3) programmed flash: when the phase map carries FLSH overrides, they replace
     // the circuit-ordinal flash phases built above. The phase indices are unchanged, so the ticker
@@ -459,78 +273,6 @@ public class TrafficSignalPhases {
       phases[PHASE_INDEX_FLASH_2] = programmedFlash[1];
     }
 
-    // Create a new TrafficSignalPhase object for first fault phase
-    TrafficSignalPhase faultPhase1 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.NONE);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      // Even circuits should be off, odd circuits should flash red
-      if (circuitIndex % 2 == 0) {
-        faultPhase1.addOffSignals(circuit.getFlashingLeftSignals());
-        faultPhase1.addOffSignals(circuit.getFlashingRightSignals());
-        faultPhase1.addOffSignals(circuit.getLeftSignals());
-        faultPhase1.addOffSignals(circuit.getRightSignals());
-        faultPhase1.addOffSignals(circuit.getThroughSignals());
-        faultPhase1.addOffSignals(circuit.getProtectedSignals());
-        faultPhase1.addOffSignals(circuit.getBeaconSignals());
-        faultPhase1.addOffSignals(circuit.getPedestrianBeaconSignals());
-        faultPhase1.addOffSignals(circuit.getPedestrianSignals());
-        faultPhase1.addOffSignals(circuit.getPedestrianAccessorySignals());
-        faultPhase1.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      } else {
-        faultPhase1.addRedSignals(circuit.getFlashingLeftSignals());
-        faultPhase1.addRedSignals(circuit.getFlashingRightSignals());
-        faultPhase1.addRedSignals(circuit.getLeftSignals());
-        faultPhase1.addRedSignals(circuit.getRightSignals());
-        faultPhase1.addRedSignals(circuit.getThroughSignals());
-        faultPhase1.addRedSignals(circuit.getProtectedSignals());
-        faultPhase1.addRedSignals(circuit.getBeaconSignals());
-        faultPhase1.addRedSignals(circuit.getPedestrianBeaconSignals());
-        faultPhase1.addOffSignals(circuit.getPedestrianSignals());
-        faultPhase1.addOffSignals(circuit.getPedestrianAccessorySignals());
-        faultPhase1.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_FAULT_1] = faultPhase1;
-
-    // Create a new TrafficSignalPhase object for second flash phase
-    TrafficSignalPhase faultPhase2 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.NONE);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      // Odd circuits should be off, even circuits should flash red
-      if (circuitIndex % 2 == 0) {
-        faultPhase2.addRedSignals(circuit.getFlashingLeftSignals());
-        faultPhase2.addRedSignals(circuit.getFlashingRightSignals());
-        faultPhase2.addRedSignals(circuit.getLeftSignals());
-        faultPhase2.addRedSignals(circuit.getRightSignals());
-        faultPhase2.addRedSignals(circuit.getThroughSignals());
-        faultPhase2.addRedSignals(circuit.getProtectedSignals());
-        faultPhase2.addRedSignals(circuit.getBeaconSignals());
-        faultPhase2.addRedSignals(circuit.getPedestrianBeaconSignals());
-        faultPhase2.addOffSignals(circuit.getPedestrianSignals());
-        faultPhase2.addOffSignals(circuit.getPedestrianAccessorySignals());
-        faultPhase2.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      } else {
-        faultPhase2.addOffSignals(circuit.getFlashingLeftSignals());
-        faultPhase2.addOffSignals(circuit.getFlashingRightSignals());
-        faultPhase2.addOffSignals(circuit.getLeftSignals());
-        faultPhase2.addOffSignals(circuit.getRightSignals());
-        faultPhase2.addOffSignals(circuit.getThroughSignals());
-        faultPhase2.addOffSignals(circuit.getProtectedSignals());
-        faultPhase2.addOffSignals(circuit.getBeaconSignals());
-        faultPhase2.addOffSignals(circuit.getPedestrianBeaconSignals());
-        faultPhase2.addOffSignals(circuit.getPedestrianSignals());
-        faultPhase2.addOffSignals(circuit.getPedestrianAccessorySignals());
-        faultPhase2.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_FAULT_2] = faultPhase2;
-
     // Flash and fault flash alternate their two halves every half second, which is how the heads
     // flash. A flash-on-call beacon flashes by itself, in its animated texture, so switching it
     // with the heads cost a block update per flash and cut its own sequence in half. Hold it lit
@@ -541,104 +283,16 @@ public class TrafficSignalPhases {
     holdFlashOnCallBeaconsLit(world, trafficSignalControllerCircuits,
         phases[PHASE_INDEX_FAULT_1], phases[PHASE_INDEX_FAULT_2]);
 
-    // Create a new TrafficSignalPhase object for all red phase
-    TrafficSignalPhase allRedPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.ALL_RED);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      allRedPhase.addRedSignals(circuit.getFlashingLeftSignals());
-      allRedPhase.addRedSignals(circuit.getFlashingRightSignals());
-      allRedPhase.addRedSignals(circuit.getLeftSignals());
-      allRedPhase.addRedSignals(circuit.getRightSignals());
-      allRedPhase.addRedSignals(circuit.getThroughSignals());
-      allRedPhase.addRedSignals(circuit.getProtectedSignals());
-      allRedPhase.addRedSignals(circuit.getBeaconSignals());
-      allRedPhase.addRedSignals(circuit.getPedestrianBeaconSignals());
-      allRedPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-      allRedPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-      allRedPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-    }
-    phases[PHASE_INDEX_ALL_RED] = allRedPhase;
-
-    // Create a new TrafficSignalPhase object for ramp meter disabled phase
-    TrafficSignalPhase rampMeterDisabledPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
-        null,
-        TrafficSignalPhaseApplicability.RAMP_METER_DISABLED);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      rampMeterDisabledPhase.addOffSignals(circuit.getFlashingLeftSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getFlashingRightSignals());
-      rampMeterDisabledPhase.addGreenSignals(circuit.getLeftSignals());
-      rampMeterDisabledPhase.addGreenSignals(circuit.getRightSignals());
-      rampMeterDisabledPhase.addGreenSignals(circuit.getThroughSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getProtectedSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getBeaconSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getPedestrianSignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getPedestrianAccessorySignals());
-      rampMeterDisabledPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-    }
-    phases[PHASE_INDEX_RAMP_METER_DISABLED] = rampMeterDisabledPhase;
-
-    // Create a new TrafficSignalPhase object for ramp meter starting phase
-    TrafficSignalPhase rampMeterStartingPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
-        null,
-        TrafficSignalPhaseApplicability.RAMP_METER_STARTING);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      rampMeterStartingPhase.addYellowSignals(circuit.getFlashingLeftSignals());
-      rampMeterStartingPhase.addYellowSignals(circuit.getFlashingRightSignals());
-      rampMeterStartingPhase.addYellowSignals(circuit.getLeftSignals());
-      rampMeterStartingPhase.addYellowSignals(circuit.getRightSignals());
-      rampMeterStartingPhase.addYellowSignals(circuit.getThroughSignals());
-      rampMeterStartingPhase.addOffSignals(circuit.getProtectedSignals());
-      rampMeterStartingPhase.addYellowSignals(circuit.getBeaconSignals());
-      rampMeterStartingPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      rampMeterStartingPhase.addOffSignals(circuit.getPedestrianSignals());
-      rampMeterStartingPhase.addOffSignals(circuit.getPedestrianAccessorySignals());
-      rampMeterStartingPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-    }
-    phases[PHASE_INDEX_RAMP_METER_STARTING] = rampMeterStartingPhase;
-
-    // Create a new TrafficSignalPhase object for ramp meter first flash phase
-    TrafficSignalPhase rampMeterFlash1Phase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
-        null, TrafficSignalPhaseApplicability.NONE);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      rampMeterFlash1Phase.addYellowSignals(circuit.getFlashingLeftSignals());
-      rampMeterFlash1Phase.addYellowSignals(circuit.getFlashingRightSignals());
-      rampMeterFlash1Phase.addYellowSignals(circuit.getLeftSignals());
-      rampMeterFlash1Phase.addYellowSignals(circuit.getRightSignals());
-      rampMeterFlash1Phase.addYellowSignals(circuit.getThroughSignals());
-      rampMeterFlash1Phase.addOffSignals(circuit.getProtectedSignals());
-      // Beacons OFF in ramp meter flash — metering is inactive at night, so the
-      // beacon (which indicates active metering) should not flash
-      rampMeterFlash1Phase.addOffSignals(circuit.getBeaconSignals());
-      rampMeterFlash1Phase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      rampMeterFlash1Phase.addFlashDontWalkSignals(circuit.getPedestrianSignals());
-      rampMeterFlash1Phase.addOffSignals(circuit.getPedestrianAccessorySignals());
-      rampMeterFlash1Phase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-    }
-    phases[PHASE_INDEX_RAMP_METER_FLASH_1] = rampMeterFlash1Phase;
-
-    // Create a new TrafficSignalPhase object for ramp meter second flash phase
-    TrafficSignalPhase rampMeterFlash2Phase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
-        null, TrafficSignalPhaseApplicability.NONE);
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      rampMeterFlash2Phase.addOffSignals(circuit.getFlashingLeftSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getFlashingRightSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getLeftSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getRightSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getThroughSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getProtectedSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getBeaconSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      rampMeterFlash2Phase.addFlashDontWalkSignals(circuit.getPedestrianSignals());
-      rampMeterFlash2Phase.addOffSignals(circuit.getPedestrianAccessorySignals());
-      rampMeterFlash2Phase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-    }
-    phases[PHASE_INDEX_RAMP_METER_FLASH_2] = rampMeterFlash2Phase;
+    phases[PHASE_INDEX_RAMP_METER_DISABLED] = rampMeterPhase(circuits,
+        TrafficSignalPhaseApplicability.RAMP_METER_DISABLED, OFF, GREEN, OFF, false);
+    phases[PHASE_INDEX_RAMP_METER_STARTING] = rampMeterPhase(circuits,
+        TrafficSignalPhaseApplicability.RAMP_METER_STARTING, YELLOW, YELLOW, YELLOW, false);
+    // Beacons OFF in ramp meter flash — metering is inactive at night, so the
+    // beacon (which indicates active metering) should not flash
+    phases[PHASE_INDEX_RAMP_METER_FLASH_1] = rampMeterPhase(circuits,
+        TrafficSignalPhaseApplicability.NONE, YELLOW, YELLOW, OFF, true);
+    phases[PHASE_INDEX_RAMP_METER_FLASH_2] = rampMeterPhase(circuits,
+        TrafficSignalPhaseApplicability.NONE, OFF, OFF, OFF, true);
 
     // The requestable phases tell the two kinds of pedestrian beacon apart. A HAWK runs the
     // approach these phases were written for: flashing yellow, steady yellow, steady red, then
@@ -646,547 +300,55 @@ public class TrafficSignalPhases {
     // light) has no approach: it is called for exactly the crossing interval -- the walk and its
     // clearance -- and dark at every other point, so it comes on with the WALK, which is when a
     // real one is pressed into life. Yellow is the colour that lights every flash-on-call block.
-    // Create a new TrafficSignalPhase object for requestable default green phase
-    TrafficSignalPhase requestableDefaultGreenPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultGreenPhase.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenPhase.addOffSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenPhase.addGreenSignals(circuit.getLeftSignals());
-        requestableDefaultGreenPhase.addGreenSignals(circuit.getRightSignals());
-        requestableDefaultGreenPhase.addGreenSignals(circuit.getThroughSignals());
-        requestableDefaultGreenPhase.addGreenSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenPhase.addOffSignals(hawkBeacons);
-        requestableDefaultGreenPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenPhase.addWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenPhase.addWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenPhase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultGreenPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenPhase.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultGreenPhase.addRedSignals(circuit.getRightSignals());
-        requestableDefaultGreenPhase.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultGreenPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenPhase.addRedSignals(hawkBeacons);
-        requestableDefaultGreenPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN] = requestableDefaultGreenPhase;
-
-    // Create a new TrafficSignalPhase object for requestable default green + flashing don't walk
-    // phase
-    TrafficSignalPhase requestableDefaultGreenFlashDwPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultGreenFlashDwPhase.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwPhase.addOffSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwPhase.addOffSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwPhase.addFlashDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwPhase.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwPhase.addGreenSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwPhase.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN_FLASH_DW] = requestableDefaultGreenFlashDwPhase;
-
-    // Create a new TrafficSignalPhase object for first requestable default green + flashing
-    // don't walk + flashing
-    // yellow HAWK (High-Intensity Activated crossWalK) phase
-    TrafficSignalPhase requestableDefaultGreenFlashDwHawkPhase1 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addYellowSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwHawkPhase1.addFlashDontWalkSignals(
-            circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addGreenSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwHawkPhase1.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwHawkPhase1.addOffSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
+    //
+    // Each row reads: vehicle heads, HAWK, pedestrian heads and push buttons. The first row is the
+    // first circuit (served by default), the second every other one (served on request). Last
+    // comes the flash-on-call beacons of all of them.
+    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN] =
+        requestablePhase(world, circuits, TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN,
+            new Row(GREEN, OFF, Walk.WALK), new Row(RED, RED, Walk.DONT_WALK), OFF);
+    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN_FLASH_DW] =
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW,
+            new Row(GREEN, OFF, Walk.FLASH_DONT_WALK), new Row(RED, GREEN, Walk.DONT_WALK), OFF);
     phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK_1] =
-        requestableDefaultGreenFlashDwHawkPhase1;
-
-    // Create a new TrafficSignalPhase object for second requestable default green + flashing
-    // don't walk + flashing
-    // yellow HAWK (High-Intensity Activated crossWalK) phase
-    TrafficSignalPhase requestableDefaultGreenFlashDwHawkPhase2 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwHawkPhase2.addFlashDontWalkSignals(
-            circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getRightSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addGreenSignals(hawkBeacons);
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(flashOnCallBeacons);
-        requestableDefaultGreenFlashDwHawkPhase2.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableDefaultGreenFlashDwHawkPhase2.addOffSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK,
+            new Row(GREEN, YELLOW, Walk.FLASH_DONT_WALK), new Row(RED, GREEN, Walk.DONT_WALK), OFF);
     phases[PHASE_INDEX_REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK_2] =
-        requestableDefaultGreenFlashDwHawkPhase2;
-
-    // Create a new TrafficSignalPhase object for requestable default yellow phase
-    TrafficSignalPhase requestableDefaultYellowPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_YELLOW);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getFlashingRightSignals());
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getLeftSignals());
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getRightSignals());
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getThroughSignals());
-        requestableDefaultYellowPhase.addYellowSignals(circuit.getProtectedSignals());
-        requestableDefaultYellowPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultYellowPhase.addYellowSignals(hawkBeacons);
-        requestableDefaultYellowPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultYellowPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultYellowPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultYellowPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultYellowPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultYellowPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultYellowPhase.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultYellowPhase.addRedSignals(circuit.getRightSignals());
-        requestableDefaultYellowPhase.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultYellowPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultYellowPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultYellowPhase.addGreenSignals(hawkBeacons);
-        requestableDefaultYellowPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultYellowPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultYellowPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultYellowPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_YELLOW] = requestableDefaultYellowPhase;
-
-    // Create a new TrafficSignalPhase object for requestable default red phase
-    TrafficSignalPhase requestableDefaultRedPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_RED);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableDefaultRedPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getRightSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultRedPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultRedPhase.addRedSignals(hawkBeacons);
-        requestableDefaultRedPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultRedPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultRedPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultRedPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableDefaultRedPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getLeftSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getRightSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getThroughSignals());
-        requestableDefaultRedPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableDefaultRedPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableDefaultRedPhase.addGreenSignals(hawkBeacons);
-        requestableDefaultRedPhase.addOffSignals(flashOnCallBeacons);
-        requestableDefaultRedPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableDefaultRedPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableDefaultRedPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_RED] = requestableDefaultRedPhase;
-
-    // Create a new TrafficSignalPhase object for requestable service green phase
-    TrafficSignalPhase requestableServiceGreenPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceGreenPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenPhase.addRedSignals(circuit.getLeftSignals());
-        requestableServiceGreenPhase.addRedSignals(circuit.getRightSignals());
-        requestableServiceGreenPhase.addRedSignals(circuit.getThroughSignals());
-        requestableServiceGreenPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceGreenPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenPhase.addRedSignals(hawkBeacons);
-        requestableServiceGreenPhase.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceGreenPhase.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenPhase.addOffSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenPhase.addGreenSignals(circuit.getLeftSignals());
-        requestableServiceGreenPhase.addGreenSignals(circuit.getRightSignals());
-        requestableServiceGreenPhase.addGreenSignals(circuit.getThroughSignals());
-        requestableServiceGreenPhase.addGreenSignals(circuit.getProtectedSignals());
-        requestableServiceGreenPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenPhase.addOffSignals(hawkBeacons);
-        requestableServiceGreenPhase.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenPhase.addWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenPhase.addWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenPhase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN] = requestableServiceGreenPhase;
-
-    // Create a new TrafficSignalPhase object for requestable service green + flashing don't walk
-    // phase
-    TrafficSignalPhase requestableServiceGreenFlashDwPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(hawkBeacons);
-        requestableServiceGreenFlashDwPhase.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwPhase.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceGreenFlashDwPhase.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwPhase.addOffSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwPhase.addOffSignals(hawkBeacons);
-        requestableServiceGreenFlashDwPhase.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwPhase.addFlashDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwPhase.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwPhase.addGreenSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN_FLASH_DW] = requestableServiceGreenFlashDwPhase;
-
-    // Create a new TrafficSignalPhase object for first requestable service green + flashing
-    // don't walk + flashing
-    // yellow HAWK (High-Intensity Activated crossWalK) phase
-    TrafficSignalPhase requestableServiceGreenFlashDwHawkPhase1 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(hawkBeacons);
-        requestableServiceGreenFlashDwHawkPhase1.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwHawkPhase1.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwHawkPhase1.addOffSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceGreenFlashDwHawkPhase1.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addOffSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addYellowSignals(hawkBeacons);
-        requestableServiceGreenFlashDwHawkPhase1.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwHawkPhase1.addFlashDontWalkSignals(
-            circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwHawkPhase1.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwHawkPhase1.addGreenSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_GREEN_FLASH_DW_HAWK,
+            new Row(GREEN, OFF, Walk.FLASH_DONT_WALK), new Row(RED, GREEN, Walk.DONT_WALK), OFF);
+    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_YELLOW] =
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_YELLOW,
+            new Row(YELLOW, YELLOW, Walk.DONT_WALK), new Row(RED, GREEN, Walk.DONT_WALK), OFF);
+    phases[PHASE_INDEX_REQUESTABLE_DEFAULT_RED] =
+        requestablePhase(world, circuits, TrafficSignalPhaseApplicability.REQUESTABLE_DEFAULT_RED,
+            new Row(RED, RED, Walk.DONT_WALK), new Row(RED, GREEN, Walk.DONT_WALK), OFF);
+    phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN] =
+        requestablePhase(world, circuits, TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN,
+            new Row(RED, RED, Walk.DONT_WALK), new Row(GREEN, OFF, Walk.WALK), YELLOW);
+    phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN_FLASH_DW] =
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW,
+            new Row(RED, GREEN, Walk.DONT_WALK), new Row(GREEN, OFF, Walk.FLASH_DONT_WALK), YELLOW);
     phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK_1] =
-        requestableServiceGreenFlashDwHawkPhase1;
-
-    // Create a new TrafficSignalPhase object for second requestable service green + flashing
-    // don't walk + flashing
-    // yellow HAWK (High-Intensity Activated crossWalK) phase
-    TrafficSignalPhase requestableServiceGreenFlashDwHawkPhase2 = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(hawkBeacons);
-        requestableServiceGreenFlashDwHawkPhase2.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwHawkPhase2.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(circuit.getFlashingLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(circuit.getFlashingRightSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(circuit.getLeftSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(circuit.getRightSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(circuit.getThroughSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(circuit.getProtectedSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addOffSignals(hawkBeacons);
-        requestableServiceGreenFlashDwHawkPhase2.addYellowSignals(flashOnCallBeacons);
-        requestableServiceGreenFlashDwHawkPhase2.addFlashDontWalkSignals(
-            circuit.getPedestrianSignals());
-        requestableServiceGreenFlashDwHawkPhase2.addFlashDontWalkSignals(
-            circuit.getPedestrianAccessorySignals());
-        requestableServiceGreenFlashDwHawkPhase2.addGreenSignals(
-            circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK,
+            new Row(RED, GREEN, Walk.DONT_WALK), new Row(GREEN, YELLOW, Walk.FLASH_DONT_WALK),
+            YELLOW);
     phases[PHASE_INDEX_REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK_2] =
-        requestableServiceGreenFlashDwHawkPhase2;
-
-    // Create a new TrafficSignalPhase object for requestable service yellow phase
-    TrafficSignalPhase requestableServiceYellowPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_YELLOW);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceYellowPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceYellowPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceYellowPhase.addRedSignals(circuit.getLeftSignals());
-        requestableServiceYellowPhase.addRedSignals(circuit.getRightSignals());
-        requestableServiceYellowPhase.addRedSignals(circuit.getThroughSignals());
-        requestableServiceYellowPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceYellowPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceYellowPhase.addGreenSignals(hawkBeacons);
-        requestableServiceYellowPhase.addOffSignals(flashOnCallBeacons);
-        requestableServiceYellowPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceYellowPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceYellowPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceYellowPhase.addYellowSignals(circuit.getFlashingLeftSignals());
-        requestableServiceYellowPhase.addYellowSignals(circuit.getFlashingRightSignals());
-        requestableServiceYellowPhase.addYellowSignals(circuit.getLeftSignals());
-        requestableServiceYellowPhase.addYellowSignals(circuit.getRightSignals());
-        requestableServiceYellowPhase.addYellowSignals(circuit.getThroughSignals());
-        requestableServiceYellowPhase.addYellowSignals(circuit.getProtectedSignals());
-        requestableServiceYellowPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceYellowPhase.addYellowSignals(hawkBeacons);
-        requestableServiceYellowPhase.addOffSignals(flashOnCallBeacons);
-        requestableServiceYellowPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceYellowPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceYellowPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_SERVICE_YELLOW] = requestableServiceYellowPhase;
-
-    // Create a new TrafficSignalPhase object for requestable service red phase
-    TrafficSignalPhase requestableServiceRedPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null,
-        TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_RED);
-    circuitIndex = 1;
-    for (TrafficSignalControllerCircuit circuit : trafficSignalControllerCircuits.getCircuits()) {
-      List<BlockPos> hawkBeacons = circuit.getHawkBeaconSignals(world);
-      List<BlockPos> flashOnCallBeacons = circuit.getFlashOnCallBeaconSignals(world);
-      // Handle the first circuit
-      if (circuitIndex == 1) {
-        requestableServiceRedPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getLeftSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getRightSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getThroughSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceRedPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceRedPhase.addGreenSignals(hawkBeacons);
-        requestableServiceRedPhase.addOffSignals(flashOnCallBeacons);
-        requestableServiceRedPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceRedPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceRedPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      // Handle second + higher circuits
-      else {
-        requestableServiceRedPhase.addRedSignals(circuit.getFlashingLeftSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getFlashingRightSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getLeftSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getRightSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getThroughSignals());
-        requestableServiceRedPhase.addRedSignals(circuit.getProtectedSignals());
-        requestableServiceRedPhase.addOffSignals(circuit.getBeaconSignals());
-        requestableServiceRedPhase.addRedSignals(hawkBeacons);
-        requestableServiceRedPhase.addOffSignals(flashOnCallBeacons);
-        requestableServiceRedPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-        requestableServiceRedPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
-        requestableServiceRedPhase.addOffSignals(circuit.getNoTurnBlankoutSignals());
-      }
-      circuitIndex++;
-    }
-    phases[PHASE_INDEX_REQUESTABLE_SERVICE_RED] = requestableServiceRedPhase;
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_GREEN_FLASH_DW_HAWK,
+            new Row(RED, GREEN, Walk.DONT_WALK), new Row(GREEN, OFF, Walk.FLASH_DONT_WALK), YELLOW);
+    phases[PHASE_INDEX_REQUESTABLE_SERVICE_YELLOW] =
+        requestablePhase(world, circuits,
+            TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_YELLOW,
+            new Row(RED, GREEN, Walk.DONT_WALK), new Row(YELLOW, YELLOW, Walk.DONT_WALK), OFF);
+    phases[PHASE_INDEX_REQUESTABLE_SERVICE_RED] =
+        requestablePhase(world, circuits, TrafficSignalPhaseApplicability.REQUESTABLE_SERVICE_RED,
+            new Row(RED, GREEN, Walk.DONT_WALK), new Row(RED, RED, Walk.DONT_WALK), OFF);
 
     // A queue jump head is lit by ADVANCED only. It is listed, dark, in every phase here, as a
     // head that no list names keeps whatever it last showed.
@@ -1199,6 +361,206 @@ public class TrafficSignalPhases {
         }
       }
     }
+  }
+
+  private static final int RED = AbstractBlockControllableSignal.SIGNAL_RED;
+  private static final int YELLOW = AbstractBlockControllableSignal.SIGNAL_YELLOW;
+  private static final int GREEN = AbstractBlockControllableSignal.SIGNAL_GREEN;
+  private static final int OFF = AbstractBlockControllableSignal.SIGNAL_OFF;
+
+  /** What the pedestrian heads and push buttons of a circuit show. */
+  private enum Walk {
+    WALK, FLASH_DONT_WALK, DONT_WALK, OFF;
+
+    void add(TrafficSignalPhase phase, List<BlockPos> signals) {
+      switch (this) {
+        case WALK:
+          phase.addWalkSignals(signals);
+          break;
+        case FLASH_DONT_WALK:
+          phase.addFlashDontWalkSignals(signals);
+          break;
+        case DONT_WALK:
+          phase.addDontWalkSignals(signals);
+          break;
+        default:
+          phase.addOffSignals(signals);
+          break;
+      }
+    }
+  }
+
+  /** What a circuit shows in a requestable phase. */
+  private static final class Row {
+
+    final int heads;
+    final int hawk;
+    final Walk walk;
+
+    Row(int heads, int hawk, Walk walk) {
+      this.heads = heads;
+      this.hawk = hawk;
+      this.walk = walk;
+    }
+  }
+
+  private static TrafficSignalPhase newPhase(TrafficSignalPhaseApplicability applicability) {
+    return new TrafficSignalPhase(TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null, applicability);
+  }
+
+  /** Every head of every circuit dark, or red with its pedestrians at don't walk. */
+  private static TrafficSignalPhase uniformPhase(List<TrafficSignalControllerCircuit> circuits,
+      TrafficSignalPhaseApplicability applicability, int color) {
+    TrafficSignalPhase phase = newPhase(applicability);
+    Walk walk = color == RED ? Walk.DONT_WALK : Walk.OFF;
+    for (TrafficSignalControllerCircuit circuit : circuits) {
+      addHeadsAndBeacons(phase, circuit, color);
+      walk.add(phase, circuit.getPedestrianSignals());
+      walk.add(phase, circuit.getPedestrianAccessorySignals());
+      phase.addOffSignals(circuit.getNoTurnBlankoutSignals());
+    }
+    return phase;
+  }
+
+  /**
+   * A ramp meter phase.
+   *
+   * @param flashingTurns the colour of the flashing turn arrows
+   * @param heads         the colour of the plain turn and through heads
+   * @param beacons       the colour of the beacons
+   * @param flash         whether it is one half of the night flash, which flashes don't walk and
+   *                      lights the no-turn signs
+   */
+  private static TrafficSignalPhase rampMeterPhase(List<TrafficSignalControllerCircuit> circuits,
+      TrafficSignalPhaseApplicability applicability, int flashingTurns, int heads, int beacons,
+      boolean flash) {
+    TrafficSignalPhase phase = newPhase(applicability);
+    for (TrafficSignalControllerCircuit circuit : circuits) {
+      phase.addVehicleSignals(flashingTurns, circuit.getFlashingLeftSignals());
+      phase.addVehicleSignals(flashingTurns, circuit.getFlashingRightSignals());
+      phase.addVehicleSignals(heads, circuit.getLeftSignals());
+      phase.addVehicleSignals(heads, circuit.getRightSignals());
+      phase.addVehicleSignals(heads, circuit.getThroughSignals());
+      phase.addOffSignals(circuit.getProtectedSignals());
+      phase.addVehicleSignals(beacons, circuit.getBeaconSignals());
+      phase.addOffSignals(circuit.getPedestrianBeaconSignals());
+      (flash ? Walk.FLASH_DONT_WALK : Walk.OFF).add(phase, circuit.getPedestrianSignals());
+      phase.addOffSignals(circuit.getPedestrianAccessorySignals());
+      phase.addVehicleSignals(flash ? GREEN : OFF, circuit.getNoTurnBlankoutSignals());
+    }
+    return phase;
+  }
+
+  /**
+   * A requestable phase.
+   *
+   * @param first       what the first circuit shows
+   * @param others      what every other circuit shows
+   * @param flashOnCall the colour of the flash-on-call beacons, on every circuit
+   */
+  private static TrafficSignalPhase requestablePhase(World world,
+      List<TrafficSignalControllerCircuit> circuits, TrafficSignalPhaseApplicability applicability,
+      Row first, Row others, int flashOnCall) {
+    TrafficSignalPhase phase = newPhase(applicability);
+    for (int i = 0; i < circuits.size(); i++) {
+      TrafficSignalControllerCircuit circuit = circuits.get(i);
+      Row row = i == 0 ? first : others;
+      // Beside a green the flashing turn arrows are dark, as the plain ones are lit
+      int flashingTurns = row.heads == GREEN ? OFF : row.heads;
+      phase.addVehicleSignals(flashingTurns, circuit.getFlashingLeftSignals());
+      phase.addVehicleSignals(flashingTurns, circuit.getFlashingRightSignals());
+      phase.addVehicleSignals(row.heads, circuit.getLeftSignals());
+      phase.addVehicleSignals(row.heads, circuit.getRightSignals());
+      phase.addVehicleSignals(row.heads, circuit.getThroughSignals());
+      phase.addVehicleSignals(row.heads, circuit.getProtectedSignals());
+      phase.addOffSignals(circuit.getBeaconSignals());
+      phase.addVehicleSignals(row.hawk, circuit.getHawkBeaconSignals(world));
+      phase.addVehicleSignals(flashOnCall, circuit.getFlashOnCallBeaconSignals(world));
+      row.walk.add(phase, circuit.getPedestrianSignals());
+      row.walk.add(phase, circuit.getPedestrianAccessorySignals());
+      phase.addVehicleSignals(row.heads == GREEN ? GREEN : OFF,
+          circuit.getNoTurnBlankoutSignals());
+    }
+    return phase;
+  }
+
+  /** Puts all of a circuit's vehicle heads, beacons and pedestrian beacons in one colour. */
+  private static void addHeadsAndBeacons(TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit, int color) {
+    addHeads(phase, circuit, color);
+    phase.addVehicleSignals(color, circuit.getBeaconSignals());
+    phase.addVehicleSignals(color, circuit.getPedestrianBeaconSignals());
+  }
+
+  private static void addHeads(TrafficSignalPhase phase, TrafficSignalControllerCircuit circuit,
+      int color) {
+    phase.addVehicleSignals(color, circuit.getFlashingLeftSignals());
+    phase.addVehicleSignals(color, circuit.getFlashingRightSignals());
+    phase.addVehicleSignals(color, circuit.getLeftSignals());
+    phase.addVehicleSignals(color, circuit.getRightSignals());
+    phase.addVehicleSignals(color, circuit.getThroughSignals());
+    phase.addVehicleSignals(color, circuit.getProtectedSignals());
+  }
+
+  /** Puts a circuit's pedestrian heads, push buttons and no-turn signs in a phase as dark. */
+  private static void addPedestrianSideOff(TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    phase.addOffSignals(circuit.getPedestrianSignals());
+    phase.addOffSignals(circuit.getPedestrianAccessorySignals());
+    phase.addOffSignals(circuit.getNoTurnBlankoutSignals());
+  }
+
+  /** Lights those of the heads that flash; the others go dark. */
+  private static void addFlash(World world, TrafficSignalPhase phase, int color,
+      List<BlockPos> signals) {
+    Tuple<List<BlockPos>, List<BlockPos>> filtered =
+        TrafficSignalControllerTickerUtilities.filterSignalsByShouldFlash(world, signals);
+    phase.addVehicleSignals(color, filtered.getFirst());
+    phase.addOffSignals(filtered.getSecond());
+  }
+
+  /**
+   * The lit half of the first circuit's flash: yellow, except for the lefts, and for the rights
+   * too where they would cross a protected (bike or rail) signal, which flashes yellow then.
+   */
+  private static void addMainRoadFlash(World world, TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    int rights = circuit.getProtectedSignals().isEmpty() ? YELLOW : RED;
+    addFlash(world, phase, RED, circuit.getFlashingLeftSignals());
+    addFlash(world, phase, RED, circuit.getLeftSignals());
+    addFlash(world, phase, YELLOW, circuit.getThroughSignals());
+    addFlash(world, phase, YELLOW, circuit.getPedestrianBeaconSignals());
+    addFlash(world, phase, YELLOW, circuit.getBeaconSignals());
+    addPedestrianSideOff(phase, circuit);
+    addFlash(world, phase, rights, circuit.getFlashingRightSignals());
+    addFlash(world, phase, rights, circuit.getRightSignals());
+    addFlash(world, phase, YELLOW, circuit.getProtectedSignals());
+  }
+
+  /** The lit half of every other circuit's flash: red. */
+  private static void addRedFlash(World world, TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    addFlash(world, phase, RED, circuit.getFlashingLeftSignals());
+    addFlash(world, phase, RED, circuit.getFlashingRightSignals());
+    addFlash(world, phase, RED, circuit.getLeftSignals());
+    addFlash(world, phase, RED, circuit.getRightSignals());
+    addFlash(world, phase, RED, circuit.getThroughSignals());
+    addFlash(world, phase, RED, circuit.getProtectedSignals());
+    addFlash(world, phase, RED, circuit.getPedestrianBeaconSignals());
+    // Beacons: set to YELLOW (solid on) in flash mode — the TESR renderer handles
+    // visual flashing via bulbFlashing in the signal head's default section infos.
+    // Setting them to alternating RED/OFF here would double-flash with the renderer.
+    phase.addYellowSignals(circuit.getBeaconSignals());
+    addPedestrianSideOff(phase, circuit);
+  }
+
+  /** The dark half of a circuit's flash. Its beacons stay lit, as the renderer flashes them. */
+  private static void addDarkFlash(TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    addHeads(phase, circuit, OFF);
+    phase.addYellowSignals(circuit.getBeaconSignals());
+    phase.addOffSignals(circuit.getPedestrianBeaconSignals());
+    addPedestrianSideOff(phase, circuit);
   }
 
   /**
@@ -1249,15 +611,7 @@ public class TrafficSignalPhases {
       List<BlockPos> one = java.util.Collections.singletonList(pos);
       for (TrafficSignalPhase phase : new TrafficSignalPhase[] {first, second}) {
         phase.removeSignals(one);
-        if (lit == AbstractBlockControllableSignal.SIGNAL_RED) {
-          phase.addRedSignals(one);
-        } else if (lit == AbstractBlockControllableSignal.SIGNAL_YELLOW) {
-          phase.addYellowSignals(one);
-        } else if (lit == AbstractBlockControllableSignal.SIGNAL_GREEN) {
-          phase.addGreenSignals(one);
-        } else {
-          phase.addOffSignals(one);
-        }
+        phase.addVehicleSignals(lit, one);
       }
     }
   }

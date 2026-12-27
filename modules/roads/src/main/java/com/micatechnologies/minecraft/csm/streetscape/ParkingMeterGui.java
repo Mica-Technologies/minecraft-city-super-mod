@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
+import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import java.io.IOException;
 import java.util.Locale;
@@ -60,8 +61,7 @@ public class ParkingMeterGui extends GuiScreen {
     this.station = station;
     net.minecraft.client.entity.EntityPlayerSP me = net.minecraft.client.Minecraft
         .getMinecraft().player;
-    this.owner = me != null && ((meter.getOwner() != null
-        && meter.getOwner().equals(me.getUniqueID())) || me.canUseCommand(2, ""));
+    this.owner = me != null && ParkingPayments.mayConfigure(me, meter);
     this.collect = meter.isCollect();
   }
 
@@ -242,7 +242,7 @@ public class ParkingMeterGui extends GuiScreen {
         0xFFFFFF);
     String rate = meter.isMoneyMode()
         ? ParkingPayments.money(meter.getMoneyPerBlock())
-        : ParkingPayments.emeralds(meter.getEmeraldsPerBlock());
+        : CsmEmeralds.format(meter.getEmeraldsPerBlock());
     drawCenteredString(fontRenderer, rate + " per "
             + ParkingPayments.duration(meter.getMinutesPerBlock()) + ", up to "
             + ParkingPayments.duration(meter.getMaxMinutes()), width / 2, y + 13, 0xA0A0A0);

@@ -17,14 +17,12 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBody
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -66,41 +64,6 @@ public class TileEntityCrosswalkSignalNewRenderer
      */
     private static final CsmSharedDisplayLists MOUNT_LISTS =
             new CsmSharedDisplayLists( "crosswalk_mount" );
-
-    private static final ResourceLocation WHITE_TEXTURE =
-        new ResourceLocation("csm", "textures/blocks/white1px.png");
-    private static final int LIGHTMAP_FULLBRIGHT_SKY = 240;
-    private static final int LIGHTMAP_FULLBRIGHT_BLOCK = 240;
-
-    // Countdown display constants (from TileEntityCrosswalkSignalRenderer)
-    private static final float Z_EPSILON = 0.005f;
-    private static final float[][] SEGMENTS = {
-            { 0.5f, 0.0f, 4.5f, 1.0f },   // a: top
-            { 3.8f, 0.5f, 5.0f, 4.2f },   // b: upper right
-            { 3.8f, 4.8f, 5.0f, 8.5f },   // c: lower right
-            { 0.5f, 8.0f, 4.5f, 9.0f },   // d: bottom
-            { 0.0f, 4.8f, 1.2f, 8.5f },   // e: lower left
-            { 0.0f, 0.5f, 1.2f, 4.2f },   // f: upper left
-            { 0.5f, 4.0f, 4.5f, 5.0f },   // g: middle
-    };
-    private static final boolean[][] DIGIT_SEGMENTS = {
-            { true, true, true, true, true, true, false },    // 0
-            { false, true, true, false, false, false, false }, // 1
-            { true, true, false, true, true, false, true },    // 2
-            { true, true, true, true, false, false, true },    // 3
-            { false, true, true, false, false, true, true },   // 4
-            { true, false, true, true, false, true, true },    // 5
-            { true, false, true, true, true, true, true },     // 6
-            { true, true, true, false, false, false, false },  // 7
-            { true, true, true, true, true, true, true },      // 8
-            { true, true, true, true, false, true, true },     // 9
-    };
-    private static final float DIGIT_HEIGHT = 0.6f;
-    private static final float DIGIT_WIDTH = 0.22f;
-    private static final float DIGIT_GAP = 0.04f;
-    private static final float AREA_CENTER_X = 0.24f;
-    private static final int CD_COLOR_R = 255, CD_COLOR_G = 136, CD_COLOR_B = 0, CD_COLOR_A = 255;
-
 
     @Override
     public void render( TileEntityCrosswalkSignalNew te, double x, double y, double z,
@@ -146,8 +109,6 @@ public class TileEntityCrosswalkSignalNewRenderer
         // World lightmap is now baked per-vertex via the BLOCK vertex format. Housing/visor/
         // mount use world light; display face + countdown digits use fullbright (240, 240).
         int combinedLight = te.getWorld().getCombinedLight( te.getPos(), 0 );
-        int worldSkyLight = ( combinedLight >> 16 ) & 0xFFFF;
-        int worldBlockLight = combinedLight & 0xFFFF;
 
         // Common base transform (block position + model unit scale)
         GL11.glPushMatrix();
@@ -192,33 +153,15 @@ public class TileEntityCrosswalkSignalNewRenderer
         }
 
         // Display list: body + visor only (no bracket)
+        // See TileEntityTrafficSignalHeadRenderer for why this bind must be unconditional and
+        // outside the list.
+        bindTexture( SignalCabinetDrawing.WHITE_TEXTURE );
         long bodyKey = bodyKey( bodyColor, visorColor, visorType, displayType, combinedLight );
-        int displayList = BODY_LISTS.get( bodyKey );
-        if ( displayList == CsmDisplayListCache.NO_LIST ) {
-            displayList = BODY_LISTS.allocate( bodyKey );
-            if ( displayList != CsmDisplayListCache.NO_LIST ) {
-                GL11.glNewList( displayList, GL11.GL_COMPILE );
-                renderStaticParts( bodyColor, visorColor, visorType, displayType,
-                        worldSkyLight, worldBlockLight );
-                GL11.glEndList();
-            }
+        if ( !BODY_LISTS.call( bodyKey ) ) {
+            int list = BODY_LISTS.begin( bodyKey );
+            renderStaticParts( bodyColor, visorColor, visorType, displayType, combinedLight );
+            BODY_LISTS.end( list );
         }
-        // See TileEntityTrafficSignalHeadRenderer for why this bind must be unconditional —
-        // TextureManager no-ops the bindTexture call inside renderStaticParts() if WHITE_TEXTURE
-        // is already current at GL_COMPILE time, leaving the display list with no recorded
-        // bindTexture and producing a white-tinted body at replay.
-        Minecraft.getMinecraft().getTextureManager().bindTexture( WHITE_TEXTURE );
-        if ( displayList != CsmDisplayListCache.NO_LIST ) {
-            GL11.glCallList( displayList );
-        }
-        else {
-            // The driver refused a list name: draw directly rather than calling list 0, which
-            // draws nothing and would leave the signal without a body.
-            renderStaticParts( bodyColor, visorColor, visorType, displayType,
-                    worldSkyLight, worldBlockLight );
-        }
-        // The body's vertex colours leave GL's colour where GlStateManager's cache cannot see it.
-        GlStateManager.resetColor();
 
         // Display face textures — compute flash state here from the once-per-frame cached
         // wall-clock flash timer rather than a JNI System.currentTimeMillis() call per signal.
@@ -240,25 +183,14 @@ public class TileEntityCrosswalkSignalNewRenderer
         // shadow state stale so the countdown pass's next bind is wrongly skipped. See
         // TileEntityTrafficSignalHeadRenderer for the full account.
         if ( !CsmRenderToggles.skipCrosswalkFace ) {
+            bindTexture( CrosswalkTextureMap.ATLAS_TEXTURE );
             long faceKey = displayFaceKey( displayType, bulbType, colorState, flashOn );
-            int faceList = CsmRenderToggles.crosswalkFacePerFrame
-                    ? CsmDisplayListCache.NO_LIST
-                    : DISPLAY_FACE_LISTS.get( faceKey );
-            if ( faceList == CsmDisplayListCache.NO_LIST && !CsmRenderToggles.crosswalkFacePerFrame ) {
-                faceList = DISPLAY_FACE_LISTS.allocate( faceKey );
-                if ( faceList != CsmDisplayListCache.NO_LIST ) {
-                    GL11.glNewList( faceList, GL11.GL_COMPILE );
-                    renderDisplayFaceQuads( displayType, bulbType, colorState, flashOn );
-                    GL11.glEndList();
-                }
-            }
-            Minecraft.getMinecraft().getTextureManager().bindTexture(
-                    CrosswalkTextureMap.ATLAS_TEXTURE );
-            if ( faceList == CsmDisplayListCache.NO_LIST ) {
+            boolean bake = !CsmRenderToggles.crosswalkFacePerFrame;
+            if ( !bake || !DISPLAY_FACE_LISTS.call( faceKey ) ) {
+                int list = bake ? DISPLAY_FACE_LISTS.begin( faceKey )
+                        : CsmDisplayListCache.NO_LIST;
                 renderDisplayFaceQuads( displayType, bulbType, colorState, flashOn );
-            }
-            else {
-                GL11.glCallList( faceList );
+                DISPLAY_FACE_LISTS.end( list );
             }
         }
 
@@ -311,110 +243,62 @@ public class TileEntityCrosswalkSignalNewRenderer
     // Static parts: body, visor, bracket (compiled into display list)
     // =====================================================================================
 
-    // Interior color for all visors — true black so it is always darker than any visor
-    // exterior color (including glossy black with tint applied).
-    private static final float VISOR_INNER_R = 0.0f;
-    private static final float VISOR_INNER_G = 0.0f;
-    private static final float VISOR_INNER_B = 0.0f;
-
-    // Visor tint parameters — proportional shift so dark colors get a gentler nudge while
-    // lighter colors still have enough distinction.  Result: min(1, channel * SCALE + BASE).
-    private static final float VISOR_TINT_SCALE = 1.04f;
-    private static final float VISOR_TINT_BASE = 0.01f;
-
-    // Visor center points for inside/outside face determination
-    private static final float SINGLE_VISOR_CENTER_X = 8.0f;
-    private static final float SINGLE_VISOR_CENTER_Y = 8.0f;
-    private static final float SINGLE_12INCH_VISOR_CENTER_X = 8.0f;
-    private static final float SINGLE_12INCH_VISOR_CENTER_Y = 6.0f;
-    private static final float DOUBLE_UPPER_VISOR_CENTER_X = 8.0f;
-    private static final float DOUBLE_UPPER_VISOR_CENTER_Y = 18.0f;
-    private static final float DOUBLE_LOWER_VISOR_CENTER_X = 8.0f;
-    private static final float DOUBLE_LOWER_VISOR_CENTER_Y = 6.0f;
-
     /**
      * Renders the body and visor geometry (no bracket). Compiled into a display list.
      * Hood visors use dual-color rendering: configured visor color on the outside,
      * flat black on the inside.
      */
-    private void renderStaticParts( TrafficSignalBodyColor bodyColor,
+    private static void renderStaticParts( TrafficSignalBodyColor bodyColor,
             TrafficSignalBodyColor visorColor, CrosswalkVisorType visorType,
-            CrosswalkDisplayType displayType, int skyLight, int blockLight ) {
+            CrosswalkDisplayType displayType, int combinedLight ) {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-
-        Minecraft.getMinecraft().getTextureManager().bindTexture( WHITE_TEXTURE );
         buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
 
-        float br = bodyColor.getRed(), bg = bodyColor.getGreen(), bb = bodyColor.getBlue();
-        float vr = Math.min( 1.0f, visorColor.getRed() * VISOR_TINT_SCALE + VISOR_TINT_BASE );
-        float vg = Math.min( 1.0f, visorColor.getGreen() * VISOR_TINT_SCALE + VISOR_TINT_BASE );
-        float vb = Math.min( 1.0f, visorColor.getBlue() * VISOR_TINT_SCALE + VISOR_TINT_BASE );
-        boolean isHood = visorType == CrosswalkVisorType.HOOD
-                || visorType == CrosswalkVisorType.DEEP_HOOD;
-
         if ( displayType == CrosswalkDisplayType.SYMBOL ) {
-            RenderHelper.addBoxesToBufferLit( CrosswalkSignalVertexData.SINGLE_BODY_VERTEX_DATA,
-                    buffer, br, bg, bb, 1.0f, 0, 0, 0, skyLight, blockLight );
-            List<RenderHelper.Box> visorData = getSingleVisorData( visorType );
-            if ( isHood ) {
-                RenderHelper.addBoxesToBufferDualColorLit( visorData, buffer,
-                        vr, vg, vb, VISOR_INNER_R, VISOR_INNER_G, VISOR_INNER_B,
-                        1.0f, 0, 0, 0, SINGLE_VISOR_CENTER_X, SINGLE_VISOR_CENTER_Y,
-                        skyLight, blockLight );
-            }
-            else {
-                RenderHelper.addBoxesToBufferLit( visorData, buffer, vr, vg, vb, 1.0f, 0, 0, 0,
-                        skyLight, blockLight );
-            }
+            addSection( buffer, bodyColor, visorColor, visorType, 8.0f, combinedLight,
+                    CrosswalkSignalVertexData.SINGLE_BODY_VERTEX_DATA,
+                    CrosswalkSignalVertexData.SINGLE_VISOR_CRATE_VERTEX_DATA,
+                    CrosswalkSignalVertexData.SINGLE_VISOR_HOOD_VERTEX_DATA,
+                    CrosswalkSignalVertexData.SINGLE_VISOR_DEEP_HOOD_VERTEX_DATA );
         }
         else if ( displayType == CrosswalkDisplayType.SYMBOL_12INCH ) {
-            RenderHelper.addBoxesToBufferLit(
+            addSection( buffer, bodyColor, visorColor, visorType, 6.0f, combinedLight,
                     CrosswalkSignalVertexData.SINGLE_12INCH_BODY_VERTEX_DATA,
-                    buffer, br, bg, bb, 1.0f, 0, 0, 0, skyLight, blockLight );
-            List<RenderHelper.Box> visorData = getSingle12InchVisorData( visorType );
-            if ( isHood ) {
-                RenderHelper.addBoxesToBufferDualColorLit( visorData, buffer,
-                        vr, vg, vb, VISOR_INNER_R, VISOR_INNER_G, VISOR_INNER_B,
-                        1.0f, 0, 0, 0,
-                        SINGLE_12INCH_VISOR_CENTER_X, SINGLE_12INCH_VISOR_CENTER_Y,
-                        skyLight, blockLight );
-            }
-            else {
-                RenderHelper.addBoxesToBufferLit( visorData, buffer, vr, vg, vb, 1.0f, 0, 0, 0,
-                        skyLight, blockLight );
-            }
+                    CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_CRATE_VERTEX_DATA,
+                    CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_HOOD_VERTEX_DATA,
+                    CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_DEEP_HOOD_VERTEX_DATA );
         }
         else {
-            RenderHelper.addBoxesToBufferLit(
+            addSection( buffer, bodyColor, visorColor, visorType, 18.0f, combinedLight,
                     CrosswalkSignalVertexData.DOUBLE_UPPER_BODY_VERTEX_DATA,
-                    buffer, br, bg, bb, 1.0f, 0, 0, 0, skyLight, blockLight );
-            RenderHelper.addBoxesToBufferLit(
+                    CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_CRATE_VERTEX_DATA,
+                    CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_HOOD_VERTEX_DATA,
+                    CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_DEEP_HOOD_VERTEX_DATA );
+            addSection( buffer, bodyColor, visorColor, visorType, 6.0f, combinedLight,
                     CrosswalkSignalVertexData.DOUBLE_LOWER_BODY_VERTEX_DATA,
-                    buffer, br, bg, bb, 1.0f, 0, 0, 0, skyLight, blockLight );
-            List<RenderHelper.Box> upperVisor = getDoubleUpperVisorData( visorType );
-            List<RenderHelper.Box> lowerVisor = getDoubleLowerVisorData( visorType );
-            if ( isHood ) {
-                RenderHelper.addBoxesToBufferDualColorLit( upperVisor, buffer,
-                        vr, vg, vb, VISOR_INNER_R, VISOR_INNER_G, VISOR_INNER_B,
-                        1.0f, 0, 0, 0,
-                        DOUBLE_UPPER_VISOR_CENTER_X, DOUBLE_UPPER_VISOR_CENTER_Y,
-                        skyLight, blockLight );
-                RenderHelper.addBoxesToBufferDualColorLit( lowerVisor, buffer,
-                        vr, vg, vb, VISOR_INNER_R, VISOR_INNER_G, VISOR_INNER_B,
-                        1.0f, 0, 0, 0,
-                        DOUBLE_LOWER_VISOR_CENTER_X, DOUBLE_LOWER_VISOR_CENTER_Y,
-                        skyLight, blockLight );
-            }
-            else {
-                RenderHelper.addBoxesToBufferLit( upperVisor, buffer, vr, vg, vb, 1.0f, 0, 0, 0,
-                        skyLight, blockLight );
-                RenderHelper.addBoxesToBufferLit( lowerVisor, buffer, vr, vg, vb, 1.0f, 0, 0, 0,
-                        skyLight, blockLight );
-            }
+                    CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_CRATE_VERTEX_DATA,
+                    CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_HOOD_VERTEX_DATA,
+                    CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_DEEP_HOOD_VERTEX_DATA );
         }
 
         tessellator.draw();
+    }
+
+    /** Adds one section: its housing, and whichever of its visors is fitted. */
+    private static void addSection( BufferBuilder buffer, TrafficSignalBodyColor bodyColor,
+            TrafficSignalBodyColor visorColor, CrosswalkVisorType visorType, float centerY,
+            int combinedLight, List<RenderHelper.Box> body, List<RenderHelper.Box> crate,
+            List<RenderHelper.Box> hood, List<RenderHelper.Box> deepHood ) {
+        int skyLight = ( combinedLight >> 16 ) & 0xFFFF;
+        int blockLight = combinedLight & 0xFFFF;
+        SignalCabinetDrawing.addBody( buffer, bodyColor, body, skyLight, blockLight );
+        if ( visorType == CrosswalkVisorType.NONE ) return;
+
+        SignalCabinetDrawing.addVisor( buffer, visorColor,
+                visorType == CrosswalkVisorType.CRATE ? crate
+                        : visorType == CrosswalkVisorType.HOOD ? hood : deepHood,
+                visorType != CrosswalkVisorType.CRATE, 8.0f, centerY, skyLight, blockLight );
     }
 
     /**
@@ -432,36 +316,18 @@ public class TileEntityCrosswalkSignalNewRenderer
             CrosswalkMountType mountType, CrosswalkDisplayType displayType,
             TrafficSignalBodyTilt bodyTilt, EnumFacing facing, float tiltOffset,
             float bodyRotation, float baseRotation, int combinedLight ) {
-        int skyLight = ( combinedLight >> 16 ) & 0xFFFF;
-        int blockLight = combinedLight & 0xFFFF;
-        Minecraft.getMinecraft().getTextureManager().bindTexture( WHITE_TEXTURE );
-        if ( CsmRenderToggles.sharedBakesPerFrame ) {
-            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
-                    baseRotation, skyLight, blockLight );
-            return;
-        }
+        bindTexture( SignalCabinetDrawing.WHITE_TEXTURE );
+        boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
         long key = mountKey( stubs, color, mountType, displayType, bodyTilt, facing,
                 combinedLight );
-        int list = MOUNT_LISTS.get( key );
-        if ( list == CsmDisplayListCache.NO_LIST ) {
-            list = MOUNT_LISTS.allocate( key );
-            if ( list != CsmDisplayListCache.NO_LIST ) {
-                GL11.glNewList( list, GL11.GL_COMPILE );
-                drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
-                        baseRotation, skyLight, blockLight );
-                GL11.glEndList();
-            }
-        }
-        if ( list != CsmDisplayListCache.NO_LIST ) {
-            GL11.glCallList( list );
-            // The replay leaves GL's colour at the last vertex's without GlStateManager knowing;
-            // a direct draw resets its cache afterwards, so this keeps the two paths the same.
-            GlStateManager.resetColor();
-        }
-        else {
-            // The driver refused a list name: draw directly rather than calling list 0.
-            drawMountPart( stubs, color, mountType, displayType, tiltOffset, bodyRotation,
-                    baseRotation, skyLight, blockLight );
+        if ( !bake || !MOUNT_LISTS.call( key ) ) {
+            int list = bake ? MOUNT_LISTS.begin( key ) : CsmDisplayListCache.NO_LIST;
+            SignalCabinetDrawing.drawBoxes( color, stubs
+                            ? CrosswalkSignalVertexData.getStubData( mountType, displayType )
+                            : CrosswalkSignalVertexData.getArmData( mountType, displayType,
+                                    tiltOffset, bodyRotation, baseRotation ),
+                    ( combinedLight >> 16 ) & 0xFFFF, combinedLight & 0xFFFF );
+            MOUNT_LISTS.end( list );
         }
     }
 
@@ -493,92 +359,6 @@ public class TileEntityCrosswalkSignalNewRenderer
         return key
                 | ( (long) ( bodyTilt.ordinal() & 0xF ) << 48 )
                 | ( (long) ( facing.getIndex() & 0x7 ) << 52 );
-    }
-
-    /** Emits and draws the arms or the stubs. Geometry only: the caller owns every GL state. */
-    private static void drawMountPart( boolean stubs, TrafficSignalBodyColor color,
-            CrosswalkMountType mountType, CrosswalkDisplayType displayType, float tiltOffset,
-            float bodyRotation, float baseRotation, int skyLight,
-            int blockLight ) {
-        List<RenderHelper.Box> boxes = stubs
-                ? CrosswalkSignalVertexData.getStubData( mountType, displayType )
-                : CrosswalkSignalVertexData.getArmData( mountType, displayType, tiltOffset,
-                        bodyRotation, baseRotation );
-        drawBoxes( color, boxes, skyLight, blockLight );
-    }
-
-    /**
-     * Draws a list of colored boxes against whatever texture is bound (the caller binds the white
-     * pixel). Used for bracket stubs and arms which are rendered in different GL matrix contexts.
-     */
-    private static void drawBoxes( TrafficSignalBodyColor color, List<RenderHelper.Box> boxes,
-            int skyLight, int blockLight ) {
-        if ( boxes.isEmpty() ) return;
-
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.getBuffer();
-
-        buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-        RenderHelper.addBoxesToBufferLit( boxes, buffer,
-                color.getRed(), color.getGreen(), color.getBlue(), 1.0f, 0, 0, 0,
-                skyLight, blockLight );
-        tessellator.draw();
-    }
-
-    private List<RenderHelper.Box> getSingleVisorData( CrosswalkVisorType visorType ) {
-        switch ( visorType ) {
-            case CRATE:
-                return CrosswalkSignalVertexData.SINGLE_VISOR_CRATE_VERTEX_DATA;
-            case HOOD:
-                return CrosswalkSignalVertexData.SINGLE_VISOR_HOOD_VERTEX_DATA;
-            case DEEP_HOOD:
-                return CrosswalkSignalVertexData.SINGLE_VISOR_DEEP_HOOD_VERTEX_DATA;
-            case NONE:
-            default:
-                return CrosswalkSignalVertexData.SINGLE_VISOR_NONE_VERTEX_DATA;
-        }
-    }
-
-    private List<RenderHelper.Box> getSingle12InchVisorData( CrosswalkVisorType visorType ) {
-        switch ( visorType ) {
-            case CRATE:
-                return CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_CRATE_VERTEX_DATA;
-            case HOOD:
-                return CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_HOOD_VERTEX_DATA;
-            case DEEP_HOOD:
-                return CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_DEEP_HOOD_VERTEX_DATA;
-            case NONE:
-            default:
-                return CrosswalkSignalVertexData.SINGLE_12INCH_VISOR_NONE_VERTEX_DATA;
-        }
-    }
-
-    private List<RenderHelper.Box> getDoubleUpperVisorData( CrosswalkVisorType visorType ) {
-        switch ( visorType ) {
-            case CRATE:
-                return CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_CRATE_VERTEX_DATA;
-            case HOOD:
-                return CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_HOOD_VERTEX_DATA;
-            case DEEP_HOOD:
-                return CrosswalkSignalVertexData.DOUBLE_UPPER_VISOR_DEEP_HOOD_VERTEX_DATA;
-            case NONE:
-            default:
-                return CrosswalkSignalVertexData.DOUBLE_VISOR_NONE_VERTEX_DATA;
-        }
-    }
-
-    private List<RenderHelper.Box> getDoubleLowerVisorData( CrosswalkVisorType visorType ) {
-        switch ( visorType ) {
-            case CRATE:
-                return CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_CRATE_VERTEX_DATA;
-            case HOOD:
-                return CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_HOOD_VERTEX_DATA;
-            case DEEP_HOOD:
-                return CrosswalkSignalVertexData.DOUBLE_LOWER_VISOR_DEEP_HOOD_VERTEX_DATA;
-            case NONE:
-            default:
-                return CrosswalkSignalVertexData.DOUBLE_VISOR_NONE_VERTEX_DATA;
-        }
     }
 
     // =====================================================================================
@@ -644,7 +424,7 @@ public class TileEntityCrosswalkSignalNewRenderer
             // Single 16-inch: atlas-based rendering
             int atlasIdx = CrosswalkTextureMap.getSingleFaceAtlasIndex( colorState, flashOn );
             buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-            addAtlasQuad( buffer, atlasIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( atlasIdx ),
                     CrosswalkSignalVertexData.SINGLE_DISPLAY_X1,
                     CrosswalkSignalVertexData.SINGLE_DISPLAY_Y1,
                     CrosswalkSignalVertexData.SINGLE_DISPLAY_X2,
@@ -657,7 +437,7 @@ public class TileEntityCrosswalkSignalNewRenderer
             int atlasIdx = CrosswalkTextureMap.getSingle12InchFaceAtlasIndex(
                     colorState, flashOn );
             buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-            addAtlasQuad( buffer, atlasIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( atlasIdx ),
                     CrosswalkSignalVertexData.SINGLE_12INCH_DISPLAY_X1,
                     CrosswalkSignalVertexData.SINGLE_12INCH_DISPLAY_Y1,
                     CrosswalkSignalVertexData.SINGLE_12INCH_DISPLAY_X2,
@@ -670,7 +450,7 @@ public class TileEntityCrosswalkSignalNewRenderer
             int upperIdx = CrosswalkTextureMap.getHandManUpperAtlasIndex(
                     colorState, flashOn );
             buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-            addAtlasQuad( buffer, upperIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( upperIdx ),
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X1,
                     CrosswalkSignalVertexData.DOUBLE_UPPER_DISPLAY_Y1,
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X2,
@@ -678,7 +458,7 @@ public class TileEntityCrosswalkSignalNewRenderer
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_FACE_Z );
             // Lower section in same draw call (same atlas texture bound)
             int lowerIdx = CrosswalkTextureMap.getHandManLowerAtlasIndex();
-            addAtlasQuad( buffer, lowerIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( lowerIdx ),
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X1,
                     CrosswalkSignalVertexData.DOUBLE_LOWER_DISPLAY_Y1,
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X2,
@@ -691,7 +471,7 @@ public class TileEntityCrosswalkSignalNewRenderer
             int upperIdx = CrosswalkTextureMap.getWordedUpperAtlasIndex(
                     colorState, flashOn );
             buffer.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-            addAtlasQuad( buffer, upperIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( upperIdx ),
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X1,
                     CrosswalkSignalVertexData.DOUBLE_UPPER_DISPLAY_Y1,
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X2,
@@ -699,7 +479,7 @@ public class TileEntityCrosswalkSignalNewRenderer
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_FACE_Z );
             int lowerIdx = CrosswalkTextureMap.getWordedLowerAtlasIndex(
                     colorState, flashOn );
-            addAtlasQuad( buffer, lowerIdx,
+            SignalCabinetDrawing.addFace( buffer, CrosswalkTextureMap.getAtlasUV( lowerIdx ),
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X1,
                     CrosswalkSignalVertexData.DOUBLE_LOWER_DISPLAY_Y1,
                     CrosswalkSignalVertexData.DOUBLE_DISPLAY_X2,
@@ -709,35 +489,9 @@ public class TileEntityCrosswalkSignalNewRenderer
         }
     }
 
-    /**
-     * Adds a textured quad using atlas UV coordinates for the given tile index.
-     */
-    private void addAtlasQuad( BufferBuilder buffer, int atlasIndex,
-            float x1, float y1, float x2, float y2, float z ) {
-        float[] uv = CrosswalkTextureMap.getAtlasUV( atlasIndex );
-        float u1 = uv[0], v1 = uv[1], u2 = uv[2], v2 = uv[3];
-        // CCW winding, facing -Z (north). X is mirrored in model space.
-        atlasVertex( buffer, x2, y1, z, u1, v2 );
-        atlasVertex( buffer, x1, y1, z, u2, v2 );
-        atlasVertex( buffer, x1, y2, z, u2, v1 );
-        atlasVertex( buffer, x2, y2, z, u1, v1 );
-    }
-
-    private static void atlasVertex( BufferBuilder buf, float x, float y, float z,
-            float u, float v ) {
-        buf.pos( x, y, z ).color( 1.0f, 1.0f, 1.0f, 1.0f ).tex( u, v )
-                .lightmap( LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK ).endVertex();
-    }
-
-
     // =====================================================================================
     // Dynamic: countdown overlay (7-segment display)
     // =====================================================================================
-
-    // Dim "88" background color — mimics unlit 7-segment display segments.
-    // Just slightly brighter than the crosswalk face base color (#0a0a0a) -> #121212.
-    private static final int BG_COLOR_R = 18, BG_COLOR_G = 18, BG_COLOR_B = 18;
-    private static final int BG_COLOR_A = 255;
 
     /**
      * Renders the 7-segment countdown display (dim "88" background + lit digits).
@@ -754,7 +508,7 @@ public class TileEntityCrosswalkSignalNewRenderer
         // and desynchronises GlStateManager at replay; the depth mask for the same caching reason
         // -- GlStateManager skips a depthMask call that matches what it believes is already set, so
         // one recorded during GL_COMPILE may simply be missing from the list.
-        Minecraft.getMinecraft().getTextureManager().bindTexture( WHITE_TEXTURE );
+        bindTexture( SignalCabinetDrawing.WHITE_TEXTURE );
         GlStateManager.depthMask( false );
 
         // Everything the segment quads depend on: which section they sit on, and the number shown
@@ -766,23 +520,12 @@ public class TileEntityCrosswalkSignalNewRenderer
                 : -1;
         long countdownKey = ( isLowerSection ? 1L : 0L )
                 | ( (long) ( displayValue + 1 ) << 1 );
-        int countdownList = CsmRenderToggles.crosswalkCountdownPerFrame
-                ? CsmDisplayListCache.NO_LIST
-                : COUNTDOWN_LISTS.get( countdownKey );
-        if ( countdownList == CsmDisplayListCache.NO_LIST
-                && !CsmRenderToggles.crosswalkCountdownPerFrame ) {
-            countdownList = COUNTDOWN_LISTS.allocate( countdownKey );
-            if ( countdownList != CsmDisplayListCache.NO_LIST ) {
-                GL11.glNewList( countdownList, GL11.GL_COMPILE );
-                renderCountdownQuads( displayValue, isLowerSection );
-                GL11.glEndList();
-            }
-        }
-        if ( countdownList == CsmDisplayListCache.NO_LIST ) {
+        boolean bake = !CsmRenderToggles.crosswalkCountdownPerFrame;
+        if ( !bake || !COUNTDOWN_LISTS.call( countdownKey ) ) {
+            int list = bake ? COUNTDOWN_LISTS.begin( countdownKey )
+                    : CsmDisplayListCache.NO_LIST;
             renderCountdownQuads( displayValue, isLowerSection );
-        }
-        else {
-            GL11.glCallList( countdownList );
+            COUNTDOWN_LISTS.end( list );
         }
 
         GlStateManager.depthMask( true );
@@ -809,103 +552,50 @@ public class TileEntityCrosswalkSignalNewRenderer
             scale = 12.0f;
             centerModelX = 8.0f;  // center of block
             centerModelY = 6.0f;  // center of lower section (Y=0-12)
-            faceZ = CrosswalkSignalVertexData.DOUBLE_DISPLAY_FACE_Z - Z_EPSILON;
+            faceZ = CrosswalkSignalVertexData.DOUBLE_DISPLAY_FACE_Z - CountdownDigits.Z_EPSILON;
         }
         else {
             // Single 16-inch: countdown in the right half
             scale = 16.0f;
             centerModelX = 8.0f;
             centerModelY = 8.0f;
-            faceZ = CrosswalkSignalVertexData.SINGLE_DISPLAY_FACE_Z - Z_EPSILON;
+            faceZ = CrosswalkSignalVertexData.SINGLE_DISPLAY_FACE_Z - CountdownDigits.Z_EPSILON;
         }
 
         // Two-digit layout
-        float twoDigitWidth = 2 * DIGIT_WIDTH + DIGIT_GAP;
-        float centerX = isLowerSection ? 0.0f : ( AREA_CENTER_X - 0.03f );
+        float twoDigitWidth = 2 * CountdownDigits.WIDTH + CountdownDigits.GAP;
+        float centerX = isLowerSection ? 0.0f : ( CountdownDigits.AREA_CENTER_X - 0.03f );
         float startX = centerX - twoDigitWidth / 2;
+        float tensX = centerModelX - ( startX + CountdownDigits.WIDTH ) * scale;
+        float onesX = centerModelX - ( startX + ( CountdownDigits.WIDTH + CountdownDigits.GAP )
+                + CountdownDigits.WIDTH ) * scale;
+        float digitY = centerModelY - ( CountdownDigits.HEIGHT / 2 ) * scale;
+        float digitW = CountdownDigits.WIDTH * scale;
+        float digitH = CountdownDigits.HEIGHT * scale;
 
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();
+        // The model's X runs right to left for the viewer, so the digits are mirrored.
 
         // --- Background layer: dim "88" always visible ---
         buf.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-        for ( int i = 0; i < 2; i++ ) {
-            float dx = startX + i * ( DIGIT_WIDTH + DIGIT_GAP );
-            float modelDx = centerModelX - ( dx + DIGIT_WIDTH ) * scale;
-            float modelDy = centerModelY - ( DIGIT_HEIGHT / 2 ) * scale;
-            float modelW = DIGIT_WIDTH * scale;
-            float modelH = DIGIT_HEIGHT * scale;
-            drawDigitSegmentsBg( buf, 8, modelDx, modelDy, modelW, modelH, faceZ );
-        }
+        CountdownDigits.add( buf, 8, tensX, digitY, digitW, digitH, faceZ, true,
+                CountdownDigits.UNLIT );
+        CountdownDigits.add( buf, 8, onesX, digitY, digitW, digitH, faceZ, true,
+                CountdownDigits.UNLIT );
         tess.draw();
 
         // --- Foreground layer: lit countdown digits (only during clearance) ---
         if ( displayValue >= 0 ) {
-            int tens = displayValue / 10;
-            int ones = displayValue % 10;
-
+            float litZ = faceZ - CountdownDigits.Z_EPSILON;
             buf.begin( GL11.GL_QUADS, DefaultVertexFormats.BLOCK );
-            for ( int i = 0; i < 2; i++ ) {
-                int digit = ( i == 0 ) ? tens : ones;
-                if ( i == 0 && tens == 0 ) continue;
-
-                float dx = startX + i * ( DIGIT_WIDTH + DIGIT_GAP );
-                float modelDx = centerModelX - ( dx + DIGIT_WIDTH ) * scale;
-                float modelDy = centerModelY - ( DIGIT_HEIGHT / 2 ) * scale;
-                float modelW = DIGIT_WIDTH * scale;
-                float modelH = DIGIT_HEIGHT * scale;
-                drawDigitSegments( buf, digit, modelDx, modelDy, modelW, modelH,
-                        faceZ - Z_EPSILON );
+            if ( displayValue >= 10 ) {
+                CountdownDigits.add( buf, displayValue / 10, tensX, digitY, digitW, digitH, litZ,
+                        true, CountdownDigits.LIT );
             }
+            CountdownDigits.add( buf, displayValue % 10, onesX, digitY, digitW, digitH, litZ,
+                    true, CountdownDigits.LIT );
             tess.draw();
         }
-    }
-
-    /**
-     * Draws digit segments in the dim background color (unlit segment ghost).
-     */
-    private static void drawDigitSegmentsBg( BufferBuilder buf, int digit, float dx, float dy,
-            float w, float h, float z ) {
-        boolean[] segs = DIGIT_SEGMENTS[digit];
-        for ( int s = 0; s < 7; s++ ) {
-            if ( !segs[s] ) continue;
-            float[] seg = SEGMENTS[s];
-
-            float x1 = dx + ( ( 5f - seg[2] ) / 5f ) * w;
-            float x2 = dx + ( ( 5f - seg[0] ) / 5f ) * w;
-            float y1 = dy + ( 1f - seg[3] / 9f ) * h;
-            float y2 = dy + ( 1f - seg[1] / 9f ) * h;
-
-            digitVertex( buf, x1, y1, z, BG_COLOR_R, BG_COLOR_G, BG_COLOR_B, BG_COLOR_A );
-            digitVertex( buf, x2, y1, z, BG_COLOR_R, BG_COLOR_G, BG_COLOR_B, BG_COLOR_A );
-            digitVertex( buf, x2, y2, z, BG_COLOR_R, BG_COLOR_G, BG_COLOR_B, BG_COLOR_A );
-            digitVertex( buf, x1, y2, z, BG_COLOR_R, BG_COLOR_G, BG_COLOR_B, BG_COLOR_A );
-        }
-    }
-
-    private static void drawDigitSegments( BufferBuilder buf, int digit, float dx, float dy,
-            float w, float h, float z ) {
-        boolean[] segs = DIGIT_SEGMENTS[digit];
-        for ( int s = 0; s < 7; s++ ) {
-            if ( !segs[s] ) continue;
-            float[] seg = SEGMENTS[s];
-
-            // Mirror X: model space is flipped relative to viewer, so invert segment X
-            float x1 = dx + ( ( 5f - seg[2] ) / 5f ) * w;
-            float x2 = dx + ( ( 5f - seg[0] ) / 5f ) * w;
-            float y1 = dy + ( 1f - seg[3] / 9f ) * h;
-            float y2 = dy + ( 1f - seg[1] / 9f ) * h;
-
-            digitVertex( buf, x1, y1, z, CD_COLOR_R, CD_COLOR_G, CD_COLOR_B, CD_COLOR_A );
-            digitVertex( buf, x2, y1, z, CD_COLOR_R, CD_COLOR_G, CD_COLOR_B, CD_COLOR_A );
-            digitVertex( buf, x2, y2, z, CD_COLOR_R, CD_COLOR_G, CD_COLOR_B, CD_COLOR_A );
-            digitVertex( buf, x1, y2, z, CD_COLOR_R, CD_COLOR_G, CD_COLOR_B, CD_COLOR_A );
-        }
-    }
-
-    private static void digitVertex( BufferBuilder buf, float x, float y, float z,
-            int r, int g, int b, int a ) {
-        buf.pos( x, y, z ).color( r, g, b, a ).tex( 0.5f, 0.5f )
-                .lightmap( LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK ).endVertex();
     }
 }

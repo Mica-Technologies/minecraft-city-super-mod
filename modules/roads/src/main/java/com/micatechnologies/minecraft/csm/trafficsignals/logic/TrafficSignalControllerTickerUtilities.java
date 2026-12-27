@@ -766,10 +766,9 @@ public class TrafficSignalControllerTickerUtilities {
     // it is warranted only where the right-turn count beats the cross-circuit ped demand.
     if (overlapPedestrianSignals) {
       int otherPedCount = sumOtherCircuitPedRequests(circuits, activeCircuitNumber, world);
-      addFacingIfQualifies(result, EnumFacing.EAST, summary.getRightEast(), otherPedCount);
-      addFacingIfQualifies(result, EnumFacing.WEST, summary.getRightWest(), otherPedCount);
-      addFacingIfQualifies(result, EnumFacing.NORTH, summary.getRightNorth(), otherPedCount);
-      addFacingIfQualifies(result, EnumFacing.SOUTH, summary.getRightSouth(), otherPedCount);
+      for (EnumFacing facing : EnumFacing.HORIZONTALS) {
+        addFacingIfQualifies(result, facing, summary.getRight(facing), otherPedCount);
+      }
     }
     // Right-vs-bike arbitration (any mode): where a same-direction protected (transit/bike)
     // signal shares the approach, the right turn crosses the bike movement and the two cannot
@@ -798,20 +797,11 @@ public class TrafficSignalControllerTickerUtilities {
       TrafficSignalControllerCircuit circuit, TrafficSignalSensorSummary summary, World world) {
     EnumSet<EnumFacing> bikeFacings =
         collectFacingsFromSignals(world, circuit.getProtectedSignals());
-    addRightIfBeatsBike(result, bikeFacings, EnumFacing.EAST,
-        summary.getRightEast(), summary.getProtectedEast());
-    addRightIfBeatsBike(result, bikeFacings, EnumFacing.WEST,
-        summary.getRightWest(), summary.getProtectedWest());
-    addRightIfBeatsBike(result, bikeFacings, EnumFacing.NORTH,
-        summary.getRightNorth(), summary.getProtectedNorth());
-    addRightIfBeatsBike(result, bikeFacings, EnumFacing.SOUTH,
-        summary.getRightSouth(), summary.getProtectedSouth());
-  }
-
-  private static void addRightIfBeatsBike(EnumSet<EnumFacing> result,
-      EnumSet<EnumFacing> bikeFacings, EnumFacing facing, int rightCount, int bikeCount) {
-    if (shouldServeRightOverBike(bikeFacings.contains(facing), rightCount, bikeCount)) {
-      result.add(facing);
+    for (EnumFacing facing : EnumFacing.HORIZONTALS) {
+      if (shouldServeRightOverBike(bikeFacings.contains(facing), summary.getRight(facing),
+          summary.getProtected(facing))) {
+        result.add(facing);
+      }
     }
   }
 
@@ -905,10 +895,9 @@ public class TrafficSignalControllerTickerUtilities {
     }
     TrafficSignalSensorSummary summary = circuit.getSensorsWaitingSummary(world);
     int otherPedCount = sumOtherCircuitPedRequests(circuits, activeCircuitNumber, world);
-    addFacingIfQualifies(result, EnumFacing.EAST, summary.getLeftEast(), otherPedCount);
-    addFacingIfQualifies(result, EnumFacing.WEST, summary.getLeftWest(), otherPedCount);
-    addFacingIfQualifies(result, EnumFacing.NORTH, summary.getLeftNorth(), otherPedCount);
-    addFacingIfQualifies(result, EnumFacing.SOUTH, summary.getLeftSouth(), otherPedCount);
+    for (EnumFacing facing : EnumFacing.HORIZONTALS) {
+      addFacingIfQualifies(result, facing, summary.getLeft(facing), otherPedCount);
+    }
     return result;
   }
 
@@ -1000,9 +989,8 @@ public class TrafficSignalControllerTickerUtilities {
             activeLeftFacings = greenLeftTurnFacings;
           } else if (hasLeftSignals && allFacingSameDir
               && !hasProtectedSignals && !overlapPedestrianSignals) {
-            activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals());
-            activeLeftFacings.addAll(
-                collectFacingsFromSignals(world, circuit.getFlashingLeftSignals()));
+            activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals(),
+                circuit.getFlashingLeftSignals());
           } else {
             activeLeftFacings = EnumSet.noneOf(EnumFacing.class);
           }
@@ -1017,17 +1005,13 @@ public class TrafficSignalControllerTickerUtilities {
           if (hasProtectedSignals || overlapPedestrianSignals) {
             activeRightFacings = greenRightTurnFacings;
           } else {
-            activeRightFacings = collectFacingsFromSignals(world, circuit.getRightSignals());
-            activeRightFacings.addAll(
-                collectFacingsFromSignals(world, circuit.getFlashingRightSignals()));
+            activeRightFacings = collectFacingsFromSignals(world, circuit.getRightSignals(),
+                circuit.getFlashingRightSignals());
           }
           applyRightTurnAndProtectedStatesByFacing(world, circuit, defaultPhase,
               activeRightFacings, activeLeftFacings);
 
-          defaultPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-          defaultPhase.addOffSignals(circuit.getBeaconSignals());
-          defaultPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-          defaultPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
+          holdPedestriansBesideGreen(circuit, defaultPhase);
           addBlankoutSignalsToPhase(world, circuit, defaultPhase);
         } else {
           addCircuitToPhaseAllRed(circuit, defaultPhase,
@@ -1080,6 +1064,15 @@ public class TrafficSignalControllerTickerUtilities {
     // helper instead, so the sign lights only when contradicting indication exists.
     destinationPhase.addDontWalkSignals(circuit.getNoTurnBlankoutSignals());
     destinationPhase.addOffSignals(circuit.getQueueJumpSignals());
+  }
+
+  /** Beside a circuit's own through green, its beacons are dark and its pedestrians wait. */
+  private static void holdPedestriansBesideGreen(TrafficSignalControllerCircuit circuit,
+      TrafficSignalPhase phase) {
+    phase.addOffSignals(circuit.getPedestrianBeaconSignals());
+    phase.addOffSignals(circuit.getBeaconSignals());
+    phase.addDontWalkSignals(circuit.getPedestrianSignals());
+    phase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
   }
 
   /**
@@ -1249,16 +1242,19 @@ public class TrafficSignalControllerTickerUtilities {
    *
    * @since 1.0
    */
+  @SafeVarargs
   private static EnumSet<EnumFacing> collectFacingsFromSignals(World world,
-      List<BlockPos> signals) {
+      List<BlockPos>... signalLists) {
     EnumSet<EnumFacing> facings = EnumSet.noneOf(EnumFacing.class);
-    if (world == null || signals == null) {
+    if (world == null) {
       return facings;
     }
-    for (BlockPos pos : signals) {
-      EnumFacing f = signalFacingOrNull(world, pos);
-      if (f != null) {
-        facings.add(f);
+    for (List<BlockPos> signals : signalLists) {
+      for (BlockPos pos : signals) {
+        EnumFacing f = signalFacingOrNull(world, pos);
+        if (f != null) {
+          facings.add(f);
+        }
       }
     }
     return facings;
@@ -1300,10 +1296,7 @@ public class TrafficSignalControllerTickerUtilities {
     upcomingPhase.addGreenSignals(protectedPartition.getSecond());
     // Through, peds, beacons — circuit-wide
     upcomingPhase.addGreenSignals(circuit.getThroughSignals());
-    upcomingPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-    upcomingPhase.addOffSignals(circuit.getBeaconSignals());
-    upcomingPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-    upcomingPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
+    holdPedestriansBesideGreen(circuit, upcomingPhase);
   }
 
   /**
@@ -1621,48 +1614,17 @@ public class TrafficSignalControllerTickerUtilities {
       boolean leftsWasBest =
           highestPriorityPhaseApplicability == TrafficSignalPhaseApplicability.ALL_LEFTS;
 
-      int eastFacingDetectionCount = getEffectiveDirectionalDemand(facingResolver, circuit,
-          sensorSummary, EnumFacing.EAST);
-      if (leftsWasBest
-          ? eastFacingDetectionCount > highestPriorityWaitingCount
-          : eastFacingDetectionCount >= highestPriorityWaitingCount) {
-        highestPriorityCircuitNumber = i;
-        highestPriorityPhaseApplicability = TrafficSignalPhaseApplicability.ALL_EAST;
-        highestPriorityWaitingCount = eastFacingDetectionCount;
-        leftsWasBest = false;
-      }
-
-      int westFacingDetectionCount = getEffectiveDirectionalDemand(facingResolver, circuit,
-          sensorSummary, EnumFacing.WEST);
-      if (leftsWasBest
-          ? westFacingDetectionCount > highestPriorityWaitingCount
-          : westFacingDetectionCount >= highestPriorityWaitingCount) {
-        highestPriorityCircuitNumber = i;
-        highestPriorityPhaseApplicability = TrafficSignalPhaseApplicability.ALL_WEST;
-        highestPriorityWaitingCount = westFacingDetectionCount;
-        leftsWasBest = false;
-      }
-
-      int northFacingDetectionCount = getEffectiveDirectionalDemand(facingResolver, circuit,
-          sensorSummary, EnumFacing.NORTH);
-      if (leftsWasBest
-          ? northFacingDetectionCount > highestPriorityWaitingCount
-          : northFacingDetectionCount >= highestPriorityWaitingCount) {
-        highestPriorityCircuitNumber = i;
-        highestPriorityPhaseApplicability = TrafficSignalPhaseApplicability.ALL_NORTH;
-        highestPriorityWaitingCount = northFacingDetectionCount;
-        leftsWasBest = false;
-      }
-
-      int southFacingDetectionCount = getEffectiveDirectionalDemand(facingResolver, circuit,
-          sensorSummary, EnumFacing.SOUTH);
-      if (leftsWasBest
-          ? southFacingDetectionCount > highestPriorityWaitingCount
-          : southFacingDetectionCount >= highestPriorityWaitingCount) {
-        highestPriorityCircuitNumber = i;
-        highestPriorityPhaseApplicability = TrafficSignalPhaseApplicability.ALL_SOUTH;
-        highestPriorityWaitingCount = southFacingDetectionCount;
-        leftsWasBest = false;
+      for (TrafficSignalPhaseApplicability directional : DIRECTIONAL_PHASES) {
+        int detectionCount = getEffectiveDirectionalDemand(facingResolver, circuit,
+            sensorSummary, directionalPhaseFacing(directional));
+        if (leftsWasBest
+            ? detectionCount > highestPriorityWaitingCount
+            : detectionCount >= highestPriorityWaitingCount) {
+          highestPriorityCircuitNumber = i;
+          highestPriorityPhaseApplicability = directional;
+          highestPriorityWaitingCount = detectionCount;
+          leftsWasBest = false;
+        }
       }
 
       // Check circuit pedestrian request count for highest priority
@@ -1837,37 +1799,11 @@ public class TrafficSignalControllerTickerUtilities {
           addCircuitToPhaseAllRed(circuit, upcomingPhase, pedestrianSignalsWalk);
         }
       }
-      // Handle all east facing lanes phase applicability
-      else if (phaseApplicability == TrafficSignalPhaseApplicability.ALL_EAST) {
+      // Handle the phase applicability of all lanes facing one way
+      else if (isDirectionalPhase(phaseApplicability)) {
         if (i == circuitNumber) {
-          addActiveCircuitToDirectionalGreenPhase(world, circuit, upcomingPhase, EnumFacing.EAST);
-        } else {
-          boolean pedestrianSignalsWalk = false;
-          addCircuitToPhaseAllRed(circuit, upcomingPhase, pedestrianSignalsWalk);
-        }
-      }
-      // Handle all west facing lanes phase applicability
-      else if (phaseApplicability == TrafficSignalPhaseApplicability.ALL_WEST) {
-        if (i == circuitNumber) {
-          addActiveCircuitToDirectionalGreenPhase(world, circuit, upcomingPhase, EnumFacing.WEST);
-        } else {
-          boolean pedestrianSignalsWalk = false;
-          addCircuitToPhaseAllRed(circuit, upcomingPhase, pedestrianSignalsWalk);
-        }
-      }
-      // Handle all north facing lanes phase applicability
-      else if (phaseApplicability == TrafficSignalPhaseApplicability.ALL_NORTH) {
-        if (i == circuitNumber) {
-          addActiveCircuitToDirectionalGreenPhase(world, circuit, upcomingPhase, EnumFacing.NORTH);
-        } else {
-          boolean pedestrianSignalsWalk = false;
-          addCircuitToPhaseAllRed(circuit, upcomingPhase, pedestrianSignalsWalk);
-        }
-      }
-      // Handle all south facing lanes phase applicability
-      else if (phaseApplicability == TrafficSignalPhaseApplicability.ALL_SOUTH) {
-        if (i == circuitNumber) {
-          addActiveCircuitToDirectionalGreenPhase(world, circuit, upcomingPhase, EnumFacing.SOUTH);
+          addActiveCircuitToDirectionalGreenPhase(world, circuit, upcomingPhase,
+              directionalPhaseFacing(phaseApplicability));
         } else {
           boolean pedestrianSignalsWalk = false;
           addCircuitToPhaseAllRed(circuit, upcomingPhase, pedestrianSignalsWalk);
@@ -1877,10 +1813,7 @@ public class TrafficSignalControllerTickerUtilities {
       else if (phaseApplicability == TrafficSignalPhaseApplicability.ALL_THROUGHS_RIGHTS) {
         if (i == circuitNumber) {
           upcomingPhase.addGreenSignals(circuit.getThroughSignals());
-          upcomingPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-          upcomingPhase.addOffSignals(circuit.getBeaconSignals());
-          upcomingPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-          upcomingPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
+          holdPedestriansBesideGreen(circuit, upcomingPhase);
           // Resolve facings sets for this branch's per-direction arbitration.
           // - Right: demand-derived in overlap; "all directions present" without overlap
           //   (right unconditionally solid green when peds aren't a concern).
@@ -1893,13 +1826,11 @@ public class TrafficSignalControllerTickerUtilities {
             activeRightFacings = greenRightTurnFacings;
             activeLeftFacings = greenLeftTurnFacings;
           } else {
-            activeRightFacings = collectFacingsFromSignals(world, circuit.getRightSignals());
-            activeRightFacings.addAll(
-                collectFacingsFromSignals(world, circuit.getFlashingRightSignals()));
+            activeRightFacings = collectFacingsFromSignals(world, circuit.getRightSignals(),
+                circuit.getFlashingRightSignals());
             if (circuit.areSignalsFacingSameDirection(world)) {
-              activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals());
-              activeLeftFacings.addAll(
-                  collectFacingsFromSignals(world, circuit.getFlashingLeftSignals()));
+              activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals(),
+                  circuit.getFlashingLeftSignals());
             } else {
               activeLeftFacings = EnumSet.noneOf(EnumFacing.class);
             }
@@ -1926,9 +1857,8 @@ public class TrafficSignalControllerTickerUtilities {
             activeLeftFacings = greenLeftTurnFacings;
           } else if (circuit.areSignalsFacingSameDirection(world)
               && !overlapPedestrianSignals) {
-            activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals());
-            activeLeftFacings.addAll(
-                collectFacingsFromSignals(world, circuit.getFlashingLeftSignals()));
+            activeLeftFacings = collectFacingsFromSignals(world, circuit.getLeftSignals(),
+                circuit.getFlashingLeftSignals());
           } else {
             activeLeftFacings = EnumSet.noneOf(EnumFacing.class);
           }
@@ -1936,10 +1866,7 @@ public class TrafficSignalControllerTickerUtilities {
           applyRightTurnAndProtectedStatesByFacing(world, circuit, upcomingPhase,
               greenRightTurnFacings, activeLeftFacings);
           upcomingPhase.addGreenSignals(circuit.getThroughSignals());
-          upcomingPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-          upcomingPhase.addOffSignals(circuit.getBeaconSignals());
-          upcomingPhase.addDontWalkSignals(circuit.getPedestrianSignals());
-          upcomingPhase.addDontWalkSignals(circuit.getPedestrianAccessorySignals());
+          holdPedestriansBesideGreen(circuit, upcomingPhase);
           applyLeftTurnStatesByFacing(world, circuit, upcomingPhase, activeLeftFacings);
           addBlankoutSignalsToPhase(world, circuit, upcomingPhase);
         } else {
@@ -2308,11 +2235,32 @@ public class TrafficSignalControllerTickerUtilities {
         || !circuit.getProtectedSignals().isEmpty();
   }
 
+  /** The phases that serve one approach, in the order their demand is compared. */
+  private static final TrafficSignalPhaseApplicability[] DIRECTIONAL_PHASES = {
+      TrafficSignalPhaseApplicability.ALL_EAST, TrafficSignalPhaseApplicability.ALL_WEST,
+      TrafficSignalPhaseApplicability.ALL_NORTH, TrafficSignalPhaseApplicability.ALL_SOUTH};
+
+  /** The way the heads a directional phase serves face, or {@code null} for any other phase. */
+  private static EnumFacing directionalPhaseFacing(TrafficSignalPhaseApplicability applicability) {
+    if (applicability == null) {
+      return null;
+    }
+    switch (applicability) {
+      case ALL_EAST:
+        return EnumFacing.EAST;
+      case ALL_WEST:
+        return EnumFacing.WEST;
+      case ALL_NORTH:
+        return EnumFacing.NORTH;
+      case ALL_SOUTH:
+        return EnumFacing.SOUTH;
+      default:
+        return null;
+    }
+  }
+
   public static boolean isDirectionalPhase(TrafficSignalPhaseApplicability applicability) {
-    return applicability == TrafficSignalPhaseApplicability.ALL_EAST ||
-        applicability == TrafficSignalPhaseApplicability.ALL_WEST ||
-        applicability == TrafficSignalPhaseApplicability.ALL_NORTH ||
-        applicability == TrafficSignalPhaseApplicability.ALL_SOUTH;
+    return directionalPhaseFacing(applicability) != null;
   }
 
   /**
@@ -2404,26 +2352,11 @@ public class TrafficSignalControllerTickerUtilities {
       return 0;
     }
 
-    boolean fyaEast = false, fyaWest = false, fyaNorth = false, fyaSouth = false;
-    if (facingResolver != null) {
-      for (BlockPos signalPos : circuit.getFlashingLeftSignals()) {
-        EnumFacing facing = facingResolver.apply(signalPos);
-        if (facing == null) continue;
-        switch (facing) {
-          case EAST:  fyaEast = true;  break;
-          case WEST:  fyaWest = true;  break;
-          case NORTH: fyaNorth = true; break;
-          case SOUTH: fyaSouth = true; break;
-          default: break;
-        }
-      }
-    }
-
     int effectiveCount = 0;
-    effectiveCount += adjustForFya(summary.getLeftEast(), fyaEast);
-    effectiveCount += adjustForFya(summary.getLeftWest(), fyaWest);
-    effectiveCount += adjustForFya(summary.getLeftNorth(), fyaNorth);
-    effectiveCount += adjustForFya(summary.getLeftSouth(), fyaSouth);
+    for (EnumFacing direction : EnumFacing.HORIZONTALS) {
+      effectiveCount += fyaAdjustedCount(summary.getLeft(direction), facingResolver,
+          circuit.getFlashingLeftSignals(), direction);
+    }
     return effectiveCount;
   }
 
@@ -2467,26 +2400,11 @@ public class TrafficSignalControllerTickerUtilities {
       return 0;
     }
 
-    boolean fyaEast = false, fyaWest = false, fyaNorth = false, fyaSouth = false;
-    if (facingResolver != null) {
-      for (BlockPos signalPos : circuit.getFlashingRightSignals()) {
-        EnumFacing facing = facingResolver.apply(signalPos);
-        if (facing == null) continue;
-        switch (facing) {
-          case EAST:  fyaEast = true;  break;
-          case WEST:  fyaWest = true;  break;
-          case NORTH: fyaNorth = true; break;
-          case SOUTH: fyaSouth = true; break;
-          default: break;
-        }
-      }
-    }
-
     int effectiveCount = 0;
-    effectiveCount += adjustForFya(summary.getRightEast(), fyaEast);
-    effectiveCount += adjustForFya(summary.getRightWest(), fyaWest);
-    effectiveCount += adjustForFya(summary.getRightNorth(), fyaNorth);
-    effectiveCount += adjustForFya(summary.getRightSouth(), fyaSouth);
+    for (EnumFacing direction : EnumFacing.HORIZONTALS) {
+      effectiveCount += fyaAdjustedCount(summary.getRight(direction), facingResolver,
+          circuit.getFlashingRightSignals(), direction);
+    }
     return effectiveCount;
   }
 
@@ -2529,20 +2447,10 @@ public class TrafficSignalControllerTickerUtilities {
     } else {
       return 0;
     }
-    int oneCalls = bayCalls(summary, one);
-    int otherCalls = bayCalls(summary, one.getOpposite());
+    EnumFacing other = one.getOpposite();
+    int oneCalls = summary.getStandard(one) + summary.getLeft(one);
+    int otherCalls = summary.getStandard(other) + summary.getLeft(other);
     return oneCalls > 0 && otherCalls > 0 ? oneCalls + otherCalls : 0;
-  }
-
-  /** The cars a direction's sensors see in their main and left zones. */
-  private static int bayCalls(TrafficSignalSensorSummary summary, EnumFacing direction) {
-    switch (direction) {
-      case EAST:  return summary.getStandardEast() + summary.getLeftEast();
-      case WEST:  return summary.getStandardWest() + summary.getLeftWest();
-      case NORTH: return summary.getStandardNorth() + summary.getLeftNorth();
-      case SOUTH: return summary.getStandardSouth() + summary.getLeftSouth();
-      default:    return 0;
-    }
   }
 
   private static int adjustForFya(int leftCount, boolean hasFya) {
@@ -2550,6 +2458,24 @@ public class TrafficSignalControllerTickerUtilities {
       return 0; // Single detection with FYA available — assume permissive turn
     }
     return leftCount;
+  }
+
+  /**
+   * One direction's turning cars as demand: {@link #adjustForFya} with whether one of the circuit's
+   * flashing arrows faces that way, which is only looked up for the single car it matters to.
+   */
+  private static int fyaAdjustedCount(int count, Function<BlockPos, EnumFacing> facingResolver,
+      List<BlockPos> flashingSignals, EnumFacing direction) {
+    boolean hasFya = false;
+    if (count == 1 && facingResolver != null) {
+      for (BlockPos signalPos : flashingSignals) {
+        if (facingResolver.apply(signalPos) == direction) {
+          hasFya = true;
+          break;
+        }
+      }
+    }
+    return adjustForFya(count, hasFya);
   }
 
   public static int getEffectiveDirectionalDemand(World world,
@@ -2578,35 +2504,11 @@ public class TrafficSignalControllerTickerUtilities {
       TrafficSignalControllerCircuit circuit,
       TrafficSignalSensorSummary summary,
       EnumFacing direction) {
-    int standard;
-    int left;
-    int right;
-    switch (direction) {
-      case EAST:  standard = summary.getStandardEast();  left = summary.getLeftEast();  right = summary.getRightEast();  break;
-      case WEST:  standard = summary.getStandardWest();  left = summary.getLeftWest();  right = summary.getRightWest();  break;
-      case NORTH: standard = summary.getStandardNorth(); left = summary.getLeftNorth(); right = summary.getRightNorth(); break;
-      case SOUTH: standard = summary.getStandardSouth(); left = summary.getLeftSouth(); right = summary.getRightSouth(); break;
-      default: return 0;
-    }
-    boolean hasLeftFya = false;
-    if (facingResolver != null) {
-      for (BlockPos signalPos : circuit.getFlashingLeftSignals()) {
-        if (facingResolver.apply(signalPos) == direction) {
-          hasLeftFya = true;
-          break;
-        }
-      }
-    }
-    boolean hasRightFya = false;
-    if (facingResolver != null) {
-      for (BlockPos signalPos : circuit.getFlashingRightSignals()) {
-        if (facingResolver.apply(signalPos) == direction) {
-          hasRightFya = true;
-          break;
-        }
-      }
-    }
-    return standard + adjustForFya(left, hasLeftFya) + adjustForFya(right, hasRightFya);
+    return summary.getStandard(direction)
+        + fyaAdjustedCount(summary.getLeft(direction), facingResolver,
+        circuit.getFlashingLeftSignals(), direction)
+        + fyaAdjustedCount(summary.getRight(direction), facingResolver,
+        circuit.getFlashingRightSignals(), direction);
   }
 
   /**

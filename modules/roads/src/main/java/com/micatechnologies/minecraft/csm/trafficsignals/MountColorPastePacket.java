@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Sent from client to server when a copied colour is pasted onto the hardware that holds a head:
@@ -12,9 +12,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @see MountColorPastePacketHandler
  */
-public class MountColorPastePacket implements IMessage {
+public class MountColorPastePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int color;
 
   public MountColorPastePacket() {
@@ -22,24 +21,20 @@ public class MountColorPastePacket implements IMessage {
   }
 
   public MountColorPastePacket(BlockPos pos, int color) {
-    this.pos = pos;
+    super(pos);
     this.color = color;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.color = buf.readInt();
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.color);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getColor() {

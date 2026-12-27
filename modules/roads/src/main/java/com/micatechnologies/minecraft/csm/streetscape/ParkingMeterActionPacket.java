@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Something a player did on a meter's screen: pay for time on a space, or (the owner) collect
@@ -11,12 +11,11 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @version 1.0
  */
-public class ParkingMeterActionPacket implements IMessage {
+public class ParkingMeterActionPacket extends CsmBlockPacket {
 
   public static final int PAY = 0;
   public static final int COLLECT = 1;
 
-  private BlockPos pos;
   private int action;
   private int space;
   private int blocks;
@@ -25,7 +24,7 @@ public class ParkingMeterActionPacket implements IMessage {
   }
 
   public ParkingMeterActionPacket(BlockPos pos, int action, int space, int blocks) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.space = space;
     this.blocks = blocks;
@@ -33,7 +32,7 @@ public class ParkingMeterActionPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     space = buf.readByte();
     blocks = buf.readShort();
@@ -41,14 +40,10 @@ public class ParkingMeterActionPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeByte(space);
     buf.writeShort(blocks);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getAction() {

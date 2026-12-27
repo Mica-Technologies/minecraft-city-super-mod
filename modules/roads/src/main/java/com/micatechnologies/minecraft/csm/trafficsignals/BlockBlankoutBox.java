@@ -6,7 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlankoutBoxType;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkMountType;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalCabinetMounting;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -139,41 +139,11 @@ public class BlockBlankoutBox extends AbstractBlockControllableSignal
         if ( !worldIn.isRemote ) {
             TileEntity te = worldIn.getTileEntity( pos );
             if ( te instanceof TileEntityBlankoutBox ) {
-                CrosswalkMountType detected = detectMountType( worldIn, pos, state );
-                ( (TileEntityBlankoutBox) te ).setMountType( detected );
+                ( (TileEntityBlankoutBox) te ).setMountType(
+                        SignalCabinetMounting.detectMountType( worldIn, pos,
+                                state.getValue( FACING ) ) );
             }
         }
-    }
-
-    private CrosswalkMountType detectMountType( World worldIn, BlockPos pos,
-            IBlockState state ) {
-        EnumFacing facing = state.getValue( FACING );
-
-        EnumFacing behind = facing.getOpposite();
-        if ( isAttachableBlock( worldIn, pos.offset( behind ) ) ) {
-            return CrosswalkMountType.REAR;
-        }
-
-        EnumFacing left = facing.rotateY();
-        if ( isAttachableBlock( worldIn, pos.offset( left ) ) ) {
-            return CrosswalkMountType.LEFT;
-        }
-
-        EnumFacing right = facing.rotateYCCW();
-        if ( isAttachableBlock( worldIn, pos.offset( right ) ) ) {
-            return CrosswalkMountType.RIGHT;
-        }
-
-        return CrosswalkMountType.BASE;
-    }
-
-    private boolean isAttachableBlock( World worldIn, BlockPos pos ) {
-        IBlockState adjState = worldIn.getBlockState( pos );
-        return adjState.isFullCube() || adjState.isOpaqueCube()
-                || adjState.getBlock() instanceof
-                com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole
-                || adjState.getBlock() instanceof
-                com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPoleDiagonal;
     }
 
     @Override

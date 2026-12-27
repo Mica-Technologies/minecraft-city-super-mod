@@ -7,8 +7,8 @@ import net.minecraft.world.World;
 public abstract class AbstractBlockControllableCrosswalkAccessory
     extends AbstractBlockControllableSignal {
 
-  public AbstractBlockControllableCrosswalkAccessory(Material p_i45394_1_) {
-    super(p_i45394_1_);
+  public AbstractBlockControllableCrosswalkAccessory(String registryName, Material material) {
+    super(registryName, material);
   }
 
   @Override

@@ -44,7 +44,20 @@ public abstract class AbstractBlockControllableSignal extends AbstractBlockRotat
    * @param p_i45394_1_ The material of the block.
    */
   public AbstractBlockControllableSignal(Material p_i45394_1_) {
-    super(p_i45394_1_, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+    this(null, p_i45394_1_);
+  }
+
+  /**
+   * The same for a class that serves several blocks, which passes each one's name.
+   *
+   * @param registryName the block's registry name, or null if it overrides
+   *                     {@link #getBlockRegistryName()}
+   * @param material     the material of the block
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockControllableSignal(@Nullable String registryName, Material material) {
+    super(registryName, material, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   public static boolean changeSignalColor(World world, BlockPos blockPos, int signalColor) {

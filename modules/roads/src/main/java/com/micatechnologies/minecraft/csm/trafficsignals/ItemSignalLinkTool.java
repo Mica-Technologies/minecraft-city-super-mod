@@ -1,7 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.google.common.collect.ImmutableSet;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockLaneControlController;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockLaneControlSignal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptBeacon;
@@ -9,9 +11,11 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityLaneContr
 import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignalBackplate;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkAccessory;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal.SIGNAL_SIDE;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.ITrafficSignalSensor;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerCircuit;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
@@ -33,6 +37,11 @@ import net.minecraft.world.World;
  * @since 1.0
  */
 public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
+
+  /** The retired crosswalk blocks the messages call a crosswalk light. */
+  private static final Set<String> CROSSWALK_LIGHTS = ImmutableSet.of(
+      "controllablecrosswalkleftmount", "controllablecrosswalkrightmount",
+      "controllablecrosswalkmount", "controllablecrosswalkmount90deg");
 
   /** Each player's signal controller, with the circuit number being linked to as its mode. */
   private final CsmLinkerSelection signalSelection = new CsmLinkerSelection();
@@ -92,7 +101,7 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
         laneSelection.select(player, pos, group);
         player.sendMessage(new TextComponentString(
             "Linking to lane control group " + (group + 1) + " of " + groupCount
-                + " at (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")."
+                + " at " + CsmText.brackets(pos) + "."
                 + " Sneak-click the controller to change group."));
         return EnumActionResult.SUCCESS;
       }
@@ -144,9 +153,7 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
           boolean stop = pos.equals(lane.getFollowedController());
           lane.setFollowedController(stop ? null : pos);
           // Name the lane controller: it stays selected from whenever it was last clicked.
-          BlockPos lanePos = lane.getPos();
-          String which = "The lane control controller at (" + lanePos.getX() + ","
-              + lanePos.getY() + "," + lanePos.getZ() + ")";
+          String which = "The lane control controller at " + CsmText.brackets(lane.getPos());
           player.sendMessage(new TextComponentString(stop
               ? which + " follows its own clock again."
               : which + " now follows this signal controller's running pattern (pattern 1 ="
@@ -156,14 +163,7 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
       }
       if (state.getBlock() instanceof BlockTrafficSignalController) {
         signalSelection.select(player, pos, 1);
-        player.sendMessage(new TextComponentString("Linking to signal controller at " +
-            "(" +
-            pos.getX() +
-            "," +
-            pos.getY() +
-            "," +
-            pos.getZ() +
-            ")"));
+        say(player, "Linking to signal controller at " + CsmText.brackets(pos));
 
         return EnumActionResult.SUCCESS;
       } else if (state.getBlock() instanceof BlockTrafficSignalPatternSwitch) {
@@ -179,8 +179,7 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
         }
         TileEntityTrafficSignalController controller =
             (TileEntityTrafficSignalController) tileEntity;
-        String at = " signal controller at (" + signalControllerPos.getX() + ","
-            + signalControllerPos.getY() + "," + signalControllerPos.getZ() + ")";
+        String at = " signal controller at " + CsmText.brackets(signalControllerPos);
         if (player.isSneaking()) {
           player.sendMessage(new TextComponentString(controller.unlinkPatternSwitch(pos)
               ? "Pattern select switch unlinked from" + at
@@ -193,247 +192,22 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
                   + " (or the controller has its fill of switches)"));
         }
         return EnumActionResult.SUCCESS;
-      } else if (signalControllerPos == null &&
-          (state.getBlock() instanceof AbstractBlockControllableSignal ||
-              state.getBlock() instanceof ITrafficSignalSensor ||
-              state.getBlock() instanceof BlockOverheightDetectionSensor ||
-              state.getBlock() instanceof BlockPreemptDetector ||
-              state.getBlock() instanceof BlockPreemptBeacon)) {
-
-        player.sendMessage(new TextComponentString("No signal controller has been selected."));
-
-        return EnumActionResult.SUCCESS;
-      } else if (signalControllerPos != null &&
-          (state.getBlock() instanceof ITrafficSignalSensor ||
-              state.getBlock() instanceof BlockOverheightDetectionSensor ||
-              state.getBlock() instanceof BlockPreemptDetector ||
-              state.getBlock() instanceof BlockPreemptBeacon) &&
-          !player.isSneaking()) {
-
+      } else if (isSensorOrPreemptDevice(state.getBlock())
+          || state.getBlock() instanceof AbstractBlockControllableSignal) {
+        if (signalControllerPos == null) {
+          player.sendMessage(new TextComponentString("No signal controller has been selected."));
+          return EnumActionResult.SUCCESS;
+        }
         TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          // A preemption beacon is a light the controller drives; everything else here is a
-          // sensor it reads.
-          boolean beacon = state.getBlock() instanceof BlockPreemptBeacon;
-          boolean linked = tileEntityTrafficSignalController.linkDevice(pos,
-              beacon ? AbstractBlockControllableSignal.SIGNAL_SIDE.PREEMPT_INDICATOR
-                  : AbstractBlockControllableSignal.SIGNAL_SIDE.NA_SENSOR,
+        TileEntityTrafficSignalController controller =
+            tileEntity instanceof TileEntityTrafficSignalController
+                ? (TileEntityTrafficSignalController) tileEntity : null;
+        if (player.isSneaking()) {
+          unlinkDevice(player, worldIn, pos, state.getBlock(), controller, signalControllerPos);
+        } else {
+          linkDevice(player, worldIn, pos, state.getBlock(), controller, signalControllerPos,
               circuitLinkIndex);
-
-          if (linked) {
-            player.sendMessage(new TextComponentString(
-                (state.getBlock() instanceof BlockPreemptDetector ? "Preempt detector"
-                    : beacon ? "Preemption beacon" : "Sensor") + " connected to circuit " +
-                circuitLinkIndex +
-                " of signal controller at " +
-                "(" +
-                signalControllerPos.getX() +
-                "," +
-                signalControllerPos.getY() +
-                "," +
-                signalControllerPos.getZ() +
-                ")"));
-          } else {
-            sayNotLinked(player, tileEntityTrafficSignalController, pos);
-          }
-        } else {
-          player.sendMessage(new TextComponentString(
-              "Unable to link sensor! The selected controller is gone or too far away."));
-
         }
-
-        return EnumActionResult.SUCCESS;
-      } else if (signalControllerPos != null &&
-          (state.getBlock() instanceof ITrafficSignalSensor ||
-              state.getBlock() instanceof BlockOverheightDetectionSensor ||
-              state.getBlock() instanceof BlockPreemptDetector ||
-              state.getBlock() instanceof BlockPreemptBeacon) &&
-          player.isSneaking()) {
-
-        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean removed = tileEntityTrafficSignalController.unlinkDevice(pos);
-
-          player.sendMessage(new TextComponentString((removed
-              ? "Sensor unlinked from signal controller at "
-              : "That sensor is not linked to the selected signal controller at ") +
-              "(" +
-              signalControllerPos.getX() +
-              "," +
-              signalControllerPos.getY() +
-              "," +
-              signalControllerPos.getZ() +
-              ")"));
-
-        } else {
-          player.sendMessage(new TextComponentString(
-              "Unable to unlink sensor! The selected controller is gone or too far away."));
-
-        }
-
-        return EnumActionResult.SUCCESS;
-      } else if (signalControllerPos != null &&
-          state.getBlock() instanceof AbstractBlockControllableSignal &&
-          !player.isSneaking()) {
-        AbstractBlockControllableSignal signalBlock =
-            (AbstractBlockControllableSignal) state.getBlock();
-
-        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean linked = tileEntityTrafficSignalController.linkDevice(pos,
-              signalBlock.getSignalSide(worldIn,
-                  pos),
-              circuitLinkIndex);
-
-          if (linked &&
-              (signalBlock instanceof BlockControllableCrosswalkLeftMount ||
-                  signalBlock instanceof BlockControllableCrosswalkRightMount ||
-                  signalBlock instanceof BlockControllableCrosswalkMount ||
-                  signalBlock instanceof BlockControllableCrosswalkMount90Deg)) {
-            player.sendMessage(new TextComponentString("Crosswalk light connected to circuit " +
-                circuitLinkIndex +
-                " of signal controller at " +
-                "(" +
-                signalControllerPos.getX() +
-                "," +
-                signalControllerPos.getY() +
-                "," +
-                signalControllerPos.getZ() +
-                ")"));
-          } else if (linked
-              && signalBlock instanceof BlockControllableTrafficSignalTrainController) {
-            player.sendMessage(new TextComponentString(
-                "Train locking rail controller connected to circuit " +
-                    circuitLinkIndex +
-                    " of signal controller at " +
-                    "(" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          } else if (linked
-              && signalBlock instanceof AbstractBlockControllableCrosswalkAccessory) {
-            player.sendMessage(new TextComponentString("Crosswalk accessory connected to circuit " +
-                circuitLinkIndex +
-                " of signal controller at " +
-                "(" +
-                signalControllerPos.getX() +
-                "," +
-                signalControllerPos.getY() +
-                "," +
-                signalControllerPos.getZ() +
-                ")"));
-          } else if (linked) {
-            player.sendMessage(new TextComponentString("Signal connected to circuit " +
-                circuitLinkIndex +
-                " of signal controller at " +
-                "(" +
-                signalControllerPos.getX() +
-                "," +
-                signalControllerPos.getY() +
-                "," +
-                signalControllerPos.getZ() +
-                ")"));
-          } else {
-            sayNotLinked(player, tileEntityTrafficSignalController, pos);
-          }
-        } else {
-          player.sendMessage(new TextComponentString(
-              "Unable to link device! The selected controller is gone or too far away."));
-
-        }
-
-        return EnumActionResult.SUCCESS;
-      } else if (signalControllerPos != null &&
-          state.getBlock() instanceof AbstractBlockControllableSignal &&
-          player.isSneaking()) {
-        AbstractBlockControllableSignal signalBlock =
-            (AbstractBlockControllableSignal) state.getBlock();
-
-        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
-        if (tileEntity instanceof TileEntityTrafficSignalController) {
-          TileEntityTrafficSignalController tileEntityTrafficSignalController
-              = (TileEntityTrafficSignalController) tileEntity;
-          boolean removed = tileEntityTrafficSignalController.unlinkDevice(pos);
-
-          // If unlinked, change device state to off. A signal another controller runs is left alone.
-          if (removed) {
-            AbstractBlockControllableSignal.changeSignalColor(worldIn, pos,
-                AbstractBlockControllableSignal.SIGNAL_OFF);
-          }
-
-          if (removed &&
-              (signalBlock instanceof BlockControllableCrosswalkLeftMount ||
-                  signalBlock instanceof BlockControllableCrosswalkRightMount ||
-                  signalBlock instanceof BlockControllableCrosswalkMount ||
-                  signalBlock instanceof BlockControllableCrosswalkMount90Deg)) {
-            player.sendMessage(
-                new TextComponentString("Crosswalk light unlinked from signal controller" +
-                    " " +
-                    "at " +
-                    "(" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          } else if (removed
-              && signalBlock instanceof BlockControllableTrafficSignalTrainController) {
-            player.sendMessage(new TextComponentString(
-                "Train locking rail controller unlinked from signal controller at " +
-                    "(" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          } else if (removed
-              && signalBlock instanceof AbstractBlockControllableCrosswalkAccessory) {
-            player.sendMessage(new TextComponentString(
-                "Crosswalk accessory unlinked from signal controller at " +
-                    "(" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          } else if (removed) {
-            player.sendMessage(
-                new TextComponentString("Signal unlinked from signal controller at " +
-                    "(" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          } else {
-            player.sendMessage(new TextComponentString(
-                "That device is not linked to the selected signal controller at (" +
-                    signalControllerPos.getX() +
-                    "," +
-                    signalControllerPos.getY() +
-                    "," +
-                    signalControllerPos.getZ() +
-                    ")"));
-          }
-        } else {
-          player.sendMessage(new TextComponentString(
-              "Unable to unlink device! The selected controller is gone or too far away."));
-
-        }
-
         return EnumActionResult.SUCCESS;
       } else {
         if (signalControllerPos != null) {
@@ -462,6 +236,87 @@ public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
       }
     }
     return EnumActionResult.SUCCESS;
+  }
+
+  /**
+   * Whether a block links as a sensor does: it is read or driven by the controller through its
+   * circuit without being a signal head.
+   */
+  private static boolean isSensorOrPreemptDevice(Block block) {
+    return block instanceof ITrafficSignalSensor
+        || block instanceof BlockOverheightDetectionSensor
+        || block instanceof BlockPreemptDetector
+        || block instanceof BlockPreemptBeacon;
+  }
+
+  /** Links a device to a circuit of the controller, null if that is gone, and says so. */
+  private static void linkDevice(EntityPlayer player, World world, BlockPos pos, Block device,
+      TileEntityTrafficSignalController controller, BlockPos controllerPos, int circuit) {
+    boolean sensor = isSensorOrPreemptDevice(device);
+    if (controller == null) {
+      say(player, "Unable to link " + (sensor ? "sensor" : "device")
+          + "! The selected controller is gone or too far away.");
+      return;
+    }
+    SIGNAL_SIDE side;
+    String name;
+    if (sensor) {
+      // A preemption beacon is a light the controller drives; everything else here is a sensor it
+      // reads.
+      boolean beacon = device instanceof BlockPreemptBeacon;
+      side = beacon ? SIGNAL_SIDE.PREEMPT_INDICATOR : SIGNAL_SIDE.NA_SENSOR;
+      name = device instanceof BlockPreemptDetector ? "Preempt detector"
+          : beacon ? "Preemption beacon" : "Sensor";
+    } else {
+      side = ((AbstractBlockControllableSignal) device).getSignalSide(world, pos);
+      name = signalName(device);
+    }
+    if (controller.linkDevice(pos, side, circuit)) {
+      say(player, name + " connected to circuit " + circuit + " of signal controller at "
+          + CsmText.brackets(controllerPos));
+    } else {
+      sayNotLinked(player, controller, pos);
+    }
+  }
+
+  /** Unlinks a device from the controller, null if that is gone, and says so. */
+  private static void unlinkDevice(EntityPlayer player, World world, BlockPos pos, Block device,
+      TileEntityTrafficSignalController controller, BlockPos controllerPos) {
+    boolean sensor = isSensorOrPreemptDevice(device);
+    if (controller == null) {
+      say(player, "Unable to unlink " + (sensor ? "sensor" : "device")
+          + "! The selected controller is gone or too far away.");
+      return;
+    }
+    boolean removed = controller.unlinkDevice(pos);
+    // An unlinked signal goes dark. A signal another controller runs is left alone.
+    if (removed && !sensor) {
+      AbstractBlockControllableSignal.changeSignalColor(world, pos,
+          AbstractBlockControllableSignal.SIGNAL_OFF);
+    }
+    say(player, (removed
+        ? (sensor ? "Sensor" : signalName(device)) + " unlinked from signal controller at "
+        : "That " + (sensor ? "sensor" : "device")
+            + " is not linked to the selected signal controller at ")
+        + CsmText.brackets(controllerPos));
+  }
+
+  /** What the messages call a signal: a crosswalk head is only named as one in its old blocks. */
+  private static String signalName(Block signal) {
+    if (signal instanceof BlockRetiringCrosswalkSignal
+        && CROSSWALK_LIGHTS.contains(((BlockRetiringCrosswalkSignal) signal)
+            .getBlockRegistryName())) {
+      return "Crosswalk light";
+    }
+    if (signal instanceof BlockControllableTrafficSignalTrainController) {
+      return "Train locking rail controller";
+    }
+    return signal instanceof AbstractBlockControllableCrosswalkAccessory ? "Crosswalk accessory"
+        : "Signal";
+  }
+
+  private static void say(EntityPlayer player, String message) {
+    player.sendMessage(new TextComponentString(message));
   }
 
   /**

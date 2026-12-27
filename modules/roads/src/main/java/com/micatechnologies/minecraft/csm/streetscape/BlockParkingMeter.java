@@ -237,7 +237,7 @@ public class BlockParkingMeter extends BlockUtilityBox implements ICsmTileEntity
    * meter stays, unless the player sneaks to give the money up.
    */
   @Override
-  protected boolean prepareBreak(World world, BlockPos root, EntityPlayer player) {
+  public boolean prepareUnitBreak(World world, BlockPos root, EntityPlayer player) {
     TileEntity te = world.getTileEntity(root);
     if (!(te instanceof TileEntityParkingMeter)) {
       return true;

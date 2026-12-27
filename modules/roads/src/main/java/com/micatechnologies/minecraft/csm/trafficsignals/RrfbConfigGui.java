@@ -1,9 +1,6 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
-import java.io.IOException;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -17,14 +14,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * sequence itself is fixed by IA-21 rather than being a preference.</p>
  */
 @SideOnly(Side.CLIENT)
-public class RrfbConfigGui extends GuiScreen {
+public class RrfbConfigGui extends AbstractDeviceConfigGui {
 
-  private static final int BUTTON_WIDTH = 200;
-  private static final int BUTTON_HEIGHT = 20;
-  private static final int ROW_SPACING = 22;
-  private static final int CLOSE_BUTTON_ID = 100;
-
-  /** Indexes line up with {@link RrfbConfigAction} ordinals, so button.id is the action. */
+  /** Indexes line up with {@link RrfbConfigAction} ordinals. */
   private static final String[] LABELS = {
       "Housing Color",
       "Sides",
@@ -34,34 +26,13 @@ public class RrfbConfigGui extends GuiScreen {
   private final BlockPos blockPos;
 
   public RrfbConfigGui(TileEntityRrfb tileEntity) {
+    super("RRFB Configuration", LABELS, 1, 200);
     this.tileEntity = tileEntity;
     this.blockPos = tileEntity.getPos();
   }
 
   @Override
-  public void initGui() {
-    buttonList.clear();
-    int x = width / 2 - BUTTON_WIDTH / 2;
-    int topY = height / 2 - (LABELS.length + 1) * ROW_SPACING / 2;
-    for (int i = 0; i < LABELS.length; i++) {
-      buttonList.add(new GuiButton(i, x, topY + i * ROW_SPACING, BUTTON_WIDTH, BUTTON_HEIGHT, ""));
-    }
-    buttonList.add(new GuiButton(CLOSE_BUTTON_ID, x,
-        topY + LABELS.length * ROW_SPACING + 4, BUTTON_WIDTH, BUTTON_HEIGHT, "Close"));
-  }
-
-  @Override
-  public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-    drawDefaultBackground();
-    for (int i = 0; i < LABELS.length && i < buttonList.size(); i++) {
-      buttonList.get(i).displayString = LABELS[i] + ": " + getCurrentValue(i);
-    }
-    int topY = height / 2 - (LABELS.length + 1) * ROW_SPACING / 2;
-    drawCenteredString(fontRenderer, "RRFB Configuration", width / 2, topY - 14, 0xFFFFFF);
-    super.drawScreen(mouseX, mouseY, partialTicks);
-  }
-
-  private String getCurrentValue(int actionOrdinal) {
+  protected String getCurrentValue(int actionOrdinal) {
     if (actionOrdinal >= RrfbConfigAction.values().length) {
       return "N/A";
     }
@@ -76,16 +47,7 @@ public class RrfbConfigGui extends GuiScreen {
   }
 
   @Override
-  protected void actionPerformed(GuiButton button) throws IOException {
-    if (button.id == CLOSE_BUTTON_ID) {
-      mc.displayGuiScreen(null);
-    } else if (button.id >= 0 && button.id < RrfbConfigAction.values().length) {
-      CsmRoads.NETWORK.sendToServer(new RrfbConfigPacket(blockPos, button.id));
-    }
-  }
-
-  @Override
-  public boolean doesGuiPauseGame() {
-    return false;
+  protected void sendAction(int setting) {
+    CsmRoads.NETWORK.sendToServer(new RrfbConfigPacket(blockPos, setting));
   }
 }

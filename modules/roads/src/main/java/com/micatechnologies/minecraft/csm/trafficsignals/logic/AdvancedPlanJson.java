@@ -660,17 +660,7 @@ public final class AdvancedPlanJson {
     if (splits != null) {
       long[] values = new long[TrafficSignalProgrammedPhasePlan.PHASE_COUNT + 1];
       for (Map.Entry<String, JsonElement> e : splits.entrySet()) {
-        int n;
-        try {
-          n = Integer.parseInt(e.getKey());
-        } catch (NumberFormatException ex) {
-          n = -1;
-        }
-        if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
-          throw new PlanFormatException(at + ".splits: \""
-              + shorten(e.getKey(), MAX_QUOTED_LENGTH) + "\" is not a phase 1-"
-              + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
-        }
+        int n = phaseKey(e.getKey(), at + ".splits");
         values[n] = number(e.getValue(), at + ".splits." + n, 0L, MAX_TICKS);
       }
       for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
@@ -692,18 +682,8 @@ public final class AdvancedPlanJson {
       JsonObject recall = o.getAsJsonObject("recallOverrides");
       TrafficSignalRecallMode[] modes =
           new TrafficSignalRecallMode[TrafficSignalProgrammedPhasePlan.PHASE_COUNT + 1];
-      for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : recall.entrySet()) {
-        int n;
-        try {
-          n = Integer.parseInt(e.getKey());
-        } catch (NumberFormatException ex) {
-          n = -1;
-        }
-        if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
-          throw new PlanFormatException(at + ".recallOverrides: \""
-              + shorten(e.getKey(), MAX_QUOTED_LENGTH) + "\" is not a phase 1-"
-              + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
-        }
+      for (Map.Entry<String, JsonElement> e : recall.entrySet()) {
+        int n = phaseKey(e.getKey(), at + ".recallOverrides");
         modes[n] = enumValue(recall, e.getKey(), at + ".recallOverrides." + n,
             TrafficSignalRecallMode.class);
       }
@@ -972,6 +952,21 @@ public final class AdvancedPlanJson {
       throw new PlanFormatException(at + " is " + v + "; it must be " + min + " to " + max);
     }
     return v;
+  }
+
+  /** The phase number an object's key names. */
+  private static int phaseKey(String key, String at) throws PlanFormatException {
+    int n;
+    try {
+      n = Integer.parseInt(key);
+    } catch (NumberFormatException ex) {
+      n = -1;
+    }
+    if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
+      throw new PlanFormatException(at + ": \"" + shorten(key, MAX_QUOTED_LENGTH)
+          + "\" is not a phase 1-" + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
+    }
+    return n;
   }
 
   private static int[] phaseList(JsonElement e, String at) throws PlanFormatException {

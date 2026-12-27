@@ -43,31 +43,12 @@ public abstract class AbstractBlockRoadMarking extends AbstractBlock
   private static final double SELECTION_HEIGHT = 1.0 / 16.0;
 
   /**
-   * Carries the registry name to the superclass constructor, which asks for it before this
-   * class's fields are assigned.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
-  /**
    * Constructs an {@link AbstractBlockRoadMarking}.
    *
    * @param registryName the registry name
    */
   protected AbstractBlockRoadMarking(String registryName) {
-    super(initRegistryName(registryName), SoundType.STONE, "pickaxe", 0, 0.3F, 1F, 0F, 0);
-    this.registryName = registryName;
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.CIRCUITS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    super(registryName, Material.CIRCUITS, SoundType.STONE, "pickaxe", 0, 0.3F, 1F, 0F, 0);
   }
 
   @Override

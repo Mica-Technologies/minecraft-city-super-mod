@@ -5,7 +5,6 @@ import com.micatechnologies.minecraft.csm.materials.CsmParts;
 import com.micatechnologies.minecraft.csm.materials.FabricatorIngredient;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensorHZEight;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -52,8 +51,7 @@ public final class TrafficSignalsFabricatorRules {
    */
   @Nullable
   public static List<FabricatorIngredient> price(Block block, String registryName) {
-    if (block instanceof AbstractBlockTrafficSignalSensor
-        || block instanceof AbstractBlockTrafficSignalSensorHZEight) {
+    if (block instanceof AbstractBlockTrafficSignalSensor) {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.OPTICAL_SENSOR, 1),
           FabricatorIngredient.part(CsmParts.CONTROL_BOARD, 1));
     }

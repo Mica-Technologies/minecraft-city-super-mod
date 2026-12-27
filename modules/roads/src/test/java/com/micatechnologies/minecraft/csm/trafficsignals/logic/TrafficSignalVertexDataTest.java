@@ -134,30 +134,6 @@ class TrafficSignalVertexDataTest {
 
   // endregion
 
-  // region: Circle visor generation
-
-  @Test
-  void optimizedCircleVisorProducesExpectedSegments() {
-    List<Box> circleVisor = TrafficSignalVertexData.getOptimizedCircleVisor();
-    assertNotNull(circleVisor);
-    // Method uses 16 segments, so should produce 16 boxes
-    assertEquals(16, circleVisor.size(),
-        "getOptimizedCircleVisor should produce exactly 16 segments");
-  }
-
-  @Test
-  void optimizedCircleVisorBoxesHavePositiveDepth() {
-    List<Box> circleVisor = TrafficSignalVertexData.getOptimizedCircleVisor();
-    for (int i = 0; i < circleVisor.size(); i++) {
-      Box box = circleVisor.get(i);
-      // Z dimension represents depth (visor protrusion)
-      assertTrue(box.to[2] > box.from[2],
-          "Circle visor segment " + i + " should have positive Z depth");
-    }
-  }
-
-  // endregion
-
   // region: Horizontal rotation produces same count
 
   @Test

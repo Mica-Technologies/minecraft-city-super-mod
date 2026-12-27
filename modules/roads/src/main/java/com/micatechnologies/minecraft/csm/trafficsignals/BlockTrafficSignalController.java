@@ -40,26 +40,26 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
 
   public static final PropertyBool POWERED = PropertyBool.create("powered");
 
-  public BlockTrafficSignalController() {
+  public BlockTrafficSignalController(String registryName) {
     // Unlike the rest of the traffic signal equipment, the controller cabinet is a genuine
     // opaque full cube, so it takes the full light opacity rather than zero.
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 255);
-    setTickRandomly(true);
+    this(registryName, Material.ROCK, SoundType.STONE, 255);
   }
 
   /**
    * For a controller in another housing (the pole and wall cabinets): the same controller, with
    * that housing's material, sound and light opacity.
    *
+   * @param registryName the block's registry name
    * @param material     the housing's material
    * @param soundType    its sound
    * @param lightOpacity its light opacity (0 for a cabinet that is not a full cube)
    *
    * @since 2026.11
    */
-  protected BlockTrafficSignalController(Material material, SoundType soundType,
-      int lightOpacity) {
-    super(material, soundType, "pickaxe", 1, 2F, 10F, 0F, lightOpacity);
+  protected BlockTrafficSignalController(String registryName, Material material,
+      SoundType soundType, int lightOpacity) {
+    super(registryName, material, soundType, "pickaxe", 1, 2F, 10F, 0F, lightOpacity);
     setTickRandomly(true);
   }
 
@@ -319,18 +319,6 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
 
     p_180663_1_.removeTileEntity(p_180663_2_);
     super.breakBlock(p_180663_1_, p_180663_2_, p_180663_3_);
-  }
-
-  /**
-   * Retrieves the registry name of the block.
-   *
-   * @return The registry name of the block.
-   *
-   * @since 1.0
-   */
-  @Override
-  public String getBlockRegistryName() {
-    return "signalcontroller";
   }
 
   /**

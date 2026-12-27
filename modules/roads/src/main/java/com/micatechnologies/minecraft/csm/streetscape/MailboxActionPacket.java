@@ -1,10 +1,10 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Something a player did on a mailbox compartment's screen: claim a free compartment, or (the
@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @version 1.0
  */
-public class MailboxActionPacket implements IMessage {
+public class MailboxActionPacket extends CsmBlockPacket {
 
   public static final int CLAIM = 0;
   public static final int ASSIGN = 1;
@@ -22,7 +22,6 @@ public class MailboxActionPacket implements IMessage {
   /** A Minecraft player name is at most 16 characters. */
   private static final int MAX_NAME = 16;
 
-  private BlockPos pos;
   private int compartment;
   private int action;
   private String name;
@@ -31,7 +30,7 @@ public class MailboxActionPacket implements IMessage {
   }
 
   public MailboxActionPacket(BlockPos pos, int compartment, int action, String name) {
-    this.pos = pos;
+    super(pos);
     this.compartment = compartment;
     this.action = action;
     this.name = name == null ? "" : name;
@@ -39,7 +38,7 @@ public class MailboxActionPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     compartment = buf.readUnsignedByte();
     action = buf.readByte();
     name = CsmPacketUtils.readBoundedString(buf, MAX_NAME * 4);
@@ -47,16 +46,10 @@ public class MailboxActionPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(compartment);
     buf.writeByte(action);
-    byte[] bytes = name.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
-  }
-
-  public BlockPos getPos() {
-    return pos;
+    CsmPacketUtils.writeBytes(buf, name.getBytes(StandardCharsets.UTF_8));
   }
 
   public int getCompartment() {

@@ -7,15 +7,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.BlockAlprCameraSola
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockEnforcementCamera;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockMiniSolarPanel;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptBeacon;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmDomeRed;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmDomeRedPole;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmDomeRedSpan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParBlue;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParBluePole;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParBlueSpan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParWhite;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParWhitePole;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmParWhiteSpan;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptConfirmationLight;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockSnowBeacon;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplate;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplateFitted;
@@ -32,13 +24,8 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.BlockSpanW
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.BlockSpanWireGuyAnchor;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.BlockSpanWireHangerMount;
 import com.micatechnologies.minecraft.csm.trafficaccessories.spanwire.ItemSpanWireTool;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficSignalFatigueMitigator1;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficSignalFatigueMitigator2;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficSignalFatigueMitigator3;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficSignalFatigueMitigator4;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficSignalFatigueMitigator;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficStreetNameSign;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficStreetNameSignDouble;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficStreetNameSignMount;
 import net.minecraft.block.Block;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -354,26 +341,39 @@ public class CsmTabTrafficAccessories extends CsmTab {
 
     // --- Street Light Configuration Tool: finials and caps on pedestal and concrete poles ---
 
-    // --- Class-based: Fatigue Mitigators ---
-    initTabBlock(BlockTrafficSignalFatigueMitigator1.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficSignalFatigueMitigator2.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficSignalFatigueMitigator3.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficSignalFatigueMitigator4.class, fmlPreInitializationEvent);
+    // --- Fatigue Mitigators ---
+    initTabBlock(new BlockTrafficSignalFatigueMitigator("tlfatiguemitigator1",
+        new AxisAlignedBB(-0.3125, -0.375, 0.0875, 1.3125, 1.0, 0.9)));
+    initTabBlock(new BlockTrafficSignalFatigueMitigator("tlfatiguemitigator2",
+        new AxisAlignedBB(-0.25, -0.375, 0.15, 1.25, 0.25, 0.8375)));
+    initTabBlock(new BlockTrafficSignalFatigueMitigator("tlfatiguemitigator3",
+        new AxisAlignedBB(-0.5, -0.375, 0.0, 1.5, 0.6625, 1.0)));
+    initTabBlock(new BlockTrafficSignalFatigueMitigator("tlfatiguemitigator4",
+        new AxisAlignedBB(-1.0, -0.375, 0.0, 2.0, 0.9125, 1.0)));
 
     // --- NSEWUD factory blocks: Signal Accessories ---
     initTabBlock(new BlockTrafficAccessoryNSEWUD("tlhangmount", BB_TL_HANG_MOUNT, BlockRenderLayer.CUTOUT_MIPPED, 2F, false));
     initTabBlock(new BlockTrafficAccessoryNSEWUD("tlinterconnectmodule1", BB_TL_INTERCONNECT_MODULE_1, BlockRenderLayer.CUTOUT_MIPPED, 2F, false));
     initTabBlock(new BlockTrafficAccessoryNSEWUD("tlinterconnectmodule2", BB_TL_INTERCONNECT_MODULE_2, BlockRenderLayer.CUTOUT_MIPPED, 2F, false));
-    initTabBlock(BlockPreemptBeacon.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParWhite.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParBlue.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmDomeRed.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParWhiteSpan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParBlueSpan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmDomeRedSpan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParWhitePole.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmParBluePole.class, fmlPreInitializationEvent);
-    initTabBlock(BlockPreemptConfirmDomeRedPole.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockPreemptBeacon("tlpreemptbeacon"));
+    initTabBlock(new BlockPreemptConfirmationLight("preempt_confirm_par_white",
+        BlockPreemptConfirmationLight.Lamp.PAR_WHITE));
+    initTabBlock(new BlockPreemptConfirmationLight("preempt_confirm_par_blue",
+        BlockPreemptConfirmationLight.Lamp.PAR_BLUE));
+    initTabBlock(new BlockPreemptConfirmationLight("preempt_confirm_dome_red",
+        BlockPreemptConfirmationLight.Lamp.DOME_RED));
+    initTabBlock(new BlockPreemptConfirmationLight.SpanHung("preempt_confirm_par_white_span",
+        BlockPreemptConfirmationLight.Lamp.PAR_WHITE));
+    initTabBlock(new BlockPreemptConfirmationLight.SpanHung("preempt_confirm_par_blue_span",
+        BlockPreemptConfirmationLight.Lamp.PAR_BLUE));
+    initTabBlock(new BlockPreemptConfirmationLight.SpanHung("preempt_confirm_dome_red_span",
+        BlockPreemptConfirmationLight.Lamp.DOME_RED));
+    initTabBlock(new BlockPreemptConfirmationLight.PoleMounted("preempt_confirm_par_white_pole",
+        BlockPreemptConfirmationLight.Lamp.PAR_WHITE));
+    initTabBlock(new BlockPreemptConfirmationLight.PoleMounted("preempt_confirm_par_blue_pole",
+        BlockPreemptConfirmationLight.Lamp.PAR_BLUE));
+    initTabBlock(new BlockPreemptConfirmationLight.PoleMounted("preempt_confirm_dome_red_pole",
+        BlockPreemptConfirmationLight.Lamp.DOME_RED));
     initTabBlock(BlockSnowBeacon.class, fmlPreInitializationEvent);
     initTabBlock(com.micatechnologies.minecraft.csm.trafficaccessories.BlockRailroadCrossingFlasher.class,
         fmlPreInitializationEvent);
@@ -384,10 +384,13 @@ public class CsmTabTrafficAccessories extends CsmTab {
     initTabBlock(com.micatechnologies.minecraft.csm.trafficaccessories.BlockRailroadCrossingGate3.class,
         fmlPreInitializationEvent);
 
-    // --- Class-based: Street Name Signs (NSEW, not NSEWUD) ---
-    initTabBlock(BlockTrafficStreetNameSign.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficStreetNameSignDouble.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficStreetNameSignMount.class, fmlPreInitializationEvent);
+    // --- Factory: Street Name Signs (NSEW, not NSEWUD) ---
+    initTabBlock(new BlockTrafficStreetNameSign("trafficstreetnamesign",
+        BlockTrafficStreetNameSign.SETTINGS.light(0.65F, 0).box(-8, 8, 0, 24, 16, 16)));
+    initTabBlock(new BlockTrafficStreetNameSign("trafficstreetnamesigndouble",
+        BlockTrafficStreetNameSign.SETTINGS.light(1F, 0).box(-8, 0, 0, 24, 16, 16)));
+    initTabBlock(new BlockTrafficStreetNameSign.Mount("trafficstreetnamesignmount",
+        BlockTrafficStreetNameSign.SETTINGS.box(-2, 0, 8, 18, 23, 9)));
 
     // --- Class-based: Mini Solar Panel ---
     initTabBlock(BlockMiniSolarPanel.class, fmlPreInitializationEvent);

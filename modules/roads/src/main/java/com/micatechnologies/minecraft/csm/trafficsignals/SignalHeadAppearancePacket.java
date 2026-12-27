@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Network packet sent from client to server when a player clicks "Paste Appearance" in the signal
@@ -13,9 +13,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @see SignalHeadConfigGui
  * @see TileEntityTrafficSignalHead#applyCopiedAppearance
  */
-public class SignalHeadAppearancePacket implements IMessage {
+public class SignalHeadAppearancePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int bodyColor;
   private int doorColor;
   private int visorColor;
@@ -34,7 +33,7 @@ public class SignalHeadAppearancePacket implements IMessage {
   public SignalHeadAppearancePacket(BlockPos pos, int bodyColor, int doorColor, int visorColor,
       int visorType, int bodyStyle, int bulbStyle, int mountColor, boolean agingEnabled,
       boolean horizontalFlip, boolean visorsLevel) {
-    this.pos = pos;
+    super(pos);
     this.bodyColor = bodyColor;
     this.doorColor = doorColor;
     this.visorColor = visorColor;
@@ -49,7 +48,7 @@ public class SignalHeadAppearancePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.bodyColor = buf.readInt();
     this.doorColor = buf.readInt();
     this.visorColor = buf.readInt();
@@ -64,7 +63,7 @@ public class SignalHeadAppearancePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.bodyColor);
     buf.writeInt(this.doorColor);
     buf.writeInt(this.visorColor);
@@ -75,10 +74,6 @@ public class SignalHeadAppearancePacket implements IMessage {
     buf.writeBoolean(this.agingEnabled);
     buf.writeBoolean(this.horizontalFlip);
     buf.writeBoolean(this.visorsLevel);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getBodyColor() {

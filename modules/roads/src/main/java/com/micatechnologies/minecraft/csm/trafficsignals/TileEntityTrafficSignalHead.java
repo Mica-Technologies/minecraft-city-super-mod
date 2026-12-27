@@ -31,6 +31,9 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVert
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVisorType;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
@@ -42,8 +45,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 /**
  * Tile entity utility class for traffic signal heads. This class assists in tracking and managing
@@ -55,7 +56,6 @@ import org.apache.logging.log4j.Logger;
  */
 public class TileEntityTrafficSignalHead extends AbstractTileEntity {
 
-  private static final Logger LOGGER = LogManager.getLogger(TileEntityTrafficSignalHead.class);
 
   /** {@link #getMountSuppression} bit meaning the low (or left) bracket end is suppressed. */
   public static final int MOUNT_SUPPRESS_LOW = 1;
@@ -1769,17 +1769,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalBodyColor getNextBodyPaintColor() {
-    if (sectionInfos.length == 0) {
-      LOGGER.error("No section infos available to get the next body paint color.");
-      return TrafficSignalBodyColor.FLAT_BLACK; // Default fallback color
-    }
-    TrafficSignalBodyColor nextPaintColor = sectionInfos[0].getBodyColor().getNextColor();
-    // Update the body color for all sections
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setBodyColor(nextPaintColor);
-    }
-    markDirtySync(world, pos, true);
-    return nextPaintColor;
+    return cycleAll(BODY_COLOR);
   }
 
   /**
@@ -1790,17 +1780,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalBodyColor getNextDoorPaintColor() {
-    if (sectionInfos.length == 0) {
-      LOGGER.error("No section infos available to get the next door paint color.");
-      return TrafficSignalBodyColor.FLAT_BLACK; // Default fallback color
-    }
-    TrafficSignalBodyColor nextPaintColor = sectionInfos[0].getDoorColor().getNextColor();
-    // Update the door color for all sections
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setDoorColor(nextPaintColor);
-    }
-    markDirtySync(world, pos, true);
-    return nextPaintColor;
+    return cycleAll(DOOR_COLOR);
   }
 
   /**
@@ -1811,17 +1791,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalBodyColor getNextVisorPaintColor() {
-    if (sectionInfos.length == 0) {
-      LOGGER.error("No section infos available to get the next visor paint color.");
-      return TrafficSignalBodyColor.FLAT_BLACK; // Default fallback color
-    }
-    TrafficSignalBodyColor nextPaintColor = sectionInfos[0].getVisorColor().getNextColor();
-    // Update the visor color for all sections
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setVisorColor(nextPaintColor);
-    }
-    markDirtySync(world, pos, true);
-    return nextPaintColor;
+    return cycleAll(VISOR_COLOR);
   }
 
   /**
@@ -2033,17 +2003,7 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @since 1.0
    */
   public TrafficSignalVisorType getNextVisorType() {
-    if (sectionInfos.length == 0) {
-      LOGGER.error("No section infos available to get the next visor type.");
-      return TrafficSignalVisorType.TUNNEL; // Default fallback visor
-    }
-    TrafficSignalVisorType nextVisorType = sectionInfos[0].getVisorType().getNextVisorType();
-    // Update the visor type for all sections
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setVisorType(nextVisorType);
-    }
-    markDirtySync(world, pos, true);
-    return nextVisorType;
+    return cycleAll(VISOR_TYPE);
   }
 
   /**
@@ -2053,101 +2013,125 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
    * @return the next body style in the sequence
    */
   public TrafficSignalBodyStyle getNextBodyStyle() {
-    if (sectionInfos.length == 0) {
-      return TrafficSignalBodyStyle.STANDARD;
-    }
-    TrafficSignalBodyStyle next = sectionInfos[0].getBodyStyle().getNextBodyStyle();
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setBodyStyle(next);
-    }
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleAll(BODY_STYLE);
   }
 
   public TrafficSignalBulbStyle getNextBulbStyle() {
-    if (sectionInfos.length == 0) {
-      return TrafficSignalBulbStyle.INCANDESCENT;
-    }
-    // If the block enforces a specific style, don't cycle — return the enforced style
-    if (world != null) {
-      Block block = world.getBlockState(pos).getBlock();
-      if (block instanceof AbstractBlockControllableSignalHead) {
-        TrafficSignalBulbStyle enforced =
-            ((AbstractBlockControllableSignalHead) block).getEnforcedBulbStyle();
-        if (enforced != null) {
-          return enforced;
-        }
-      }
-    }
-    TrafficSignalBulbStyle next = sectionInfos[0].getBulbStyle().getNextBulbStyle();
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setBulbStyle(next);
-    }
-    markDirtySync(world, pos, true);
-    return next;
+    TrafficSignalBulbStyle enforced = getEnforcedBulbStyle();
+    return enforced != null && sectionInfos.length > 0 ? enforced : cycleAll(BULB_STYLE);
   }
 
   public TrafficSignalBulbType getNextBulbType() {
-    if (sectionInfos.length == 0) {
-      return TrafficSignalBulbType.BALL;
-    }
-    TrafficSignalBulbType next = sectionInfos[0].getBulbType().getNextBulbType();
-    for (TrafficSignalSectionInfo sectionInfo : sectionInfos) {
-      sectionInfo.setBulbType(next);
-    }
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleAll(BULB_TYPE);
   }
 
-  // --- Per-section property cyclers ---
+  // --- Section property cyclers ---
   //
-  // These mirror the whole-head getNext* methods above, but advance only the section at the
-  // given index. The per-section config GUI dispatches through these so individual sections can
-  // be customized ("frankenstein" signal heads). The whole-head variants remain the source of
-  // truth for the simple config GUI and for the item tool's sneak-click cycle shortcuts.
+  // Each property steps on for the whole head (the simple config GUI and the item tool's
+  // sneak-click shortcuts), following the first section, or for one section at a time (the
+  // per-section config GUI, for "frankenstein" signal heads).
+
+  /** A section property that steps through its values. */
+  private static final class SectionProperty<V> {
+
+    private final Function<TrafficSignalSectionInfo, V> getter;
+    private final UnaryOperator<V> next;
+    private final BiConsumer<TrafficSignalSectionInfo, V> setter;
+    /** What is reported when there is no section to step. */
+    private final V fallback;
+
+    SectionProperty(Function<TrafficSignalSectionInfo, V> getter, UnaryOperator<V> next,
+        BiConsumer<TrafficSignalSectionInfo, V> setter, V fallback) {
+      this.getter = getter;
+      this.next = next;
+      this.setter = setter;
+      this.fallback = fallback;
+    }
+  }
+
+  private static final SectionProperty<TrafficSignalBodyColor> BODY_COLOR =
+      new SectionProperty<>(TrafficSignalSectionInfo::getBodyColor,
+          TrafficSignalBodyColor::getNextColor,
+          TrafficSignalSectionInfo::setBodyColor, TrafficSignalBodyColor.FLAT_BLACK);
+  private static final SectionProperty<TrafficSignalBodyColor> DOOR_COLOR =
+      new SectionProperty<>(TrafficSignalSectionInfo::getDoorColor,
+          TrafficSignalBodyColor::getNextColor,
+          TrafficSignalSectionInfo::setDoorColor, TrafficSignalBodyColor.FLAT_BLACK);
+  private static final SectionProperty<TrafficSignalBodyColor> VISOR_COLOR =
+      new SectionProperty<>(TrafficSignalSectionInfo::getVisorColor,
+          TrafficSignalBodyColor::getNextColor,
+          TrafficSignalSectionInfo::setVisorColor, TrafficSignalBodyColor.FLAT_BLACK);
+  private static final SectionProperty<TrafficSignalVisorType> VISOR_TYPE =
+      new SectionProperty<>(TrafficSignalSectionInfo::getVisorType,
+          TrafficSignalVisorType::getNextVisorType,
+          TrafficSignalSectionInfo::setVisorType, TrafficSignalVisorType.TUNNEL);
+  private static final SectionProperty<TrafficSignalBodyStyle> BODY_STYLE =
+      new SectionProperty<>(TrafficSignalSectionInfo::getBodyStyle,
+          TrafficSignalBodyStyle::getNextBodyStyle,
+          TrafficSignalSectionInfo::setBodyStyle, TrafficSignalBodyStyle.STANDARD);
+  private static final SectionProperty<TrafficSignalBulbStyle> BULB_STYLE =
+      new SectionProperty<>(TrafficSignalSectionInfo::getBulbStyle,
+          TrafficSignalBulbStyle::getNextBulbStyle,
+          TrafficSignalSectionInfo::setBulbStyle, TrafficSignalBulbStyle.INCANDESCENT);
+  private static final SectionProperty<TrafficSignalBulbType> BULB_TYPE =
+      new SectionProperty<>(TrafficSignalSectionInfo::getBulbType,
+          TrafficSignalBulbType::getNextBulbType,
+          TrafficSignalSectionInfo::setBulbType, TrafficSignalBulbType.BALL);
+
+  private <V> V cycleAll(SectionProperty<V> property) {
+    return cycle(property, 0, sectionInfos.length);
+  }
+
+  private <V> V cycleSection(SectionProperty<V> property, int sectionIndex) {
+    return isValidSectionIndex(sectionIndex)
+        ? cycle(property, sectionIndex, sectionIndex + 1) : property.fallback;
+  }
+
+  /** Sets the sections from first to before end to the value after the first one's. */
+  private <V> V cycle(SectionProperty<V> property, int first, int end) {
+    if (first >= end) {
+      return property.fallback;
+    }
+    V value = property.next.apply(property.getter.apply(sectionInfos[first]));
+    for (int i = first; i < end; i++) {
+      property.setter.accept(sectionInfos[i], value);
+    }
+    markDirtySync(world, pos, true);
+    return value;
+  }
+
+  /**
+   * The bulb style the block locks its sections to, as modern LED-only housings do, or null. It
+   * wins over both ways of stepping, so a head stays the same across its sections.
+   */
+  @Nullable
+  private TrafficSignalBulbStyle getEnforcedBulbStyle() {
+    if (world == null) {
+      return null;
+    }
+    Block block = world.getBlockState(pos).getBlock();
+    return block instanceof AbstractBlockControllableSignalHead
+        ? ((AbstractBlockControllableSignalHead) block).getEnforcedBulbStyle() : null;
+  }
 
   private boolean isValidSectionIndex(int idx) {
     return idx >= 0 && idx < sectionInfos.length;
   }
 
   public TrafficSignalBodyColor getNextBodyPaintColor(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBodyColor.FLAT_BLACK;
-    }
-    TrafficSignalBodyColor next = sectionInfos[sectionIndex].getBodyColor().getNextColor();
-    sectionInfos[sectionIndex].setBodyColor(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(BODY_COLOR, sectionIndex);
   }
 
   public TrafficSignalBodyColor getNextDoorPaintColor(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBodyColor.FLAT_BLACK;
-    }
-    TrafficSignalBodyColor next = sectionInfos[sectionIndex].getDoorColor().getNextColor();
-    sectionInfos[sectionIndex].setDoorColor(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(DOOR_COLOR, sectionIndex);
   }
 
   public TrafficSignalBodyColor getNextVisorPaintColor(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBodyColor.FLAT_BLACK;
-    }
-    TrafficSignalBodyColor next = sectionInfos[sectionIndex].getVisorColor().getNextColor();
-    sectionInfos[sectionIndex].setVisorColor(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(VISOR_COLOR, sectionIndex);
   }
 
   public TrafficSignalVisorType getNextVisorType(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalVisorType.TUNNEL;
-    }
-    TrafficSignalVisorType next = sectionInfos[sectionIndex].getVisorType().getNextVisorType();
-    sectionInfos[sectionIndex].setVisorType(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(VISOR_TYPE, sectionIndex);
   }
 
   /**
@@ -2175,45 +2159,17 @@ public class TileEntityTrafficSignalHead extends AbstractTileEntity {
   }
 
   public TrafficSignalBodyStyle getNextBodyStyle(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBodyStyle.STANDARD;
-    }
-    TrafficSignalBodyStyle next = sectionInfos[sectionIndex].getBodyStyle().getNextBodyStyle();
-    sectionInfos[sectionIndex].setBodyStyle(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(BODY_STYLE, sectionIndex);
   }
 
   public TrafficSignalBulbStyle getNextBulbStyle(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBulbStyle.INCANDESCENT;
-    }
-    // Block-level enforcement wins over per-section customization: a head that hard-locks its
-    // bulb style (e.g. modern LED-only housings) must remain consistent across all sections.
-    if (world != null) {
-      Block block = world.getBlockState(pos).getBlock();
-      if (block instanceof AbstractBlockControllableSignalHead) {
-        TrafficSignalBulbStyle enforced =
-            ((AbstractBlockControllableSignalHead) block).getEnforcedBulbStyle();
-        if (enforced != null) {
-          return enforced;
-        }
-      }
-    }
-    TrafficSignalBulbStyle next = sectionInfos[sectionIndex].getBulbStyle().getNextBulbStyle();
-    sectionInfos[sectionIndex].setBulbStyle(next);
-    markDirtySync(world, pos, true);
-    return next;
+    TrafficSignalBulbStyle enforced = getEnforcedBulbStyle();
+    return enforced != null && isValidSectionIndex(sectionIndex) ? enforced
+        : cycleSection(BULB_STYLE, sectionIndex);
   }
 
   public TrafficSignalBulbType getNextBulbType(int sectionIndex) {
-    if (!isValidSectionIndex(sectionIndex)) {
-      return TrafficSignalBulbType.BALL;
-    }
-    TrafficSignalBulbType next = sectionInfos[sectionIndex].getBulbType().getNextBulbType();
-    sectionInfos[sectionIndex].setBulbType(next);
-    markDirtySync(world, pos, true);
-    return next;
+    return cycleSection(BULB_TYPE, sectionIndex);
   }
 
   public boolean isStateDirty() {

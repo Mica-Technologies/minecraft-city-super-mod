@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal.SIGNAL_SIDE;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlockTrafficSignalAPSPolara;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerCircuit;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerCircuits;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerMode;
@@ -49,7 +50,7 @@ import org.junit.jupiter.api.Test;
 class RrfbRequestableEngineTest {
 
   private static BlockControllableRrfb rrfb;
-  private static BlockControllableCrosswalkButtonAutomated aps;
+  private static BlockTrafficSignalAPSPolara aps;
 
   private static final BlockPos CONTROLLER = new BlockPos(0, 64, 0);
   private static final List<BlockPos> RRFBS = Arrays.asList(new BlockPos(5, 66, 0),
@@ -61,7 +62,7 @@ class RrfbRequestableEngineTest {
   static void bootstrap() {
     Bootstrap.register();
     rrfb = new BlockControllableRrfb();
-    aps = new BlockControllableCrosswalkButtonAutomated();
+    aps = new BlockTrafficSignalAPSPolara("controllablecrosswalkbuttonautomated");
   }
 
   /** A world of exactly the blocks put in it, every chunk loaded, counting block writes. */

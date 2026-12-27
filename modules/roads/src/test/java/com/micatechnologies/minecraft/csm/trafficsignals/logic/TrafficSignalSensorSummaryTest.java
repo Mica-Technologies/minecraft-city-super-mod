@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import net.minecraft.util.EnumFacing;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,6 +45,25 @@ class TrafficSignalSensorSummaryTest {
     assertEquals(11, summary.getRightWest());
     assertEquals(12, summary.getRightNorth());
     assertEquals(7, summary.getRightSouth());
+  }
+
+  @Test
+  void countsByFacingAreThoseOfTheNamedGetters() {
+    TrafficSignalSensorSummary summary = new TrafficSignalSensorSummary(
+        10, 1, 2, 3, 4,
+        26, 5, 6, 7, 8,
+        42, 9, 10, 11, 12,
+        58, 13, 14, 15, 16
+    );
+    EnumFacing[] facings = {
+        EnumFacing.EAST, EnumFacing.WEST, EnumFacing.NORTH, EnumFacing.SOUTH};
+    for (int i = 0; i < facings.length; i++) {
+      assertEquals(1 + i, summary.getStandard(facings[i]));
+      assertEquals(5 + i, summary.getLeft(facings[i]));
+      assertEquals(9 + i, summary.getProtected(facings[i]));
+      assertEquals(13 + i, summary.getRight(facings[i]));
+    }
+    assertEquals(0, summary.getStandard(EnumFacing.UP));
   }
 
   // endregion

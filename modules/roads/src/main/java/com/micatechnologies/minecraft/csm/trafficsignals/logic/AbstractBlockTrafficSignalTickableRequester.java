@@ -7,8 +7,8 @@ import net.minecraft.tileentity.TileEntity;
 public abstract class AbstractBlockTrafficSignalTickableRequester
     extends AbstractBlockTrafficSignalRequester {
 
-  public AbstractBlockTrafficSignalTickableRequester(Material p_i45394_1_) {
-    super(p_i45394_1_);
+  public AbstractBlockTrafficSignalTickableRequester(String registryName, Material material) {
+    super(registryName, material);
   }
 
   /**

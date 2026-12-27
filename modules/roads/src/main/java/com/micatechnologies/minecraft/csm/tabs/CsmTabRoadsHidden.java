@@ -1,19 +1,17 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadPaintStencil;
 import com.micatechnologies.minecraft.csm.roadpaint.BlockRoadReflector;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryBackplate;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDouble;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDoubleBlack;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDoubleTan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMountDoubleWhite;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalSingleMount;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalSingleMountBlack;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalSingleMountTan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalSingleMountWhite;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMount;
+import com.micatechnologies.minecraft.csm.trafficsignals.BlockRetiringCrosswalkSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.TrafficSignalBlocks;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkMountType;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import net.minecraft.block.Block;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -184,18 +182,39 @@ public class CsmTabRoadsHidden extends CsmTab {
     initTabBlock(TrafficSignalBlocks.VERTICAL_SOLID_SIGNAL_BARLO);
 
     // Deprecated crosswalk signal blocks (auto-convert to new custom-rendered equivalents)
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalk.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkLeftMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkRightMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkMountGray.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkMount90Deg.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkLeftMount90Deg.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkRightMount90Deg.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkDoubleWordedBaseMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkDoubleWordedLeftMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkDoubleWordedRearMount.class, fmlPreInitializationEvent);
-    initTabBlock(com.micatechnologies.minecraft.csm.trafficsignals.BlockControllableCrosswalkDoubleWordedRightMount.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockRetiringCrosswalkSignal("controllablecrosswalk", "controllablecrosswalksingle",
+        CrosswalkMountType.BASE, RotationUtils.box16(0, 1, 1, 16, 17, 9))
+        .withCountdown(0.4375f, 0.5625f));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkmount", "controllablecrosswalksingle",
+        CrosswalkMountType.REAR, RotationUtils.box16(0, 0, 6, 16, 20, 22))
+        .withCountdown(0.125f, 0.625f));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkleftmount", "controllablecrosswalksingle",
+        CrosswalkMountType.LEFT, RotationUtils.box16(0, 0, 4, 20, 20, 12))
+        .withCountdown(0.25f, 0.625f));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkrightmount", "controllablecrosswalksingle",
+        CrosswalkMountType.RIGHT, RotationUtils.box16(-4, 0, 4, 16, 20, 12))
+        .withCountdown(0.25f, 0.625f));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkmountgray", "controllablecrosswalksingle",
+        CrosswalkMountType.REAR, RotationUtils.box16(0, 0, 6, 16, 20, 22))
+        .withCountdown(0.125f, 0.625f).withBodyColor(TrafficSignalBodyColor.BATTLESHIP_GRAY));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkmount90deg", "controllablecrosswalksingle",
+        CrosswalkMountType.REAR, RotationUtils.box16(0, 0, 3, 16, 20, 28))
+        .withTilt(TrafficSignalBodyTilt.LEFT_ANGLE));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkleftmount90deg", "controllablecrosswalksingle",
+        CrosswalkMountType.LEFT, RotationUtils.box16(0, 0, 4, 29, 20, 12))
+        .withTilt(TrafficSignalBodyTilt.LEFT_ANGLE));
+    // Turned the same way as the left mount: the two old models were.
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkrightmount90deg", "controllablecrosswalksingle",
+        CrosswalkMountType.RIGHT, RotationUtils.box16(-13, 0, 4, 16, 20, 12))
+        .withTilt(TrafficSignalBodyTilt.LEFT_ANGLE));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkdoublewordedbasemount", "controllablecrosswalkdouble",
+        CrosswalkMountType.BASE, RotationUtils.box16(2, -3, 0, 14, 25, 11)));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkdoublewordedleftmount", "controllablecrosswalkdouble",
+        CrosswalkMountType.LEFT, RotationUtils.box16(2, -2, 0, 20, 26, 11)));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkdoublewordedrearmount", "controllablecrosswalkdouble",
+        CrosswalkMountType.REAR, RotationUtils.box16(2, -2, 0, 14, 26, 20)));
+    initTabBlock(new BlockRetiringCrosswalkSignal.PoleIgnored("controllablecrosswalkdoublewordedrightmount", "controllablecrosswalkdouble",
+        CrosswalkMountType.RIGHT, RotationUtils.box16(-4, -2, 0, 14, 26, 11)));
 
     // Deprecated static horizontal backplates — the vertical tlborder*/tlborderaddon* blocks
     // now auto-adjust to horizontal mode when placed next to a horizontal signal, so these
@@ -234,14 +253,14 @@ public class CsmTabRoadsHidden extends CsmTab {
     // Deprecated straight horizontal pole w/ pre-attached single/double mount variants.
     // These classes were already ICsmRetiringBlock; just relocating them out of the visible
     // traffic accessories tab so the creative inventory isn't cluttered with redundancies.
-    initTabBlock(BlockTrafficPoleHorizontalMountDouble.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalMountDoubleBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalMountDoubleTan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalMountDoubleWhite.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalSingleMount.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalSingleMountBlack.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalSingleMountTan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalSingleMountWhite.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalmountdouble", 1.0D, "trafficpolehorizontal"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalmountdoubleblack", 1.0D, "trafficpolehorizontalblack"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalmountdoubletan", 1.0D, "trafficpolehorizontaltan"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalmountdoublewhite", 1.0D, "trafficpolehorizontalwhite"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalsinglemount", 0.75D, "trafficpolehorizontal"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalsinglemountblack", 0.75D, "trafficpolehorizontalblack"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalsinglemounttan", 0.75D, "trafficpolehorizontaltan"));
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorizontalsinglemountwhite", 0.75D, "trafficpolehorizontalwhite"));
     // Retired span wire cluster mount: becomes a signal cluster hanger on a random tick, keeping
     // its span, tether, mount and coil styles, in Battleship Gray for the old steel
     // (BlockSpanWireClusterMount#configureReplacement).

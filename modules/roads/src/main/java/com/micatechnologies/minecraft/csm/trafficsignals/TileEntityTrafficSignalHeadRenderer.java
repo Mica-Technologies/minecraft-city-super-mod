@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.IncandescentFade;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalHeadMountType;
@@ -245,7 +246,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
       // 1. Apply the tilt component around the MAIN signal's center
       // 2. Apply the base facing around this block's own center
       // (GL matrices apply in reverse order, so tilt goes first in code)
-      float baseFacingAngle = getBaseFacingAngle(facing);
+      float baseFacingAngle = RotationUtils.getAngleFromNorth(facing);
       float tiltAngle = bodyRotation - baseFacingAngle;
 
       // Main signal center in this block's model space
@@ -339,8 +340,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // stands. Everything that costs anything for that lives behind this one null check: a head with
     // none of those sections gets null here and takes exactly the path it always took.
     ViewAngleState viewAngle = computeViewAngleState(te, sectionInfos, sectionYPositions,
-        sectionXPositions, zPushBack, bodyRotation, getBaseFacingAngle(facing), tiltPivotOffset,
-        tiltOffset, signalYOffset, signalOffset);
+        sectionXPositions, zPushBack, bodyRotation, RotationUtils.getAngleFromNorth(facing),
+        tiltPivotOffset, tiltOffset, signalYOffset, signalOffset);
 
     int litMask = 0;
     // A bimodal section (green arrow / flashing yellow arrow) keeps its base colour in
@@ -573,7 +574,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // arm's target is in world-neighbour coordinates that don't rotate with the tilt — so
     // BracketSpec uses mountTiltAngle to inverse-rotate the target before solving, cancelling
     // the GL tilt out and leaving the arm tip at the actual world pole position.
-    float mountTiltAngle = bodyRotation - getBaseFacingAngle(facing);
+    float mountTiltAngle = bodyRotation - RotationUtils.getAngleFromNorth(facing);
     if (!CsmRenderToggles.skipSignalMount) {
       if (poleTopForward > 0.0f) {
         // On a pole top the pole is the mount: no brackets reaching for a pole behind.
@@ -964,26 +965,6 @@ public class TileEntityTrafficSignalHeadRenderer extends
    */
   public static float getLateralTiltOffset(TrafficSignalBodyTilt bodyTilt) {
     return bodyTilt == null ? 0.0f : bodyTilt.getLateralOffset();
-  }
-
-  /**
-   * The rotation a head's model gets from its facing alone, before any tilt.
-   *
-   * <p>Public for the same reason as {@link #getLateralTiltOffset}: the plate needs the tilt as a
-   * delta from this, because its own model already has the facing baked in by the blockstate.
-   *
-   * @param facing the block's facing.
-   *
-   * @return degrees about Y.
-   */
-  public static float getBaseFacingAngle(EnumFacing facing) {
-    switch (facing) {
-      case SOUTH: return 180.0f;
-      case WEST:  return 90.0f;
-      case NORTH: return 0.0f;
-      case EAST:  return 270.0f;
-      default:    return 0.0f;
-    }
   }
 
   private static List<RenderHelper.Box> resolveVisorData(TrafficSignalVisorType visorType,
@@ -1540,103 +1521,6 @@ public class TileEntityTrafficSignalHeadRenderer extends
         .tex(u, v)
         .lightmap(LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK)
         .endVertex();
-  }
-
-  private static final float VISOR_GLOW_CORE_ALPHA = 0.18f;
-  private static final float VISOR_GLOW_HALO_ALPHA = 0.07f;
-  private static final float GLOW_INNER_FRAC = 0.05f;
-
-  private static final int GLOW_SEGMENTS = 16;
-  private static final float[] GLOW_COS = new float[GLOW_SEGMENTS];
-  private static final float[] GLOW_SIN = new float[GLOW_SEGMENTS];
-  static {
-    for (int i = 0; i < GLOW_SEGMENTS; i++) {
-      float angle = (float) (2.0 * Math.PI * i / GLOW_SEGMENTS);
-      GLOW_COS[i] = (float) Math.cos(angle);
-      GLOW_SIN[i] = (float) Math.sin(angle);
-    }
-  }
-
-  private void renderVisorGlow(TrafficSignalSectionInfo[] sectionInfos,
-      float[] sectionYPositions, float[] sectionXPositions, int[] sectionSizes,
-      float zPushBack) {
-    boolean anyLit = false;
-    for (TrafficSignalSectionInfo info : sectionInfos) {
-      if (info.isBulbLit()) { anyLit = true; break; }
-    }
-    if (!anyLit) return;
-
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-    GlStateManager.disableTexture2D();
-    GlStateManager.depthMask(false);
-
-    float pivotZ = VISOR_PIVOT_Z + zPushBack;
-
-    Tessellator tessellator = Tessellator.getInstance();
-    BufferBuilder buffer = tessellator.getBuffer();
-    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-
-    for (int i = 0; i < sectionInfos.length; i++) {
-      TrafficSignalSectionInfo info = sectionInfos[i];
-      if (!info.isBulbLit()) continue;
-
-      TrafficSignalBulbColor bulbColor = info.getBulbCustomColor();
-      float r, g, b;
-      switch (bulbColor) {
-        case RED:    r = 1.0f;  g = 0.2f;  b = 0.1f;  break;
-        case YELLOW: r = 1.0f;  g = 0.8f;  b = 0.15f; break;
-        case GREEN:  r = 0.15f; g = 1.0f;  b = 0.3f;  break;
-        default:     continue;
-      }
-
-      float fullSize = sectionSizes[i];
-      float sizeScale = fullSize / 12f;
-      float sectionOffset = (12f - fullSize) / 2f;
-      float cx = 2f + sectionXPositions[i] + sectionOffset + fullSize / 2f;
-      float cy = sectionYPositions[i] + sectionOffset + fullSize / 2f;
-
-      float coreRadius = fullSize * 0.42f;
-      float coreZ = VISOR_PIVOT_Z + (1.0f - VISOR_PIVOT_Z) * sizeScale + zPushBack;
-      // The glow sits in the visor's mouth, so it follows that visor's tilt.
-      float tiltSlope = (float) Math.tan(Math.toRadians(visorTiltFor(info.getVisorType())));
-      float coreYShift = -(pivotZ - coreZ) * tiltSlope;
-      emitGlowDisk(buffer, cx, cy + coreYShift, coreZ, coreRadius, r, g, b, VISOR_GLOW_CORE_ALPHA);
-
-      float haloRadius = fullSize * 0.70f;
-      float haloZ = VISOR_PIVOT_Z + (-1.0f - VISOR_PIVOT_Z) * sizeScale + zPushBack;
-      float haloYShift = -(pivotZ - haloZ) * tiltSlope;
-      emitGlowDisk(buffer, cx, cy + haloYShift, haloZ, haloRadius, r, g, b, VISOR_GLOW_HALO_ALPHA);
-    }
-
-    tessellator.draw();
-
-    GlStateManager.depthMask(true);
-    GlStateManager.enableTexture2D();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-  }
-
-  private static void emitGlowDisk(BufferBuilder buffer, float cx, float cy, float z,
-      float radius, float r, float g, float b, float centerAlpha) {
-    float iR = radius * GLOW_INNER_FRAC;
-
-    // Outer ring: quads from inner edge (bright) to outer edge (transparent)
-    for (int i = 0; i < GLOW_SEGMENTS; i++) {
-      int next = (i + 1) % GLOW_SEGMENTS;
-      buffer.pos(cx + radius * GLOW_COS[i], cy + radius * GLOW_SIN[i], z)
-          .color(r, g, b, 0f).endVertex();
-      buffer.pos(cx + radius * GLOW_COS[next], cy + radius * GLOW_SIN[next], z)
-          .color(r, g, b, 0f).endVertex();
-      buffer.pos(cx + iR * GLOW_COS[next], cy + iR * GLOW_SIN[next], z)
-          .color(r, g, b, centerAlpha).endVertex();
-      buffer.pos(cx + iR * GLOW_COS[i], cy + iR * GLOW_SIN[i], z)
-          .color(r, g, b, centerAlpha).endVertex();
-    }
-
-    // Solid inner disk
-    buffer.pos(cx - iR, cy - iR, z).color(r, g, b, centerAlpha).endVertex();
-    buffer.pos(cx + iR, cy - iR, z).color(r, g, b, centerAlpha).endVertex();
-    buffer.pos(cx + iR, cy + iR, z).color(r, g, b, centerAlpha).endVertex();
-    buffer.pos(cx - iR, cy + iR, z).color(r, g, b, centerAlpha).endVertex();
   }
 
   private static boolean isBarloVisor(TrafficSignalVisorType type) {
@@ -2314,7 +2198,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // out at a perfect 90°.
     for (BracketSpec spec : brackets) {
       GL11.glPushMatrix();
-      // The zPushBack shift is applied via addBoxesToBuffer's offset parameter for the
+      // The zPushBack shift is applied via addBoxesToBufferLit's offset parameter for the
       // unrotated boxes; for the rotation pivot we need the final world-space elbow Z,
       // which already includes zPushBack.
       GL11.glTranslatef(spec.elbowX, spec.elbowY, spec.elbowZ + zPushBack);
@@ -2372,7 +2256,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
     if (world == null) {
       return null;
     }
-    double rad = Math.toRadians(getBaseFacingAngle(facing) + tiltDegrees);
+    double rad = Math.toRadians(RotationUtils.getAngleFromNorth(facing) + tiltDegrees);
     float c = (float) Math.cos(rad);
     float s = (float) Math.sin(rad);
     float dx = world[0] - BLOCK_CENTRE;

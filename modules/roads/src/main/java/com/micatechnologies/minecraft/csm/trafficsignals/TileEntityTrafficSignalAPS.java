@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalAPSSoundScheme;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -626,10 +627,10 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
     // The tile entity can be found on a block that is not (or is no longer) a button with COLOR;
     // reading it there throws and takes the server tick down with it.
     IBlockState blockState = world.getBlockState(pos);
-    if (!blockState.getPropertyKeys().contains(BlockControllableCrosswalkButtonAudible.COLOR)) {
+    if (!blockState.getPropertyKeys().contains(AbstractBlockTrafficSignalAPS.COLOR)) {
       return;
     }
-    int blockColor = blockState.getValue(BlockControllableCrosswalkButtonAudible.COLOR);
+    int blockColor = blockState.getValue(AbstractBlockTrafficSignalAPS.COLOR);
 
     // Detect state changes for walk sound management
     if (blockColor != lastSoundColorState) {
@@ -644,13 +645,13 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       walkCycleStart = world.getTotalWorldTime();
 
       // Start walk sound on transition to GREEN (one-shot, server controls cycle timing)
-      if (blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_GREEN) {
+      if (blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_GREEN) {
         if (getCrosswalkSound().getWalkSound() != null) {
           currentWalkSound = getCrosswalkSound().getWalkSound().getSoundLocation().toString();
           currentWalkSoundLen = getCrosswalkSound().getLenOfWalkSound();
           playSoundOnChannel(getChannel(), currentWalkSound, false);
         }
-      } else if (blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_YELLOW
+      } else if (blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_YELLOW
           && getCrosswalkSound().getClearanceSound() != null) {
         // A scheme with a clearance sound of its own (the Canadian melody's hurried version)
         // loops it through the flashing hand exactly as the walk sound loops, in place of the
@@ -662,7 +663,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
       }
     }
 
-    boolean clearanceLoop = blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_YELLOW
+    boolean clearanceLoop = blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_YELLOW
         && currentWalkSound != null;
 
     // Server-controlled walk sound cycling: resend the one-shot start packet at each
@@ -672,7 +673,7 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
     // stay together. This gives precise loop timing from the server tick counter, avoids
     // client-side repeat timing drift, and ensures newly loaded clients pick up the sound
     // within one cycle. A clearance sound loops the same way.
-    if ((blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_GREEN || clearanceLoop)
+    if ((blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_GREEN || clearanceLoop)
         && currentWalkSound != null
         && isWalkRepeatDue(world.getTotalWorldTime(), walkCycleStart, currentWalkSoundLen)) {
       playSoundOnChannel(getChannel(), currentWalkSound, false);
@@ -682,8 +683,8 @@ public class TileEntityTrafficSignalAPS extends TileEntityTrafficSignalTickableR
     // All APS buttons with the same interval fire at the same world tick = perfect sync.
     // Uses repeat=false (original 0.1s beep files, no padding). Not while a clearance sound
     // loops in its place.
-    if ((blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_YELLOW && !clearanceLoop
-        || blockColor == BlockControllableCrosswalkButtonAudible.SIGNAL_RED)
+    if ((blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_YELLOW && !clearanceLoop
+        || blockColor == AbstractBlockTrafficSignalAPS.SIGNAL_RED)
         && world.getTotalWorldTime() % LOCATE_TONE_INTERVAL == 0) {
       locateToneActive = true;
       if (getCrosswalkSound().getLocateSound() != null) {

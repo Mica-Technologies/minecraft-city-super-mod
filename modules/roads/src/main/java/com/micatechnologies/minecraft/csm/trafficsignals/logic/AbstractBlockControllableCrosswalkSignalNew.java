@@ -130,51 +130,11 @@ public abstract class AbstractBlockControllableCrosswalkSignalNew
         if ( !worldIn.isRemote ) {
             TileEntity te = worldIn.getTileEntity( pos );
             if ( te instanceof TileEntityCrosswalkSignalNew ) {
-                CrosswalkMountType detected = detectMountType( worldIn, pos, state );
-                ( (TileEntityCrosswalkSignalNew) te ).setMountType( detected );
+                ( (TileEntityCrosswalkSignalNew) te ).setMountType(
+                        SignalCabinetMounting.detectMountType( worldIn, pos,
+                                state.getValue( FACING ) ) );
             }
         }
-    }
-
-    /**
-     * Detects the appropriate mount type based on adjacent solid blocks. Checks behind, left,
-     * and right relative to the signal's facing direction. Priority: REAR > LEFT > RIGHT > BASE.
-     */
-    private CrosswalkMountType detectMountType( World worldIn, BlockPos pos, IBlockState state ) {
-        EnumFacing facing = state.getValue( FACING );
-
-        // "Behind" = opposite of facing (the back of the signal housing)
-        EnumFacing behind = facing.getOpposite();
-        if ( isAttachableBlock( worldIn, pos.offset( behind ) ) ) {
-            return CrosswalkMountType.REAR;
-        }
-
-        // "Left" = CW rotation of facing (viewer's left when looking at the signal face)
-        EnumFacing left = facing.rotateY();
-        if ( isAttachableBlock( worldIn, pos.offset( left ) ) ) {
-            return CrosswalkMountType.LEFT;
-        }
-
-        // "Right" = CCW rotation of facing (viewer's right)
-        EnumFacing right = facing.rotateYCCW();
-        if ( isAttachableBlock( worldIn, pos.offset( right ) ) ) {
-            return CrosswalkMountType.RIGHT;
-        }
-
-        return CrosswalkMountType.BASE;
-    }
-
-    /**
-     * Checks whether a block at the given position is suitable for mounting (solid, opaque,
-     * or a traffic pole).
-     */
-    private boolean isAttachableBlock( World worldIn, BlockPos pos ) {
-        IBlockState adjState = worldIn.getBlockState( pos );
-        return adjState.isFullCube() || adjState.isOpaqueCube()
-                || adjState.getBlock() instanceof
-                com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole
-                || adjState.getBlock() instanceof
-                com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPoleDiagonal;
     }
 
     @Override

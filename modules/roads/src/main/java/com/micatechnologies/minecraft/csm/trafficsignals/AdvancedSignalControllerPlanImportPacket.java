@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -9,7 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client&rarr;server packet carrying a whole ADVANCED plan as JSON (SPATT's {@code csm-asc3-plan}
@@ -21,7 +22,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @author Mica Technologies
  * @since 2026.11
  */
-public class AdvancedSignalControllerPlanImportPacket implements IMessage {
+public class AdvancedSignalControllerPlanImportPacket extends CsmBlockPacket {
 
   /**
    * The most compressed bytes one packet carries, leaving room under the 32767-byte payload cap
@@ -33,7 +34,6 @@ public class AdvancedSignalControllerPlanImportPacket implements IMessage {
   static final int MAX_INFLATED_BYTES =
       com.micatechnologies.minecraft.csm.trafficsignals.logic.AdvancedPlanJson.MAX_LENGTH * 4;
 
-  private BlockPos pos;
   private byte[] compressed = new byte[0];
 
   public AdvancedSignalControllerPlanImportPacket() {
@@ -44,7 +44,7 @@ public class AdvancedSignalControllerPlanImportPacket implements IMessage {
    * @param compressed the plan text, gzip-compressed ({@link #compress})
    */
   public AdvancedSignalControllerPlanImportPacket(BlockPos pos, byte[] compressed) {
-    this.pos = pos;
+    super(pos);
     this.compressed = compressed;
   }
 
@@ -92,7 +92,7 @@ public class AdvancedSignalControllerPlanImportPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     int length = buf.readInt();
     if (length < 0 || length > MAX_COMPRESSED_BYTES || length > buf.readableBytes()) {
       this.compressed = new byte[0];
@@ -104,12 +104,7 @@ public class AdvancedSignalControllerPlanImportPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
-    buf.writeInt(this.compressed.length);
-    buf.writeBytes(this.compressed);
-  }
-
-  public BlockPos getPos() {
-    return pos;
+    super.toBytes(buf);
+    CsmPacketUtils.writeBytes(buf, this.compressed);
   }
 }

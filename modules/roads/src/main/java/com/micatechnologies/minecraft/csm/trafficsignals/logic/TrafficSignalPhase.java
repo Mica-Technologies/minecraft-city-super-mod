@@ -232,9 +232,7 @@ public class TrafficSignalPhase {
    * @since 1.0
    */
   public TrafficSignalPhase(int circuit, TrafficSignalPhaseApplicability applicability) {
-    this.circuit = circuit;
-    this.upcomingPhase = null;
-    this.applicability = applicability;
+    this(circuit, null, applicability);
   }
 
   // endregion
@@ -328,7 +326,11 @@ public class TrafficSignalPhase {
     return 0;
   }
 
-  private static List<BlockPos> readPosList(NBTTagCompound nbt, String shortKey,
+  /**
+   * Reads a saved position list under its short key, or under the long key of a world saved before
+   * the short keys. Empty if neither is present.
+   */
+  static List<BlockPos> readPosList(NBTTagCompound nbt, String shortKey,
       String legacyKey) {
     if (nbt.hasKey(shortKey)) {
       return SerializationUtils.getBlockPosListFromBlockPosNBTArray(nbt.getTag(shortKey));
@@ -852,6 +854,54 @@ public class TrafficSignalPhase {
    */
   public boolean addDontWalkSignals(List<BlockPos> pos) {
     return dontWalkSignals.addAll(pos);
+  }
+
+  /**
+   * Adds vehicle signals to the list of the given colour.
+   *
+   * @param color a {@code SIGNAL_*} colour
+   * @param pos   the signal positions
+   *
+   * @since 2026.12
+   */
+  void addVehicleSignals(int color, List<BlockPos> pos) {
+    switch (color) {
+      case AbstractBlockControllableSignal.SIGNAL_RED:
+        addRedSignals(pos);
+        break;
+      case AbstractBlockControllableSignal.SIGNAL_YELLOW:
+        addYellowSignals(pos);
+        break;
+      case AbstractBlockControllableSignal.SIGNAL_GREEN:
+        addGreenSignals(pos);
+        break;
+      default:
+        addOffSignals(pos);
+        break;
+    }
+  }
+
+  /**
+   * A phase of its own with the same signals in the same states, which can be changed without
+   * touching this one.
+   *
+   * @return the copy
+   *
+   * @since 2026.12
+   */
+  TrafficSignalPhase copy() {
+    TrafficSignalPhase copy = new TrafficSignalPhase(circuit, upcomingPhase, applicability);
+    copy.offSignals.addAll(offSignals);
+    copy.fyaSignals.addAll(fyaSignals);
+    copy.redAmberSignals.addAll(redAmberSignals);
+    copy.flashingGreenSignals.addAll(flashingGreenSignals);
+    copy.greenSignals.addAll(greenSignals);
+    copy.yellowSignals.addAll(yellowSignals);
+    copy.redSignals.addAll(redSignals);
+    copy.walkSignals.addAll(walkSignals);
+    copy.flashDontWalkSignals.addAll(flashDontWalkSignals);
+    copy.dontWalkSignals.addAll(dontWalkSignals);
+    return copy;
   }
 
   // endregion
