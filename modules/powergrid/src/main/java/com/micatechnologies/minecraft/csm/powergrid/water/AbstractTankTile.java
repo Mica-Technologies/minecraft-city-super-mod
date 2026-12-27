@@ -9,6 +9,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
@@ -172,12 +173,20 @@ public abstract class AbstractTankTile extends AbstractBlock
             continue;
           }
           BlockPos cell = origin.add(x, y, z);
-          if (!cell.equals(pos) && !world.getBlockState(cell).getBlock()
-              .isReplaceable(world, cell)) {
+          if (world.isOutsideBuildHeight(cell) || !cell.equals(pos)
+              && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
             TankUnits.refuse(world, pos, placer, getUnitBlock(), cell);
             return;
           }
         }
+      }
+    }
+    // Touching a tank of its own shape, the two would count each other's tiles as their own.
+    for (int[] c : shape.miscountedCells()) {
+      BlockPos cell = origin.add(c[0], c[1], c[2]);
+      if (sameShape(world.getBlockState(cell))) {
+        TankUnits.refuse(world, pos, placer, getUnitBlock(), cell);
+        return;
       }
     }
     IBlockState part = CsmRegistry.getBlock(BlockTankPart.REGISTRY_NAME).getDefaultState();
@@ -239,6 +248,14 @@ public abstract class AbstractTankTile extends AbstractBlock
       TankUnits.DEMOLISHING.set(false);
     }
     TankUnits.drop(world, root, player, getUnitBlock());
+  }
+
+  /** Never pushed: a piston would take one cell and leave the rest. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
   }
 
   @Override

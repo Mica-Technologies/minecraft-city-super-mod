@@ -5,11 +5,9 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
-import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -238,13 +236,5 @@ public abstract class AbstractBlockPoweredComputer extends AbstractBlock
   @Nonnull
   public Vec3d getOffset(IBlockState state, IBlockAccess world, BlockPos pos) {
     return getSurfaceRestOffsetVector(world, pos);
-  }
-
-  /** Redrawn when what it stands on changes. */
-  @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import java.io.IOException;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -283,8 +284,8 @@ public class RadioGui extends GuiScreen {
       // Keep a space being typed mid-word; only the stored value is trimmed.
       if (!clean.equals(unitIdField.getText().trim())) {
         unitIdField.setText(clean);
-      } else if (!unitIdField.getText().equals(unitIdField.getText().toUpperCase())) {
-        unitIdField.setText(unitIdField.getText().toUpperCase());
+      } else if (!unitIdField.getText().equals(unitIdField.getText().toUpperCase(Locale.ROOT))) {
+        unitIdField.setText(unitIdField.getText().toUpperCase(Locale.ROOT));
       }
       return;
     }

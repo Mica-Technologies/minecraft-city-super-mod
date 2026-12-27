@@ -1,5 +1,8 @@
 package com.micatechnologies.minecraft.csm.powergrid.water;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The size of one tank and which of its cells hold an invisible part: a grid of three-block
  * tiles about a vertical axis through the centre cell, the grid's bottom row at the axis cell.
@@ -131,6 +134,34 @@ public final class TankShape {
   /** Whether a cell, from the grid's minimum corner, is the root of its tile. */
   public boolean isRootCell(int x, int y, int z) {
     return x % 3 == 1 && y % 3 == 1 && z % 3 == 1;
+  }
+
+  /**
+   * Where a tile of another tank of this shape would be taken for one of this tank's own, in
+   * cells from the grid's minimum corner: a tile knows its place by counting its like three
+   * blocks apart, so one more in line past any edge throws the count out. A stackable tank's
+   * layers do not count each other.
+   */
+  List<int[]> miscountedCells() {
+    List<int[]> cells = new ArrayList<>();
+    int past = getWidth() + 1;
+    for (int i = 0; grid > 1 && i < grid; i++) {
+      for (int k = 0; k < layers; k++) {
+        int along = 3 * i + 1;
+        int y = 3 * k + 1;
+        cells.add(new int[]{-2, y, along});
+        cells.add(new int[]{past, y, along});
+        cells.add(new int[]{along, y, -2});
+        cells.add(new int[]{along, y, past});
+      }
+    }
+    for (int i = 0; !stackable && layers > 1 && i < grid; i++) {
+      for (int j = 0; j < grid; j++) {
+        cells.add(new int[]{3 * i + 1, -2, 3 * j + 1});
+        cells.add(new int[]{3 * i + 1, getHeight() + 1, 3 * j + 1});
+      }
+    }
+    return cells;
   }
 
   /**

@@ -11,6 +11,7 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockFaceShape;
@@ -30,6 +31,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * A sidewalk door (#310): a steel or aluminium door set flush in the pavement over a vault or a
@@ -187,7 +189,22 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
     return found;
   }
 
-  /** Places the rest of the door, or refuses it if a cell is taken. */
+  /** Whether a cell of a new door touches another door that it would open and break with. */
+  private boolean touchesAnother(World world, BlockPos cell, List<BlockPos> cells,
+      EnumFacing facing) {
+    for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+      BlockPos next = cell.offset(side);
+      if (!cells.contains(next) && joins(world, next, facing)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Places the rest of the door, or refuses it if a cell is taken or beside another door of its
+   * kind, facing its way.
+   */
   @Override
   public void onBlockPlacedBy(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state, @Nonnull EntityLivingBase placer, @Nonnull ItemStack stack) {
@@ -197,7 +214,8 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
     }
     List<BlockPos> cells = cellsFrom(pos, state.getValue(FACING));
     for (BlockPos cell : cells) {
-      if (!cell.equals(pos) && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
+      if (!cell.equals(pos) && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
+          || touchesAnother(world, cell, cells, state.getValue(FACING))) {
         DEMOLISHING.set(true);
         try {
           world.setBlockToAir(pos);
@@ -207,7 +225,7 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
         if (placer instanceof EntityPlayer) {
           EntityPlayer player = (EntityPlayer) placer;
           if (!player.capabilities.isCreativeMode) {
-            player.inventory.addItemStackToInventory(new ItemStack(this));
+            ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(this));
           }
           player.sendStatusMessage(new TextComponentTranslation("csm.utilities.hatch.blocked",
               cell.getX(), cell.getY(), cell.getZ()), true);
@@ -240,6 +258,14 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
       }
     }
     super.breakBlock(world, pos, state);
+  }
+
+  /** Never pushed: a piston would take one cell and leave the rest. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
   }
 
   @Override

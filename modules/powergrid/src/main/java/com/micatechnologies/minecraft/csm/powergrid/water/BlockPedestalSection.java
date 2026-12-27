@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
@@ -190,6 +191,14 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
       TankUnits.DEMOLISHING.set(false);
     }
     TankUnits.drop(world, root, player, this);
+  }
+
+  /** Never pushed: a piston would take one cell and leave the rest. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
   }
 
   @Override

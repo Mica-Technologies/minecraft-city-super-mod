@@ -10,17 +10,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * Client side of {@link BellAnnouncePacket}: speaks the text through {@link CsmTts} (the Text to
- * Speech module's voice when it is installed, the system narrator when not), at most once a
- * second however many arrive.
+ * Speech module's voice when it is installed, the system narrator when not), which limits how
+ * often a server may speak ({@link CsmTts#sayFromServer}).
  *
  * @since 2026.10
  */
 public class BellAnnounceHandler implements IMessageHandler<BellAnnouncePacket, IMessage> {
-
-  private static final long MIN_INTERVAL_MS = 1000L;
-
-  /** When the last announcement was spoken; client only, and only read on the client thread. */
-  private static long lastSpokenAt;
 
   @Override
   public IMessage onMessage(BellAnnouncePacket message, MessageContext ctx) {
@@ -33,11 +28,6 @@ public class BellAnnounceHandler implements IMessageHandler<BellAnnouncePacket, 
     if (text == null || text.isEmpty()) {
       return;
     }
-    long now = System.currentTimeMillis();
-    if (now - lastSpokenAt < MIN_INTERVAL_MS) {
-      return;
-    }
-    lastSpokenAt = now;
-    CsmTts.say(text, CsmTts.getDefaultVoice());
+    CsmTts.sayFromServer(text, CsmTts.getDefaultVoice());
   }
 }

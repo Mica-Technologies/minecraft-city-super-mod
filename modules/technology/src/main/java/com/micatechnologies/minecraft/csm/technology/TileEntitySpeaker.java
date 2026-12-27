@@ -2,14 +2,17 @@ package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.CsmConstants;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsBroadcaster;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -65,8 +68,11 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
    */
   private String ambientSound = "";
 
-  /** Players currently hearing this speaker's ambient track; transient. */
-  private final Set<UUID> ambientActivePlayers = new HashSet<>();
+  /**
+   * Players currently hearing this speaker's ambient track; transient. Each is kept with the
+   * connection it was started on, so one who logs out and straight back in is started again.
+   */
+  private final Map<UUID, NetHandlerPlayServer> ambientActivePlayers = new HashMap<>();
   /** Last-known redstone state, transient. Used to detect transitions. */
   private boolean wasPowered = false;
   /** Cached display name for chat feedback. Recomputed on cycle. */
@@ -159,23 +165,34 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
 
   /**
    * Sends stop packets to all players currently hearing this speaker and clears the
-   * active-players set. Called when the ambient sound changes, when the speaker loses
-   * power, or when the TE is invalidated.
+   * active players. Called when the ambient sound changes, when the speaker loses
+   * power, or when the TE is invalidated or its chunk unloaded.
    */
   private void stopAmbientForAll() {
     if (ambientActivePlayers.isEmpty() || world == null || world.isRemote) {
       ambientActivePlayers.clear();
       return;
     }
+    stopFor(ambientActivePlayers);
+    ambientActivePlayers.clear();
+  }
+
+  /**
+   * Sends a stop packet to these players, wherever they are now: one who has teleported to
+   * another dimension still has the loop playing.
+   */
+  private void stopFor(Map<UUID, NetHandlerPlayServer> players) {
+    MinecraftServer server = world.getMinecraftServer();
+    if (server == null) {
+      return;
+    }
     SpeakerAmbientPacket stopPacket = SpeakerAmbientPacket.stop(pos);
-    for (Object obj : world.playerEntities) {
-      if (!(obj instanceof EntityPlayerMP)) continue;
-      EntityPlayerMP p = (EntityPlayerMP) obj;
-      if (ambientActivePlayers.contains(p.getUniqueID())) {
+    for (Map.Entry<UUID, NetHandlerPlayServer> e : players.entrySet()) {
+      EntityPlayerMP p = server.getPlayerList().getPlayerByUUID(e.getKey());
+      if (p != null && p.connection == e.getValue()) {
         CsmTechnology.NETWORK.sendTo(stopPacket, p);
       }
     }
-    ambientActivePlayers.clear();
   }
 
   /**
@@ -190,7 +207,7 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
     }
     double radiusSq = AMBIENT_HEARING_RANGE * (double) AMBIENT_HEARING_RANGE;
     int dim = world.provider.getDimension();
-    Set<UUID> stillActive = new HashSet<>();
+    Map<UUID, NetHandlerPlayServer> stillActive = new HashMap<>();
     SpeakerAmbientPacket startPacket = null;
 
     for (Object obj : world.playerEntities) {
@@ -204,20 +221,22 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
       UUID id = p.getUniqueID();
 
       if (inRange) {
-        stillActive.add(id);
-        if (!ambientActivePlayers.contains(id)) {
+        stillActive.put(id, p.connection);
+        if (ambientActivePlayers.remove(id) != p.connection) {
           if (startPacket == null) {
             startPacket = SpeakerAmbientPacket.start(pos, ambientSound, AMBIENT_HEARING_RANGE);
           }
           CsmTechnology.NETWORK.sendTo(startPacket, p);
         }
-      } else if (ambientActivePlayers.contains(id)) {
-        CsmTechnology.NETWORK.sendTo(SpeakerAmbientPacket.stop(pos), p);
       }
     }
 
-    ambientActivePlayers.clear();
-    ambientActivePlayers.addAll(stillActive);
+    // Those left were hearing it and have gone out of range, or to another dimension.
+    if (!ambientActivePlayers.isEmpty()) {
+      stopFor(ambientActivePlayers);
+      ambientActivePlayers.clear();
+    }
+    ambientActivePlayers.putAll(stillActive);
   }
 
   // endregion
@@ -260,7 +279,7 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
     // Ambient mode (Phase 2b behavior). Selection drives ticking; redstone state gates
     // whether the broadcast is active this tick.
     if (ambientSound != null && !ambientSound.isEmpty()) {
-      boolean powered = world.isBlockPowered(pos);
+      boolean powered = CsmChunks.isBlockPoweredIfLoaded(world, pos, wasPowered);
       if (powered) {
         wasPowered = true;
         manageAmbientBroadcast();
@@ -278,9 +297,15 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
   @Override
   public void invalidate() {
     super.invalidate();
-    // Block was broken / chunk unloaded — make sure no client thinks this speaker is still
+    // Block was broken — make sure no client thinks this speaker is still
     // playing. Without this, a player who moves back into range after the speaker is gone
     // would still hear a phantom loop until they reload.
+    stopAmbientForAll();
+  }
+
+  @Override
+  public void onChunkUnload() {
+    super.onChunkUnload();
     stopAmbientForAll();
   }
 

@@ -13,6 +13,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * What the tanks, their parts and the pedestal column share: finding a part's root, the
@@ -138,7 +139,7 @@ final class TankUnits {
     if (placer instanceof EntityPlayer) {
       EntityPlayer player = (EntityPlayer) placer;
       if (!player.capabilities.isCreativeMode) {
-        player.inventory.addItemStackToInventory(new ItemStack(unit));
+        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(unit));
       }
       player.sendStatusMessage(new TextComponentTranslation("csm.utilities.tank.blocked",
           blockedBy.getX(), blockedBy.getY(), blockedBy.getZ()), true);

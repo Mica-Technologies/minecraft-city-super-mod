@@ -12,8 +12,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server-side handler for {@link RadioSettingsPacket}: stores the settings on the radio the
- * sender is holding, or on the one standing within their reach, narrowed to what that make of
- * radio can hold. A packet that names anything else changes nothing.
+ * sender is holding, or on the one standing within their reach that they may edit, narrowed to
+ * what that make of radio can hold. A packet that names anything else changes nothing.
  *
  * @since 2026.11
  */
@@ -36,7 +36,7 @@ public class RadioSettingsHandler implements IMessageHandler<RadioSettingsPacket
       return;
     }
     BlockPos pos = message.getPos();
-    if (!CsmPacketUtils.canPlayerReach(player, pos)) {
+    if (!CsmPacketUtils.mayEdit(player, pos)) {
       return;
     }
     Block block = player.world.getBlockState(pos).getBlock();

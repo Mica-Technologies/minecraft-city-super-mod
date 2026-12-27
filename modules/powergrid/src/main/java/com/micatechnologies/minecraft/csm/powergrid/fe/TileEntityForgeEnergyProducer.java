@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.powergrid.fe;
 
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -38,6 +39,8 @@ public class TileEntityForgeEnergyProducer extends AbstractTickableTileEntity im
    */
   private transient IEnergyStorage[] cachedAdjacentStorage = null;
   private transient long lastNeighborRefreshTick = 0L;
+  /** The redstone power last seen, kept while part of the surroundings is not loaded. */
+  private transient boolean powered = false;
 
   /**
    * Abstract method which must be implemented to process the reading of the tile entity's NBT data
@@ -93,7 +96,17 @@ public class TileEntityForgeEnergyProducer extends AbstractTickableTileEntity im
 
   @Override
   public int extractEnergy(int i, boolean b) {
-    return i;
+    return offer(i, isPowered());
+  }
+
+  /** What is given to something asking for energy: nothing without a redstone signal. */
+  static int offer(int asked, boolean powered) {
+    return powered ? Math.max(0, Math.min(asked, MAX_ENERGY_TRANSFER)) : 0;
+  }
+
+  private boolean isPowered() {
+    powered = world != null && CsmChunks.isBlockPoweredIfLoaded(world, pos, powered);
+    return powered;
   }
 
   @Override
@@ -171,7 +184,8 @@ public class TileEntityForgeEnergyProducer extends AbstractTickableTileEntity im
     cachedAdjacentStorage = new IEnergyStorage[EnumFacing.values().length];
     for (EnumFacing facing : EnumFacing.values()) {
       BlockPos offset = pos.offset(facing);
-      TileEntity tileEntity = world.getTileEntity(offset);
+      TileEntity tileEntity =
+          world.isBlockLoaded(offset) ? world.getTileEntity(offset) : null;
       if (tileEntity != null &&
           tileEntity.hasCapability(CapabilityEnergy.ENERGY, facing.getOpposite())) {
         cachedAdjacentStorage[facing.ordinal()] =
@@ -194,7 +208,7 @@ public class TileEntityForgeEnergyProducer extends AbstractTickableTileEntity im
   public void onTick() {
     try {
       // Only provide power if redstone enabled
-      if (getWorld().isBlockPowered(pos)) {
+      if (isPowered()) {
         // Refresh neighbor cache periodically (by world time, so the interval is independent of the
         // configurable tick rate) or on first tick
         long now = getWorld().getTotalWorldTime();

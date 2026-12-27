@@ -37,18 +37,22 @@ public final class RadioAudioOut {
   private static final int BLOCK = OUT_RATE / 50;
   /** How long the line stays open with nothing playing, in milliseconds. */
   private static final long IDLE_CLOSE_MS = 4000L;
+  /** How long after a failure to wait before trying the audio device again, in milliseconds. */
+  private static final long RETRY_MS = 5000L;
 
   private static final List<Voice> VOICES = new CopyOnWriteArrayList<>();
   private static final Object LOCK = new Object();
   private static Thread thread;
-  private static volatile boolean failed;
+  /** Nothing plays before this time, or until another device is chosen, after a failure. */
+  private static volatile long failedUntilMs;
 
   private RadioAudioOut() {
   }
 
   /** Starts a voice playing. */
   public static void play(Voice voice) {
-    if (failed) {
+    if (System.currentTimeMillis() < failedUntilMs && !RadioDevices.changed) {
+      voice.dropped();
       return;
     }
     VOICES.add(voice);
@@ -68,6 +72,7 @@ public final class RadioAudioOut {
       voice.stop();
     }
     VOICES.clear();
+    failedUntilMs = 0L;
   }
 
   private static void run() {
@@ -103,11 +108,7 @@ public final class RadioAudioOut {
         }
         if (line == null) {
           RadioDevices.changed = false;
-          AudioFormat format = new AudioFormat(OUT_RATE, 16, 2, true, false);
-          javax.sound.sampled.Mixer.Info chosen = RadioDevices.playbackMixer();
-          line = (SourceDataLine) RadioDevices.open(chosen,
-              new javax.sound.sampled.DataLine.Info(SourceDataLine.class, format));
-          line.open(format, BLOCK * 4 * 8);
+          line = openLine();
           line.start();
         }
         java.util.Arrays.fill(left, 0F);
@@ -137,8 +138,14 @@ public final class RadioAudioOut {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     } catch (Exception | LinkageError e) {
-      failed = true;
-      LOGGER.warn("Radio: no audio output line ({}); the radios will stay silent", e.toString());
+      failedUntilMs = System.currentTimeMillis() + RETRY_MS;
+      LOGGER.warn("Radio: no audio output line ({}); trying again in {} s", e.toString(),
+          RETRY_MS / 1000);
+      // Whoever feeds these sees them ended, and starts others once there is a line again.
+      for (Voice voice : VOICES) {
+        VOICES.remove(voice);
+        voice.dropped();
+      }
     } finally {
       if (line != null) {
         line.close();
@@ -151,14 +158,38 @@ public final class RadioAudioOut {
     }
   }
 
-  private static float softClip(float x) {
-    if (x > 1F) {
-      return 1F;
+  /** Opens the chosen device's line, or the default's if the chosen one will not open. */
+  private static SourceDataLine openLine() throws Exception {
+    AudioFormat format = new AudioFormat(OUT_RATE, 16, 2, true, false);
+    javax.sound.sampled.DataLine.Info info =
+        new javax.sound.sampled.DataLine.Info(SourceDataLine.class, format);
+    javax.sound.sampled.Mixer.Info chosen = RadioDevices.playbackMixer();
+    if (chosen != null) {
+      try {
+        SourceDataLine line = (SourceDataLine) RadioDevices.open(chosen, info);
+        line.open(format, BLOCK * 4 * 8);
+        return line;
+      } catch (Exception e) {
+        LOGGER.info("Radio: the chosen output would not open ({}); using the default",
+            e.toString());
+      }
     }
-    if (x < -1F) {
-      return -1F;
+    SourceDataLine line = (SourceDataLine) RadioDevices.open(null, info);
+    line.open(format, BLOCK * 4 * 8);
+    return line;
+  }
+
+  /**
+   * Rounds loud sums off so that they never pass full scale: a gentle curve up to 1, then one that
+   * carries on from its value and slope there and closes in on 1. Any step would be a click.
+   */
+  static float softClip(float x) {
+    float size = Math.abs(x);
+    if (size <= 1F) {
+      return x - (x * x * x) / 12F;
     }
-    return x - (x * x * x) / 6F * 0.5F;
+    float clipped = 1F - (float) Math.exp(-9F * (size - 1F)) / 12F;
+    return x < 0F ? -clipped : clipped;
   }
 
   // --- voices --------------------------------------------------------------------------------

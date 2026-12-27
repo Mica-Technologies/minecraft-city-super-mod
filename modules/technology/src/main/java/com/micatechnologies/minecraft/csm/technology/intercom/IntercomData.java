@@ -97,8 +97,11 @@ public final class IntercomData {
    * may find its old speakers taken.
    *
    * @param taken whether a speaker is linked to an intercom somewhere else
+   *
+   * @return whether that changed any link, and so has to be saved
    */
-  void settle(Predicate<BlockPos> taken) {
+  boolean settle(Predicate<BlockPos> taken) {
+    boolean changed = false;
     if (savedAt != null && !savedAt.equals(pos)) {
       BlockPos by = pos.subtract(savedAt);
       Map<BlockPos, Integer> old = new LinkedHashMap<>(links);
@@ -106,9 +109,15 @@ public final class IntercomData {
       old.forEach((p, zone) -> {
         link(p.add(by), zone);
       });
+      changed = !old.isEmpty();
     }
-    new ArrayList<>(links.keySet()).stream().filter(taken).forEach(this::unlink);
+    for (BlockPos p : new ArrayList<>(links.keySet())) {
+      if (taken.test(p)) {
+        changed |= unlink(p);
+      }
+    }
     savedAt = null;
+    return changed;
   }
 
   int getRevision() {

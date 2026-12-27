@@ -10,8 +10,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
- * Server-side handler for {@link ComputerNotepadPacket}. Stores the notepad text and, if the
- * shutdown flag is set, flips the block's POWERED property off. Runs on the next server tick
+ * Server-side handler for {@link ComputerNotepadPacket}. Stores the notepad text, if there is any
+ * and the player may edit the block, and, if the shutdown flag is set, flips the block's POWERED
+ * property off, which anybody in reach may do. Runs on the next server tick
  * so we don't mutate world state from the netty thread.
  *
  * @author Mica Technologies
@@ -19,9 +20,6 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  */
 public class ComputerNotepadHandler
     implements IMessageHandler<ComputerNotepadPacket, IMessage> {
-
-  /** Maximum stored notepad length; text rides TE NBT into chunk syncs and world saves. */
-  public static final int MAX_NOTEPAD_LENGTH = 16_000;
 
   @Override
   public IMessage onMessage(ComputerNotepadPacket message, MessageContext ctx) {
@@ -32,12 +30,9 @@ public class ComputerNotepadHandler
       }
       World world = player.world;
       TileEntity te = world.getTileEntity(message.getPos());
-      if (te instanceof TileEntityComputer) {
-        String text = message.getNotepadText();
-        if (text != null && text.length() > MAX_NOTEPAD_LENGTH) {
-          text = text.substring(0, MAX_NOTEPAD_LENGTH);
-        }
-        ((TileEntityComputer) te).setNotepadText(text);
+      if (message.getNotepadText() != null && te instanceof TileEntityComputer
+          && CsmPacketUtils.mayEdit(player, message.getPos())) {
+        ((TileEntityComputer) te).setNotepadText(message.getNotepadText());
       }
       if (message.isShutdown()) {
         IBlockState state = world.getBlockState(message.getPos());

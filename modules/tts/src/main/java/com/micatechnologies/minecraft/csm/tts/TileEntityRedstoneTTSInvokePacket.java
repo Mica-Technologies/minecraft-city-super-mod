@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.tts;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 public class TileEntityRedstoneTTSInvokePacket implements IMessage {
@@ -21,19 +20,16 @@ public class TileEntityRedstoneTTSInvokePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.ttsString = CsmPacketUtils.readBoundedString(buf, 4096);
-    this.ttsVoice = CsmPacketUtils.readBoundedString(buf, 128);
+    this.ttsString =
+        CsmPacketUtils.readBoundedString(buf, TileEntityRedstoneTTS.MAX_TEXT_BYTES);
+    this.ttsVoice =
+        CsmPacketUtils.readBoundedString(buf, TileEntityRedstoneTTS.MAX_VOICE_BYTES);
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    byte[] bytes = this.ttsString.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
-
-    byte[] voiceBytes = this.ttsVoice.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(voiceBytes.length);
-    buf.writeBytes(voiceBytes);
+    CsmPacketUtils.writeBoundedString(buf, this.ttsString, TileEntityRedstoneTTS.MAX_TEXT_BYTES);
+    CsmPacketUtils.writeBoundedString(buf, this.ttsVoice, TileEntityRedstoneTTS.MAX_VOICE_BYTES);
   }
 
   public String getTtsString() {

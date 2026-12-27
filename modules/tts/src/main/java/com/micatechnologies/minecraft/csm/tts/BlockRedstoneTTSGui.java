@@ -103,8 +103,12 @@ public class BlockRedstoneTTSGui extends GuiScreen {
         "Voice: " + CsmTts.getDisplayName(selectedVoice));
     this.buttonList.add(voiceButton);
 
+    // Resizing the window runs this again: keep what has been typed.
+    String text = this.ttsStringField != null ? this.ttsStringField.getText()
+        : tileEntityRedstoneTTS.getTtsString();
     this.ttsStringField = new GuiMultiLineTextField(0, fontRenderer, centerX, 30, 200, 150);
-    this.ttsStringField.setText(tileEntityRedstoneTTS.getTtsString());
+    this.ttsStringField.setMaxLength(TileEntityRedstoneTTS.MAX_TEXT_BYTES);
+    this.ttsStringField.setText(text);
     this.ttsStringField.setFocused(true);
 
     this.closeButton = new GuiButton(BUTTON_ID_CLOSE, centerX, sr.getScaledHeight() - 50, 200, 20,

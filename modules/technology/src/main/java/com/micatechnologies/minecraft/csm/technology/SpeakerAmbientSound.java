@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology;
 
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.MovingSound;
 import net.minecraft.entity.player.EntityPlayer;
@@ -32,9 +33,19 @@ public class SpeakerAmbientSound extends MovingSound {
   // Must stay > 0 — a zero-volume MovingSound gets discarded by the sound engine and we
   // never get another update() to ramp it back up.
   private static final float MIN_VOLUME = 0.02f;
+  /** How far past its range, in blocks, a player is well clear of the speaker. */
+  private static final float CLEAR_MARGIN = 8.0f;
+  /**
+   * How long the player has to stay clear before the sound ends by itself, in case the server's
+   * stop never comes. Longer than the 40 ticks between the server's own checks, so that by then
+   * the server knows the player has left, and starts the sound again on the way back.
+   */
+  private static final int CLEAR_TICKS = 100;
 
   private final BlockPos speakerPos;
   private final float hearingRange;
+  private final int dimension;
+  private int clearTicks;
 
   public SpeakerAmbientSound(ResourceLocation soundResource, BlockPos speakerPos,
       float hearingRange) {
@@ -46,6 +57,7 @@ public class SpeakerAmbientSound extends MovingSound {
     this.attenuationType = AttenuationType.NONE;
 
     EntityPlayer player = Minecraft.getMinecraft().player;
+    this.dimension = player == null ? 0 : player.dimension;
     if (player != null) {
       this.xPosF = (float) player.posX;
       this.yPosF = (float) player.posY;
@@ -83,8 +95,28 @@ public class SpeakerAmbientSound extends MovingSound {
     xPosF = (float) player.posX;
     yPosF = (float) player.posY;
     zPosF = (float) player.posZ;
-    volume = computeVolume(player.posX, player.posY, player.posZ);
+    boolean here = player.dimension == dimension;
+    volume = here ? computeVolume(player.posX, player.posY, player.posZ) : MIN_VOLUME;
     pitch = 1.0f;
+
+    double clear = hearingRange + CLEAR_MARGIN;
+    if (here && player.getDistanceSq(speakerPos) <= clear * clear) {
+      clearTicks = 0;
+    } else if (++clearTicks >= CLEAR_TICKS) {
+      donePlaying = true;
+      SpeakerAmbientPacketHandler.forget(this);
+    }
+  }
+
+  /**
+   * A fresh copy of this sound, to play in place of one the sound engine dropped, or {@code null}
+   * while the player is in another dimension than the speaker.
+   */
+  @Nullable
+  SpeakerAmbientSound restarted() {
+    EntityPlayer player = Minecraft.getMinecraft().player;
+    return player == null || player.dimension != dimension ? null
+        : new SpeakerAmbientSound(getSoundLocation(), speakerPos, hearingRange);
   }
 
   /** Called by the packet handler when the speaker stops broadcasting. */

@@ -42,8 +42,8 @@ public final class RadioServer {
   private static final int SILENT_END_TICKS = 10;
   /** The least time between two typed messages from one player, in ticks. */
   private static final int TEXT_GAP_TICKS = 20;
-  /** The most voice bytes one player may send in a second: twice the real rate. */
-  private static final int MAX_BYTES_PER_SECOND = RadioVoiceCodec.SAMPLE_RATE * 2;
+  /** The most echo tests waiting to play back to one player. */
+  private static final int MAX_PLAYBACKS = 3;
 
   /** One player's transmission in progress. */
   static final class Session {
@@ -59,8 +59,6 @@ public final class RadioServer {
     long audienceTick;
     boolean timedOut;
     Map<EntityPlayerMP, RadioReception> audience = new HashMap<>();
-    long budgetSecond;
-    int budgetBytes;
     /** What an echo-testing player said, to play back to them when they let go. */
     java.io.ByteArrayOutputStream recording;
 
@@ -82,6 +80,8 @@ public final class RadioServer {
   }
 
   private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+  /** What each player may transmit; it outlives their transmissions. */
+  private static final Map<UUID, TalkLimit> LIMITS = new HashMap<>();
   private static final Map<UUID, Long> LAST_TEXT = new HashMap<>();
   /** Players with the echo test on ({@code /csm radio echo}). */
   private static final java.util.Set<UUID> ECHO = new java.util.HashSet<>();
@@ -144,6 +144,7 @@ public final class RadioServer {
    */
   public static void clearAll() {
     SESSIONS.clear();
+    LIMITS.clear();
     PLAYBACKS.clear();
     LAST_TEXT.clear();
     ECHO.clear();
@@ -185,7 +186,11 @@ public final class RadioServer {
       }
       return;
     }
+    TalkLimit limit = LIMITS.computeIfAbsent(id, key -> new TalkLimit());
     if (session == null) {
+      if (!limit.mayStart(tick)) {
+        return;   // a held key goes on sending, so it starts a moment later
+      }
       session = new Session(player, tuning, tick);
       if (ECHO.contains(id)) {
         session.recording = new java.io.ByteArrayOutputStream();
@@ -209,13 +214,7 @@ public final class RadioServer {
       player.sendStatusMessage(new TextComponentTranslation("csm.radio.timeout"), true);
       return;
     }
-    long second = tick / 20;
-    if (second != session.budgetSecond) {
-      session.budgetSecond = second;
-      session.budgetBytes = 0;
-    }
-    session.budgetBytes += voiceCost(packet.getData());
-    if (session.budgetBytes > MAX_BYTES_PER_SECOND) {
+    if (!limit.takes(tick, voiceCost(packet.getData()))) {
       return;
     }
     if (session.recording != null && session.recording.size() < MAX_ECHO_BYTES) {
@@ -247,8 +246,11 @@ public final class RadioServer {
     if (!session.timedOut) {
       sendEnd(session);
     }
-    SESSIONS.remove(session.talker.getUniqueID());
-    if (session.recording != null && session.recording.size() > 0 && !session.talker.isDead) {
+    UUID id = session.talker.getUniqueID();
+    SESSIONS.remove(id);
+    LIMITS.computeIfAbsent(id, key -> new TalkLimit()).ended(tick);
+    if (session.recording != null && session.recording.size() > 0 && !session.talker.isDead
+        && PLAYBACKS.stream().filter(p -> p.player == session.talker).count() < MAX_PLAYBACKS) {
       RadioReception echo = echo(session.talker, session.tuning);
       if (echo != null) {
         PLAYBACKS.add(new Playback(session.talker, session.recording.toByteArray(), echo,
@@ -562,6 +564,7 @@ public final class RadioServer {
       if (session != null) {
         end(session);
       }
+      LIMITS.remove(event.player.getUniqueID());
       LAST_TEXT.remove(event.player.getUniqueID());
       ECHO.remove(event.player.getUniqueID());
     }

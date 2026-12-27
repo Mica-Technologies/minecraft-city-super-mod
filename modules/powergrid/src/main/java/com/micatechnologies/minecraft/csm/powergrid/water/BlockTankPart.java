@@ -8,6 +8,7 @@ import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
@@ -98,6 +99,14 @@ public class BlockTankPart extends AbstractBlock implements ICsmNoSnowAccumulati
       AxisAlignedBB entityBox, List<AxisAlignedBB> boxes, @Nullable Entity entity,
       boolean isActualState) {
     TankUnits.addCollision(state.getValue(KIND), world, pos, entityBox, boxes);
+  }
+
+  /** Never pushed: a piston would take one cell and leave the rest. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
   }
 
   @Override

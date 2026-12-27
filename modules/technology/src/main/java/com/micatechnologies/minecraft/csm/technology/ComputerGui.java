@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.client.gui.GuiButton;
@@ -188,6 +189,10 @@ public class ComputerGui extends GuiScreen {
    * time we send the text to the server.
    */
   private String latestNotepadText;
+  /** What the widget gave back when it was filled: anything else means the player has typed. */
+  private String shownNotepadText = "";
+  /** Whether {@link #latestNotepadText} holds typing the server has not been sent. */
+  private boolean notepadUnsent;
   private String fortuneText = "Welcome to CSM-OS. Click 'Fortune' for a tip.";
   private final Random fortuneRandom = new Random();
   private int lastFortuneIndex = -1;
@@ -282,6 +287,8 @@ public class ComputerGui extends GuiScreen {
   public void initGui() {
     Keyboard.enableRepeatEvents(true);
     super.initGui();
+    // Resizing the window runs this again and builds a new widget: keep what has been typed.
+    readNotepad();
     recomputeLayout();
     rebuildForApp();
   }
@@ -386,9 +393,10 @@ public class ComputerGui extends GuiScreen {
     int notepadH = contentH - 6 - reservedForFortune;
     notepad = new GuiMultiLineTextField(0, fontRenderer, notepadX, notepadY, notepadW, notepadH);
     // Cap client input to the same length the server will store, so the user never types past
-    // what ComputerNotepadHandler would silently truncate.
-    notepad.setMaxLength(ComputerNotepadHandler.MAX_NOTEPAD_LENGTH);
+    // what it would silently cut off.
+    notepad.setMaxLength(TileEntityComputer.MAX_NOTEPAD_CHARS);
     notepad.setText(latestNotepadText);
+    shownNotepadText = notepad.getText();
     notepad.setFocused(true);
   }
 
@@ -988,7 +996,7 @@ public class ComputerGui extends GuiScreen {
 
   private void runTerminalCommand(String cmd) {
     String[] parts = cmd.split("\\s+", 2);
-    String name = parts[0].toLowerCase();
+    String name = parts[0].toLowerCase(Locale.ROOT);
     String arg = parts.length > 1 ? parts[1] : "";
     switch (name) {
       case "help":
@@ -1259,14 +1267,8 @@ public class ComputerGui extends GuiScreen {
       return;
     }
     if (id == BUTTON_ID_SHUTDOWN) {
-      // Save any pending notepad changes, then ask the server to flip POWERED off.
-      if (currentApp == App.NOTEPAD) {
-        sendNotepad(true);
-      } else {
-        // No live widget to read from, but the cache holds whatever the user typed
-        // before they switched tabs — send that so we don't clobber it server-side.
-        CsmTechnology.NETWORK.sendToServer(new ComputerNotepadPacket(tilePos, latestNotepadText, true));
-      }
+      // Save any pending notepad changes, and ask the server to flip POWERED off.
+      sendNotepad(true);
       this.mc.displayGuiScreen(null);
       return;
     }
@@ -1308,10 +1310,30 @@ public class ComputerGui extends GuiScreen {
     fortuneText = FORTUNES[idx];
   }
 
+  /** Takes what has been typed out of the notepad's widget, while its tab is showing. */
+  private void readNotepad() {
+    if (currentApp != App.NOTEPAD || notepad == null) {
+      return;
+    }
+    String text = notepad.getText();
+    if (!text.equals(shownNotepadText)) {
+      shownNotepadText = text;
+      latestNotepadText = text;
+      notepadUnsent = true;
+    }
+  }
+
+  /**
+   * Sends the notepad's text if the player has changed it, and the shutdown if there is one.
+   * Unchanged text is never sent: another player may have saved something since it was read.
+   */
   private void sendNotepad(boolean shutdown) {
-    String text = notepad == null ? latestNotepadText : notepad.getText();
-    latestNotepadText = text;
-    CsmTechnology.NETWORK.sendToServer(new ComputerNotepadPacket(tilePos, text, shutdown));
+    readNotepad();
+    if (notepadUnsent || shutdown) {
+      CsmTechnology.NETWORK.sendToServer(new ComputerNotepadPacket(tilePos,
+          notepadUnsent ? latestNotepadText : null, shutdown));
+      notepadUnsent = false;
+    }
   }
 
   // === Calculator logic ===

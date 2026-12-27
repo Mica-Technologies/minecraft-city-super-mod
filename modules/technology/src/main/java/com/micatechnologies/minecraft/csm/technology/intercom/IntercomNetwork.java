@@ -56,7 +56,9 @@ public class IntercomNetwork extends WorldSavedData {
   }
 
   /**
-   * Joins a loaded intercom to what is saved here for its position.
+   * Joins a loaded intercom to what is saved here for its position. Only one that is new here, or
+   * has changed since, has to be saved: every intercom does this each time its chunk loads, and
+   * the whole file is written if anything in it has changed.
    *
    * @return whichever changed last, which both then share
    */
@@ -65,7 +67,11 @@ public class IntercomNetwork extends WorldSavedData {
     if (saved != null && saved.getRevision() > loaded.getRevision()) {
       return saved;
     }
-    put(loaded);
+    if (saved != null && saved.getRevision() == loaded.getRevision()) {
+      intercoms.put(loaded.getPos().toLong(), loaded);
+    } else {
+      put(loaded);
+    }
     return loaded;
   }
 

@@ -31,6 +31,7 @@ public class CsmTechnologyClientProxy extends CsmTechnologyCommonProxy {
 
   @Override
   public void init(FMLInitializationEvent event) {
+    SpeakerAmbientPacketHandler.watchLoops();
     ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySchoolClock.class,
         new TileEntitySchoolClockRenderer());
   }

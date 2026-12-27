@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.tts;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsLinkerItem;
 import com.micatechnologies.minecraft.csm.technology.TileEntitySpeaker;
 import java.util.ArrayList;
@@ -33,7 +34,11 @@ import net.minecraft.world.World;
  */
 public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
 
-  private BlockPos selectedTtsPos = null;
+  /** How far from its module a speaker may be linked, in blocks. */
+  private static final double MAX_LINK_DISTANCE = 256.0;
+
+  /** The module each player has picked. */
+  private final CsmLinkerSelection selection = new CsmLinkerSelection();
 
   public ItemTtsLinker() {
     super(0, 1);
@@ -48,6 +53,11 @@ public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
   public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
       EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
     TileEntity te = worldIn.getTileEntity(pos);
+    if (worldIn.isRemote) {
+      // Selections and links are the server's; the client only swings its arm.
+      return te instanceof TileEntitySpeaker || te instanceof TileEntityRedstoneTTS
+          ? EnumActionResult.SUCCESS : EnumActionResult.FAIL;
+    }
 
     // Sneak + click to clear links.
     if (player.isSneaking()) {
@@ -60,9 +70,7 @@ public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
           }
         }
         ((TileEntitySpeaker) te).clearLink();
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString("§aSpeaker link cleared"));
-        }
+        player.sendMessage(new TextComponentString("§aSpeaker link cleared"));
         return EnumActionResult.SUCCESS;
       }
       if (te instanceof TileEntityRedstoneTTS) {
@@ -71,42 +79,42 @@ public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
         for (BlockPos sp : new ArrayList<>(module.getLinkedSpeakers())) {
           module.unlinkSpeaker(sp);
         }
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "§aCleared " + n + " linked speaker(s)"));
-        }
+        player.sendMessage(new TextComponentString(
+            "§aCleared " + n + " linked speaker(s)"));
         return EnumActionResult.SUCCESS;
       }
     }
 
     // Click TTS module → select as linking source.
     if (te instanceof TileEntityRedstoneTTS) {
-      selectedTtsPos = pos;
-      if (!worldIn.isRemote) {
-        TileEntityRedstoneTTS module = (TileEntityRedstoneTTS) te;
-        player.sendMessage(new TextComponentString(
-            "§bSelected TTS module (" + module.getLinkedSpeakerCount()
-                + " linked speakers). Right-click a speaker to link it."));
-      }
+      selection.select(player, pos);
+      TileEntityRedstoneTTS module = (TileEntityRedstoneTTS) te;
+      player.sendMessage(new TextComponentString(
+          "§bSelected TTS module (" + module.getLinkedSpeakerCount()
+              + " linked speakers). Right-click a speaker to link it."));
       return EnumActionResult.SUCCESS;
     }
+
+    BlockPos selectedTtsPos = selection.get(player);
 
     // Click speaker → link to selected TTS module.
     if (te instanceof TileEntitySpeaker) {
       if (selectedTtsPos == null) {
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "§eRight-click a Redstone TTS Module first to start linking."));
-        }
+        player.sendMessage(new TextComponentString(
+            "§eRight-click a Redstone TTS Module first to start linking."));
+        return EnumActionResult.FAIL;
+      }
+      if (!worldIn.isBlockLoaded(selectedTtsPos)
+          || selectedTtsPos.distanceSq(pos) > MAX_LINK_DISTANCE * MAX_LINK_DISTANCE) {
+        player.sendMessage(new TextComponentString(
+            "§eThe selected TTS module is too far away."));
         return EnumActionResult.FAIL;
       }
       TileEntity sourceTe = worldIn.getTileEntity(selectedTtsPos);
       if (!(sourceTe instanceof TileEntityRedstoneTTS)) {
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "§cThe selected TTS module no longer exists. Click a module first."));
-        }
-        selectedTtsPos = null;
+        player.sendMessage(new TextComponentString(
+            "§cThe selected TTS module no longer exists. Click a module first."));
+        selection.clear(player);
         return EnumActionResult.FAIL;
       }
       TileEntityRedstoneTTS module = (TileEntityRedstoneTTS) sourceTe;
@@ -123,27 +131,23 @@ public class ItemTtsLinker extends AbstractItem implements ICsmTtsLinkerItem {
         speaker.clearLink();
       }
       boolean success = module.linkSpeaker(pos);
-      if (!worldIn.isRemote) {
-        if (success) {
-          player.sendMessage(new TextComponentString(
-              "§aLinked speaker to module (" + module.getLinkedSpeakerCount()
-                  + " total)"));
-        } else {
-          player.sendMessage(new TextComponentString(
-              "§cSpeaker is already linked to this module"));
-        }
+      if (success) {
+        player.sendMessage(new TextComponentString(
+            "§aLinked speaker to module (" + module.getLinkedSpeakerCount()
+                + " total)"));
+      } else {
+        player.sendMessage(new TextComponentString(
+            "§cSpeaker is already linked to this module"));
       }
       return EnumActionResult.SUCCESS;
     }
 
-    if (!worldIn.isRemote) {
-      if (selectedTtsPos != null) {
-        player.sendMessage(new TextComponentString(
-            "§eRight-click a speaker to link it to the selected TTS module."));
-      } else {
-        player.sendMessage(new TextComponentString(
-            "§eRight-click a Redstone TTS Module to start linking."));
-      }
+    if (selectedTtsPos != null) {
+      player.sendMessage(new TextComponentString(
+          "§eRight-click a speaker to link it to the selected TTS module."));
+    } else {
+      player.sendMessage(new TextComponentString(
+          "§eRight-click a Redstone TTS Module to start linking."));
     }
     return EnumActionResult.FAIL;
   }

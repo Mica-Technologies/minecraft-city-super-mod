@@ -94,7 +94,6 @@ final class RadioDevices {
 
   @Nullable
   private static Object call(@Nullable Method method) {
-    resolve();
     if (audio == null || method == null) {
       return null;
     }
@@ -108,6 +107,7 @@ final class RadioDevices {
   /** LDIC's chosen voice capture mixer, or null for the default. */
   @Nullable
   static Mixer.Info captureMixer() {
+    resolve();   // first: it is what finds the method passed below
     Object info = call(capture);
     return info instanceof Mixer.Info ? (Mixer.Info) info : null;
   }
@@ -115,6 +115,7 @@ final class RadioDevices {
   /** LDIC's chosen voice playback mixer, or null for the default. */
   @Nullable
   static Mixer.Info playbackMixer() {
+    resolve();
     Object info = call(playback);
     return info instanceof Mixer.Info ? (Mixer.Info) info : null;
   }

@@ -92,9 +92,12 @@ public class TileEntityForgeEnergyConsumer extends AbstractTickableTileEntity im
 
   @Override
   public int receiveEnergy(int i, boolean b) {
-    // Receive energy from the grid (up to max capacity)
-    int energyReceived = Math.min(storedEnergyMax - storedEnergy, i);
-    storedEnergy += energyReceived;
+    // Receive energy from the grid (up to max capacity); a simulated transfer only asks
+    int energyReceived = Math.max(0, Math.min(storedEnergyMax - storedEnergy, i));
+    if (!b && energyReceived > 0) {
+      storedEnergy += energyReceived;
+      markDirty();
+    }
     return energyReceived;
   }
 
