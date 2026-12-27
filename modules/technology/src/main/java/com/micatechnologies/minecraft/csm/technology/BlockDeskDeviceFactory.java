@@ -2,10 +2,8 @@ package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
-import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -15,7 +13,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 
 /**
  * Factory for decorative devices that sit on a desk or a shelf: a closed laptop, a keyboard, a
@@ -106,13 +103,5 @@ public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW implement
     AxisAlignedBB box = super.getBoundingBox(state, source, pos);
     double offset = getSurfaceRestOffset(source, pos);
     return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
-  }
-
-  /** Redrawn when what it stands on changes. */
-  @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

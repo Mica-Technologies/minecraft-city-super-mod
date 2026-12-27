@@ -119,6 +119,27 @@ class IntercomDataTest {
     assertFalse(saved.reaches(new BlockPos(1025, 64, 0)));
   }
 
+  /** The network's file is written whole, and every intercom joins it each time it loads. */
+  @Test
+  void anUnchangedIntercomLoadingSavesNothing() {
+    IntercomNetwork network = new IntercomNetwork("t");
+    IntercomData first = new IntercomData();
+    first.setPos(new BlockPos(0, 64, 0));
+    network.join(first);
+    assertTrue(network.isDirty(), "a new one is saved");
+    network.setDirty(false);
+    IntercomData again = new IntercomData();
+    again.setPos(first.getPos());
+    assertSame(again, network.join(again));
+    assertSame(again, network.get(first.getPos()), "both share the loaded one");
+    assertFalse(network.isDirty());
+    IntercomData later = new IntercomData();
+    later.setPos(first.getPos());
+    later.touch();
+    network.join(later);
+    assertTrue(network.isDirty());
+  }
+
   @Test
   void aCopiedIntercomDrivesTheCopysSpeakers() {
     IntercomData data = new IntercomData();
@@ -128,19 +149,19 @@ class IntercomDataTest {
     IntercomData copy = new IntercomData();
     copy.read(data.write(new NBTTagCompound()));
     copy.setPos(new BlockPos(100, 64, 0));
-    copy.settle(p -> p.equals(new BlockPos(109, 68, 5)));
+    assertTrue(copy.settle(p -> p.equals(new BlockPos(109, 68, 5))));
     assertEquals(1, copy.zoneOf(new BlockPos(105, 68, 5)));
     assertEquals(1, copy.getLinks().size(), "one there is already on another intercom");
     IntercomData same = new IntercomData();
     same.read(data.write(new NBTTagCompound()));
     same.setPos(data.getPos());
-    same.settle(p -> false);
+    assertFalse(same.settle(p -> false));
     assertEquals(2, same.getLinks().size());
     // Put back by an undo, after another intercom took one of its speakers.
     IntercomData back = new IntercomData();
     back.read(data.write(new NBTTagCompound()));
     back.setPos(data.getPos());
-    back.settle(p -> p.equals(new BlockPos(5, 68, 5)));
+    assertTrue(back.settle(p -> p.equals(new BlockPos(5, 68, 5))));
     assertEquals(-1, back.zoneOf(new BlockPos(5, 68, 5)));
     assertEquals(1, back.getLinks().size());
   }

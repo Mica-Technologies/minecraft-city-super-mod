@@ -25,7 +25,10 @@ public class TileEntityIntercom extends AbstractTileEntity {
   public void onLoad() {
     if (!world.isRemote) {
       IntercomNetwork network = IntercomNetwork.of(world);
-      getData().settle(p -> network.isElsewhere(p, pos));
+      if (getData().settle(p -> network.isElsewhere(p, pos))) {
+        network.markDirty();
+        world.markChunkDirty(pos, this);
+      }
       data = network.join(data);
     }
   }

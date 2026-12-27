@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import java.io.File;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraftforge.common.config.Configuration;
 
@@ -45,7 +46,7 @@ public final class RadioConfig {
         "The longest one transmission may last before the radio stops it, as a real radio's "
             + "time-out timer does.");
     for (RadioModel model : RadioModel.values()) {
-      RANGES.put(model, config.getInt("range_" + model.name().toLowerCase(), SERVER,
+      RANGES.put(model, config.getInt("range_" + model.name().toLowerCase(Locale.ROOT), SERVER,
           model.getDefaultRange(), 16, 100_000,
           "How far a " + model.getBrand() + " " + model.getProduct()
               + " reaches radio to radio, in blocks. Repeaters (the Utilities telecom towers) "

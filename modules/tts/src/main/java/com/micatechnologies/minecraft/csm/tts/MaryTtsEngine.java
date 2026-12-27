@@ -105,7 +105,13 @@ public class MaryTtsEngine implements ICsmTtsEngine {
       List<Runnable> all = finished;
       finished = null;
       if (all != null) {
-        all.forEach(Runnable::run);
+        for (Runnable one : all) {
+          try {
+            one.run();
+          } catch (RuntimeException e) {
+            LOGGER.warn("What waited for the end of a message failed", e);
+          }
+        }
       }
     }
   }
@@ -264,32 +270,51 @@ public class MaryTtsEngine implements ICsmTtsEngine {
     // The caller's classloader (the client thread's, or the loading thread's, which was given
     // Forge's): a new thread would default to the system one, which cannot see MaryTTS.
     ClassLoader cl = Thread.currentThread().getContextClassLoader();
-    new Thread(() -> {
+    Thread thread = new Thread(() -> {
       Thread.currentThread().setContextClassLoader(cl);
-      for (;;) {
-        Queued next;
-        synchronized (MaryTtsEngine.class) {
-          next = QUEUE.pollFirst();
-          nowPlaying = next;
-          if (next == null) {
+      boolean emptied = false;
+      try {
+        playQueue();
+        emptied = true;
+      } finally {
+        if (!emptied) {
+          // The thread is dying: let the next message start another, or nothing speaks again.
+          synchronized (MaryTtsEngine.class) {
             playing = false;
-            return;
+            nowPlaying = null;
           }
         }
-        long waited = System.currentTimeMillis() - next.queuedAt;
-        if (waited > MAX_WAIT_MS) {
-          LOGGER.warn("[tts] t={} DROPPED-STALE after {}ms \"{}\"", System.currentTimeMillis(),
-              waited, next.message);
-          next.finish();
-          continue;
-        }
-        try {
-          speak(next.message, next.voice, next.gain, waited);
-        } finally {
-          next.finish();
+      }
+    }, "CSM-TTS-Playback");
+    thread.setDaemon(true);
+    thread.start();
+  }
+
+  /** Speaks what is queued, in order, and returns once the queue is empty. */
+  private static void playQueue() {
+    for (;;) {
+      Queued next;
+      synchronized (MaryTtsEngine.class) {
+        next = QUEUE.pollFirst();
+        nowPlaying = next;
+        if (next == null) {
+          playing = false;
+          return;
         }
       }
-    }, "CSM-TTS-Playback").start();
+      long waited = System.currentTimeMillis() - next.queuedAt;
+      if (waited > MAX_WAIT_MS) {
+        LOGGER.warn("[tts] t={} DROPPED-STALE after {}ms \"{}\"", System.currentTimeMillis(),
+            waited, next.message);
+        next.finish();
+        continue;
+      }
+      try {
+        speak(next.message, next.voice, next.gain, waited);
+      } finally {
+        next.finish();
+      }
+    }
   }
 
   /** {@inheritDoc} */
@@ -347,7 +372,8 @@ public class MaryTtsEngine implements ICsmTtsEngine {
       playAudio(audio, gain);
       audio.close();
       trace("PLAY-END", "took=" + (System.currentTimeMillis() - playStart) + "ms", message);
-    } catch (Exception e) {
+    } catch (Throwable e) {
+      // An Error too, as when loading: one bad message must not end the playback thread.
       LOGGER.error("TTS playback failed for message: {}", message, e);
     }
   }

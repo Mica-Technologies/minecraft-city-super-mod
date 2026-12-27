@@ -7,6 +7,7 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockFaceShape;
@@ -26,6 +27,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * An aluminium double-leaf access hatch set flush in the ground over a wet well or a valve
@@ -141,7 +143,7 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
       if (placer instanceof EntityPlayer) {
         EntityPlayer player = (EntityPlayer) placer;
         if (!player.capabilities.isCreativeMode) {
-          player.inventory.addItemStackToInventory(new ItemStack(this));
+          ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(this));
         }
         player.sendStatusMessage(new TextComponentTranslation("csm.utilities.hatch.blocked",
             other.getX(), other.getY(), other.getZ()), true);
@@ -165,6 +167,14 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
       }
     }
     super.breakBlock(world, pos, state);
+  }
+
+  /** Never pushed: a piston would take one cell and leave the rest. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
   }
 
   @Override

@@ -164,13 +164,23 @@ public class BlockRedstoneTTS extends AbstractBlockRotatableNSEW implements ICsm
   }
 
   @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos p_189540_5_) {
-    if (world.isBlockPowered(pos) && !world.isRemote) {
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
+    if (!world.isRemote) {
       TileEntity tileEntity = world.getTileEntity(pos);
       if (tileEntity instanceof TileEntityRedstoneTTS) {
-        TileEntityRedstoneTTS tileEntityRedstoneTTS = (TileEntityRedstoneTTS) tileEntity;
-        tileEntityRedstoneTTS.readTtsString();
+        ((TileEntityRedstoneTTS) tileEntity).primePower();
+      }
+    }
+  }
+
+  @Override
+  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
+      BlockPos p_189540_5_) {
+    if (!world.isRemote) {
+      TileEntity tileEntity = world.getTileEntity(pos);
+      if (tileEntity instanceof TileEntityRedstoneTTS) {
+        ((TileEntityRedstoneTTS) tileEntity).onNeighborChanged();
       }
     }
   }

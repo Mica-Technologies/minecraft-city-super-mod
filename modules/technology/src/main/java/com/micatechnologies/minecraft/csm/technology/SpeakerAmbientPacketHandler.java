@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSoundLoops;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,18 @@ public class SpeakerAmbientPacketHandler
       existing.stopPlaying();
       Minecraft.getMinecraft().getSoundHandler().stopSound(existing);
     }
+  }
+
+  /** Starts a speaker's sound again when the sound engine has dropped it. Called at launch. */
+  @SideOnly(Side.CLIENT)
+  public static void watchLoops() {
+    CsmSoundLoops.watch(ACTIVE_SOUNDS, SpeakerAmbientSound::restarted);
+  }
+
+  /** Drops a sound that has ended by itself, if it is still the one for its speaker. */
+  @SideOnly(Side.CLIENT)
+  static void forget(SpeakerAmbientSound sound) {
+    ACTIVE_SOUNDS.remove(sound.getSpeakerPos(), sound);
   }
 
   /**

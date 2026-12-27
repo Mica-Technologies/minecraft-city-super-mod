@@ -1,6 +1,9 @@
 package com.micatechnologies.minecraft.csm.tts;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsBroadcaster;
 import com.micatechnologies.minecraft.csm.technology.TileEntitySpeaker;
 import java.util.ArrayList;
@@ -22,6 +25,13 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
 
   private static final Logger LOGGER = LogManager.getLogger(TileEntityRedstoneTTS.class);
 
+  /**
+   * The longest text and voice id, in bytes of UTF-8. The packets refuse anything longer, and a
+   * client that refuses a packet is disconnected, so nothing longer may be kept either.
+   */
+  static final int MAX_TEXT_BYTES = 4096;
+  static final int MAX_VOICE_BYTES = 128;
+
   private static final String TTS_STRING_KEY = "tts";
   private static final String LEGACY_TTS_STRING_KEY = "ttsString";
   private static final String TTS_STRING_DEFAULT = "Setup is Required!";
@@ -30,12 +40,16 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
   private static final String TTS_VOICE_KEY = "ttV";
   private static final String TTS_VOICE_DEFAULT = "cmu-slt-hsmm";
   private static final String TTS_LINKED_SPEAKERS_KEY = "lSp";
+  private static final String POWERED_KEY = "pw";
+  private static final double TTS_RADIUS_DEFAULT = 32.0;
   private static final long COOLDOWN_DURATION = 2000;
 
   private AtomicLong lastTtsInvocationTime = new AtomicLong(0);
   private String ttsString = TTS_STRING_DEFAULT;
-  private double ttsRadius = 32.0;
+  private double ttsRadius = TTS_RADIUS_DEFAULT;
   private String ttsVoice = TTS_VOICE_DEFAULT;
+  /** The redstone power last seen: only a signal starting speaks, not one that is still there. */
+  private final CsmRedstoneEdge power = new CsmRedstoneEdge();
 
   /** Positions of linked speaker blocks. Each one extends the broadcast radius. */
   private final List<BlockPos> linkedSpeakers = new ArrayList<>();
@@ -47,16 +61,22 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
     } else if (compound.hasKey(LEGACY_TTS_STRING_KEY)) {
       ttsString = compound.getString(LEGACY_TTS_STRING_KEY);
     }
+    ttsString = CsmPacketUtils.truncateUtf8(ttsString, MAX_TEXT_BYTES);
 
     if (compound.hasKey(TTS_RADIUS_KEY)) {
       ttsRadius = compound.getDouble(TTS_RADIUS_KEY);
     } else if (compound.hasKey(LEGACY_TTS_RADIUS_KEY)) {
       ttsRadius = compound.getDouble(LEGACY_TTS_RADIUS_KEY);
     }
+    if (!(ttsRadius >= 0.0)) { // also true for NaN
+      ttsRadius = TTS_RADIUS_DEFAULT;
+    }
 
     if (compound.hasKey(TTS_VOICE_KEY)) {
-      ttsVoice = compound.getString(TTS_VOICE_KEY);
+      ttsVoice = CsmPacketUtils.truncateUtf8(compound.getString(TTS_VOICE_KEY), MAX_VOICE_BYTES);
     }
+
+    power.readFromNBT(compound, POWERED_KEY);
 
     linkedSpeakers.clear();
     if (compound.hasKey(TTS_LINKED_SPEAKERS_KEY)) {
@@ -77,6 +97,7 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
     compound.setString(TTS_STRING_KEY, ttsString);
     compound.setDouble(TTS_RADIUS_KEY, ttsRadius);
     compound.setString(TTS_VOICE_KEY, ttsVoice);
+    power.writeToNBT(compound, POWERED_KEY);
     if (!linkedSpeakers.isEmpty()) {
       NBTTagList list = new NBTTagList();
       for (BlockPos sp : linkedSpeakers) {
@@ -89,6 +110,28 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
       compound.setTag(TTS_LINKED_SPEAKERS_KEY, list);
     }
     return compound;
+  }
+
+  /** Remembers the power a module is placed with, so that being placed powered says nothing. */
+  void primePower() {
+    power.update(CsmChunks.isBlockPoweredIfLoaded(world, pos));
+    markDirty();
+  }
+
+  /**
+   * Speaks if a redstone signal has started since the last look. A module saved before the power
+   * was remembered speaks at the first power it sees, so its first signal is not lost.
+   */
+  void onNeighborChanged() {
+    boolean known = power.isKnown();
+    CsmRedstoneEdge.Change change =
+        power.update(CsmChunks.isBlockPoweredIfLoaded(world, pos, power.isPowered()), true);
+    if (!known || change != CsmRedstoneEdge.Change.NONE) {
+      markDirty();
+    }
+    if (change == CsmRedstoneEdge.Change.RISING) {
+      readTtsString();
+    }
   }
 
   public void readTtsString() {
@@ -242,25 +285,36 @@ public class TileEntityRedstoneTTS extends AbstractTileEntity implements ICsmTts
       CsmTextToSpeech.NETWORK.sendToServer(
           new TileEntityRedstoneTTSUpdatePacket(this.pos, newTtsString, newTtsVoice));
     } else {
-      setTtsString(newTtsString);
-      setTtsVoice(newTtsVoice);
+      setTtsConfig(newTtsString, newTtsVoice);
     }
   }
 
-  public void setTtsString(String ttsString) {
+  /**
+   * Sets the text and the voice together, cutting either at its limit, and saves and syncs once
+   * if anything changed. Server only.
+   *
+   * @param newText  the text to speak
+   * @param newVoice the id of the voice to speak it in
+   */
+  public void setTtsConfig(String newText, String newVoice) {
     if (world.isRemote) {
-      LOGGER.error("Attempted to set TTS string on client side! This is a bug!");
+      LOGGER.error("Attempted to set the TTS text and voice on client side! This is a bug!");
     }
-    this.ttsString = ttsString;
-    markDirtySync(getWorld(), getPos(), true);
+    if (applyConfig(newText, newVoice)) {
+      markDirtySync(getWorld(), getPos(), true);
+    }
   }
 
-  public void setTtsVoice(String ttsVoice) {
-    if (world.isRemote) {
-      LOGGER.error("Attempted to set TTS voice on client side! This is a bug!");
+  /** Stores the text and voice, cut at their limits; returns whether either changed. */
+  boolean applyConfig(String newText, String newVoice) {
+    String text = CsmPacketUtils.truncateUtf8(newText, MAX_TEXT_BYTES);
+    String voice = CsmPacketUtils.truncateUtf8(newVoice, MAX_VOICE_BYTES);
+    if (text.equals(ttsString) && voice.equals(ttsVoice)) {
+      return false;
     }
-    this.ttsVoice = ttsVoice;
-    markDirtySync(getWorld(), getPos(), true);
+    ttsString = text;
+    ttsVoice = voice;
+    return true;
   }
 
   /**

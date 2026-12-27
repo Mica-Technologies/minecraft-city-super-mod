@@ -147,7 +147,7 @@ public final class IntercomServer {
 
   static void onSettings(EntityPlayerMP player, BlockPos pos, IntercomSettings settings) {
     TileEntityIntercom intercom = usable(player, pos);
-    if (intercom == null) {
+    if (intercom == null || !CsmPacketUtils.mayEdit(player, pos)) {
       return;
     }
     IntercomData data = intercom.getData();

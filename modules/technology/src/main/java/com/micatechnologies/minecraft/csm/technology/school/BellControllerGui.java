@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -213,7 +214,7 @@ public class BellControllerGui extends GuiScreen {
       case ID_RING:
         CsmTechnology.NETWORK.sendToServer(
             BellScheduleUpdatePacket.ring(controller.getPos(), ringTone));
-        status = "Rang " + ringTone.getLabel().toLowerCase() + ".";
+        status = "Rang " + ringTone.getLabel().toLowerCase(Locale.ROOT) + ".";
         break;
       case ID_SAVE:
         save();
@@ -300,7 +301,7 @@ public class BellControllerGui extends GuiScreen {
       BellSchedule.Entry next = preview().next(now);
       String clock = "Now " + ClockTime.format(now) + (next == null ? "   No bells on"
           : "   Next " + ClockTime.format(next.getMinute()) + " "
-              + next.getTone().getLabel().toLowerCase());
+              + next.getTone().getLabel().toLowerCase(Locale.ROOT));
       fontRenderer.drawString(clock, left + WIDTH - 10 - fontRenderer.getStringWidth(clock),
           top + 8, COLOUR_DIM);
     }

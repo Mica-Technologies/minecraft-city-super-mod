@@ -15,15 +15,14 @@ public class TileEntityRedstoneTTSUpdateHandler implements
   public IMessage onMessage(TileEntityRedstoneTTSUpdatePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World serverWorld = player.world;
       TileEntity tileEntity = serverWorld.getTileEntity(message.getPos());
       if (tileEntity instanceof TileEntityRedstoneTTS) {
-        TileEntityRedstoneTTS te = (TileEntityRedstoneTTS) tileEntity;
-        te.setTtsString(message.getTtsString());
-        te.setTtsVoice(message.getTtsVoice());
+        ((TileEntityRedstoneTTS) tileEntity).setTtsConfig(message.getTtsString(),
+            message.getTtsVoice());
       }
     });
     return null;

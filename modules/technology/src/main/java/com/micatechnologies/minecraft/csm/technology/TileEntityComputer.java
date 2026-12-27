@@ -15,7 +15,8 @@ import net.minecraft.nbt.NBTTagCompound;
 public class TileEntityComputer extends AbstractTileEntity {
 
   private static final String NBT_NOTEPAD = "np";
-  private static final int MAX_NOTEPAD_CHARS = 2000;
+  /** The longest text kept, in characters: it goes to clients with the chunk, and to the save. */
+  public static final int MAX_NOTEPAD_CHARS = 2000;
 
   private String notepadText = "";
 

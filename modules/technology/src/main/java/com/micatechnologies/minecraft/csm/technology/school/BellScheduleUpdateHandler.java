@@ -9,9 +9,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server side of {@link BellScheduleUpdatePacket}: on the main thread, for a player within reach
- * of a loaded controller (the screen is open to every player, as the other config screens are),
- * saves the schedule or rings the tone. A ring now is held to one every two seconds a controller,
- * so a held button cannot flood the players round it with sounds.
+ * of a loaded controller, saves the schedule (if the player may edit the block) or rings the tone
+ * (which anybody may, as they may press a button). A ring now is held to one every two seconds a
+ * controller, so a held button cannot flood the players round it with sounds.
  *
  * @since 2026.10
  */
@@ -33,7 +33,9 @@ public class BellScheduleUpdateHandler
       }
       TileEntityBellController controller = (TileEntityBellController) te;
       if (message.getAction() == BellScheduleUpdatePacket.SAVE) {
-        controller.setSchedule(new BellSchedule(message.getEntries()));
+        if (CsmPacketUtils.mayEdit(player, message.getPos())) {
+          controller.setSchedule(new BellSchedule(message.getEntries()));
+        }
       } else if (message.getAction() == BellScheduleUpdatePacket.RING) {
         long now = player.world.getTotalWorldTime();
         if (now - controller.lastRingNow >= RING_COOLDOWN_TICKS || now < controller.lastRingNow) {
