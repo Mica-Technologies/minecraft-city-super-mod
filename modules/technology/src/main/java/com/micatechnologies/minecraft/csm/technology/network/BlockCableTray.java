@@ -48,9 +48,6 @@ public class BlockCableTray extends AbstractBlock {
   public static final PropertyBool SOUTH = PropertyBool.create("south");
   public static final PropertyBool WEST = PropertyBool.create("west");
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boxBottom;
   private final AxisAlignedBB boxTop;
 
@@ -60,24 +57,12 @@ public class BlockCableTray extends AbstractBlock {
    * @param top          its height hung at the top, rods included: y0, y1
    */
   public BlockCableTray(String registryName, double[] bottom, double[] top) {
-    super(pending(registryName), SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2F, 10F, 0F, 0);
     this.boxBottom = new AxisAlignedBB(0, bottom[0] / 16, 0, 1, bottom[1] / 16, 1);
     this.boxTop = new AxisAlignedBB(0, top[0] / 16, 0, 1, top[1] / 16, 1);
-    PENDING_REGISTRY_NAME.remove();
     setDefaultState(blockState.getBaseState().withProperty(AXIS, Axis.Z).withProperty(TOP, false)
         .withProperty(NORTH, false).withProperty(EAST, false).withProperty(SOUTH, false)
         .withProperty(WEST, false));
-  }
-
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull

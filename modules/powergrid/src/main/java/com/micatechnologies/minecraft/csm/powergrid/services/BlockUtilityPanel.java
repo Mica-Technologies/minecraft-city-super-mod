@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.powergrid.services;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -41,8 +42,7 @@ public class BlockUtilityPanel extends BlockUtilityFixture {
    */
   public BlockUtilityPanel(String registryName, double[] shutBox, double[] openBox) {
     super(registryName, shutBox);
-    this.openBox = new AxisAlignedBB(openBox[0] / 16.0, openBox[1] / 16.0, openBox[2] / 16.0,
-        openBox[3] / 16.0, openBox[4] / 16.0, openBox[5] / 16.0);
+    this.openBox = RotationUtils.box16(openBox);
     setDefaultState(getDefaultState().withProperty(OPEN, false));
   }
 

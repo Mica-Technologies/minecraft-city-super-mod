@@ -3,11 +3,13 @@ package com.micatechnologies.minecraft.csm.technology.network;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPoleFitted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +30,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -61,14 +64,9 @@ import net.minecraft.world.World;
  */
 public class BlockMicafiDevice extends AbstractBlockRotatableNSEW {
 
-  /**
-   * The registry name and light, for the constructors above this one, which ask for the name and
-   * build the state container before this class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-  private static final ThreadLocal<PropertyEnum<?>> PENDING_LIGHT = new ThreadLocal<>();
+  /** The light, for the state container, which is built before this class's fields are set. */
+  private static final CsmPending<PropertyEnum<?>> LIGHT = new CsmPending<>();
 
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
   private final PropertyEnum<?> light;
 
@@ -78,24 +76,16 @@ public class BlockMicafiDevice extends AbstractBlockRotatableNSEW {
    * @param light        {@link MicafiLight#RING} or {@link MicafiLight#LINK}
    */
   public BlockMicafiDevice(String registryName, double[] box, PropertyEnum<?> light) {
-    super(pending(registryName, light), SoundType.METAL, "pickaxe", 1, 1F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, LIGHT.stash(light, Material.IRON), SoundType.METAL, "pickaxe", 1, 1F, 10F,
+        0F, 0);
     this.light = light;
-    this.boundingBox = new AxisAlignedBB(box[0] / 16, box[1] / 16, box[2] / 16, box[3] / 16,
-        box[4] / 16, box[5] / 16);
-    PENDING_REGISTRY_NAME.remove();
-    PENDING_LIGHT.remove();
+    this.boundingBox = RotationUtils.box16(box);
+    LIGHT.clear();
     setDefaultState(withLight(getDefaultState(), 0));
   }
 
-  private static Material pending(String name, PropertyEnum<?> light) {
-    PENDING_REGISTRY_NAME.set(name);
-    PENDING_LIGHT.set(light);
-    return Material.IRON;
-  }
-
   private PropertyEnum<?> light() {
-    return light != null ? light : PENDING_LIGHT.get();
+    return LIGHT.resolve(light);
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
@@ -112,11 +102,6 @@ public class BlockMicafiDevice extends AbstractBlockRotatableNSEW {
 
   private int lightBits(IBlockState state) {
     return ((Enum<?>) state.getValue(light())).ordinal() & 3;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull
@@ -410,12 +395,9 @@ public class BlockMicafiDevice extends AbstractBlockRotatableNSEW {
           maxZ = Math.max(maxZ, tv + 0.5);
         }
       }
-      return new AxisAlignedBB(clamp01(minX), box.minY, clamp01(minZ), clamp01(maxX), box.maxY,
-          clamp01(maxZ));
-    }
-
-    private static double clamp01(double v) {
-      return Math.max(0.0D, Math.min(1.0D, v));
+      return new AxisAlignedBB(MathHelper.clamp(minX, 0.0, 1.0), box.minY,
+          MathHelper.clamp(minZ, 0.0, 1.0), MathHelper.clamp(maxX, 0.0, 1.0), box.maxY,
+          MathHelper.clamp(maxZ, 0.0, 1.0));
     }
 
     /**

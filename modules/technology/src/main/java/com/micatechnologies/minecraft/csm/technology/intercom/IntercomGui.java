@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTts;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioBand;
@@ -412,7 +413,7 @@ public class IntercomGui extends GuiScreen {
   private void sendText() {
     if (mask == 0) {
       say(I18n.format("csm.intercom.gui.pick_zone"));
-    } else if (IntercomSettings.clean(message.getText(), IntercomSettings.MAX_PAGE).isEmpty()) {
+    } else if (CsmText.clean(message.getText(), IntercomSettings.MAX_PAGE).isEmpty()) {
       say(I18n.format("csm.intercom.gui.type_first"));
     } else {
       CsmTechnology.NETWORK.sendToServer(

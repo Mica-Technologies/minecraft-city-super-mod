@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
@@ -24,7 +24,7 @@ public class BellAnnouncePacket implements IMessage {
   }
 
   public BellAnnouncePacket(String text) {
-    this.text = BellSchedule.cleanText(text);
+    this.text = CsmText.clean(text, BellSchedule.MAX_TEXT);
   }
 
   public String getText() {
@@ -33,13 +33,12 @@ public class BellAnnouncePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    text = BellSchedule.cleanText(CsmPacketUtils.readBoundedString(buf, MAX_TEXT_BYTES));
+    text = CsmText.clean(CsmPacketUtils.readBoundedString(buf, MAX_TEXT_BYTES),
+        BellSchedule.MAX_TEXT);
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    byte[] bytes = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
+    CsmPacketUtils.writeBoundedString(buf, text, MAX_TEXT_BYTES);
   }
 }

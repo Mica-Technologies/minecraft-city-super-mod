@@ -58,9 +58,6 @@ public class BlockWaterPipe extends AbstractBlock {
   /** The service of the gas yard's pipe and fittings. */
   public static final String GAS = "gas";
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final String service;
   /** Half the width of the fitting and every arm, in blocks. */
   private final double r;
@@ -75,26 +72,14 @@ public class BlockWaterPipe extends AbstractBlock {
    * @param radius       the radius of its fitting, in sixteenths: its box and collision
    */
   public BlockWaterPipe(String registryName, String service, double radius) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 2F, 6F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2F, 6F, 0F, 0);
     this.service = service;
     this.r = radius / 16.0;
-    PENDING.remove();
   }
 
   /** The service this pipe carries. */
   public String getService() {
     return service;
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   static PropertyBool arm(EnumFacing side) {

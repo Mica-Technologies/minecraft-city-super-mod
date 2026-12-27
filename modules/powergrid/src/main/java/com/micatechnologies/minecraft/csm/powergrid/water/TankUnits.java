@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.powergrid.water;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
+import com.micatechnologies.minecraft.csm.powergrid.services.UnitPlacement;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -10,10 +12,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * What the tanks, their parts and the pedestal column share: finding a part's root, the
@@ -27,7 +27,7 @@ final class TankUnits {
    * Set while a unit is being removed or placed by this code, so a cell's own removal (or the
    * placed block being written over) does not start a second demolition.
    */
-  static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
+  static final CsmUnitGuard GUARD = new CsmUnitGuard();
 
   static final AxisAlignedBB FULL = Block.FULL_BLOCK_AABB;
   /** The balcony's grating: the walkway's floor is a sixteenth thick, at the cell's bottom. */
@@ -124,25 +124,10 @@ final class TankUnits {
     }
   }
 
-  /**
-   * Takes a placed unit back when something is in its way: the block the item placed goes, the
-   * item comes back to a survival player, and the player is told where it was blocked.
-   */
+  /** Takes back a unit placed where something is in its way ({@link UnitPlacement#refuse}). */
   static void refuse(World world, BlockPos placed, EntityLivingBase placer, Block unit,
       BlockPos blockedBy) {
-    DEMOLISHING.set(true);
-    try {
-      world.setBlockToAir(placed);
-    } finally {
-      DEMOLISHING.set(false);
-    }
-    if (placer instanceof EntityPlayer) {
-      EntityPlayer player = (EntityPlayer) placer;
-      if (!player.capabilities.isCreativeMode) {
-        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(unit));
-      }
-      player.sendStatusMessage(new TextComponentTranslation("csm.utilities.tank.blocked",
-          blockedBy.getX(), blockedBy.getY(), blockedBy.getZ()), true);
-    }
+    UnitPlacement.refuse(GUARD, world, placed, placer, unit, blockedBy,
+        "csm.utilities.tank.blocked");
   }
 }

@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.radio;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTts;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import com.micatechnologies.minecraft.csm.technology.intercom.IntercomClient;
@@ -246,7 +247,7 @@ public final class RadioClient {
   static void sendText(String text, boolean morse) {
     EntityPlayerSP player = Minecraft.getMinecraft().player;
     RadioCarried.Radio radio = player == null ? null : RadioCarried.transmitter(player);
-    String clean = RadioServer.clean(text);
+    String clean = CsmText.clean(text, RadioTextUpPacket.MAX_LENGTH);
     if (radio == null || clean.isEmpty()) {
       return;
     }

@@ -1,11 +1,13 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import com.micatechnologies.minecraft.csm.technology.TileEntitySpeaker;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioConfig;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioServer;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioVoiceCodec;
+import com.micatechnologies.minecraft.csm.technology.radio.TalkLimit;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,7 +72,6 @@ public final class IntercomServer {
   private static final int TEXT_GAP_TICKS = 40;
   private static final int ECHO_DELAY_TICKS = 20;
   private static final int MAX_ECHO_BYTES = RadioVoiceCodec.SAMPLE_RATE * 30;
-  private static final int MAX_BYTES_PER_SECOND = RadioVoiceCodec.SAMPLE_RATE * 2;
 
   private enum Kind { VOICE, TEXT, ECHO }
 
@@ -91,8 +92,7 @@ public final class IntercomServer {
     boolean spoken;
     boolean framed;
     long endTick = Long.MAX_VALUE;
-    long budgetSecond;
-    int budgetBytes;
+    final TalkLimit limit = new TalkLimit();
     ByteArrayOutputStream recording;
     byte[] playback;
     int offset;
@@ -205,7 +205,7 @@ public final class IntercomServer {
       refuse(player, "csm.intercom.text_off");
       return;
     }
-    String text = IntercomSettings.clean(packet.getText(), IntercomSettings.MAX_PAGE);
+    String text = CsmText.clean(packet.getText(), IntercomSettings.MAX_PAGE);
     Long last = LAST_TEXT.get(player.getUniqueID());
     if (text.isEmpty() || last != null && tick - last < TEXT_GAP_TICKS) {
       return;
@@ -278,13 +278,7 @@ public final class IntercomServer {
     }
     page.lastTick = tick;
     page.framed = true;
-    long second = tick / 20;
-    if (second != page.budgetSecond) {
-      page.budgetSecond = second;
-      page.budgetBytes = 0;
-    }
-    page.budgetBytes += RadioServer.voiceCost(data);
-    if (page.budgetBytes > MAX_BYTES_PER_SECOND) {
+    if (!page.limit.takes(tick, RadioServer.voiceCost(data))) {
       return;
     }
     if (page.recording != null && page.recording.size() < MAX_ECHO_BYTES) {

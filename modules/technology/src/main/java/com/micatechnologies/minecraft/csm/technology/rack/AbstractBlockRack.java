@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.rack;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
@@ -72,43 +73,30 @@ public abstract class AbstractBlockRack extends AbstractBlockRotatableNSEW
         }
       };
 
-  /**
-   * Hands the constructor's arguments to {@link #getBlockRegistryName()} and
-   * {@code createBlockState()}, which the superclass constructor calls before this class's fields
-   * are set: {registry name, frame, fillable}.
-   */
-  protected static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  /** For {@code createBlockState()}, which runs before this class's fields are set. */
+  private static final CsmPending<RackFrame> FRAME = new CsmPending<>();
+  private static final CsmPending<Boolean> FILLABLE = new CsmPending<>();
 
-  private final String registryName;
   private final RackFrame frame;
-  private final boolean fillable;
+  private final Boolean fillable;
 
   protected AbstractBlockRack(String registryName, RackFrame frame, boolean fillable) {
-    super(stash(registryName, frame, fillable), SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, FRAME.stash(frame, FILLABLE.stash(fillable, Material.IRON)),
+        SoundType.METAL, "pickaxe", 1, 2F, 10F, 0F, 0);
     this.frame = frame;
     this.fillable = fillable;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, RackFrame frame, boolean fillable) {
-    PENDING.set(new Object[]{registryName, frame, fillable});
-    return Material.IRON;
+    FRAME.clear();
+    FILLABLE.clear();
   }
 
   /** The frame, during construction too. */
   protected RackFrame pendingFrame() {
-    return frame != null ? frame : (RackFrame) PENDING.get()[1];
+    return FRAME.resolve(frame);
   }
 
   /** Whether units can be mounted, during construction too. */
   protected boolean pendingFillable() {
-    return frame != null ? fillable : (Boolean) PENDING.get()[2];
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
+    return FILLABLE.resolve(fillable);
   }
 
   /** The kind of rack. */

@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -50,37 +51,21 @@ public class BlockRadio extends AbstractBlockRotatableNSEW implements ICsmTileEn
    */
   public static final int GUI_ID_HELD = 90;
 
-  /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final RadioModel model;
   private final AxisAlignedBB boundingBox;
 
   /**
+   * Circuits, not iron: a radio comes away in the hand, and a tool-requiring material would
+   * break without giving it back.
+   *
    * @param registryName the block's registry name
    * @param model        the make of radio
    * @param box          the radio's box facing north, in sixteenths: x0, y0, z0, x1, y1, z1
    */
   public BlockRadio(String registryName, RadioModel model, double[] box) {
-    super(initRegistryName(registryName), SoundType.METAL, "pickaxe", 0, 0.3F, 2F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.CIRCUITS, SoundType.METAL, "pickaxe", 0, 0.3F, 2F, 0F, 0);
     this.model = model;
-    this.boundingBox = new AxisAlignedBB(box[0] / 16, box[1] / 16, box[2] / 16, box[3] / 16,
-        box[4] / 16, box[5] / 16);
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  /**
-   * Circuits, not iron: a radio comes away in the hand, and a tool-requiring material would
-   * break without giving it back.
-   */
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.CIRCUITS;
+    this.boundingBox = RotationUtils.box16(box);
   }
 
   /** The make of radio this block is. */
@@ -91,11 +76,6 @@ public class BlockRadio extends AbstractBlockRotatableNSEW implements ICsmTileEn
   @Override
   protected ItemBlock createItemBlock() {
     return new ItemBlockRadio(this);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override

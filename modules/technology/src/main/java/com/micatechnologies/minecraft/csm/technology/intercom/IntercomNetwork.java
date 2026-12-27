@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -11,7 +12,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
@@ -36,14 +36,8 @@ public class IntercomNetwork extends WorldSavedData {
   }
 
   static IntercomNetwork of(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    IntercomNetwork data =
-        (IntercomNetwork) storage.getOrLoadData(IntercomNetwork.class, NAME);
-    if (data == null) {
-      data = new IntercomNetwork(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), IntercomNetwork.class,
+        NAME, IntercomNetwork::new);
   }
 
   /** Puts a loaded intercom here, in place of what was saved for its position. */

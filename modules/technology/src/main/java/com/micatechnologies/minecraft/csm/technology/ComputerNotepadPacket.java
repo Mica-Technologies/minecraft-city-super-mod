@@ -1,10 +1,10 @@
 package com.micatechnologies.minecraft.csm.technology;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client → server packet sent when the player closes the computer GUI. Carries the notepad
@@ -17,12 +17,11 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @author Mica Technologies
  * @since 2026.5
  */
-public class ComputerNotepadPacket implements IMessage {
+public class ComputerNotepadPacket extends CsmBlockPacket {
 
   /** The notepad's limit in bytes of UTF-8, which takes at most three for each character. */
   private static final int MAX_TEXT_BYTES = TileEntityComputer.MAX_NOTEPAD_CHARS * 3;
 
-  private BlockPos pos;
   @Nullable
   private String notepadText;
   private boolean shutdown;
@@ -32,14 +31,14 @@ public class ComputerNotepadPacket implements IMessage {
   }
 
   public ComputerNotepadPacket(BlockPos pos, @Nullable String notepadText, boolean shutdown) {
-    this.pos = pos;
+    super(pos);
     this.notepadText = notepadText;
     this.shutdown = shutdown;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.notepadText =
         buf.readBoolean() ? CsmPacketUtils.readBoundedString(buf, MAX_TEXT_BYTES) : null;
     this.shutdown = buf.readBoolean();
@@ -47,16 +46,12 @@ public class ComputerNotepadPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeBoolean(notepadText != null);
     if (notepadText != null) {
       CsmPacketUtils.writeBoundedString(buf, notepadText, MAX_TEXT_BYTES);
     }
     buf.writeBoolean(shutdown);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   /** The notepad's new text, or null when it has not been changed. */

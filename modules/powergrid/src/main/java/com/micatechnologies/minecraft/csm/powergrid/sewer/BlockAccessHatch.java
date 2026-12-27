@@ -2,7 +2,9 @@ package com.micatechnologies.minecraft.csm.powergrid.sewer;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
+import com.micatechnologies.minecraft.csm.powergrid.services.UnitPlacement;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -24,10 +26,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * An aluminium double-leaf access hatch set flush in the ground over a wet well or a valve
@@ -48,9 +48,8 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
   /** Whether the leaves are open. */
   public static final PropertyBool OPEN = PropertyBool.create("open");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   /** Set while one leaf takes its pair with it, so the pair does not take it again. */
-  private static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard GUARD = new CsmUnitGuard();
 
   private static final double C = 1.5 / 16;
   /** Open, facing north: the collar's three walls and the leaf standing on its hinge. */
@@ -61,7 +60,6 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
   private static final AxisAlignedBB GRATE = new AxisAlignedBB(C, 14.4 / 16, C, 1, 14.9 / 16,
       1 - C);
 
-  private final String registryName;
   private final boolean grate;
 
   /**
@@ -69,21 +67,9 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
    * @param grate        whether a safety grate stays shut under the open leaves (a wet well)
    */
   public BlockAccessHatch(String registryName, boolean grate) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0, true);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0, true);
     this.grate = grate;
-    PENDING.remove();
     setDefaultState(getDefaultState().withProperty(OPEN, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -134,20 +120,7 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
     }
     BlockPos other = pairOf(pos, state);
     if (!world.getBlockState(other).getBlock().isReplaceable(world, other)) {
-      DEMOLISHING.set(true);
-      try {
-        world.setBlockToAir(pos);
-      } finally {
-        DEMOLISHING.set(false);
-      }
-      if (placer instanceof EntityPlayer) {
-        EntityPlayer player = (EntityPlayer) placer;
-        if (!player.capabilities.isCreativeMode) {
-          ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(this));
-        }
-        player.sendStatusMessage(new TextComponentTranslation("csm.utilities.hatch.blocked",
-            other.getX(), other.getY(), other.getZ()), true);
-      }
+      UnitPlacement.refuse(GUARD, world, pos, placer, this, other, "csm.utilities.hatch.blocked");
       return;
     }
     world.setBlockState(other, getDefaultState().withProperty(FACING,
@@ -158,13 +131,8 @@ public class BlockAccessHatch extends AbstractBlockRotatableNSEW {
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (!world.isRemote && !DEMOLISHING.get() && pair(world, pos, state) != null) {
-      DEMOLISHING.set(true);
-      try {
-        world.setBlockToAir(pairOf(pos, state));
-      } finally {
-        DEMOLISHING.set(false);
-      }
+    if (!world.isRemote && !GUARD.isActive() && pair(world, pos, state) != null) {
+      GUARD.run(() -> world.setBlockToAir(pairOf(pos, state)));
     }
     super.breakBlock(world, pos, state);
   }

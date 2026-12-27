@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -57,7 +59,7 @@ public final class BellSchedule {
     public Entry(int minute, BellTone tone, @Nullable String text, boolean enabled) {
       this.minute = Math.floorMod(minute, ClockTime.MINUTES_PER_DAY);
       this.tone = tone == null ? BellTone.BELL : tone;
-      this.text = cleanText(text);
+      this.text = CsmText.clean(text, MAX_TEXT);
       this.enabled = enabled;
     }
 
@@ -239,31 +241,5 @@ public final class BellSchedule {
       }
     }
     return true;
-  }
-
-  /**
-   * Announcement text as it is kept: no formatting codes or control characters, trimmed, at
-   * most {@link #MAX_TEXT} characters.
-   *
-   * @param text the text given
-   *
-   * @return the text kept, possibly empty
-   */
-  public static String cleanText(@Nullable String text) {
-    if (text == null) {
-      return "";
-    }
-    StringBuilder sb = new StringBuilder(Math.min(text.length(), MAX_TEXT));
-    for (int i = 0; i < text.length() && sb.length() < MAX_TEXT; i++) {
-      char c = text.charAt(i);
-      if (c == '§') {
-        i++;
-        continue;
-      }
-      if (c >= ' ' && c != '\u007f') {
-        sb.append(c);
-      }
-    }
-    return sb.toString().trim();
   }
 }

@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -83,9 +82,7 @@ public class RadioSettingsPacket implements IMessage {
     buf.writeByte(settings.getSquelch());
     buf.writeByte(settings.getPrivacyCode());
     buf.writeBoolean(settings.isScan());
-    byte[] unitId = settings.getUnitId().getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(unitId.length);
-    buf.writeBytes(unitId);
+    CsmPacketUtils.writeBoundedString(buf, settings.getUnitId(), MAX_UNIT_ID_BYTES);
     buf.writeBoolean(settings.isVfo());
     buf.writeInt(settings.getFrequencyHz());
   }

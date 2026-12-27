@@ -48,26 +48,10 @@ public class BlockIceBridge extends AbstractBlock implements IColumnJoint {
   private static final AxisAlignedBB BOX_Z = new AxisAlignedBB(0.0625, 0.6875, 0, 0.9375, 1, 1);
   private static final AxisAlignedBB BOX_X = new AxisAlignedBB(0, 0.6875, 0.0625, 1, 1, 0.9375);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockIceBridge(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2F, 6F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 6F, 0F, 0);
     setDefaultState(getDefaultState().withProperty(AXIS, EnumFacing.Axis.Z)
         .withProperty(AHEAD, false).withProperty(BEHIND, false).withProperty(POST, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

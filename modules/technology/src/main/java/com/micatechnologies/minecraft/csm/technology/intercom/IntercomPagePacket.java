@@ -117,10 +117,10 @@ public class IntercomPagePacket implements IMessage {
       buf.writeByte(mask);
       writeSpeakers(buf, speakers);
     } else if (action == TEXT) {
-      IntercomSettings.writeString(buf, text);
-      IntercomSettings.writeString(buf, voice);
+      IntercomSettings.writeString(buf, text, IntercomSettings.MAX_PAGE);
+      IntercomSettings.writeString(buf, voice, MAX_KEY);
     } else if (action == REFUSED) {
-      IntercomSettings.writeString(buf, text);
+      IntercomSettings.writeString(buf, text, MAX_KEY);
     }
   }
 

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -122,16 +123,18 @@ class BellScheduleTest {
   @Test
   @DisplayName("announcement text loses formatting codes and control characters, and is cut")
   void cleansText() {
-    assertEquals("Lunch now", BellSchedule.cleanText("  §cLunch\u0007 now "));
+    assertEquals("Lunch now",
+        new BellSchedule.Entry(0, null, "  §cLunch\u0007 now ", true).getText());
     StringBuilder longText = new StringBuilder();
     for (int i = 0; i < 300; i++) {
       longText.append('a');
     }
-    assertEquals(BellSchedule.MAX_TEXT, BellSchedule.cleanText(longText.toString()).length());
-    assertEquals("", BellSchedule.cleanText(null));
+    assertEquals(BellSchedule.MAX_TEXT,
+        new BellSchedule.Entry(0, null, longText.toString(), true).getText().length());
     BellSchedule.Entry e = new BellSchedule.Entry(-1, null, null, true);
     assertEquals(1439, e.getMinute(), "minutes are taken modulo a day");
     assertNotNull(e.getTone());
+    assertEquals("", e.getText());
   }
 
   @Test

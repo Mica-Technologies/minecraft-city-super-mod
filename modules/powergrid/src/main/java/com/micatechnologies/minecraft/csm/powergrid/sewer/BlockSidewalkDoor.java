@@ -2,7 +2,9 @@ package com.micatechnologies.minecraft.csm.powergrid.sewer;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
+import com.micatechnologies.minecraft.csm.powergrid.services.UnitPlacement;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -28,10 +30,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * A sidewalk door (#310): a steel or aluminium door set flush in the pavement over a vault or a
@@ -71,9 +71,8 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
   /** The most cells one door is searched for, beyond the largest door. */
   private static final int MAX_CELLS = 64;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   /** Set while a door's cells are removed together, so they do not take each other again. */
-  private static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard GUARD = new CsmUnitGuard();
 
   /** The concrete collar and frame round the opening, in blocks; the generator's COLLAR. */
   private static final double C = 1.5 / 16;
@@ -83,7 +82,6 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
   private static final double LEAF_X0 = 0.4 / 16;
   private static final double LEAF_X1 = 2.4 / 16;
 
-  private final String registryName;
   private final int width;
   private final int length;
   private final boolean single;
@@ -95,24 +93,12 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
    * @param single       one leaf hinged on the west edge, rather than two meeting in the middle
    */
   public BlockSidewalkDoor(String registryName, int width, int length, boolean single) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0, true);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 15F, 0F, 0, true);
     this.width = width;
     this.length = length;
     this.single = single;
-    PENDING.remove();
     setDefaultState(getDefaultState().withProperty(OPEN, false).withProperty(LEFT, false)
         .withProperty(RIGHT, false).withProperty(FRONT, false).withProperty(BACK, false));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -216,20 +202,8 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
     for (BlockPos cell : cells) {
       if (!cell.equals(pos) && !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
           || touchesAnother(world, cell, cells, state.getValue(FACING))) {
-        DEMOLISHING.set(true);
-        try {
-          world.setBlockToAir(pos);
-        } finally {
-          DEMOLISHING.set(false);
-        }
-        if (placer instanceof EntityPlayer) {
-          EntityPlayer player = (EntityPlayer) placer;
-          if (!player.capabilities.isCreativeMode) {
-            ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(this));
-          }
-          player.sendStatusMessage(new TextComponentTranslation("csm.utilities.hatch.blocked",
-              cell.getX(), cell.getY(), cell.getZ()), true);
-        }
+        UnitPlacement.refuse(GUARD, world, pos, placer, this, cell,
+            "csm.utilities.hatch.blocked");
         return;
       }
     }
@@ -245,17 +219,14 @@ public class BlockSidewalkDoor extends AbstractBlockRotatableNSEW {
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (!world.isRemote && !DEMOLISHING.get()) {
+    if (!world.isRemote && !GUARD.isActive()) {
       Set<BlockPos> cells = door(world, pos, state.getValue(FACING));
       cells.remove(pos);
-      DEMOLISHING.set(true);
-      try {
+      GUARD.run(() -> {
         for (BlockPos cell : cells) {
           world.setBlockToAir(cell);
         }
-      } finally {
-        DEMOLISHING.set(false);
-      }
+      });
     }
     super.breakBlock(world, pos, state);
   }

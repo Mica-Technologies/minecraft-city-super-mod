@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.technology;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Server → client packet that starts or stops a {@link SpeakerAmbientSound} for a single
@@ -14,9 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @author Mica Technologies
  * @since 2026.5
  */
-public class SpeakerAmbientPacket implements IMessage {
+public class SpeakerAmbientPacket extends CsmBlockPacket {
 
-  private BlockPos speakerPos;
   private boolean start;
   private String soundResource;
   private float hearingRange;
@@ -25,30 +24,29 @@ public class SpeakerAmbientPacket implements IMessage {
     // Required by Forge
   }
 
+  private SpeakerAmbientPacket(BlockPos pos, boolean start, String soundResource,
+      float hearingRange) {
+    super(pos);
+    this.start = start;
+    this.soundResource = soundResource;
+    this.hearingRange = hearingRange;
+  }
+
   /** Convenience: build a "start playing this sound" packet. */
   public static SpeakerAmbientPacket start(BlockPos pos, String soundResource,
       float hearingRange) {
-    SpeakerAmbientPacket p = new SpeakerAmbientPacket();
-    p.speakerPos = pos;
-    p.start = true;
-    p.soundResource = soundResource == null ? "" : soundResource;
-    p.hearingRange = hearingRange;
-    return p;
+    return new SpeakerAmbientPacket(pos, true, soundResource == null ? "" : soundResource,
+        hearingRange);
   }
 
   /** Convenience: build a "stop the sound at this speaker" packet. */
   public static SpeakerAmbientPacket stop(BlockPos pos) {
-    SpeakerAmbientPacket p = new SpeakerAmbientPacket();
-    p.speakerPos = pos;
-    p.start = false;
-    p.soundResource = "";
-    p.hearingRange = 0f;
-    return p;
+    return new SpeakerAmbientPacket(pos, false, "", 0f);
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.speakerPos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.start = buf.readBoolean();
     this.soundResource = ByteBufUtils.readUTF8String(buf);
     this.hearingRange = buf.readFloat();
@@ -56,14 +54,10 @@ public class SpeakerAmbientPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(speakerPos.toLong());
+    super.toBytes(buf);
     buf.writeBoolean(start);
     ByteBufUtils.writeUTF8String(buf, soundResource);
     buf.writeFloat(hearingRange);
-  }
-
-  public BlockPos getSpeakerPos() {
-    return speakerPos;
   }
 
   public boolean isStart() {

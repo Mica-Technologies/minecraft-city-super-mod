@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.network;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.technology.network.MicafiLight.Ring;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -41,9 +42,6 @@ public class BlockMicafiCeilingAp extends AbstractBlock {
   public static final PropertyDirection FACING = PropertyDirection.create("facing",
       EnumFacing.Plane.VERTICAL);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boxUp;
   private final AxisAlignedBB boxDown;
 
@@ -53,25 +51,12 @@ public class BlockMicafiCeilingAp extends AbstractBlock {
    *                     z0, x1, y1, z1; hung from a ceiling it is mirrored top to bottom
    */
   public BlockMicafiCeilingAp(String registryName, double[] box) {
-    super(pending(registryName), SoundType.METAL, "pickaxe", 1, 1F, 10F, 0F, 0);
-    this.registryName = registryName;
-    this.boxUp = new AxisAlignedBB(box[0] / 16, box[1] / 16, box[2] / 16, box[3] / 16,
-        box[4] / 16, box[5] / 16);
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 1F, 10F, 0F, 0);
+    this.boxUp = RotationUtils.box16(box);
     this.boxDown = new AxisAlignedBB(box[0] / 16, 1 - box[4] / 16, box[2] / 16, box[3] / 16,
         1 - box[1] / 16, box[5] / 16);
-    PENDING_REGISTRY_NAME.remove();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.DOWN)
         .withProperty(MicafiLight.RING, Ring.BLUE));
-  }
-
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull

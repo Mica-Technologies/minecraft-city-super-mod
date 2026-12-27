@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.powergrid.water;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import java.util.List;
 import java.util.Random;
@@ -48,35 +49,23 @@ public abstract class AbstractTankTile extends AbstractBlock
     implements ITankRoot, ICsmNoSnowAccumulation {
 
   /**
-   * Carries the registry name and the shape to the superclass constructor, which builds the
-   * state container (whose property ranges come from the shape) before this class's fields are
-   * assigned.
+   * Carries the shape to the superclass constructor, which builds the state container (whose
+   * property ranges come from the shape) before this class's fields are assigned.
    */
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  private static final CsmPending<TankShape> SHAPE = new CsmPending<>();
 
-  private final String registryName;
   protected final TankShape shape;
 
   protected AbstractTankTile(String registryName, TankShape shape) {
-    super(stash(registryName, shape), SoundType.METAL, "pickaxe", 1, 3F, 12F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, SHAPE.stash(shape, Material.IRON), SoundType.METAL, "pickaxe", 1, 3F, 12F,
+        0F, 0);
     this.shape = shape;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, TankShape shape) {
-    PENDING.set(new Object[]{registryName, shape});
-    return Material.IRON;
+    SHAPE.clear();
   }
 
   /** The shape while the superclass constructor runs, when {@link #shape} is not yet set. */
   protected TankShape pendingShape() {
-    return shape != null ? shape : (TankShape) PENDING.get()[1];
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
+    return SHAPE.resolve(shape);
   }
 
   public TankShape getShape() {
@@ -191,8 +180,7 @@ public abstract class AbstractTankTile extends AbstractBlock
     }
     IBlockState part = CsmRegistry.getBlock(BlockTankPart.REGISTRY_NAME).getDefaultState();
     EnumFacing facing = placer.getHorizontalFacing();
-    TankUnits.DEMOLISHING.set(true);
-    try {
+    TankUnits.GUARD.run(() -> {
       // the block the item placed makes way; whatever belongs in its cell is written below
       world.setBlockToAir(pos);
       for (int y = 0; y < h; y++) {
@@ -210,21 +198,18 @@ public abstract class AbstractTankTile extends AbstractBlock
           }
         }
       }
-    } finally {
-      TankUnits.DEMOLISHING.set(false);
-    }
+    });
   }
 
   /** The grid layers a demolition takes: the whole tank, or one layer of a stackable one. */
   @Override
   public void demolishUnit(World world, BlockPos root, @Nullable EntityPlayer player) {
-    if (world.isRemote || TankUnits.DEMOLISHING.get()) {
+    if (world.isRemote || TankUnits.GUARD.isActive()) {
       return;
     }
     BlockPos origin = origin(world, root);
     int n = shape.getGrid();
-    TankUnits.DEMOLISHING.set(true);
-    try {
+    TankUnits.GUARD.run(() -> {
       for (int gk = 0; gk < shape.getLayers(); gk++) {
         for (int gj = 0; gj < n; gj++) {
           for (int gi = 0; gi < n; gi++) {
@@ -244,9 +229,7 @@ public abstract class AbstractTankTile extends AbstractBlock
           }
         }
       }
-    } finally {
-      TankUnits.DEMOLISHING.set(false);
-    }
+    });
     TankUnits.drop(world, root, player, getUnitBlock());
   }
 
@@ -269,7 +252,7 @@ public abstract class AbstractTankTile extends AbstractBlock
 
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-    if (!world.isRemote && !TankUnits.DEMOLISHING.get()) {
+    if (!world.isRemote && !TankUnits.GUARD.isActive()) {
       demolishUnit(world, pos, null);
     }
     super.breakBlock(world, pos, state);

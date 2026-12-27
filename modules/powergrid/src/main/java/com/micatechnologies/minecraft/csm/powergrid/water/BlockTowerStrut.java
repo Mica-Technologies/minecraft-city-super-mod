@@ -35,24 +35,9 @@ public class BlockTowerStrut extends AbstractBlock {
 
   private static final AxisAlignedBB BOX_X = new AxisAlignedBB(0, 0.34, 0.34, 1, 0.66, 0.66);
   private static final AxisAlignedBB BOX_Z = new AxisAlignedBB(0.34, 0.34, 0, 0.66, 0.66, 1);
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
 
   public BlockTowerStrut(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 2F, 6F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 2F, 6F, 0F, 0);
   }
 
   @Override

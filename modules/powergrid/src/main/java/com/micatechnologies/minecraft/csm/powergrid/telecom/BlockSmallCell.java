@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPoleFit;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPostTopFixture;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -37,9 +38,6 @@ import net.minecraft.world.World;
 public class BlockSmallCell extends AbstractBlock implements ICsmPostTopFixture,
     ICsmTrafficPoleIgnored, ICsmRadioRepeater {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -47,21 +45,8 @@ public class BlockSmallCell extends AbstractBlock implements ICsmPostTopFixture,
    * @param box          its box, in sixteenths
    */
   public BlockSmallCell(String registryName, double[] box) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2F, 6F, 0F, 0);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2F, 6F, 0F, 0);
+    this.box = RotationUtils.box16(box);
   }
 
   @Override

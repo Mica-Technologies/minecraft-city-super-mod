@@ -2,7 +2,7 @@ package com.micatechnologies.minecraft.csm.technology.school;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsLinkerItem;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.technology.TileEntitySpeaker;
 import java.util.Random;
 import javax.annotation.Nonnull;
@@ -23,7 +23,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -69,7 +68,7 @@ public class BlockSchoolClockSpeakerPanel extends BlockSchoolFixture
       double[] speakerBox, SchoolClockDial dial) {
     super(registryName, clockBox);
     this.vertical = vertical;
-    this.speakerBox = toBox(speakerBox);
+    this.speakerBox = RotationUtils.box16(speakerBox);
     this.dials = new SchoolClockDial[]{dial};
     setDefaultState(getDefaultState().withProperty(SECONDARY, false));
   }
@@ -240,25 +239,8 @@ public class BlockSchoolClockSpeakerPanel extends BlockSchoolFixture
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (isClockHalf(state.getValue(SECONDARY))) {
-      return false;
-    }
-    if (hand != EnumHand.MAIN_HAND) {
-      return true;
-    }
-    ItemStack held = player.getHeldItem(hand);
-    if (!held.isEmpty() && held.getItem() instanceof ICsmTtsLinkerItem) {
-      return false;
-    }
-    if (world.isRemote) {
-      return true;
-    }
-    TileEntity te = world.getTileEntity(pos);
-    if (te instanceof TileEntitySpeaker) {
-      String name = ((TileEntitySpeaker) te).cycleAmbientSound();
-      player.sendMessage(new TextComponentString("§bSpeaker ambient: §f" + name));
-    }
-    return true;
+    return !isClockHalf(state.getValue(SECONDARY))
+        && TileEntitySpeaker.onBlockActivated(world, pos, player, hand);
   }
 
   // --- tile entities -------------------------------------------------------------------------

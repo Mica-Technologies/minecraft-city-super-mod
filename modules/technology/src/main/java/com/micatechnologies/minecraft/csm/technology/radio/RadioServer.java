@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology.radio;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmRadioRepeaters;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import com.micatechnologies.minecraft.csm.technology.intercom.IntercomServer;
 import java.util.ArrayList;
@@ -346,7 +347,7 @@ public final class RadioServer {
     if (last != null && tick - last < TEXT_GAP_TICKS) {
       return;
     }
-    String text = clean(packet.getText());
+    String text = CsmText.clean(packet.getText(), RadioTextUpPacket.MAX_LENGTH);
     if (text.isEmpty()) {
       return;
     }
@@ -368,22 +369,6 @@ public final class RadioServer {
             text, packet.isMorse()), player);
       }
     }
-  }
-
-  /** The message with formatting codes and control characters taken out, and cut to length. */
-  static String clean(String raw) {
-    StringBuilder out = new StringBuilder();
-    for (int i = 0; i < raw.length() && out.length() < RadioTextUpPacket.MAX_LENGTH; i++) {
-      char c = raw.charAt(i);
-      if (c == '\u00a7') {
-        i++;
-        continue;
-      }
-      if (c >= ' ' && c != 127) {
-        out.append(c);
-      }
-    }
-    return out.toString().trim();
   }
 
   // --- who hears it --------------------------------------------------------------------------

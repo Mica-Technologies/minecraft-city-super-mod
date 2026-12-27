@@ -39,7 +39,7 @@ public class RadioTextUpPacket implements IMessage {
   @Override
   public void toBytes(ByteBuf buf) {
     buf.writeBoolean(morse);
-    RadioReception.writeString(buf, text, MAX_BYTES);
+    CsmPacketUtils.writeBoundedString(buf, text, MAX_BYTES);
   }
 
   public String getText() {

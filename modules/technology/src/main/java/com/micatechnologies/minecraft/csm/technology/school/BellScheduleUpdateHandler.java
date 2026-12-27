@@ -1,11 +1,8 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server side of {@link BellScheduleUpdatePacket}: on the main thread, for a player within reach
@@ -16,36 +13,34 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * @since 2026.10
  */
 public class BellScheduleUpdateHandler
-    implements IMessageHandler<BellScheduleUpdatePacket, IMessage> {
+    extends CsmBlockPacketHandler<BellScheduleUpdatePacket, TileEntityBellController> {
 
   private static final long RING_COOLDOWN_TICKS = 40L;
 
+  public BellScheduleUpdateHandler() {
+    super(TileEntityBellController.class);
+  }
+
   @Override
-  public IMessage onMessage(BellScheduleUpdatePacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
-        return;
+  protected boolean mayApply(EntityPlayerMP player, BellScheduleUpdatePacket packet) {
+    return packet.getAction() == BellScheduleUpdatePacket.SAVE
+        ? CsmPacketUtils.mayEdit(player, packet.getPos())
+        : CsmPacketUtils.canPlayerReach(player, packet.getPos());
+  }
+
+  @Override
+  protected void apply(EntityPlayerMP player, TileEntityBellController controller,
+      BellScheduleUpdatePacket packet) {
+    if (packet.getAction() == BellScheduleUpdatePacket.SAVE) {
+      controller.setSchedule(new BellSchedule(packet.getEntries()));
+    } else if (packet.getAction() == BellScheduleUpdatePacket.RING) {
+      long now = player.world.getTotalWorldTime();
+      if (now - controller.lastRingNow >= RING_COOLDOWN_TICKS || now < controller.lastRingNow) {
+        controller.lastRingNow = now;
+        BellTone tone = packet.getRingTone();
+        controller.ring(tone, tone.speaks() ? firstAnnouncement(controller) : "");
       }
-      TileEntity te = player.world.getTileEntity(message.getPos());
-      if (!(te instanceof TileEntityBellController)) {
-        return;
-      }
-      TileEntityBellController controller = (TileEntityBellController) te;
-      if (message.getAction() == BellScheduleUpdatePacket.SAVE) {
-        if (CsmPacketUtils.mayEdit(player, message.getPos())) {
-          controller.setSchedule(new BellSchedule(message.getEntries()));
-        }
-      } else if (message.getAction() == BellScheduleUpdatePacket.RING) {
-        long now = player.world.getTotalWorldTime();
-        if (now - controller.lastRingNow >= RING_COOLDOWN_TICKS || now < controller.lastRingNow) {
-          controller.lastRingNow = now;
-          BellTone tone = message.getRingTone();
-          controller.ring(tone, tone.speaks() ? firstAnnouncement(controller) : "");
-        }
-      }
-    });
-    return null;
+    }
   }
 
   /** The text of the controller's first announcement, for an announcement rung now. */

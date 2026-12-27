@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
@@ -290,12 +292,13 @@ class RadioOnTheAirTest {
     assertEquals("hello", down.getText());
     assertFalse(down.isMorse());
 
-    assertEquals("red", RadioServer.clean("  \u00a7cred\u0007  "));
+    assertEquals("red", CsmText.clean("  \u00a7cred\u0007  ", RadioTextUpPacket.MAX_LENGTH));
     StringBuilder longText = new StringBuilder();
     for (int i = 0; i < 300; i++) {
       longText.append('x');
     }
-    assertEquals(RadioTextUpPacket.MAX_LENGTH, RadioServer.clean(longText.toString()).length());
+    assertEquals(RadioTextUpPacket.MAX_LENGTH,
+        CsmText.clean(longText.toString(), RadioTextUpPacket.MAX_LENGTH).length());
   }
 
   /** It once never was: nobody but the talker heard any voice. */
@@ -318,7 +321,7 @@ class RadioOnTheAirTest {
     for (int i = 0; i < 40; i++) {
       s.append('\u00e9');
     }
-    RadioReception.writeString(buf, s.toString(), 9);
+    CsmPacketUtils.writeBoundedString(buf, s.toString(), 9);
     int length = buf.readInt();
     assertEquals(8, length, "four two-byte characters fit in nine bytes");
   }

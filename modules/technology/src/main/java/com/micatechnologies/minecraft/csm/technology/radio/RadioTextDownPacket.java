@@ -60,8 +60,8 @@ public class RadioTextDownPacket implements IMessage {
     buf.writeInt(stream);
     buf.writeBoolean(morse);
     reception.write(buf);
-    RadioReception.writeString(buf, from, MAX_FROM_BYTES);
-    RadioReception.writeString(buf, text, MAX_TEXT_BYTES);
+    CsmPacketUtils.writeBoundedString(buf, from, MAX_FROM_BYTES);
+    CsmPacketUtils.writeBoundedString(buf, text, MAX_TEXT_BYTES);
   }
 
   public int getStream() {
