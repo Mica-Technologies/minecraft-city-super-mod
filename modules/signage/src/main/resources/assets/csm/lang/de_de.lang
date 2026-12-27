@@ -1,6 +1,7 @@
 chat.csm.adboard.blocked=Die Tafel kann dort nicht gebaut werden: %4$s ist bei %1$s, %2$s, %3$s im Weg.
 chat.csm.adboard.items=Zum Vergrößern werden %1$s weitere %2$s benötigt.
 chat.csm.adboard.outside=Die Tafel kann dort nicht gebaut werden: sie würde aus der Welt ragen.
+chat.csm.adboard.protected=Die Tafel kann dort nicht gebaut werden: Auf einem Teil dieser Fläche darfst du nicht bauen.
 chat.csm.adboard.tags=Die Tafel kann dort nicht gebaut werden: sie würde zu viele andere Tafeln berühren.
 chat.csm.adboard.unloaded=Die Tafel kann dort nicht gebaut werden: ein Teil davon ist nicht geladen.
 csm.flag.cmd.none=Keine Hängefahne bei %s, %s, %s

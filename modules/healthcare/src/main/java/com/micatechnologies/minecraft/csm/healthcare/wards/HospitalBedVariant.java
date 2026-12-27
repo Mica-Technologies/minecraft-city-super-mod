@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.healthcare.wards;
 
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.util.IStringSerializable;
 
@@ -32,7 +33,7 @@ public enum HospitalBedVariant implements IStringSerializable {
   @Override
   @Nonnull
   public String getName() {
-    return name().toLowerCase();
+    return name().toLowerCase(Locale.ROOT);
   }
 
   /**

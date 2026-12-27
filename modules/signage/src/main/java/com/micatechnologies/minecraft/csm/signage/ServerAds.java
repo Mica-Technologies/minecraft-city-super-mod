@@ -59,6 +59,7 @@ public final class ServerAds {
     /** The file itself; on the server only. */
     @Nullable
     final byte[] bytes;
+    private final String hex;
 
     public Ad(String id, String name, byte[] hash, int width, int height, int length,
         @Nullable byte[] bytes) {
@@ -69,15 +70,16 @@ public final class ServerAds {
       this.height = height;
       this.length = length;
       this.bytes = bytes;
+      StringBuilder sb = new StringBuilder(2 * hash.length);
+      for (byte b : hash) {
+        sb.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
+      }
+      this.hex = sb.toString();
     }
 
     /** The hash as lower-case hex: the client's cache file name. */
     public String hex() {
-      StringBuilder sb = new StringBuilder();
-      for (byte b : hash) {
-        sb.append(String.format("%02x", b));
-      }
-      return sb.toString();
+      return hex;
     }
   }
 

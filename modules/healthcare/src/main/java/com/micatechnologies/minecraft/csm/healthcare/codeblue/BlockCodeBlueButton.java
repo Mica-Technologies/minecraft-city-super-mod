@@ -75,9 +75,14 @@ public class BlockCodeBlueButton extends BlockHealthcare
    * Sets a button's lamp and signal, and tells the redstone around it and behind its wall.
    */
   static void setActive(World world, BlockPos pos, IBlockState state, boolean on) {
-    world.setBlockState(pos, state.withProperty(ACTIVE, on), 3);
     world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS,
         0.5F, on ? 0.9F : 0.6F);
+    show(world, pos, state, on);
+  }
+
+  /** {@link #setActive} without the click, for a button catching up with the network. */
+  static void show(World world, BlockPos pos, IBlockState state, boolean on) {
+    world.setBlockState(pos, state.withProperty(ACTIVE, on), 3);
     world.notifyNeighborsOfStateChange(pos.offset(state.getValue(FACING).getOpposite()),
         state.getBlock(), false);
   }
@@ -109,7 +114,7 @@ public class BlockCodeBlueButton extends BlockHealthcare
     }
   }
 
-  /** A button taken away while active ends its code. */
+  /** A button taken away ends its code and takes its links with it. */
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
     if (!world.isRemote && state.getValue(ACTIVE)) {
@@ -117,6 +122,7 @@ public class BlockCodeBlueButton extends BlockHealthcare
       world.notifyNeighborsOfStateChange(pos.offset(state.getValue(FACING).getOpposite()), this,
           false);
     }
+    CodeBlueNetwork.onBlockGone(world, pos, BlockCodeBlueButton.class);
     super.breakBlock(world, pos, state);
   }
 

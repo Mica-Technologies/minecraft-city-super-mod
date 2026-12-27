@@ -70,6 +70,8 @@ public class CsmHealthcare {
     HealthcareSounds.registerSounds();
     // A nurse call device, code blue button or wayfinding cell set over itself by /setblock.
     HealthcareStateChanges.register();
+    // Alarms and calls that changed while a chunk was away.
+    HealthcareLinkCatchUp.register();
 
     proxy.preInit(event);
   }

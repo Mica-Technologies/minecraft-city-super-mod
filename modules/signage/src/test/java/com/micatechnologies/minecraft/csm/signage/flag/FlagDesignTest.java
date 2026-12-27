@@ -39,6 +39,15 @@ class FlagDesignTest {
   }
 
   @Test
+  void aLineOfNothingButSemicolonsIsNotADesign() {
+    for (String text : new String[]{";", ";;", " ; "}) {
+      assertEquals(text.trim(), FlagDesign.problem(text));
+      assertNull(FlagDesign.parse(text));
+    }
+    assertNull(FlagDesign.problem("blue;"), "a trailing semicolon is let through");
+  }
+
+  @Test
   void everyShapeCoversSomeOfTheClothAndNotAllOfIt() {
     for (String shape : FlagDesign.SHAPES) {
       FlagDesign design = FlagDesign.parse("black;" + shape + ":white");

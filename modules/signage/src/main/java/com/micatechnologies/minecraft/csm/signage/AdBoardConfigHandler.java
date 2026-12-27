@@ -13,8 +13,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Applies a board's screen on the server. Nothing from the client is trusted: the player must be
- * able to reach the block the screen was opened from, the controller is found from that block
- * here, the size is clamped to the board's kind, an ad or category the library does not have is
+ * able to reach and edit the block the screen was opened from, the controller is found from that
+ * block here, the size is clamped to the board's kind, an ad or category the library does not have is
  * replaced, and every enum comes back through its range-checked {@code fromOrdinal}.
  */
 public class AdBoardConfigHandler implements IMessageHandler<AdBoardConfigPacket, IMessage> {
@@ -27,7 +27,7 @@ public class AdBoardConfigHandler implements IMessageHandler<AdBoardConfigPacket
   }
 
   private static void apply(EntityPlayerMP player, AdBoardConfigPacket message) {
-    if (!CsmPacketUtils.canPlayerReach(player, message.clicked)) {
+    if (!CsmPacketUtils.mayEdit(player, message.clicked)) {
       return;
     }
     World world = player.world;

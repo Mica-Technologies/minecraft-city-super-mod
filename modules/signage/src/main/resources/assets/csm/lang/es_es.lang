@@ -1,6 +1,7 @@
 chat.csm.adboard.blocked=No se puede construir la cartelera ahí: %4$s estorba en %1$s, %2$s, %3$s.
 chat.csm.adboard.items=Agrandar la cartelera requiere %1$s %2$s más.
 chat.csm.adboard.outside=No se puede construir la cartelera ahí: saldría del mundo.
+chat.csm.adboard.protected=El panel no se puede construir ahí: no tienes permiso para construir en parte de esa zona.
 chat.csm.adboard.tags=No se puede construir la cartelera ahí: tocaría demasiadas carteleras.
 chat.csm.adboard.unloaded=No se puede construir la cartelera ahí: parte de ella no está cargada.
 csm.flag.cmd.none=No hay bandera colgante en %s, %s, %s

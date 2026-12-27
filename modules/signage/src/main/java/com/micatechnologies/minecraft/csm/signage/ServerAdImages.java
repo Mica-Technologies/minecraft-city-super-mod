@@ -2,22 +2,23 @@ package com.micatechnologies.minecraft.csm.signage;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureUtil;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -34,7 +35,11 @@ import org.apache.logging.log4j.Logger;
  * and its PNG header against the size limits -- so nothing the server would itself have refused
  * is ever decoded here. Until an ad is ready, the board shows the house ad.</p>
  *
- * <p>All on the client thread: the packet handlers schedule onto it.</p>
+ * <p>A texture that has not been drawn for a while may be freed ({@link AdTextures}); the ad is
+ * then read from the disk cache again when a board next shows it.</p>
+ *
+ * <p>All on the client thread (the packet handlers schedule onto it) but the slow part, reading,
+ * checking and decoding a file, which a worker thread does.</p>
  */
 @SideOnly(Side.CLIENT)
 public final class ServerAdImages {
@@ -46,14 +51,24 @@ public final class ServerAdImages {
   private static List<ServerAds.Ad> catalogue = new ArrayList<>();
   private static final Map<String, ResourceLocation> READY = new HashMap<>();
   private static final Map<String, Long> FAILED = new HashMap<>();
-  private static final Set<Integer> WANTED = new LinkedHashSet<>();
+  /** Each ad's place in the catalogue, by hash. */
+  private static final Map<String, Integer> INDEX = new HashMap<>();
+  private static final AdDownloadQueue QUEUE = new AdDownloadQueue();
   /** Ads whose disk cache has been looked at, so a missing file is not looked for every frame. */
   private static final Set<String> CACHE_CHECKED = new HashSet<>();
+  /** Ads the worker has now. */
+  private static final Set<String> DECODING = new HashSet<>();
+  /** Files that could not be cached on disk, kept here instead. */
+  private static final Map<String, byte[]> UNCACHED = new HashMap<>();
 
-  /** The download in flight: its index, what has arrived, and when it was asked for. */
-  private static int current = -1;
-  private static ByteArrayOutputStream received;
-  private static long askedAt;
+  private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
+    Thread thread = new Thread(task, "CSM server ad decoder");
+    thread.setDaemon(true);
+    return thread;
+  });
+
+  /** Counts catalogues, so work finished for the last server's is dropped. */
+  private static int session;
 
   private ServerAdImages() {
   }
@@ -63,7 +78,13 @@ public final class ServerAdImages {
    * otherwise the house ad -- and the missing ad asked for.
    */
   public static AdEntry shown(AdEntry ad) {
-    if (!ad.isServer() || READY.containsKey(ad.getServerHex())) {
+    if (!ad.isServer()) {
+      return ad;
+    }
+    ResourceLocation ready = READY.get(ad.getServerHex());
+    if (ready != null) {
+      // Before it is drawn, or it could be freed between here and there.
+      AdTextures.touch(ready);
       return ad;
     }
     want(ad);
@@ -71,41 +92,32 @@ public final class ServerAdImages {
   }
 
   private static void want(AdEntry ad) {
-    if (!SignageConfig.isServerAdsAccepted()) {
+    String hex = ad.getServerHex();
+    if (!SignageConfig.isServerAdsAccepted() || DECODING.contains(hex)) {
       return;
     }
-    Long failedAt = FAILED.get(ad.getServerHex());
+    Long failedAt = FAILED.get(hex);
     if (failedAt != null && System.currentTimeMillis() - failedAt < RETRY_MILLIS) {
       return;
     }
-    for (int i = 0; i < catalogue.size(); i++) {
-      if (catalogue.get(i).hex().equals(ad.getServerHex())) {
-        if (CACHE_CHECKED.add(ad.getServerHex()) && fromCache(catalogue.get(i))) {
-          return;
-        }
-        WANTED.add(i);
-        pump();
-        return;
-      }
-    }
-  }
-
-  /** Asks for the next wanted ad, if nothing is in flight (or what is has stalled). */
-  private static void pump() {
-    if (current >= 0 && System.currentTimeMillis() - askedAt < 30_000) {
+    Integer index = INDEX.get(hex);
+    if (index == null) {
       return;
     }
-    current = -1;
-    while (!WANTED.isEmpty()) {
-      int next = WANTED.iterator().next();
-      WANTED.remove(next);
-      if (next < catalogue.size() && !READY.containsKey(catalogue.get(next).hex())) {
-        current = next;
-        received = new ByteArrayOutputStream();
-        askedAt = System.currentTimeMillis();
-        CsmSignage.NETWORK.sendToServer(new ServerAdPackets.Request(next));
-        return;
-      }
+    if (CACHE_CHECKED.add(hex)) {
+      decode(catalogue.get(index), UNCACHED.get(hex));
+      return;
+    }
+    QUEUE.want(index);
+    // Called every frame a board waits, which is what sends a request held back for its time.
+    pump();
+  }
+
+  /** Asks for the next wanted ad, if it is time. */
+  private static void pump() {
+    int next = QUEUE.next(System.currentTimeMillis());
+    if (next >= 0) {
+      CsmSignage.NETWORK.sendToServer(new ServerAdPackets.Request(next));
     }
   }
 
@@ -121,34 +133,30 @@ public final class ServerAdImages {
       }
     }
     catalogue = kept;
+    for (int i = 0; i < kept.size(); i++) {
+      INDEX.putIfAbsent(kept.get(i).hex(), i);
+    }
     AdLibrary.get().setServerAds(ServerAds.entries(kept));
   }
 
   /** A piece of the ad in flight. Anything out of order ends the download. */
   static void onChunk(int index, int offset, int total, byte[] bytes) {
-    if (index != current || index >= catalogue.size()) {
+    if (index >= catalogue.size()) {
       return;
     }
     ServerAds.Ad ad = catalogue.get(index);
-    if (total == 0) {
-      fail(ad, "refused by the server");
-      return;
-    }
-    if (total != ad.length || offset != received.size() || offset + bytes.length > total) {
-      fail(ad, "arrived out of order");
-      return;
-    }
-    received.write(bytes, 0, bytes.length);
-    if (received.size() < total) {
-      return;
-    }
-    byte[] file = received.toByteArray();
-    current = -1;
-    received = null;
-    if (install(ad, file)) {
-      writeCache(ad, file);
-    } else {
-      fail(ad, "failed its checks");
+    switch (QUEUE.chunk(index, offset, total, bytes, ad.length, System.currentTimeMillis())) {
+      case GIVEN_UP:
+        fail(ad, "refused by the server");
+        break;
+      case BROKEN:
+        fail(ad, "arrived out of order");
+        break;
+      case DONE:
+        decode(ad, QUEUE.take());
+        break;
+      default:
+        break;
     }
     pump();
   }
@@ -156,29 +164,76 @@ public final class ServerAdImages {
   private static void fail(ServerAds.Ad ad, String why) {
     LOGGER.warn("Server ad {} {}", ad.id, why);
     FAILED.put(ad.hex(), System.currentTimeMillis());
-    current = -1;
-    received = null;
-    pump();
   }
 
-  /** Checks a file against its catalogue entry and makes it a texture. */
-  private static boolean install(ServerAds.Ad ad, byte[] file) {
-    if (!Arrays.equals(ServerAds.sha256(file), ad.hash) || ServerAds.pngSize(file) == null) {
-      return false;
-    }
-    BufferedImage image = decode(file);
-    if (image == null) {
-      return false;
-    }
+  /**
+   * Has the worker check and decode an ad, then makes it a texture.
+   *
+   * @param file the ad's file, or {@code null} to read it from the disk cache
+   */
+  private static void decode(ServerAds.Ad ad, @Nullable byte[] file) {
+    int mine = session;
+    File cached = cacheFile(ad);
+    DECODING.add(ad.hex());
+    WORKER.execute(() -> {
+      byte[] bytes = file != null ? file : AdImageCache.read(cached, ad.length);
+      BufferedImage image = bytes == null ? null : check(ad, bytes);
+      boolean kept = file == null || image == null || writeCache(ad, cached, bytes);
+      Minecraft.getMinecraft().addScheduledTask(() -> {
+        if (mine != session) {
+          return;
+        }
+        DECODING.remove(ad.hex());
+        if (image != null) {
+          install(ad, image);
+          if (!kept) {
+            UNCACHED.put(ad.hex(), bytes);
+          }
+        } else if (file != null) {
+          fail(ad, "failed its checks");
+        }
+        // A file missing from the cache is downloaded when a board next asks for the ad.
+      });
+    });
+  }
+
+  private static void install(ServerAds.Ad ad, BufferedImage image) {
     // The one location the ad's library entry names, whatever the shape.
     ResourceLocation location = AdEntry.server(ad).texture(AdShape.SQUARE);
-    Minecraft.getMinecraft().getTextureManager().loadTexture(location, new DynamicTexture(image));
+    AdTextures.add(location, new UploadedTexture(image), image.getWidth(), image.getHeight());
     READY.put(ad.hex(), location);
-    return true;
   }
 
+  /**
+   * An image on the graphics card only. A {@code DynamicTexture} would keep its pixels in memory
+   * for as long as it lives, 4 MB for the largest ad.
+   */
+  private static final class UploadedTexture extends AbstractTexture {
+
+    UploadedTexture(BufferedImage image) {
+      TextureUtil.uploadTextureImageAllocate(getGlTextureId(), image, false, false);
+    }
+
+    @Override
+    public void loadTexture(IResourceManager resourceManager) {
+      // Uploaded already, and not from a resource pack.
+    }
+  }
+
+  /** Called when an ad's texture has been freed to save memory: it is loaded again if shown. */
+  static void released(ResourceLocation location) {
+    if (READY.values().remove(location)) {
+      String path = location.getPath();
+      CACHE_CHECKED.remove(path.substring(path.lastIndexOf('/') + 1));
+    }
+  }
+
+  /** The image, if the file is the one the catalogue promised. */
   @Nullable
-  private static BufferedImage decode(byte[] file) {
+  private static BufferedImage check(ServerAds.Ad ad, byte[] file) {
+    if (!Arrays.equals(ServerAds.sha256(file), ad.hash) || ServerAds.pngSize(file) == null) {
+      return null;
+    }
     try {
       return ImageIO.read(new ByteArrayInputStream(file));
     } catch (IOException | RuntimeException e) {
@@ -192,40 +247,30 @@ public final class ServerAdImages {
     return new File(new File(Minecraft.getMinecraft().gameDir, "csm_ad_cache"), ad.hex() + ".png");
   }
 
-  private static boolean fromCache(ServerAds.Ad ad) {
-    File file = cacheFile(ad);
-    if (!file.isFile() || file.length() != ad.length) {
-      return false;
-    }
+  private static boolean writeCache(ServerAds.Ad ad, File target, byte[] file) {
     try {
-      return install(ad, Files.readAllBytes(file.toPath()));
-    } catch (IOException e) {
-      return false;
-    }
-  }
-
-  private static void writeCache(ServerAds.Ad ad, byte[] file) {
-    File target = cacheFile(ad);
-    try {
-      Files.createDirectories(target.getParentFile().toPath());
-      Files.write(target.toPath(), file);
-    } catch (IOException e) {
+      AdImageCache.write(target, file);
+      return true;
+    } catch (IOException | RuntimeException e) {
       LOGGER.warn("Could not cache server ad {}", ad.id, e);
+      return false;
     }
   }
 
   /** Forgets the server's ads and frees their textures: on leaving a server. */
   public static void clear() {
     for (ResourceLocation location : READY.values()) {
-      Minecraft.getMinecraft().getTextureManager().deleteTexture(location);
+      AdTextures.release(location);
     }
+    session++;
     READY.clear();
     FAILED.clear();
-    WANTED.clear();
+    INDEX.clear();
+    QUEUE.clear();
+    DECODING.clear();
+    UNCACHED.clear();
     CACHE_CHECKED.clear();
     catalogue = new ArrayList<>();
-    current = -1;
-    received = null;
     AdLibrary.get().setServerAds(new ArrayList<>());
   }
 }

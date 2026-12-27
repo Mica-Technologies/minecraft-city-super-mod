@@ -58,6 +58,13 @@ public class BlockNurseCallDomeLight extends BlockHealthcareLight {
     return true;
   }
 
+  /** One taken away takes its links with it. */
+  @Override
+  public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+    NurseCallNetwork.onBlockGone(world, pos, NurseCallNetwork.Kind.DOME);
+    super.breakBlock(world, pos, state);
+  }
+
   @Override
   public void onBlockAdded(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {

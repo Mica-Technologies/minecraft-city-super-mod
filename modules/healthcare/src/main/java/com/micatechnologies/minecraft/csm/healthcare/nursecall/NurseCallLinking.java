@@ -11,7 +11,8 @@ import net.minecraft.world.World;
 /**
  * Linking by hand: sneak-click a master panel or a dome light to pick it, then sneak-click each
  * dome light or device to link it there, or (a panel picked) each nurses' station monitor to show
- * the panel's calls. The pick is kept per player on the server until they
+ * the panel's calls. Clicking one already linked there unlinks it. The pick is kept per player on
+ * the server until they
  * pick another or log out. Generators link with {@code /csmhealthcare nursecall link} instead.
  *
  * @since 2026.10
@@ -45,7 +46,7 @@ public final class NurseCallLinking {
   /**
    * A sneak-click on a nurse call block, on the server: picks a panel; links a dome light to the
    * picked panel, or picks it if no panel is picked; links a device to the picked panel or dome
-   * light.
+   * light. A block already linked to the picked one is unlinked from it instead.
    *
    * @param world  the world
    * @param pos    the block clicked
@@ -55,6 +56,18 @@ public final class NurseCallLinking {
   public static void sneakClick(World world, BlockPos pos, NurseCallNetwork.Kind kind,
       EntityPlayer player) {
     Pick pick = PICKS.get(player.getUniqueID());
+    if (pick != null && pick.dimension == world.provider.getDimension()
+        && !world.isBlockLoaded(pick.pos)) {
+      // Too far away to be looked at without loading its chunk.
+      PICKS.remove(player.getUniqueID());
+      if (kind != NurseCallNetwork.Kind.PANEL) {
+        player.sendStatusMessage(new TextComponentTranslation(
+            "csm.healthcare.nursecall.pick_unloaded",
+            NurseCallNetwork.describe(pick.pos)), true);
+        return;
+      }
+      pick = null;
+    }
     if (pick != null && (pick.dimension != world.provider.getDimension()
         || NurseCallNetwork.kindOf(world, pick.pos) == null)) {
       pick = null;
@@ -65,6 +78,11 @@ public final class NurseCallLinking {
         || (kind == NurseCallNetwork.Kind.DOME || kind == NurseCallNetwork.Kind.MONITOR)
         && picked == NurseCallNetwork.Kind.PANEL);
     if (linkHere) {
+      if (NurseCallNetwork.get(world).unlink(world, pick.pos, pos)) {
+        player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.nursecall.unlinked",
+            NurseCallNetwork.describe(pick.pos)), true);
+        return;
+      }
       try {
         NurseCallNetwork.get(world).link(world, pick.pos, pos);
         player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.nursecall.linked",

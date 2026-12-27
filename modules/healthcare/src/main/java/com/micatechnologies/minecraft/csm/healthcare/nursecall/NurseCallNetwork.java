@@ -1,6 +1,9 @@
 package com.micatechnologies.minecraft.csm.healthcare.nursecall;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcareLight;
+import com.micatechnologies.minecraft.csm.healthcare.HealthcareLinkCatchUp;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,8 +44,8 @@ import net.minecraft.world.storage.WorldSavedData;
  *
  * <p>It is all event-driven: a device pressed, a call cancelled or a link made updates the dome
  * light and the panel it reaches, once, and nothing polls. A block in a chunk that is not loaded is
- * left as it is: its call is still recorded here, and it catches up the next time something in its
- * room changes.</p>
+ * left as it is: its call is still recorded here, and it catches up when its chunk loads
+ * ({@link HealthcareLinkCatchUp}). A block taken away takes its links with it.</p>
  *
  * @since 2026.10
  */
@@ -66,6 +69,8 @@ public class NurseCallNetwork extends WorldSavedData {
   private final Map<Long, Long> monitorPanel = new HashMap<>();
   /** panel -> the station monitors showing it, in link order */
   private final Map<Long, List<Long>> monitors = new LinkedHashMap<>();
+  /** the linked blocks by the chunks they depend on, or null to be worked out again */
+  private Map<Long, List<BlockPos>> byChunk;
 
   public NurseCallNetwork(String name) {
     super(name);
@@ -272,6 +277,59 @@ public class NurseCallNetwork extends WorldSavedData {
     return dropped;
   }
 
+  /**
+   * A nurse call block has been replaced by something else: its links and its call go, and what it
+   * was linked to is brought up to date. Without this a dome light broken and placed again
+   * elsewhere kept its room on the panel for good.
+   *
+   * @param world the world
+   * @param pos   where the block was
+   * @param kind  what it was; nothing happens if that kind of block is there now
+   */
+  static void onBlockGone(World world, BlockPos pos, Kind kind) {
+    if (world.isRemote) {
+      return;
+    }
+    BlockPos at = pos.toImmutable();
+    CsmServerThread.run(world, () -> {
+      if (kindOf(world, at) != kind) {
+        get(world).forget(world, at);
+      }
+    });
+  }
+
+  private void forget(World world, BlockPos pos) {
+    long l = pos.toLong();
+    BlockPos parent = parentOf(pos);
+    List<Long> shown = new ArrayList<>(monitorsOf(l));
+    if (!drop(l)) {
+      return;
+    }
+    if (parent != null) {
+      refresh(world, parent);
+    }
+    for (long m : shown) {
+      refresh(world, BlockPos.fromLong(m));
+    }
+  }
+
+  /**
+   * Removes every link and call of a position from the network, leaving the blocks alone.
+   *
+   * @param l the position
+   *
+   * @return whether there were any
+   */
+  public boolean drop(long l) {
+    boolean known = parents.containsKey(l) || children.containsKey(l)
+        || monitorPanel.containsKey(l) || monitors.containsKey(l) || calling.contains(l);
+    if (known) {
+      forget(l);
+      markDirty();
+    }
+    return known;
+  }
+
   private void forget(long l) {
     detachMonitor(l);
     List<Long> shown = monitors.remove(l);
@@ -431,6 +489,43 @@ public class NurseCallNetwork extends WorldSavedData {
   }
 
   /**
+   * Brings the linked blocks of a chunk that has just loaded up to date: calls may have started or
+   * been cancelled while it was away.
+   *
+   * @param world the world
+   * @param chunk the chunk, as {@code ChunkPos.asLong}
+   */
+  public void catchUp(World world, long chunk) {
+    if (byChunk == null) {
+      Set<Long> all = new HashSet<>(parents.keySet());
+      all.addAll(children.keySet());
+      all.addAll(monitorPanel.keySet());
+      all.addAll(monitors.keySet());
+      byChunk = HealthcareLinkCatchUp.byChunk(all);
+    }
+    for (BlockPos pos : byChunk.getOrDefault(chunk, Collections.emptyList())) {
+      if (!world.isBlockLoaded(pos)) {
+        continue;
+      }
+      IBlockState s = world.getBlockState(pos);
+      if (s.getBlock() instanceof BlockNurseCallDevice) {
+        boolean call = isCalling(pos);
+        if (s.getValue(BlockNurseCallDevice.CALLING) != call) {
+          world.setBlockState(pos, s.withProperty(BlockNurseCallDevice.CALLING, call), 3);
+        }
+      } else {
+        refresh(world, pos);
+      }
+    }
+  }
+
+  @Override
+  public void markDirty() {
+    super.markDirty();
+    byChunk = null;
+  }
+
+  /**
    * Brings the block at {@code pos} up to date with the network -- a dome light's lamp, a panel's
    * room lamps and the station monitors showing them, a monitor's room lamps -- and then whatever
    * it reports to.
@@ -451,7 +546,9 @@ public class NurseCallNetwork extends WorldSavedData {
     if (b instanceof BlockNurseCallDomeLight) {
       int state = s.getValue(BlockHealthcareLight.STATE);
       if (state == BlockHealthcareLight.RS_OFF || state == BlockHealthcareLight.RS_ON) {
-        boolean lit = roomCalling(pos.toLong()) || world.isBlockPowered(pos);
+        // A lamp beside a chunk that is not loaded keeps the power it last saw.
+        boolean lit = roomCalling(pos.toLong()) || CsmChunks.isBlockPoweredIfLoaded(world, pos,
+            state == BlockHealthcareLight.RS_ON);
         int want = lit ? BlockHealthcareLight.RS_ON : BlockHealthcareLight.RS_OFF;
         if (want != state) {
           world.setBlockState(pos, s.withProperty(BlockHealthcareLight.STATE, want), 3);
@@ -499,6 +596,7 @@ public class NurseCallNetwork extends WorldSavedData {
     parents.clear();
     children.clear();
     calling.clear();
+    byChunk = null;
     NBTTagList links = nbt.getTagList("links", 10);
     for (int i = 0; i < links.tagCount(); i++) {
       NBTTagCompound l = links.getCompoundTagAt(i);

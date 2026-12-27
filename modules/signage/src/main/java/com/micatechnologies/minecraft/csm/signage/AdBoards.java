@@ -1,8 +1,11 @@
 package com.micatechnologies.minecraft.csm.signage;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPlacing;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -36,8 +39,11 @@ import net.minecraft.world.World;
  */
 public final class AdBoards {
 
+  /** The longest side a board of any kind can have. */
+  static final int MAX_SIDE = 40;
+
   /** The most blocks a board of any kind can have; a search for a controller stops here. */
-  static final int MAX_CELLS = 40 * 40;
+  static final int MAX_CELLS = MAX_SIDE * MAX_SIDE;
 
   /** Set while this class is changing a board, so the blocks it removes do not tear it down. */
   private static final ThreadLocal<Boolean> BUSY = ThreadLocal.withInitial(() -> false);
@@ -63,18 +69,30 @@ public final class AdBoards {
     if (!(state.getBlock() instanceof AbstractBlockAdBoard)) {
       return null;
     }
-    return findController(world, start, state);
+    return walk(world, start, state).controller;
   }
 
-  @Nullable
-  private static BlockPos findController(IBlockAccess world, BlockPos start, IBlockState like) {
+  /** What a walk over a board's blocks found. */
+  private static final class Walk {
+
+    /** The controller, or {@code null}. */
+    @Nullable
+    BlockPos controller;
+    /** The blocks walked over. */
+    final Set<BlockPos> blocks = new HashSet<>();
+    /** Whether every block joined to the first was seen, none being out of loaded chunks. */
+    boolean whole = true;
+  }
+
+  private static Walk walk(IBlockAccess world, BlockPos start, IBlockState like) {
     AbstractBlockAdBoard block = (AbstractBlockAdBoard) like.getBlock();
     AdBoardKind kind = block.kind();
     EnumFacing facing = like.getValue(AbstractBlockAdBoard.FACING);
     int tag = like.getValue(AbstractBlockAdBoard.TAG);
     EnumFacing right = AbstractBlockAdBoard.right(facing);
     EnumFacing[] ways = {right, right.getOpposite(), EnumFacing.UP, EnumFacing.DOWN};
-    Set<BlockPos> seen = new HashSet<>();
+    Walk walk = new Walk();
+    Set<BlockPos> seen = walk.blocks;
     Deque<BlockPos> todo = new ArrayDeque<>();
     seen.add(start.toImmutable());
     todo.add(start.toImmutable());
@@ -83,18 +101,50 @@ public final class AdBoards {
       IBlockState s = world.getBlockState(p);
       if (s.getBlock() instanceof BlockAdBoard && AbstractBlockAdBoard.sameBoard(s, kind, facing,
           tag)) {
-        return p;
+        walk.controller = p;
+        return walk;
       }
       for (EnumFacing way : ways) {
         BlockPos q = p.offset(way);
-        if (!seen.contains(q) && loaded(world, q)
-            && AbstractBlockAdBoard.sameBoard(world.getBlockState(q), kind, facing, tag)) {
+        if (seen.contains(q)) {
+          continue;
+        }
+        if (!loaded(world, q)) {
+          walk.whole = false;
+        } else if (AbstractBlockAdBoard.sameBoard(world.getBlockState(q), kind, facing, tag)) {
           seen.add(q);
           todo.add(q);
         }
       }
     }
-    return null;
+    walk.whole &= todo.isEmpty();
+    return walk;
+  }
+
+  /**
+   * Takes away what is left of a board whose controller has gone: part of a board stays behind when
+   * the rest is broken while that part's chunk is not loaded. Does nothing if the board has its
+   * controller, or if some of it is still out of loaded chunks and the controller may be there.
+   *
+   * @param pos a part of the board
+   */
+  static void clearOrphans(World world, BlockPos pos, IBlockState state) {
+    Walk walk = walk(world, pos, state);
+    if (walk.controller == null && walk.whole) {
+      clear(world, walk.blocks);
+    }
+  }
+
+  /** Removes board blocks without taking the boards they are in down. */
+  private static void clear(World world, Set<BlockPos> blocks) {
+    BUSY.set(true);
+    try {
+      for (BlockPos p : blocks) {
+        world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+      }
+    } finally {
+      BUSY.set(false);
+    }
   }
 
   private static boolean loaded(IBlockAccess world, BlockPos pos) {
@@ -151,7 +201,8 @@ public final class AdBoards {
    * Makes the board whose controller is at {@code controller} {@code width} by {@code height},
    * aligned {@code align}: parts are added where the board grows, removed where it shrinks, and
    * every block re-tagged if a neighbour now holds its tag. Nothing changes if anything is in the
-   * way, a block it needs is not loaded, the player cannot pay for the blocks, or no tag is free.
+   * way, a block of the old or the new board is not loaded, the player may not build there or
+   * cannot pay for the blocks, or no tag is free.
    *
    * @return {@code null} on success, otherwise what to tell the player
    */
@@ -171,9 +222,20 @@ public final class AdBoards {
     height = Math.max(kind.getMinHeight(), Math.min(kind.getMaxHeight(), height));
     int column = align.controllerColumn(width);
 
-    Set<BlockPos> old = cells(kind, controller, facing, board.getControllerColumn(),
-        board.getWidth(), board.getHeight());
+    // The blocks the board really has, not the size it says: a copied or edited tile entity may
+    // claim cells that hold nothing, or another board.
+    Set<BlockPos> old = new HashSet<>();
+    for (BlockPos p : cells(kind, controller, facing, board.getControllerColumn(),
+        board.getWidth(), board.getHeight())) {
+      if (!world.isBlockLoaded(p)) {
+        return new TextComponentTranslation("chat.csm.adboard.unloaded");
+      }
+      if (AbstractBlockAdBoard.sameBoard(world.getBlockState(p), kind, facing, tag)) {
+        old.add(p);
+      }
+    }
     Set<BlockPos> wanted = cells(kind, controller, facing, column, width, height);
+    Set<BlockPos> fresh = new HashSet<>();
 
     // 1. Everything the new board needs must be free, or this board already.
     for (BlockPos p : wanted) {
@@ -186,12 +248,18 @@ public final class AdBoards {
       if (!world.isBlockLoaded(p)) {
         return new TextComponentTranslation("chat.csm.adboard.unloaded");
       }
+      if (old.contains(p)) {
+        continue;
+      }
+      if (player != null && !world.isBlockModifiable(player, p)) {
+        return new TextComponentTranslation("chat.csm.adboard.protected");
+      }
       IBlockState s = world.getBlockState(p);
-      boolean ours = old.contains(p) && AbstractBlockAdBoard.sameBoard(s, kind, facing, tag);
-      if (!ours && !s.getBlock().isReplaceable(world, p)) {
+      if (!s.getBlock().isReplaceable(world, p)) {
         return new TextComponentTranslation("chat.csm.adboard.blocked", p.getX(), p.getY(),
             p.getZ(), s.getBlock().getLocalizedName());
       }
+      fresh.add(p);
     }
 
     // 2. A tag no neighbour has.
@@ -213,12 +281,6 @@ public final class AdBoards {
 
     BUSY.set(true);
     try {
-      for (BlockPos p : old) {
-        if (!wanted.contains(p) && AbstractBlockAdBoard.sameBoard(world.getBlockState(p), kind,
-            facing, tag)) {
-          world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
-        }
-      }
       IBlockState part = AbstractBlockAdBoard.part(kind).getDefaultState()
           .withProperty(AbstractBlockAdBoard.FACING, facing)
           .withProperty(AbstractBlockAdBoard.TAG, newTag);
@@ -226,18 +288,31 @@ public final class AdBoards {
           ? AbstractBlockAdBoard.service(kind).getDefaultState()
           .withProperty(AbstractBlockAdBoard.FACING, facing)
           .withProperty(AbstractBlockAdBoard.TAG, newTag) : part;
+      Map<BlockPos, IBlockState> added = new LinkedHashMap<>();
+      Map<BlockPos, IBlockState> kept = new LinkedHashMap<>();
       for (int c = 0; c < width; c++) {
         for (int row = 0; row < height; row++) {
           BlockPos p = cell(controller, facing, column, c, row);
           if (p.equals(controller) || !kind.hasCell(c, row, column)) {
             continue;
           }
-          IBlockState want = row < kind.getServiceRows() ? service : part;
-          IBlockState s = world.getBlockState(p);
-          if (s.getBlock() != want.getBlock() || s.getValue(AbstractBlockAdBoard.TAG) != newTag
-              || s.getValue(AbstractBlockAdBoard.FACING) != facing) {
-            world.setBlockState(p, want, 3);
-          }
+          (fresh.contains(p) ? added : kept).put(p, row < kind.getServiceRows() ? service : part);
+        }
+      }
+      // The new blocks first: if a claim mod refuses them, the board is still as it was.
+      if (!CsmBlockPlacing.place(world, player, added)) {
+        return new TextComponentTranslation("chat.csm.adboard.protected");
+      }
+      for (BlockPos p : old) {
+        if (!wanted.contains(p)) {
+          world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+        }
+      }
+      for (Map.Entry<BlockPos, IBlockState> e : kept.entrySet()) {
+        IBlockState want = e.getValue();
+        IBlockState s = world.getBlockState(e.getKey());
+        if (s.getBlock() != want.getBlock() || s.getValue(AbstractBlockAdBoard.TAG) != newTag) {
+          world.setBlockState(e.getKey(), want, 3);
         }
       }
       if (newTag != tag) {
@@ -256,7 +331,9 @@ public final class AdBoards {
       }
     }
     board.setSize(width, height, align);
-    board.markDirtySync(world, controller, true);
+    // Queued behind this tick's block changes: a kiosk is built as it is placed, and a client
+    // that hears of the size before the block drops it with an error.
+    board.markDirtyQueueSync(world, controller);
     return null;
   }
 
@@ -276,7 +353,8 @@ public final class AdBoards {
 
   /**
    * A block of a board has gone -- broken, blown up, replaced -- so the rest of the board goes
-   * with it. A survival player who broke it gets every block of the board back as items.
+   * with it. A survival player who broke it gets every block of the board back as items. Blocks
+   * in chunks that are not loaded stay for now; {@link #clearOrphans} finds them later.
    *
    * @param state   the block that was at {@code pos}
    * @param breaker the player who broke it, or {@code null}
@@ -295,16 +373,26 @@ public final class AdBoards {
     } else {
       // A part: the block is already gone, so the walk starts from its neighbours.
       EnumFacing right = AbstractBlockAdBoard.right(state.getValue(AbstractBlockAdBoard.FACING));
+      Set<BlockPos> orphans = new HashSet<>();
+      boolean whole = true;
       for (EnumFacing way : new EnumFacing[]{right, right.getOpposite(), EnumFacing.UP,
           EnumFacing.DOWN}) {
         BlockPos q = pos.offset(way);
-        if (world.isBlockLoaded(q) && ((AbstractBlockAdBoard) state.getBlock())
+        if (!world.isBlockLoaded(q)) {
+          whole = false;
+        } else if (!orphans.contains(q) && ((AbstractBlockAdBoard) state.getBlock())
             .sameBoard(world, q, state)) {
-          controller = findController(world, q, state);
+          Walk walk = walk(world, q, state);
+          controller = walk.controller;
           if (controller != null) {
             break;
           }
+          whole &= walk.whole;
+          orphans.addAll(walk.blocks);
         }
+      }
+      if (controller == null && whole) {
+        clear(world, orphans);
       }
       if (controller != null) {
         TileEntity te = world.getTileEntity(controller);
@@ -319,13 +407,19 @@ public final class AdBoards {
     int tag = state.getValue(AbstractBlockAdBoard.TAG);
     Set<BlockPos> all = cells(kind, controller, facing, board.getControllerColumn(),
         board.getWidth(), board.getHeight());
-    int blocks = kind.isFixedSize() ? 1 : all.size();
+    // What is given back is counted, not worked out from the size the board says it is.
+    int blocks = 1;
     BUSY.set(true);
     try {
       for (BlockPos p : all) {
-        if (!p.equals(pos) && world.isBlockLoaded(p)
-            && AbstractBlockAdBoard.sameBoard(world.getBlockState(p), kind, facing, tag)) {
+        if (p.equals(pos)) {
+          continue;
+        }
+        if (!world.isBlockLoaded(p)) {
+          blocks++;
+        } else if (AbstractBlockAdBoard.sameBoard(world.getBlockState(p), kind, facing, tag)) {
           world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+          blocks++;
         }
       }
     } finally {
@@ -333,7 +427,7 @@ public final class AdBoards {
     }
     if (breaker != null && !breaker.capabilities.isCreativeMode) {
       Item item = Item.getItemFromBlock(AbstractBlockAdBoard.controller(kind));
-      drop(world, pos, item, blocks);
+      drop(world, pos, item, kind.isFixedSize() ? 1 : blocks);
     }
   }
 

@@ -60,14 +60,14 @@ public class HangingFlagPacket implements IMessage {
     ByteBufUtils.writeUTF8String(buf, cap(custom, FlagDesign.MAX_LENGTH));
   }
 
-  /** Applies the save on the server thread, for a player within reach of the flag. */
+  /** Applies the save on the server thread, for a player who may edit the flag. */
   public static class Handler implements IMessageHandler<HangingFlagPacket, IMessage> {
 
     @Override
     public IMessage onMessage(HangingFlagPacket message, MessageContext ctx) {
       EntityPlayerMP player = ctx.getServerHandler().player;
       player.server.addScheduledTask(() -> {
-        if (!CsmPacketUtils.canPlayerReach(player, message.pos)) {
+        if (!CsmPacketUtils.mayEdit(player, message.pos)) {
           return;
         }
         TileEntity te = player.world.getTileEntity(message.pos);

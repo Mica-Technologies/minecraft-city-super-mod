@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.healthcare.wards;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
+import java.util.Locale;
 import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -52,7 +53,7 @@ public class BlockCurtainPanel extends AbstractBlock {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -80,7 +81,7 @@ public class BlockCurtainPanel extends AbstractBlock {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -91,7 +92,7 @@ public class BlockCurtainPanel extends AbstractBlock {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 

@@ -71,6 +71,10 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
   private AdLight light;
   private AdBack back;
   private AdTransition transition;
+  // What the sliders are set to. The game makes every button again when the window changes size.
+  private int boardWidth;
+  private int boardHeight;
+  private int seconds;
 
   private GuiSlider widthSlider;
   private GuiSlider heightSlider;
@@ -106,6 +110,11 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
     this.light = te.getLight();
     this.back = te.getBack();
     this.transition = te.getTransition();
+    boolean unbuilt = te.getWidth() == 1 && te.getHeight() == 1;
+    this.boardWidth = Math.max(unbuilt ? defaultSize()[0] : te.getWidth(), kind.getMinWidth());
+    this.boardHeight = Math.max(unbuilt ? defaultSize()[1] : te.getHeight(),
+        kind.getMinHeight());
+    this.seconds = te.getInterval();
     AdEntry current = library.resolve(te.getAdId());
     this.adIndex = Math.max(0, ads.indexOf(current));
     this.categoryIndex = Math.max(0, categories.indexOf(te.getCategory()));
@@ -122,15 +131,13 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
     int y = top;
     presetButton = add(new GuiButton(BTN_PRESET, left, y, COL, H, presetLabel()));
     y += ROW;
-    int w = te.getWidth() == 1 && te.getHeight() == 1 ? defaultSize()[0] : te.getWidth();
-    int h = te.getWidth() == 1 && te.getHeight() == 1 ? defaultSize()[1] : te.getHeight();
     widthSlider = add(new GuiSlider(SLD_WIDTH, left, y, COL, H,
         I18n.format("gui.csm.adboard.width") + ": ", "", kind.getMinWidth(), kind.getMaxWidth(),
-        Math.max(w, kind.getMinWidth()), false, true, this));
+        boardWidth, false, true, this));
     y += ROW;
     heightSlider = add(new GuiSlider(SLD_HEIGHT, left, y, COL, H,
         I18n.format("gui.csm.adboard.height") + ": ", "", kind.getMinHeight(),
-        kind.getMaxHeight(), Math.max(h, kind.getMinHeight()), false, true, this));
+        kind.getMaxHeight(), boardHeight, false, true, this));
     y += ROW;
     alignButton = add(new GuiButton(BTN_ALIGN, left, y, COL, H, ""));
     y += ROW;
@@ -163,7 +170,7 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
     y += ROW;
     interval = add(new GuiSlider(SLD_INTERVAL, right, y, COL, H,
         I18n.format("gui.csm.adboard.interval") + ": ", " s", AdRotation.MIN_INTERVAL,
-        AdRotation.MAX_INTERVAL, te.getInterval(), false, true, this));
+        AdRotation.MAX_INTERVAL, seconds, false, true, this));
 
     y += ROW + 12;
     add(new GuiButton(BTN_DONE, width / 2 - 102, y, 100, H, I18n.format("gui.done")));
@@ -176,11 +183,11 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
    * is its maximum reads back nonsense, so a fixed board never asks it.
    */
   private int boardWidth() {
-    return kind.isFixedSize() ? kind.getMaxWidth() : widthSlider.getValueInt();
+    return kind.isFixedSize() ? kind.getMaxWidth() : boardWidth;
   }
 
   private int boardHeight() {
-    return kind.isFixedSize() ? kind.getMaxHeight() : heightSlider.getValueInt();
+    return kind.isFixedSize() ? kind.getMaxHeight() : boardHeight;
   }
 
   private <T extends GuiButton> T add(T button) {
@@ -298,11 +305,18 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
     String category = categories.isEmpty() ? "" : categories.get(categoryIndex);
     CsmSignage.NETWORK.sendToServer(new AdBoardConfigPacket(clicked, boardWidth(),
         boardHeight(), align, ads.get(adIndex).getId(), rotation, category,
-        interval.getValueInt(), fit, light, back, transition));
+        seconds, fit, light, back, transition));
   }
 
   @Override
   public void onChangeSliderValue(GuiSlider slider) {
+    if (slider.id == SLD_INTERVAL) {
+      seconds = slider.getValueInt();
+    } else if (slider.id == SLD_WIDTH) {
+      boardWidth = slider.getValueInt();
+    } else if (slider.id == SLD_HEIGHT) {
+      boardHeight = slider.getValueInt();
+    }
     if (!applyingPreset && (slider.id == SLD_WIDTH || slider.id == SLD_HEIGHT)) {
       preset = -1;
     }
@@ -338,7 +352,7 @@ public class GuiAdBoard extends GuiScreen implements GuiSlider.ISlider {
   private void drawPreview() {
     AdEntry ad = ServerAdImages.shown(rotation == AdRotation.SINGLE ? ads.get(adIndex)
         : previewPool().get(rotation.select(previewPool(), te.getWorld().getTotalWorldTime(),
-            interval.getValueInt(), TileEntityAdBoard.seed(controller))));
+            seconds, TileEntityAdBoard.seed(controller))));
     double faceW = boardWidth() - 2 * kind.getFramePx() / 16.0;
     double faceH = boardHeight() - kind.getFaceBottom() - kind.getFramePx() / 16.0;
     double aspect = faceW / faceH;

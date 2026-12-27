@@ -53,7 +53,11 @@ public class BlockAdBoard extends AbstractBlockAdBoard implements ICsmTileEntity
       EntityLivingBase placer, ItemStack stack) {
     TileEntity te = worldIn.getTileEntity(pos);
     if (te instanceof TileEntityAdBoard) {
-      ((TileEntityAdBoard) te).initialise(kind(), pos);
+      TileEntityAdBoard board = (TileEntityAdBoard) te;
+      board.initialise(kind(), pos);
+      // An item copied from a board (ctrl + middle click) brings its ads, but only one block is
+      // here whatever size the copied board was.
+      board.setSize(1, 1, AdBoardAlign.CENTRE);
     }
     if (!worldIn.isRemote && kind().isFixedSize()) {
       // A kiosk has one size: build it now, or say what is in the way. Left alone, its screen's
