@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
@@ -24,10 +25,12 @@ import net.minecraftforge.energy.IEnergyStorage;
  * @since 2026.4
  */
 public class TileEntityHvacHeater extends AbstractTileEntity
-    implements IHvacUnit, IEnergyStorage, IHvacAnchorDevice {
+    implements IHvacUnit, IEnergyStorage, IHvacAnchorDevice, IHvacLinkedDevice {
 
   private static final String NBT_ENERGY_KEY = "energy";
   private static final String NBT_OUTPUT_KEY = "out";
+  /** The thermostat the unit belongs to; absent when it is not linked. */
+  static final String NBT_OWNER = "oP";
   private static final int MAX_ENERGY = 1000;
   private static final int MAX_RECEIVE = 100;
 
@@ -41,6 +44,10 @@ public class TileEntityHvacHeater extends AbstractTileEntity
 
   /** Output as a fraction of capacity, 0..1, as last run. Synced for display. */
   private float output;
+
+  /** The thermostat this unit is linked to, or null. */
+  @Nullable
+  private BlockPos ownerPos;
 
   /** Simulation step in which a system last claimed this unit; otherwise it runs standalone. */
   transient long claimStep = -1;
@@ -87,6 +94,20 @@ public class TileEntityHvacHeater extends AbstractTileEntity
     output = f;
     if (changed && world != null && !world.isRemote) {
       markDirtySync(world, pos, true);
+    }
+  }
+
+  @Nullable
+  @Override
+  public BlockPos getOwnerPos() {
+    return ownerPos;
+  }
+
+  @Override
+  public void setOwnerPos(@Nullable BlockPos owner) {
+    ownerPos = owner != null ? owner.toImmutable() : null;
+    if (world != null) {
+      markDirty();
     }
   }
 
@@ -139,6 +160,8 @@ public class TileEntityHvacHeater extends AbstractTileEntity
   public void readNBT(NBTTagCompound compound) {
     this.storedEnergy = compound.getInteger(NBT_ENERGY_KEY);
     this.output = compound.getFloat(NBT_OUTPUT_KEY);
+    this.ownerPos = compound.hasKey(NBT_OWNER)
+        ? BlockPos.fromLong(compound.getLong(NBT_OWNER)) : null;
     // A write to a unit in place takes up its anchor again if it had lost it (#353).
     if (HvacThermal.isLive(this)) {
       register();
@@ -149,6 +172,9 @@ public class TileEntityHvacHeater extends AbstractTileEntity
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     compound.setInteger(NBT_ENERGY_KEY, storedEnergy);
     compound.setFloat(NBT_OUTPUT_KEY, output);
+    if (ownerPos != null) {
+      compound.setLong(NBT_OWNER, ownerPos.toLong());
+    }
     return compound;
   }
 

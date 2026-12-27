@@ -9,6 +9,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 /**
@@ -55,6 +56,8 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   static final String NBT_TRIM_COOL = "trC";
   /** The switch (Auto, Heat, Cool, Off); absent, as on every thermostat before it, is Auto. */
   static final String NBT_SWITCH = "sw";
+  /** How many vents are linked; in update tags only. */
+  static final String NBT_VENT_COUNT = "nV";
   /** Retired keys (the ramp accumulator) removed on load. */
   static final String OLD_NBT_RAMP_TICKS = "rT";
   static final String LEGACY_OLD_NBT_RAMP_TICKS = "rampTicks";
@@ -90,6 +93,9 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   private transient float lastSavedTemperature = Float.NaN;
 
   protected final List<BlockPos> linkedVents = new ArrayList<>();
+
+  /** On the client: the number of linked vents the server last sent. */
+  private int syncedVents;
 
   /** The simulation's anchor kind for this thermostat. */
   protected abstract int anchorKind();
@@ -160,10 +166,13 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   /**
    * Takes the result of this step's control. Syncs to clients when anything they display changes
    * (the rounded temperature included), toggles the redstone output with the calling state, and
-   * keeps the chunk marked for saving as the temperature drifts.
+   * keeps the chunk marked for saving as the temperature drifts. Output and capacity are kept in
+   * steps of 5%, or a system following the weather would sync every second.
    */
-  void applyControl(float temperature, int mode, int blocked, int output, int flags,
-      int capacity, int powered, int total) {
+  void applyControl(float temperature, int mode, int blocked, int exactOutput, int flags,
+      int exactCapacity, int powered, int total) {
+    int output = outputStep(exactOutput);
+    int capacity = capacityStep(exactCapacity);
     boolean wasCalling = isCalling;
     boolean displayChanged = Math.round(temperature) != Math.round(currentTemperature)
         || mode != callingMode || blocked != blockedMode || output != outputPercent
@@ -192,14 +201,74 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
     }
   }
 
+  /** An output percentage to the nearest 5, but never 0 for equipment that is running. */
+  static int outputStep(int percent) {
+    return percent <= 0 ? 0 : Math.max(5, Math.min(100, (percent + 2) / 5 * 5));
+  }
+
+  /**
+   * A capacity percentage rounded down to a 5, so that short of 100 never reads as 100; from a
+   * thousand up, where the screen shows only ">999", it is a thousand.
+   */
+  static int capacityStep(int percent) {
+    return percent < 5 ? percent : Math.min(1000, percent / 5 * 5);
+  }
+
+  // endregion
+
+  // region Links
+
+  /** Whether the device at {@code devicePos} is on one of this thermostat's lists. */
+  boolean lists(BlockPos devicePos) {
+    return linkedVents.contains(devicePos);
+  }
+
+  /** Takes a device that now belongs to another thermostat off the lists, and nothing more. */
+  void forget(BlockPos devicePos) {
+    if (removeFromLists(devicePos)) {
+      markDirtySync(world, pos, true);
+    }
+  }
+
+  /** Removes a position from every list. Returns whether it was on one. */
+  boolean removeFromLists(BlockPos devicePos) {
+    return linkedVents.remove(devicePos);
+  }
+
+  /**
+   * Unlinks every loaded device that belongs to this thermostat, which is being broken. An
+   * unloaded one keeps its link until it is next clicked with the linker.
+   */
+  void releaseDevices() {
+    for (BlockPos ventPos : linkedVents) {
+      HvacLinks.release(world, pos, ventPos);
+    }
+  }
+
+  /** Called by the thermostat blocks as they are broken, while the tile entity is there. */
+  static void onBlockBroken(World world, BlockPos pos) {
+    if (world.isRemote || !CsmServerThread.isServerThread(world)) {
+      return;
+    }
+    TileEntityHvacThermostatBase thermostat = HvacLinks.thermostatAt(world, pos);
+    if (thermostat != null) {
+      thermostat.releaseDevices();
+    }
+  }
+
   // endregion
 
   // region Vents
 
+  /**
+   * Links a vent, which then belongs to this thermostat and no other. One already listed whose own
+   * link is gone or is to another thermostat is linked again.
+   *
+   * @return whether the link was made or repaired; {@code false} if the vent is too far away or
+   *     its link was already whole
+   */
   public boolean linkVent(BlockPos ventPos, int maxDistance) {
-    if (linkedVents.contains(ventPos)) {
-      return false;
-    }
+    boolean listed = linkedVents.contains(ventPos);
     if (world != null) {
       TileEntity te = world.getTileEntity(ventPos);
       if (!(te instanceof TileEntityHvacVentRelay)) {
@@ -208,7 +277,14 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
       if (pos.getDistance(ventPos.getX(), ventPos.getY(), ventPos.getZ()) > maxDistance) {
         return false;
       }
-      ((TileEntityHvacVentRelay) te).setLinkedThermostat(pos, maxDistance);
+      TileEntityHvacVentRelay vent = (TileEntityHvacVentRelay) te;
+      if (listed && pos.equals(vent.getOwnerPos())) {
+        return false;
+      }
+      HvacLinks.take(world, pos, ventPos, vent);
+    }
+    if (listed) {
+      return world != null;
     }
     linkedVents.add(ventPos.toImmutable());
     if (world != null && !world.isRemote) {
@@ -220,12 +296,7 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   public boolean unlinkVent(BlockPos ventPos) {
     boolean removed = linkedVents.remove(ventPos);
     if (removed && world != null && !world.isRemote) {
-      if (world.isBlockLoaded(ventPos)) {
-        TileEntity te = world.getTileEntity(ventPos);
-        if (te instanceof TileEntityHvacVentRelay) {
-          ((TileEntityHvacVentRelay) te).clearLink();
-        }
-      }
+      HvacLinks.release(world, pos, ventPos);
       markDirtySync(world, pos, true);
     }
     return removed;
@@ -236,7 +307,7 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   }
 
   public int getLinkedVentCount() {
-    return linkedVents.size();
+    return world != null && world.isRemote ? syncedVents : linkedVents.size();
   }
 
   /** Farthest a vent may be linked from this thermostat. */
@@ -245,6 +316,18 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
   // endregion
 
   // region NBT
+
+  /**
+   * What clients are sent: how many vents are linked instead of where each one is. A large
+   * system's lists would otherwise go out with every change of its reading.
+   */
+  @Override
+  public NBTTagCompound getUpdateTag() {
+    NBTTagCompound tag = super.getUpdateTag();
+    tag.removeTag(NBT_LINKED_VENTS);
+    tag.setInteger(NBT_VENT_COUNT, linkedVents.size());
+    return tag;
+  }
 
   @Override
   public void readNBT(NBTTagCompound compound) {
@@ -273,6 +356,7 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
       temperatureKnown = true;
     }
     readPosList(compound, NBT_LINKED_VENTS, LEGACY_NBT_LINKED_VENTS, linkedVents);
+    syncedVents = compound.getInteger(NBT_VENT_COUNT);
 
     // Strip long-form and retired keys so the next save writes only the current set.
     compound.removeTag(LEGACY_NBT_TARGET_TEMP_LOW);
@@ -367,8 +451,11 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
     return targetTempLow;
   }
 
-  public void setTargetTempLow(int targetTempLow) {
-    this.targetTempLow = targetTempLow;
+  /** Sets both setpoints and the switch, syncing once. On a client it only shows them. */
+  public void setConfig(int low, int high, int switchMode) {
+    targetTempLow = low;
+    targetTempHigh = high;
+    this.switchMode = Math.max(0, Math.min(HvacStatus.SWITCH_OFF, switchMode));
     if (world != null && !world.isRemote) {
       markDirtySync(world, pos, true);
     }
@@ -384,20 +471,6 @@ public abstract class TileEntityHvacThermostatBase extends AbstractTileEntity
     return switchMode;
   }
 
-  /** Sets the switch (Auto, Heat, Cool, Off); the control loop takes it up on its next step. */
-  public void setSwitchMode(int switchMode) {
-    this.switchMode = Math.max(0, Math.min(HvacStatus.SWITCH_OFF, switchMode));
-    if (world != null && !world.isRemote) {
-      markDirtySync(world, pos, true);
-    }
-  }
-
-  public void setTargetTempHigh(int targetTempHigh) {
-    this.targetTempHigh = targetTempHigh;
-    if (world != null && !world.isRemote) {
-      markDirtySync(world, pos, true);
-    }
-  }
 
   @Override
   public float getCurrentTemperature() {

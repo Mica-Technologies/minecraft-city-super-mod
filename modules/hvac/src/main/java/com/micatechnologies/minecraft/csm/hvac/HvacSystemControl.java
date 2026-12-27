@@ -208,7 +208,11 @@ final class HvacSystemControl {
         TileEntity te = world.getTileEntity(a.pos);
         if (te instanceof TileEntityHvacHeater
             && ((TileEntityHvacHeater) te).claimStep != w.stepId) {
-          runStandalone(w, (TileEntityHvacHeater) te, a);
+          if (standsAlone(world, (TileEntityHvacHeater) te)) {
+            runStandalone(w, (TileEntityHvacHeater) te, a);
+          } else {
+            freeze(a);
+          }
         }
       } else if (a.kind == ThermalAnchor.ZONE) {
         TileEntity te = world.getTileEntity(a.pos);
@@ -234,6 +238,23 @@ final class HvacSystemControl {
   }
 
   // region Standalone units
+
+  /**
+   * Whether a unit no system ran this step is on its own. One whose thermostat is only unloaded is
+   * not: it stays as it is until the thermostat is back. One whose thermostat is gone, or no longer
+   * lists it, forgets it here.
+   */
+  private static boolean standsAlone(World world, TileEntityHvacHeater unit) {
+    BlockPos owner = unit.getOwnerPos();
+    if (owner == null) {
+      return true;
+    }
+    if (!world.isBlockLoaded(owner) || HvacLinks.lists(world, owner, unit.getPos())) {
+      return false;
+    }
+    unit.setOwnerPos(null);
+    return true;
+  }
 
   /** An unlinked, powered unit holds its own room like a space heater or window unit. */
   private static void runStandalone(HvacThermalWorld w, TileEntityHvacHeater unit,
@@ -351,9 +372,6 @@ final class HvacSystemControl {
     for (TileEntityHvacZoneThermostat zone : zoneLinks.found) {
       BlockPos zp = zone.getPos();
       zone.lastRunStep = w.stepId;
-      if (!primary.getPos().equals(zone.getLinkedPrimaryPos())) {
-        zone.setLinkedPrimaryPos(primary.getPos());
-      }
       zones.add(new Zone(zone, w.anchor(zp)));
     }
 
@@ -708,12 +726,14 @@ final class HvacSystemControl {
     boolean dropped;
   }
 
-  private static <T> Links<T> links(World world, TileEntityHvacThermostatBase owner,
-      List<BlockPos> linked, Class<T> type) {
+  /** A thermostat's own devices of one kind: see {@link #resolveLinks} and {@link HvacLinks}. */
+  private static <T extends TileEntity & IHvacLinkedDevice> Links<T> links(World world,
+      TileEntityHvacThermostatBase owner, List<BlockPos> linked, Class<T> type) {
     Links<T> out = resolveLinks(linked, world::isBlockLoaded, world::getTileEntity, type);
     if (out.dropped) {
       owner.markDirty();
     }
+    HvacLinks.keepOwn(world, owner, linked, out.found);
     return out;
   }
 
@@ -808,27 +828,39 @@ final class HvacSystemControl {
 
   /**
    * Picks the system's mode for this step. Staying put is always preferred; reversing needs a
-   * minute of nothing to do in the current mode, or five minutes of the other mode wanting more.
+   * minute of nothing to do in the current mode, or the other mode wanting more for five minutes
+   * together. After a load both waits start again.
    */
-  private static int chooseMode(TileEntityHvacThermostat primary, float heatWant, float coolWant,
+  static int chooseMode(TileEntityHvacThermostat primary, float heatWant, float coolWant,
       long now) {
     boolean wantH = heatWant > DEMAND_EPS;
     boolean wantC = coolWant > DEMAND_EPS;
     int mode = primary.systemMode;
     int next = mode;
+    if (primary.systemModeSince < 0) {
+      primary.systemModeSince = now;
+    }
     long dwell = now - primary.systemModeSince;
+    boolean otherWantsMore = mode == HvacStatus.MODE_HEATING ? wantC && coolWant > heatWant
+        : mode == HvacStatus.MODE_COOLING && wantH && heatWant > coolWant;
+    if (!otherWantsMore) {
+      primary.otherModeSince = -1;
+    } else if (primary.otherModeSince < 0) {
+      primary.otherModeSince = now;
+    }
+    boolean force = otherWantsMore && now - primary.otherModeSince >= FORCE_CHANGEOVER_TICKS;
     switch (mode) {
       case HvacStatus.MODE_HEATING:
         if (!wantH) {
           next = HvacStatus.MODE_IDLE;
-        } else if (wantC && coolWant > heatWant && dwell >= FORCE_CHANGEOVER_TICKS) {
+        } else if (force) {
           next = HvacStatus.MODE_COOLING;
         }
         break;
       case HvacStatus.MODE_COOLING:
         if (!wantC) {
           next = HvacStatus.MODE_IDLE;
-        } else if (wantH && heatWant > coolWant && dwell >= FORCE_CHANGEOVER_TICKS) {
+        } else if (force) {
           next = HvacStatus.MODE_HEATING;
         }
         break;
@@ -846,6 +878,7 @@ final class HvacSystemControl {
     if (next != mode) {
       primary.systemMode = next;
       primary.systemModeSince = now;
+      primary.otherModeSince = -1;
       if (next != HvacStatus.MODE_IDLE) {
         primary.lastActiveMode = next;
       }
@@ -884,6 +917,9 @@ final class HvacSystemControl {
         if (te instanceof TileEntityHvacHeater
             && ((TileEntityHvacHeater) te).claimStep != w.stepId) {
           TileEntityHvacHeater unit = (TileEntityHvacHeater) te;
+          if (!standsAlone(world, unit)) {
+            continue;
+          }
           float outdoor = CsmEnvironment.getBaselineTemperatureAt(world, a.pos);
           boolean wanted = standaloneWanted(unit, outdoor);
           unit.applyOutput(wanted && unit.hasPower() && !unit.isDuctedOnly()
@@ -916,9 +952,6 @@ final class HvacSystemControl {
         primary.getLinkedZones(), TileEntityHvacZoneThermostat.class);
     for (TileEntityHvacZoneThermostat zone : zoneLinks.found) {
       zone.lastRunStep = w.stepId;
-      if (!primary.getPos().equals(zone.getLinkedPrimaryPos())) {
-        zone.setLinkedPrimaryPos(primary.getPos());
-      }
       zones.add(zone);
     }
     List<TileEntityHvacHeater> units = new ArrayList<>();

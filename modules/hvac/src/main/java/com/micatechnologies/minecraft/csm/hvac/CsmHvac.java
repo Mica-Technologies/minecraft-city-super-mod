@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmProxy;
 import com.micatechnologies.minecraft.csm.codeutils.CsmEnvironment;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
 import com.micatechnologies.minecraft.csm.codeutils.gui.CsmGuiRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -86,6 +87,7 @@ public class CsmHvac {
     // answer is the biome baseline, which is what the simulation returns anywhere outside a room
     // it knows, so installing or removing this module only changes readings indoors.
     HvacThermal.register();
+    CsmLifecycleHooks.onPlayerLoggedOut(HvacHudPacket::forget);
     CsmEnvironment.setTemperatureProvider(HvacThermal::temperatureAt);
     proxy.preInit(event);
   }

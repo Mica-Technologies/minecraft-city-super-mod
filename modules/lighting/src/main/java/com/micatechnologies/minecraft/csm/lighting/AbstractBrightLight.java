@@ -13,6 +13,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
@@ -110,6 +111,20 @@ public abstract class AbstractBrightLight extends AbstractBlockRotatableNSEW imp
   @Override
   public BlockRenderLayer getBlockRenderLayer() {
     return BlockRenderLayer.CUTOUT_MIPPED;
+  }
+
+  /** Placed beside live redstone a light comes on at once, not when a neighbour next changes. */
+  @Override
+  @Nonnull
+  public IBlockState getStateForPlacement(World worldIn, BlockPos pos, EnumFacing facing,
+      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
+    return powered(super.getStateForPlacement(worldIn, pos, facing, hitX, hitY, hitZ, meta,
+        placer), worldIn, pos);
+  }
+
+  /** {@code state} as redstone at {@code pos} has it: automatic, on if powered. */
+  protected static IBlockState powered(IBlockState state, World world, BlockPos pos) {
+    return state.withProperty(STATE, world.isBlockPowered(pos) ? STATE_RS_ON : STATE_RS_OFF);
   }
 
   @Override
@@ -289,8 +304,10 @@ public abstract class AbstractBrightLight extends AbstractBlockRotatableNSEW imp
   @Override
   public void breakBlock(World p_breakBlock_1_, BlockPos p_breakBlock_2_,
       IBlockState p_breakBlock_3_) {
-    // Cleanup existing light block (if present)
-    handleAirLightBlock(false, p_breakBlock_1_, p_breakBlock_2_, p_breakBlock_3_);
+    // Remove the light-up air it placed; an unlit light has none, and any below is another's
+    if (isLit(p_breakBlock_3_)) {
+      handleAirLightBlock(false, p_breakBlock_1_, p_breakBlock_2_, p_breakBlock_3_);
+    }
 
     super.breakBlock(p_breakBlock_1_, p_breakBlock_2_, p_breakBlock_3_);
   }

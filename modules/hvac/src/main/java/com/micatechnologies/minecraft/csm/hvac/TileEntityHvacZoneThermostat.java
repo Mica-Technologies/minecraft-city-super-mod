@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -12,7 +13,8 @@ import net.minecraft.util.math.BlockPos;
  * @author Mica Technologies
  * @since 2026.4
  */
-public class TileEntityHvacZoneThermostat extends TileEntityHvacThermostatBase {
+public class TileEntityHvacZoneThermostat extends TileEntityHvacThermostatBase
+    implements IHvacLinkedDevice {
 
   static final String NBT_LINKED_PRIMARY = "lP";
   static final String LEGACY_NBT_LINKED_PRIMARY = "linkedPrimary";
@@ -36,6 +38,17 @@ public class TileEntityHvacZoneThermostat extends TileEntityHvacThermostatBase {
     if (world != null && !world.isRemote) {
       markDirtySync(world, pos, true);
     }
+  }
+
+  @Nullable
+  @Override
+  public BlockPos getOwnerPos() {
+    return linkedPrimaryPos;
+  }
+
+  @Override
+  public void setOwnerPos(@Nullable BlockPos owner) {
+    setLinkedPrimaryPos(owner);
   }
 
   public boolean hasLinkedPrimary() {

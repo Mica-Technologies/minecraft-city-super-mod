@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.hvac;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import java.util.List;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
@@ -26,12 +27,19 @@ import net.minecraft.world.World;
  *   <li><b>Sneak+click</b> thermostat, zone, or vent — Clear all links</li>
  * </ul>
  *
+ * <p>Each player has a selection of their own. A device belongs to one thermostat: linking it to
+ * another moves it.</p>
+ *
  * @author Mica Technologies
  * @since 2026.4
  */
 public class ItemHvacLinker extends AbstractItem {
 
-  private BlockPos thermostatPos = null;
+  /** Farthest a new unit, fan or zone link reaches, in blocks. Vents have a shorter limit. */
+  private static final int MAX_LINK_DISTANCE = 512;
+
+  /** The thermostat each player is linking to. */
+  private final CsmLinkerSelection selection = new CsmLinkerSelection();
 
   public ItemHvacLinker() {
     super(0, 1);
@@ -64,13 +72,20 @@ public class ItemHvacLinker extends AbstractItem {
       }
     }
 
+    if (worldIn.isRemote) {
+      // The server does the linking and says what it did.
+      return isLinkable(te) ? EnumActionResult.SUCCESS : EnumActionResult.FAIL;
+    }
+
     // === Sneak+click: clear links ===
     if (player.isSneaking()) {
       if (te instanceof TileEntityHvacVentRelay) {
-        ((TileEntityHvacVentRelay) te).clearLink();
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString("\u00A7aVent relay link cleared"));
+        TileEntityHvacVentRelay vent = (TileEntityHvacVentRelay) te;
+        TileEntityHvacThermostatBase owner = HvacLinks.thermostatAt(worldIn, vent.getOwnerPos());
+        if (owner == null || !owner.unlinkVent(pos)) {
+          vent.clearLink();
         }
+        say(player, "\u00A7aVent relay link cleared");
         return EnumActionResult.SUCCESS;
       }
       if (te instanceof TileEntityHvacZoneThermostat) {
@@ -82,16 +97,13 @@ public class ItemHvacLinker extends AbstractItem {
         // Unlink from primary
         BlockPos primaryPos = zone.getLinkedPrimaryPos();
         if (primaryPos != null) {
-          TileEntity primaryTe = worldIn.getTileEntity(primaryPos);
-          if (primaryTe instanceof TileEntityHvacThermostat) {
-            ((TileEntityHvacThermostat) primaryTe).unlinkZone(pos);
+          TileEntityHvacThermostatBase primary = HvacLinks.thermostatAt(worldIn, primaryPos);
+          if (primary instanceof TileEntityHvacThermostat) {
+            ((TileEntityHvacThermostat) primary).unlinkZone(pos);
           }
           zone.setLinkedPrimaryPos(null);
         }
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "\u00A7aCleared " + ventCount + " vent(s) and unlinked from primary"));
-        }
+        say(player, "\u00A7aCleared " + ventCount + " vent(s) and unlinked from primary");
         return EnumActionResult.SUCCESS;
       }
       if (te instanceof TileEntityHvacThermostat) {
@@ -112,195 +124,131 @@ public class ItemHvacLinker extends AbstractItem {
         for (BlockPos zonePos : new java.util.ArrayList<>(thermostat.getLinkedZones())) {
           thermostat.unlinkZone(zonePos);
         }
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "\u00A7aCleared " + unitCount + " unit(s), " + ventCount + " vent(s), "
-                  + fanCount + " exhaust fan(s) and " + zoneCount + " zone(s)"));
-        }
+        say(player, "\u00A7aCleared " + unitCount + " unit(s), " + ventCount + " vent(s), "
+            + fanCount + " exhaust fan(s) and " + zoneCount + " zone(s)");
         return EnumActionResult.SUCCESS;
       }
     }
 
     // === Click primary thermostat: select as linking source ===
     if (te instanceof TileEntityHvacThermostat) {
-      thermostatPos = pos;
-      if (!worldIn.isRemote) {
-        TileEntityHvacThermostat t = (TileEntityHvacThermostat) te;
-        player.sendMessage(new TextComponentString(
-            "\u00A7bSelected thermostat (" + t.getLinkedUnitCount() + " units, "
-                + t.getLinkedVentCount() + " vents, " + t.getLinkedZoneCount()
-                + " zones). Click a heater/cooler, vent relay, or zone thermostat."));
-      }
+      selection.select(player, pos);
+      TileEntityHvacThermostat t = (TileEntityHvacThermostat) te;
+      say(player, "\u00A7bSelected thermostat (" + t.getLinkedUnitCount() + " units, "
+          + t.getLinkedVentCount() + " vents, " + t.getLinkedZoneCount()
+          + " zones). Click a heater/cooler, vent relay, or zone thermostat.");
       return EnumActionResult.SUCCESS;
     }
+
+    BlockPos selected = selection.get(player);
+    TileEntityHvacThermostatBase thermostat = HvacLinks.thermostatAt(worldIn, selected);
 
     // === Click zone thermostat ===
     if (te instanceof TileEntityHvacZoneThermostat) {
       TileEntityHvacZoneThermostat zone = (TileEntityHvacZoneThermostat) te;
 
       // If we have a primary thermostat selected, try to link the zone to it
-      if (thermostatPos != null) {
-        TileEntity selectedTe = worldIn.getTileEntity(thermostatPos);
-        if (selectedTe instanceof TileEntityHvacThermostat) {
-          TileEntityHvacThermostat primary = (TileEntityHvacThermostat) selectedTe;
-          boolean success = primary.linkZone(pos);
-          if (success) {
-            zone.setLinkedPrimaryPos(thermostatPos);
-            if (!worldIn.isRemote) {
-              player.sendMessage(new TextComponentString(
-                  "\u00A7aLinked zone to primary thermostat ("
-                      + primary.getLinkedZoneCount() + " total zones). "
-                      + "Click zone again to link vents to it."));
-            }
-            return EnumActionResult.SUCCESS;
-          }
-          // Already linked to this primary. Repair the back-link if the zone was
-          // replaced and its new TE doesn't know its primary yet.
-          if (!thermostatPos.equals(zone.getLinkedPrimaryPos())) {
-            zone.setLinkedPrimaryPos(thermostatPos);
-          }
-          // Fall through to select the zone as the vent-linking source.
+      if (thermostat instanceof TileEntityHvacThermostat) {
+        TileEntityHvacThermostat primary = (TileEntityHvacThermostat) thermostat;
+        if (!primary.getLinkedZones().contains(pos) && tooFar(player, selected, pos)) {
+          return EnumActionResult.FAIL;
         }
+        if (primary.linkZone(pos)) {
+          say(player, "\u00A7aLinked zone to primary thermostat ("
+              + primary.getLinkedZoneCount() + " total zones). "
+              + "Click zone again to link vents to it.");
+          return EnumActionResult.SUCCESS;
+        }
+        // Already linked to this primary: select the zone as the vent-linking source.
       }
 
       // Select the zone thermostat as the linking source (for vent linking)
-      thermostatPos = pos;
-      if (!worldIn.isRemote) {
-        player.sendMessage(new TextComponentString(
-            "\u00A7bSelected zone thermostat (" + zone.getLinkedVentCount()
-                + " vents). Click vent relays to link them to this zone."));
-      }
+      selection.select(player, pos);
+      say(player, "\u00A7bSelected zone thermostat (" + zone.getLinkedVentCount()
+          + " vents). Click vent relays to link them to this zone.");
       return EnumActionResult.SUCCESS;
     }
 
-    // === Click exhaust fan: link to primary thermostat (#314) ===
-    if (te instanceof TileEntityHvacExhaustFan) {
-      TileEntity thermostatTe = thermostatPos == null ? null
-          : worldIn.getTileEntity(thermostatPos);
-      if (!(thermostatTe instanceof TileEntityHvacThermostat)) {
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(thermostatTe instanceof
-              TileEntityHvacZoneThermostat
-              ? "\u00A7cExhaust fans link to a primary thermostat, not a zone."
-              : "\u00A7eClick a primary thermostat first to start linking."));
-        }
-        return EnumActionResult.FAIL;
-      }
-      TileEntityHvacThermostat thermostat = (TileEntityHvacThermostat) thermostatTe;
-      boolean success = thermostat.linkExhaustFan(pos);
-      if (!worldIn.isRemote) {
-        player.sendMessage(new TextComponentString(success
-            ? "\u00A7aLinked exhaust fan to thermostat (" + thermostat.getLinkedExhaustFanCount()
-                + " total). It draws air out through the system's exhaust grilles."
-            : "\u00A7cExhaust fan already linked to this thermostat"));
-      }
-      return EnumActionResult.SUCCESS;
+    // === Clicked something else ===
+    if (!isLinkable(te)) {
+      say(player, selected != null
+          ? "\u00A7eClick a heater/cooler, vent relay, or zone thermostat to link."
+          : "\u00A7eClick a thermostat to start linking.");
+      return EnumActionResult.FAIL;
     }
 
-    // === Click heater/cooler: link to primary thermostat ===
-    if (te instanceof TileEntityHvacHeater) {
-      if (thermostatPos == null) {
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "\u00A7eClick a thermostat first to start linking."));
-        }
-        return EnumActionResult.FAIL;
-      }
-      TileEntity thermostatTe = worldIn.getTileEntity(thermostatPos);
-      if (!(thermostatTe instanceof TileEntityHvacThermostat)) {
-        if (!worldIn.isRemote) {
-          if (thermostatTe instanceof TileEntityHvacZoneThermostat) {
-            player.sendMessage(new TextComponentString(
-                "\u00A7cZone thermostats cannot link directly to units. Select a primary thermostat."));
-          } else {
-            player.sendMessage(new TextComponentString(
-                "\u00A7cThermostat no longer exists. Click a thermostat first."));
-          }
-        }
-        thermostatPos = null;
-        return EnumActionResult.FAIL;
-      }
-      TileEntityHvacThermostat thermostat = (TileEntityHvacThermostat) thermostatTe;
-      boolean success = thermostat.linkUnit(pos);
-      if (!worldIn.isRemote) {
-        if (success) {
-          player.sendMessage(new TextComponentString(
-              "\u00A7aLinked unit to thermostat (" + thermostat.getLinkedUnitCount()
-                  + " total units)"));
-        } else {
-          player.sendMessage(new TextComponentString(
-              "\u00A7cUnit already linked to this thermostat"));
-        }
-      }
-      return EnumActionResult.SUCCESS;
+    // === A unit, fan or vent: link to the selected thermostat ===
+    if (selected == null) {
+      say(player, "\u00A7eClick a thermostat first to start linking.");
+      return EnumActionResult.FAIL;
+    }
+    if (!worldIn.isBlockLoaded(selected)) {
+      say(player, "\u00A7cThe selected thermostat is too far away to link to. Click a nearer one.");
+      return EnumActionResult.FAIL;
+    }
+    if (thermostat == null) {
+      selection.clear(player);
+      say(player, "\u00A7cThermostat no longer exists. Click a thermostat first.");
+      return EnumActionResult.FAIL;
     }
 
     // === Click vent relay: link to thermostat (primary or zone) ===
     if (te instanceof TileEntityHvacVentRelay) {
-      if (thermostatPos == null) {
-        if (!worldIn.isRemote) {
-          player.sendMessage(new TextComponentString(
-              "\u00A7eClick a thermostat first to start linking."));
-        }
-        return EnumActionResult.FAIL;
+      int maxDist = thermostat.getMaxVentLinkDistance();
+      if (thermostat.linkVent(pos, maxDist)) {
+        say(player, "\u00A7aLinked vent to "
+            + (thermostat instanceof TileEntityHvacZoneThermostat ? "zone thermostat ("
+            : "thermostat (") + thermostat.getLinkedVentCount() + " total vents)");
+      } else {
+        say(player, "\u00A7cVent too far or already linked (max " + maxDist + " blocks)");
       }
-      TileEntity thermostatTe = worldIn.getTileEntity(thermostatPos);
+      return EnumActionResult.SUCCESS;
+    }
 
-      // Link to primary thermostat
-      if (thermostatTe instanceof TileEntityHvacThermostat) {
-        TileEntityHvacThermostat thermostat = (TileEntityHvacThermostat) thermostatTe;
-        int maxDist = thermostat.getMaxVentLinkDistance();
-        boolean success = thermostat.linkVent(pos, maxDist);
-        if (!worldIn.isRemote) {
-          if (success) {
-            player.sendMessage(new TextComponentString(
-                "\u00A7aLinked vent to thermostat (" + thermostat.getLinkedVentCount()
-                    + " total vents)"));
-          } else {
-            player.sendMessage(new TextComponentString(
-                "\u00A7cVent too far or already linked (max " + maxDist + " blocks)"));
-          }
-        }
-        return EnumActionResult.SUCCESS;
-      }
-
-      // Link to zone thermostat
-      if (thermostatTe instanceof TileEntityHvacZoneThermostat) {
-        TileEntityHvacZoneThermostat zone = (TileEntityHvacZoneThermostat) thermostatTe;
-        int maxDist = zone.getMaxVentLinkDistance();
-        boolean success = zone.linkVent(pos, maxDist);
-        if (!worldIn.isRemote) {
-          if (success) {
-            player.sendMessage(new TextComponentString(
-                "\u00A7aLinked vent to zone thermostat (" + zone.getLinkedVentCount()
-                    + " total vents)"));
-          } else {
-            player.sendMessage(new TextComponentString(
-                "\u00A7cVent too far or already linked (max " + maxDist + " blocks)"));
-          }
-        }
-        return EnumActionResult.SUCCESS;
-      }
-
-      if (!worldIn.isRemote) {
-        player.sendMessage(new TextComponentString(
-            "\u00A7cThermostat no longer exists. Click a thermostat first."));
-      }
-      thermostatPos = null;
+    if (!(thermostat instanceof TileEntityHvacThermostat)) {
+      say(player, te instanceof TileEntityHvacExhaustFan
+          ? "\u00A7cExhaust fans link to a primary thermostat, not a zone."
+          : "\u00A7cZone thermostats cannot link directly to units. Select a primary thermostat.");
+      return EnumActionResult.FAIL;
+    }
+    TileEntityHvacThermostat primary = (TileEntityHvacThermostat) thermostat;
+    if (!primary.lists(pos) && tooFar(player, selected, pos)) {
       return EnumActionResult.FAIL;
     }
 
-    // === Clicked something else ===
-    if (!worldIn.isRemote) {
-      if (thermostatPos != null) {
-        player.sendMessage(new TextComponentString(
-            "\u00A7eClick a heater/cooler, vent relay, or zone thermostat to link."));
-      } else {
-        player.sendMessage(new TextComponentString(
-            "\u00A7eClick a thermostat to start linking."));
-      }
+    // === Click exhaust fan: link to primary thermostat (#314) ===
+    if (te instanceof TileEntityHvacExhaustFan) {
+      say(player, primary.linkExhaustFan(pos)
+          ? "\u00A7aLinked exhaust fan to thermostat (" + primary.getLinkedExhaustFanCount()
+              + " total). It draws air out through the system's exhaust grilles."
+          : "\u00A7cExhaust fan already linked to this thermostat");
+      return EnumActionResult.SUCCESS;
     }
-    return EnumActionResult.FAIL;
+
+    // === Click heater/cooler: link to primary thermostat ===
+    say(player, primary.linkUnit(pos)
+        ? "\u00A7aLinked unit to thermostat (" + primary.getLinkedUnitCount() + " total units)"
+        : "\u00A7cUnit already linked to this thermostat");
+    return EnumActionResult.SUCCESS;
+  }
+
+  /** Whether the tool does anything with this block. */
+  private static boolean isLinkable(TileEntity te) {
+    return te instanceof TileEntityHvacThermostatBase || te instanceof IHvacLinkedDevice;
+  }
+
+  /** Whether a new link would be too long, telling the player if so. */
+  private static boolean tooFar(EntityPlayer player, BlockPos thermostat, BlockPos device) {
+    if (thermostat.distanceSq(device) <= (double) MAX_LINK_DISTANCE * MAX_LINK_DISTANCE) {
+      return false;
+    }
+    say(player, "\u00A7cToo far from the selected thermostat (max " + MAX_LINK_DISTANCE
+        + " blocks)");
+    return true;
+  }
+
+  private static void say(EntityPlayer player, String text) {
+    player.sendMessage(new TextComponentString(text));
   }
 
   @Override

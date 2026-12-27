@@ -25,6 +25,9 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   static final String LEGACY_NBT_LINKED_ZONES = "linkedZones";
   static final String NBT_SYSTEM_MODE = "sM";
   static final String NBT_LINKED_EXHAUST_FANS = "lX";
+  static final String NBT_LAST_ACTIVE_MODE = "sA";
+  /** How many zones are linked; in update tags only. */
+  static final String NBT_ZONE_COUNT = "nZ";
 
   /** Positions of linked heaters/coolers. */
   private final List<BlockPos> linkedUnits = new ArrayList<>();
@@ -38,11 +41,20 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   /** What the system is doing: {@link HvacStatus} mode. Saved, so a reload does not flap it. */
   int systemMode = HvacStatus.MODE_IDLE;
 
-  /** World tick the system entered {@link #systemMode}. */
-  transient long systemModeSince;
+  /**
+   * World tick the system entered {@link #systemMode}, or -1 before its first step since loading,
+   * which counts from then.
+   */
+  transient long systemModeSince = -1;
 
-  /** The last non-idle mode, so the system does not reverse without a pause. */
+  /** World tick since when the other mode has wanted more than the current one, or -1. */
+  transient long otherModeSince = -1;
+
+  /** The last non-idle mode, so the system does not reverse without a pause. Saved. */
   int lastActiveMode = HvacStatus.MODE_IDLE;
+
+  /** On the client: the number of linked zones the server last sent. */
+  private int syncedZones;
 
   @Override
   protected int anchorKind() {
@@ -55,8 +67,12 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
     if (linkedUnits.contains(unitPos)) {
       return false;
     }
-    if (world != null && !(world.getTileEntity(unitPos) instanceof TileEntityHvacHeater)) {
-      return false;
+    if (world != null) {
+      TileEntity te = world.getTileEntity(unitPos);
+      if (!(te instanceof TileEntityHvacHeater)) {
+        return false;
+      }
+      HvacLinks.take(world, pos, unitPos, (TileEntityHvacHeater) te);
     }
     linkedUnits.add(unitPos.toImmutable());
     if (world != null && !world.isRemote) {
@@ -68,13 +84,17 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   public boolean unlinkUnit(BlockPos unitPos) {
     boolean removed = linkedUnits.remove(unitPos);
     if (removed && world != null && !world.isRemote) {
-      TileEntity te = world.isBlockLoaded(unitPos) ? world.getTileEntity(unitPos) : null;
-      if (te instanceof TileEntityHvacHeater) {
-        ((TileEntityHvacHeater) te).applyOutput(0.0f);
-      }
+      releaseUnit(unitPos);
       markDirtySync(world, pos, true);
     }
     return removed;
+  }
+
+  private void releaseUnit(BlockPos unitPos) {
+    IHvacLinkedDevice unit = HvacLinks.release(world, pos, unitPos);
+    if (unit instanceof TileEntityHvacHeater) {
+      ((TileEntityHvacHeater) unit).applyOutput(0.0f);
+    }
   }
 
   public List<BlockPos> getLinkedUnits() {
@@ -116,8 +136,12 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
     if (linkedExhaustFans.contains(fanPos)) {
       return false;
     }
-    if (world != null && !(world.getTileEntity(fanPos) instanceof TileEntityHvacExhaustFan)) {
-      return false;
+    if (world != null) {
+      TileEntity te = world.getTileEntity(fanPos);
+      if (!(te instanceof TileEntityHvacExhaustFan)) {
+        return false;
+      }
+      HvacLinks.take(world, pos, fanPos, (TileEntityHvacExhaustFan) te);
     }
     linkedExhaustFans.add(fanPos.toImmutable());
     if (world != null && !world.isRemote) {
@@ -129,13 +153,17 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   public boolean unlinkExhaustFan(BlockPos fanPos) {
     boolean removed = linkedExhaustFans.remove(fanPos);
     if (removed && world != null && !world.isRemote) {
-      TileEntity te = world.isBlockLoaded(fanPos) ? world.getTileEntity(fanPos) : null;
-      if (te instanceof TileEntityHvacExhaustFan) {
-        ((TileEntityHvacExhaustFan) te).applyExhaust(0.0f);
-      }
+      releaseExhaustFan(fanPos);
       markDirtySync(world, pos, true);
     }
     return removed;
+  }
+
+  private void releaseExhaustFan(BlockPos fanPos) {
+    IHvacLinkedDevice fan = HvacLinks.release(world, pos, fanPos);
+    if (fan instanceof TileEntityHvacExhaustFan) {
+      ((TileEntityHvacExhaustFan) fan).applyExhaust(0.0f);
+    }
   }
 
   public List<BlockPos> getLinkedExhaustFans() {
@@ -150,12 +178,23 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
 
   // region Zones
 
+  /**
+   * Links a zone thermostat, which then has this primary and no other.
+   *
+   * @return whether the link was made or repaired; {@code false} if it was already whole
+   */
   public boolean linkZone(BlockPos zonePos) {
-    if (linkedZones.contains(zonePos)) {
-      return false;
+    boolean listed = linkedZones.contains(zonePos);
+    if (world != null) {
+      TileEntity te = world.getTileEntity(zonePos);
+      if (!(te instanceof TileEntityHvacZoneThermostat)
+          || listed && pos.equals(((TileEntityHvacZoneThermostat) te).getOwnerPos())) {
+        return false;
+      }
+      HvacLinks.take(world, pos, zonePos, (TileEntityHvacZoneThermostat) te);
     }
-    if (world != null && !(world.getTileEntity(zonePos) instanceof TileEntityHvacZoneThermostat)) {
-      return false;
+    if (listed) {
+      return world != null;
     }
     linkedZones.add(zonePos.toImmutable());
     if (world != null && !world.isRemote) {
@@ -167,12 +206,7 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   public boolean unlinkZone(BlockPos zonePos) {
     boolean removed = linkedZones.remove(zonePos);
     if (removed && world != null && !world.isRemote) {
-      if (world.isBlockLoaded(zonePos)) {
-        TileEntity te = world.getTileEntity(zonePos);
-        if (te instanceof TileEntityHvacZoneThermostat) {
-          ((TileEntityHvacZoneThermostat) te).setLinkedPrimaryPos(null);
-        }
-      }
+      HvacLinks.release(world, pos, zonePos);
       markDirtySync(world, pos, true);
     }
     return removed;
@@ -183,7 +217,7 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   }
 
   public int getLinkedZoneCount() {
-    return linkedZones.size();
+    return world != null && world.isRemote ? syncedZones : linkedZones.size();
   }
 
   /** Units in the system, as last reported (synced, so it is right on the client too). */
@@ -193,13 +227,48 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
 
   // endregion
 
+  @Override
+  boolean lists(BlockPos devicePos) {
+    return super.lists(devicePos) || linkedUnits.contains(devicePos)
+        || linkedZones.contains(devicePos) || linkedExhaustFans.contains(devicePos);
+  }
+
+  @Override
+  boolean removeFromLists(BlockPos devicePos) {
+    return super.removeFromLists(devicePos) | linkedUnits.remove(devicePos)
+        | linkedZones.remove(devicePos) | linkedExhaustFans.remove(devicePos);
+  }
+
+  @Override
+  void releaseDevices() {
+    super.releaseDevices();
+    linkedUnits.forEach(this::releaseUnit);
+    linkedExhaustFans.forEach(this::releaseExhaustFan);
+    for (BlockPos zonePos : linkedZones) {
+      HvacLinks.release(world, pos, zonePos);
+    }
+  }
+
   // region NBT
+
+  /** The base's, with the number of zones; clients are told the number of units already. */
+  @Override
+  public NBTTagCompound getUpdateTag() {
+    NBTTagCompound tag = super.getUpdateTag();
+    tag.removeTag(NBT_LINKED_UNITS);
+    tag.removeTag(NBT_LINKED_ZONES);
+    tag.removeTag(NBT_LINKED_EXHAUST_FANS);
+    tag.setInteger(NBT_ZONE_COUNT, linkedZones.size());
+    return tag;
+  }
 
   @Override
   public void readNBT(NBTTagCompound compound) {
     super.readNBT(compound);
     systemMode = compound.getInteger(NBT_SYSTEM_MODE);
-    lastActiveMode = systemMode;
+    lastActiveMode = compound.hasKey(NBT_LAST_ACTIVE_MODE)
+        ? compound.getInteger(NBT_LAST_ACTIVE_MODE) : systemMode;
+    syncedZones = compound.getInteger(NBT_ZONE_COUNT);
     readPosList(compound, NBT_LINKED_UNITS, LEGACY_NBT_LINKED_UNITS, linkedUnits);
     readPosList(compound, NBT_LINKED_ZONES, LEGACY_NBT_LINKED_ZONES, linkedZones);
     readPosList(compound, NBT_LINKED_EXHAUST_FANS, NBT_LINKED_EXHAUST_FANS, linkedExhaustFans);
@@ -211,6 +280,9 @@ public class TileEntityHvacThermostat extends TileEntityHvacThermostatBase {
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
     super.writeNBT(compound);
     compound.setInteger(NBT_SYSTEM_MODE, systemMode);
+    if (lastActiveMode != HvacStatus.MODE_IDLE) {
+      compound.setInteger(NBT_LAST_ACTIVE_MODE, lastActiveMode);
+    }
     compound.setTag(NBT_LINKED_UNITS, writePosList(linkedUnits));
     compound.setTag(NBT_LINKED_ZONES, writePosList(linkedZones));
     if (!linkedExhaustFans.isEmpty()) {

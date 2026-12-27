@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.hvac;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 
@@ -17,7 +18,8 @@ import net.minecraft.util.math.BlockPos;
  * @author Mica Technologies
  * @since 2026.4
  */
-public class TileEntityHvacVentRelay extends AbstractTileEntity implements IHvacAnchorDevice {
+public class TileEntityHvacVentRelay extends AbstractTileEntity
+    implements IHvacAnchorDevice, IHvacLinkedDevice {
 
   private static final String NBT_HAS_LINK = "hasLink";
   private static final String NBT_LINK_X = "linkX";
@@ -111,6 +113,17 @@ public class TileEntityHvacVentRelay extends AbstractTileEntity implements IHvac
 
   public BlockPos getLinkedThermostatPos() {
     return linkedThermostatPos;
+  }
+
+  @Nullable
+  @Override
+  public BlockPos getOwnerPos() {
+    return linkedThermostatPos;
+  }
+
+  @Override
+  public void setOwnerPos(@Nullable BlockPos owner) {
+    setLinkedThermostat(owner, Integer.MAX_VALUE);
   }
 
   // endregion

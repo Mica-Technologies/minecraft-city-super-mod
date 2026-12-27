@@ -176,10 +176,8 @@ public class HvacThermostatGui extends GuiScreen {
 
     switch (button.id) {
       case BTN_SWITCH:
-        // Auto, Heat, Cool, Off, round again. Shown at once; the server's sync confirms it.
+        // Auto, Heat, Cool, Off, round again.
         switchMode = (switchMode + 1) % HvacStatus.SWITCH_NAMES.length;
-        thermostat.setSwitchMode(switchMode);
-        button.displayString = switchLabel();
         break;
       case BTN_LOW_MINUS:
         low = Math.max(0, low - TEMP_STEP);
@@ -200,6 +198,12 @@ public class HvacThermostatGui extends GuiScreen {
         return;
     }
 
+    // Shown at once; the server's sync confirms it. A second press before that sync must count
+    // from this one, not from the old setpoints.
+    thermostat.setConfig(low, high, switchMode);
+    if (button.id == BTN_SWITCH) {
+      button.displayString = switchLabel();
+    }
     CsmHvac.NETWORK.sendToServer(new HvacThermostatConfigPacket(blockPos, low, high,
         switchMode));
   }

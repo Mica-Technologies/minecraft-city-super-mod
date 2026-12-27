@@ -109,6 +109,12 @@ public class BlockHvacThermostat extends AbstractBlockRotatableNSEWUD
   }
 
   @Override
+  public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    TileEntityHvacThermostatBase.onBlockBroken(worldIn, pos);
+    super.breakBlock(worldIn, pos, state);
+  }
+
+  @Override
   public Class<? extends TileEntity> getTileEntityClass() {
     return TileEntityHvacThermostat.class;
   }

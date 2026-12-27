@@ -19,7 +19,7 @@ public class HvacThermostatConfigPacketHandler implements
   public IMessage onMessage(HvacThermostatConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World world = player.world;
@@ -28,10 +28,7 @@ public class HvacThermostatConfigPacketHandler implements
       if (te instanceof TileEntityHvacThermostatBase) {
         int low = Math.max(0, Math.min(115, message.getTargetTempLow()));
         int high = Math.max(low + 5, Math.min(120, message.getTargetTempHigh()));
-        TileEntityHvacThermostatBase thermostat = (TileEntityHvacThermostatBase) te;
-        thermostat.setTargetTempLow(low);
-        thermostat.setTargetTempHigh(high);
-        thermostat.setSwitchMode(message.getSwitchMode());
+        ((TileEntityHvacThermostatBase) te).setConfig(low, high, message.getSwitchMode());
       }
     });
     return null;
