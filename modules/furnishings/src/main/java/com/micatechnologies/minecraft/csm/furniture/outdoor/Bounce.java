@@ -45,9 +45,19 @@ public final class Bounce {
   /** How many ticks after a bounce a jump still builds on it. */
   private static final long JUMP_WINDOW = 3;
 
-  /** Per entity: {the speed of its last bounce, the world tick it was made}. */
-  private static final Map<Entity, double[]> LAST = Collections.synchronizedMap(
+  /**
+   * Per entity: {the speed of its last bounce, the world tick it was made}. One map for each
+   * side: entities are equal by their id, and in singleplayer both sides' copies of one entity
+   * are in this process with the same id, so in one map they would overwrite each other.
+   */
+  private static final Map<Entity, double[]> LAST_CLIENT = Collections.synchronizedMap(
       new WeakHashMap<>());
+  private static final Map<Entity, double[]> LAST_SERVER = Collections.synchronizedMap(
+      new WeakHashMap<>());
+
+  private static Map<Entity, double[]> last(World world) {
+    return world.isRemote ? LAST_CLIENT : LAST_SERVER;
+  }
 
   /** The jump handler; the module registers one on the event bus. */
   public Bounce() {
@@ -70,7 +80,7 @@ public final class Bounce {
       up *= 0.8;
     }
     entity.motionY = up;
-    LAST.put(entity, new double[]{up, world.getTotalWorldTime()});
+    last(world).put(entity, new double[]{up, world.getTotalWorldTime()});
   }
 
   /**
@@ -113,7 +123,7 @@ public final class Bounce {
       return;
     }
     double base = entity.motionY;
-    double[] last = LAST.get(entity);
+    double[] last = last(world).get(entity);
     if (last != null && world.getTotalWorldTime() - (long) last[1] <= JUMP_WINDOW) {
       base = Math.max(base, last[0]);
     }

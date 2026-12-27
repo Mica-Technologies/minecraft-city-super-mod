@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.market.pawn;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
@@ -13,7 +14,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 /**
  * A button on a pawn counter's screens. The server runs it on its own thread only if the player
  * can reach the counter and, for what acts on a screen's slots, still has that counter's screen
- * open; the resale switch is for {@value PawnPermissions#NODE_ADMIN} only.
+ * open; the resale switch is for {@value PawnPermissions#NODE_ADMIN} only, and where they may
+ * build. A purchase carries what the buyer's screen showed ({@link TradeOffer}), and is refused if
+ * that has changed since.
  *
  * @since 2026.10
  */
@@ -34,6 +37,8 @@ public class PawnActionPacket implements IMessage {
   private int action;
   private int slot;
   private boolean whole;
+  private int count;
+  private String offer = "";
 
   public PawnActionPacket() {
   }
@@ -45,12 +50,21 @@ public class PawnActionPacket implements IMessage {
     this.whole = whole;
   }
 
+  /** Buys from a resale slot what the screen shows: {@code count} items on the terms given. */
+  public PawnActionPacket(BlockPos pos, int slot, boolean whole, int count, String offer) {
+    this(pos, BUY, slot, whole);
+    this.count = count;
+    this.offer = offer;
+  }
+
   @Override
   public void fromBytes(ByteBuf buf) {
     pos = BlockPos.fromLong(buf.readLong());
     action = buf.readByte();
     slot = buf.readByte();
     whole = buf.readBoolean();
+    count = buf.readInt();
+    offer = CsmPacketUtils.readBoundedString(buf, TradeOffer.MAX_BYTES);
   }
 
   @Override
@@ -59,6 +73,8 @@ public class PawnActionPacket implements IMessage {
     buf.writeByte(action);
     buf.writeByte(slot);
     buf.writeBoolean(whole);
+    buf.writeInt(count);
+    CsmPacketUtils.writeBoundedString(buf, offer, TradeOffer.MAX_BYTES);
   }
 
   /** Server side. */
@@ -89,7 +105,7 @@ public class PawnActionPacket implements IMessage {
           }
           return;
         case TOGGLE_RESALE:
-          if (PawnPermissions.isAdmin(player)) {
+          if (PawnPermissions.isAdmin(player) && CsmPacketUtils.mayEdit(player, m.pos)) {
             counter.setResale(!counter.isResale());
             if (open instanceof ContainerPawnCounter) {
               ((ContainerPawnCounter) open).requote();
@@ -107,7 +123,7 @@ public class PawnActionPacket implements IMessage {
         case BUY:
           if (open instanceof ContainerPawnResale
               && ((ContainerPawnResale) open).getCounter() == counter) {
-            PawnResale.buy(player, counter, m.slot, m.whole);
+            PawnResale.buy(player, counter, m.slot, m.whole, m.count, m.offer);
           }
           return;
         default:

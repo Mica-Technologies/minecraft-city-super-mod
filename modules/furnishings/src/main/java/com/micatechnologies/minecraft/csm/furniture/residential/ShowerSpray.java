@@ -27,8 +27,11 @@ public final class ShowerSpray {
 
   /** Whether the water is running. */
   public static final PropertyBool ON = PropertyBool.create("on");
-  /** How often a running shower sprays, in ticks. */
-  public static final int EVERY = 2;
+  /**
+   * How often a running shower sprays, in ticks. Each spray is a packet or two to every player
+   * near, so it is not every tick; it must divide {@link #SOUND_EVERY}.
+   */
+  public static final int EVERY = 4;
   /** How often its loop is played again, in ticks: the length of the loop. */
   private static final int SOUND_EVERY = 40;
   /** How far below the rose to look for what the water lands on, in blocks. */
@@ -79,7 +82,7 @@ public final class ShowerSpray {
     double wx = pos.getX() + 0.5 + x;
     double wz = pos.getZ() + 0.5 + z;
     int water = Block.getStateId(Blocks.WATER.getDefaultState());
-    server.spawnParticle(EnumParticleTypes.BLOCK_DUST, wx, pos.getY() + rose[1] / 16.0, wz, 8,
+    server.spawnParticle(EnumParticleTypes.BLOCK_DUST, wx, pos.getY() + rose[1] / 16.0, wz, 16,
         0.07, 0.0, 0.07, 0.04, water);
     BlockPos below = new BlockPos(wx, pos.getY() + rose[1] / 16.0 - 0.3, wz);
     for (int i = 0; i < FALL; i++, below = below.down()) {
@@ -87,7 +90,7 @@ public final class ShowerSpray {
         // The enclosure's own lower half is a full block to click, but its floor is the tray.
         double top = world.getBlockState(below).getBlock() instanceof BlockShower
             ? BlockShower.TRAY_TOP : world.getBlockState(below).getBoundingBox(world, below).maxY;
-        server.spawnParticle(EnumParticleTypes.WATER_SPLASH, wx, below.getY() + top, wz, 3,
+        server.spawnParticle(EnumParticleTypes.WATER_SPLASH, wx, below.getY() + top, wz, 6,
             0.12, 0.0, 0.12, 0.0);
         break;
       }

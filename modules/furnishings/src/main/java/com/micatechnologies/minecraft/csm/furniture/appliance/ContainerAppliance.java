@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.appliance;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -10,7 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * An appliance's slots over the player's inventory, where a vanilla furnace has them: the input
@@ -54,10 +54,14 @@ public class ContainerAppliance extends Container {
     this.spec = spec;
     ItemStackHandler handler = server ? appliance.getItems() : new ApplianceInventory(() -> spec);
     boolean fuel = spec.usesFuel() || spec.usesSupply();
-    addSlotToContainer(new SlotItemHandler(handler, ApplianceInventory.INPUT, 56, fuel ? 17 : 35));
-    addSlotToContainer(new SlotItemHandler(handler, ApplianceInventory.OUTPUT, 116, 35));
+    Runnable changed = server ? appliance::slotsChanged : null;
+    addSlotToContainer(new CsmSlotItemHandler(handler, ApplianceInventory.INPUT, 56,
+        fuel ? 17 : 35, changed));
+    addSlotToContainer(new CsmSlotItemHandler(handler, ApplianceInventory.OUTPUT, 116, 35,
+        changed));
     if (fuel) {
-      addSlotToContainer(new SlotItemHandler(handler, ApplianceInventory.FUEL, 56, 53));
+      addSlotToContainer(new CsmSlotItemHandler(handler, ApplianceInventory.FUEL, 56, 53,
+          changed));
     }
     machineSlots = inventorySlots.size();
     for (int r = 0; r < 3; r++) {

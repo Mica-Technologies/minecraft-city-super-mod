@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -8,7 +9,6 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * A shop's setup screen's slots: the template (the item it sells, slot 0), its 27 slots of stock
@@ -52,7 +52,8 @@ public class ContainerShopSetup extends Container {
         return shop.matches(stack);
       }
     };
-    addSlotToContainer(new SlotItemHandler(template, 0, TEMPLATE_X, TEMPLATE_Y) {
+    Runnable changed = server ? shop::markDirty : null;
+    addSlotToContainer(new CsmSlotItemHandler(template, 0, TEMPLATE_X, TEMPLATE_Y, changed) {
       @Override
       public int getSlotStackLimit() {
         return 1;
@@ -65,7 +66,8 @@ public class ContainerShopSetup extends Container {
     });
     for (int r = 0; r < 3; r++) {
       for (int c = 0; c < 9; c++) {
-        addSlotToContainer(new SlotItemHandler(stock, c + r * 9, 8 + c * 18, 18 + r * 18) {
+        addSlotToContainer(new CsmSlotItemHandler(stock, c + r * 9, 8 + c * 18, 18 + r * 18,
+            changed) {
           @Override
           public boolean isItemValid(@Nonnull ItemStack stack) {
             return shop.matches(stack);

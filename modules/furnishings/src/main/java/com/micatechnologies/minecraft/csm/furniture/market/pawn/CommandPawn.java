@@ -155,9 +155,10 @@ public class CommandPawn extends CommandBase {
 
   private static void value(ICommandSender sender, ItemStack stack) {
     String key = PawnValuation.key(stack);
+    String priced = PawnValuation.pricedAs(stack);
     Quote one = PawnValuation.quote(stack);
-    double base = PawnValuation.baseValue(key);
-    Source source = PawnValuation.baseSource(key);
+    double base = PawnValuation.baseValue(priced);
+    Source source = PawnValuation.baseSource(priced);
     String name = stack.getDisplayName() + " (" + key + ")";
     if (!one.isAccepted()) {
       sender.sendMessage(new TextComponentTranslation("csm.pawn.msg.refused_item",
@@ -214,8 +215,9 @@ public class CommandPawn extends CommandBase {
       }
       for (ItemStack stack : subtypes) {
         String key = PawnValuation.key(stack);
-        double base = PawnValuation.baseValue(key);
-        Source source = PawnValuation.baseSource(key);
+        String priced = PawnValuation.pricedAs(stack);
+        double base = PawnValuation.baseValue(priced);
+        Source source = PawnValuation.baseSource(priced);
         Quote q = PawnValuation.quote(stack);
         rows.add(csv(key) + "," + csv(stack.getDisplayName()) + ","
             + (Double.isNaN(base) ? "" : String.format(Locale.ROOT, "%.4f", base)) + ","

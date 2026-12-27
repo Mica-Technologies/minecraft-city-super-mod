@@ -67,18 +67,33 @@ public class BlockXylophone extends AbstractBlockRotatableNSEWUD
 
   private static final int[] NOTES = {0, 4, 7, 12, 16, 19};
 
+  /**
+   * The bar under a click, 0 (the lowest) to 5. The model turns with the block, so the bars run
+   * the other way along the axis on the opposite facing.
+   */
+  static int barAt(EnumFacing facing, float hitX, float hitZ) {
+    float position;
+    switch (facing) {
+      case EAST:
+        position = hitZ;
+        break;
+      case WEST:
+        position = 1.0F - hitZ;
+        break;
+      case SOUTH:
+        position = 1.0F - hitX;
+        break;
+      default:
+        position = hitX;
+        break;
+    }
+    return Math.min(5, Math.max(0, (int) (position * 6)));
+  }
+
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-    EnumFacing blockFacing = state.getValue(FACING);
-    float position;
-    if (blockFacing == EnumFacing.EAST || blockFacing == EnumFacing.WEST) {
-      position = hitZ;
-    } else {
-      position = hitX;
-    }
-    int barIndex = Math.min(5, Math.max(0, (int) (position * 6)));
-    int note = NOTES[barIndex];
+    int note = NOTES[barAt(state.getValue(FACING), hitX, hitZ)];
     float pitch = (float) Math.pow(2.0, (note - 12) / 12.0);
     world.playSound(null, pos, SoundEvents.BLOCK_NOTE_XYLOPHONE, SoundCategory.BLOCKS, 3.0F,
         pitch);

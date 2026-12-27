@@ -2,7 +2,9 @@ package com.micatechnologies.minecraft.csm.furniture.market.opensign;
 
 import com.micatechnologies.minecraft.csm.codeutils.ICsmDoorLeaf.DoorLeafPose;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -33,6 +35,21 @@ import org.lwjgl.opengl.GL11;
 @SideOnly(Side.CLIENT)
 public class TileEntityShopDoorCardRenderer
     extends TileEntitySpecialRenderer<TileEntityShopDoorCard> {
+
+  /** The card models' quads, gathered once for each state drawn: a handful. */
+  private static final Map<IBlockState, ModelQuads> QUADS = new IdentityHashMap<>();
+
+  /** A model and all its quads. */
+  private static final class ModelQuads {
+
+    final IBakedModel model;
+    final List<BakedQuad> quads;
+
+    ModelQuads(IBakedModel model, List<BakedQuad> quads) {
+      this.model = model;
+      this.quads = quads;
+    }
+  }
 
   @Override
   public void render(TileEntityShopDoorCard te, double x, double y, double z, float partialTicks,
@@ -94,14 +111,22 @@ public class TileEntityShopDoorCardRenderer
     GlStateManager.popMatrix();
   }
 
-  /** Every quad of a state's model, from every side. */
+  /**
+   * Every quad of a state's model, from every side. Kept until the state's model is another one,
+   * as it is once resources are reloaded.
+   */
   private static List<BakedQuad> quads(IBlockState state) {
     IBakedModel model = Minecraft.getMinecraft().getBlockRendererDispatcher()
         .getModelForState(state);
+    ModelQuads known = QUADS.get(state);
+    if (known != null && known.model == model) {
+      return known.quads;
+    }
     List<BakedQuad> out = new ArrayList<>(model.getQuads(state, null, 0L));
     for (EnumFacing side : EnumFacing.values()) {
       out.addAll(model.getQuads(state, side, 0L));
     }
+    QUADS.put(state, new ModelQuads(model, out));
     return out;
   }
 

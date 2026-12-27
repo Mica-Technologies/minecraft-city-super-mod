@@ -116,13 +116,16 @@ public class ContainerPawnResale extends Container implements IPawnQuoted {
     quoted = key.toString();
     String[] lines = new String[STOCK_SLOTS];
     boolean[] bad = new boolean[STOCK_SLOTS];
+    String[] offers = new String[STOCK_SLOTS];
     for (int i = 0; i < STOCK_SLOTS; i++) {
       ItemStack s = stock.getStackInSlot(i);
       if (s.isEmpty()) {
         lines[i] = "";
+        offers[i] = "";
         continue;
       }
       double each = PawnResale.priceEach(s);
+      offers[i] = PawnResale.offer(s);
       lines[i] = ContainerPawnCounter.json(new TextComponentTranslation("csm.pawn.gui.price",
           PawnEconomy.describePrice(each), s.getCount(),
           PawnEconomy.describePrice(each * s.getCount())));
@@ -134,8 +137,9 @@ public class ContainerPawnResale extends Container implements IPawnQuoted {
         EntityPlayerMP p = (EntityPlayerMP) listener;
         int flags = PawnQuotePacket.FLAG_RESALE
             | (PawnPermissions.isAdmin(p) ? PawnQuotePacket.FLAG_ADMIN : 0);
-        CsmFurnishings.NETWORK.sendTo(new PawnQuotePacket(windowId, flags, header, lines, bad),
-            p);
+        PawnQuotePacket packet = new PawnQuotePacket(windowId, flags, header, lines, bad);
+        packet.offers = offers;
+        CsmFurnishings.NETWORK.sendTo(packet, p);
       }
     }
   }

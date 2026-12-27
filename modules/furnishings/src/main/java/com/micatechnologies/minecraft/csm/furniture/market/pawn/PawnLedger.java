@@ -40,8 +40,9 @@ public class PawnLedger extends WorldSavedData {
     double paidToday;
     double owed;
 
-    boolean isEmpty() {
-      return emeraldRemainder <= 0 && paidToday <= 0 && owed <= 0;
+    /** Whether nothing here matters on {@code today}: another day's payouts no longer do. */
+    boolean isEmpty(long today) {
+      return emeraldRemainder <= 0 && owed <= 0 && (paidToday <= 0 || day != today);
     }
   }
 
@@ -107,10 +108,15 @@ public class PawnLedger extends WorldSavedData {
   @Nonnull
   @Override
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound nbt) {
+    return write(nbt, PawnTrade.today());
+  }
+
+  /** Writes the records that still matter on {@code today}. */
+  NBTTagCompound write(NBTTagCompound nbt, long today) {
     NBTTagList list = new NBTTagList();
     for (Map.Entry<UUID, Entry> me : entries.entrySet()) {
       Entry e = me.getValue();
-      if (e.isEmpty()) {
+      if (e.isEmpty(today)) {
         continue;
       }
       NBTTagCompound t = new NBTTagCompound();

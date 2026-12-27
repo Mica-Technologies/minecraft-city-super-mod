@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
+import com.micatechnologies.minecraft.csm.codeutils.CsmClientLifecycleHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -137,13 +138,16 @@ public class TileEntityShopRenderer extends TileEntitySpecialRenderer<TileEntity
     RenderItem renderItem = mc.getRenderItem();
     IBakedModel model = (IBakedModel) te.clientModel;
     float[] extent = te.clientModelExtent;
-    if (model == null || extent == null || te.clientModelFor != item) {
+    int atlas = CsmClientLifecycleHandler.getAtlasGeneration();
+    if (model == null || extent == null || te.clientModelFor != item
+        || te.clientModelAtlas != atlas) {
       model = renderItem.getItemModelWithOverrides(item, te.getWorld(), null);
       extent = measure(model);
       te.clientModel = model;
       te.clientModelExtent = extent;
       te.clientModelPlain = isPlainGeometry(model);
       te.clientModelFor = item;
+      te.clientModelAtlas = atlas;
     }
     mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
     GlStateManager.enableRescaleNormal();
@@ -169,17 +173,17 @@ public class TileEntityShopRenderer extends TileEntitySpecialRenderer<TileEntity
     // draws live: it binds textures of its own (a banner's pattern texture is made on demand, a
     // skull's skin arrives from the network), sets cached GL state, and may compile its own model
     // lists on first use, none of which a display list can hold.
-    long key = ((long) System.identityHashCode(item) << 8) ^ shown;
-    if (model.isBuiltInRenderer()) {
+    //
+    // Quads that switch lighting or shading as they draw do it through GlStateManager, whose cache
+    // a replayed list would leave wrong: such a model is drawn vanilla's way, every frame.
+    long key = ((long) te.getGoodsRevision() << 8) ^ shown;
+    if (model.isBuiltInRenderer() || !te.clientModelPlain) {
       drawPlaces(renderItem, model, extent, item, display, shown, PLAIN);
     } else if (!item.hasEffect()) {
       replay(te, key, renderItem, model, extent, item, display, shown, PLAIN);
-    } else if (te.clientModelPlain) {
+    } else {
       replay(te, key, renderItem, model, extent, item, display, shown, BASE);
       drawGlint(mc, te, key ^ GLINT_KEY, renderItem, model, extent, item, display, shown);
-    } else {
-      // Quads that switch lighting or shading as they draw: vanilla's way, every frame.
-      drawPlaces(renderItem, model, extent, item, display, shown, PLAIN);
     }
 
     RenderHelper.disableStandardItemLighting();
@@ -206,6 +210,8 @@ public class TileEntityShopRenderer extends TileEntitySpecialRenderer<TileEntity
     }
     if (list != CsmDisplayListCache.NO_LIST) {
       GL11.glCallList(list);
+      // A direct draw resets the colour cache after its colour array; a replay does not.
+      GlStateManager.resetColor();
     } else {
       drawPlaces(renderItem, model, extent, item, display, shown, mode);
     }
@@ -447,14 +453,23 @@ public class TileEntityShopRenderer extends TileEntitySpecialRenderer<TileEntity
    */
   private void drawPrice(TileEntityShop te, ShopDisplay display) {
     boolean money = te.isMoneyMode();
-    String price = money ? ShopEconomy.format(true, te.getSymbol(), te.getSellPrice(true))
-        : String.valueOf((long) te.getSellPrice(false));
-    String text = te.getSellAmount() > 1 && !te.isDecorative()
-        ? te.getSellAmount() + " / " + price : price;
     Minecraft mc = Minecraft.getMinecraft();
     FontRenderer font = mc.fontRenderer;
+    // Worked out once per sync, and again when the font may have changed
+    int atlas = CsmClientLifecycleHandler.getAtlasGeneration();
+    if (te.clientPrice == null || te.clientPriceUnicode != font.getUnicodeFlag()
+        || te.clientPriceAtlas != atlas) {
+      String price = money ? ShopEconomy.format(true, te.getSymbol(), te.getSellPrice(true))
+          : String.valueOf((long) te.getSellPrice(false));
+      te.clientPrice = te.getSellAmount() > 1 && !te.isDecorative()
+          ? te.getSellAmount() + " / " + price : price;
+      te.clientPriceWidth = font.getStringWidth(te.clientPrice);
+      te.clientPriceUnicode = font.getUnicodeFlag();
+      te.clientPriceAtlas = atlas;
+    }
+    String text = te.clientPrice;
     float[] at = display.getLabel();
-    int textWidth = font.getStringWidth(text);
+    int textWidth = te.clientPriceWidth;
     int width = money ? textWidth : textWidth + EMERALD_UNITS;
     double scale = PRICE_CAP / CAP_UNITS;
     double halfW = (width * scale) / 2.0 + 0.5;

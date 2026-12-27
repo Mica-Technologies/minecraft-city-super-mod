@@ -23,14 +23,10 @@ public class CubicleNamePlatePacketHandler
   public IMessage onMessage(CubicleNamePlatePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())
-          || !player.capabilities.allowEdit) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World world = player.world;
-      if (!world.isBlockModifiable(player, message.getPos())) {
-        return;
-      }
       Block block = world.getBlockState(message.getPos()).getBlock();
       TileEntity te = world.getTileEntity(message.getPos());
       if (!(block instanceof BlockCubiclePanelNamed)

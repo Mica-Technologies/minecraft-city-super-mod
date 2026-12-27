@@ -43,15 +43,22 @@ public final class ShopBlocks {
     return te instanceof TileEntityShop ? (TileEntityShop) te : null;
   }
 
-  /** The placer owns it. */
+  /** The placer owns it, and it starts empty whatever its item carried. */
   public static void placed(World world, BlockPos pos, IShopBlock block,
       EntityLivingBase placer) {
     if (world.isRemote || !(placer instanceof EntityPlayer)) {
       return;
     }
     TileEntityShop shop = shop(world, pos, block);
-    if (shop != null && !shop.isOwned() && !shop.isServerShop()) {
-      shop.claim((EntityPlayer) placer);
+    if (shop == null) {
+      return;
+    }
+    EntityPlayer player = (EntityPlayer) placer;
+    shop.resetPlaced(ShopPermissions.canServer(player), ShopPermissions.canInfinite(player));
+    if (shop.isServerShop()) {
+      shop.sync();
+    } else {
+      shop.claim(player);
     }
   }
 
@@ -122,9 +129,15 @@ public final class ShopBlocks {
     return true;
   }
 
-  /** Breaking speed: none for those who may not break it. */
+  /**
+   * Breaking speed: none for those who may not break it. Only the server decides: a client knows
+   * its player's operator level but not what a permissions mod has granted.
+   */
   public static boolean mayDig(IBlockAccess world, BlockPos pos, EntityPlayer player,
       IShopBlock block) {
+    if (player.world.isRemote) {
+      return true;
+    }
     TileEntityShop shop = shop(world, pos, block);
     return shop == null || ShopPermissions.mayManage(player, shop);
   }

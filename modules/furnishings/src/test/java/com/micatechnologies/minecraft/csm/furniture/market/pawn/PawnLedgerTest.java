@@ -52,6 +52,18 @@ class PawnLedgerTest {
   }
 
   @Test
+  void anotherDaysPayoutsAreNotSaved() {
+    PawnLedger ledger = new PawnLedger("t");
+    ledger.recordPaid(UUID.randomUUID(), 7, 9);
+    assertEquals(1, ledger.write(new NBTTagCompound(), 7).getTagList("p", 10).tagCount());
+    assertEquals(0, ledger.write(new NBTTagCompound(), 8).getTagList("p", 10).tagCount());
+    UUID owed = UUID.randomUUID();
+    ledger.recordPaid(owed, 7, 9);
+    ledger.entry(owed).owed = 1;
+    assertEquals(1, ledger.write(new NBTTagCompound(), 8).getTagList("p", 10).tagCount());
+  }
+
+  @Test
   void survivesASave() {
     PawnLedger ledger = new PawnLedger("t");
     UUID p = UUID.randomUUID();

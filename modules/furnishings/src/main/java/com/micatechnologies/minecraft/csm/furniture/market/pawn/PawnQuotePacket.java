@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.market.pawn;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.inventory.Container;
@@ -32,6 +34,8 @@ public class PawnQuotePacket implements IMessage {
   String header = "";
   String[] lines = new String[0];
   boolean[] bad = new boolean[0];
+  /** The resale screen's terms, a slot each ({@link PawnResale#offer}), or none. */
+  String[] offers = new String[0];
 
   public PawnQuotePacket() {
   }
@@ -56,6 +60,10 @@ public class PawnQuotePacket implements IMessage {
       bad[i] = buf.readBoolean();
       lines[i] = ByteBufUtils.readUTF8String(buf);
     }
+    offers = new String[buf.readBoolean() ? n : 0];
+    for (int i = 0; i < offers.length; i++) {
+      offers[i] = CsmPacketUtils.readBoundedString(buf, TradeOffer.MAX_BYTES);
+    }
   }
 
   @Override
@@ -67,6 +75,13 @@ public class PawnQuotePacket implements IMessage {
     for (int i = 0; i < lines.length; i++) {
       buf.writeBoolean(bad[i]);
       ByteBufUtils.writeUTF8String(buf, lines[i] == null ? "" : lines[i]);
+    }
+    boolean hasOffers = offers.length == lines.length && lines.length > 0;
+    buf.writeBoolean(hasOffers);
+    if (hasOffers) {
+      for (String offer : offers) {
+        CsmPacketUtils.writeBoundedString(buf, offer, TradeOffer.MAX_BYTES);
+      }
     }
   }
 

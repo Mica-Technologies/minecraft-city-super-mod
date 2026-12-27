@@ -4,7 +4,6 @@ import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractPoweredBlockRotatableNSEWUD;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockCommandBlock;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockFenceGate;
@@ -22,11 +21,14 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /**
  * A light switch linked to a block it is not beside: how the link is made, kept and used.
@@ -80,8 +82,7 @@ public final class SwitchLinks {
         || b instanceof BlockTrapDoor || b instanceof BlockFenceGate
         || b instanceof BlockPistonBase || b instanceof BlockDispenser || b instanceof BlockNote
         || b instanceof BlockTNT || b instanceof BlockRailPowered || b instanceof BlockHopper
-        || b instanceof BlockRedstoneWire || b instanceof BlockRedstoneDiode
-        || b instanceof BlockCommandBlock;
+        || b instanceof BlockRedstoneWire || b instanceof BlockRedstoneDiode;
   }
 
   // --- the link on the item ----------------------------------------------------------------
@@ -139,7 +140,10 @@ public final class SwitchLinks {
 
   /**
    * Gives a switch just placed at {@code pos} the link its item carried, if the linked block is
-   * in the same dimension and near enough, and says which (server side).
+   * in the same dimension and near enough, is still a block a switch works, and is where the
+   * player may build; says which (server side). The item's link is a client's word, so this is
+   * where it is checked; from then on anyone who may use the switch may work the block, as with
+   * a lever and redstone.
    *
    * @param world  the world
    * @param pos    the switch
@@ -163,8 +167,29 @@ public final class SwitchLinks {
       tell(player, "too_far", (int) Math.round(distance), MAX_DISTANCE);
       return;
     }
+    if (!isTarget(world.getBlockState(target))) {
+      tell(player, "gone");
+      return;
+    }
+    if (player != null && !mayBuildAt(world, target, player, stack)) {
+      tell(player, "not_allowed");
+      return;
+    }
     te.setTarget(target);
     tell(player, "linked", nameOf(world, target), target.getX(), target.getY(), target.getZ());
+  }
+
+  /**
+   * Whether {@code player} may build at {@code target}: vanilla's checks, then a place event for
+   * a land claim to refuse, since the switch will put its relay beside that block.
+   */
+  private static boolean mayBuildAt(World world, BlockPos target, EntityPlayer player,
+      ItemStack stack) {
+    return world.isBlockModifiable(player, target)
+        && player.canPlayerEdit(target, EnumFacing.UP, stack)
+        && !ForgeEventFactory.onPlayerBlockPlace(player,
+        BlockSnapshot.getBlockSnapshot(world, target), EnumFacing.UP, EnumHand.MAIN_HAND)
+        .isCanceled();
   }
 
   /**
@@ -205,7 +230,7 @@ public final class SwitchLinks {
       tell(player, "unloaded");
       return;
     }
-    if (world.isAirBlock(target)) {
+    if (!isTarget(world.getBlockState(target))) {
       tell(player, "gone");
       return;
     }
@@ -236,7 +261,8 @@ public final class SwitchLinks {
 
   /**
    * Stops powering the linked block of the switch at {@code pos}: takes its relay away (server
-   * side).
+   * side). Its chunk is loaded if it is not: it is within {@value #MAX_DISTANCE} blocks, and a
+   * relay left behind would keep the block powered with nothing to show for it.
    *
    * @param world the world
    * @param pos   the switch
@@ -247,10 +273,10 @@ public final class SwitchLinks {
       return;
     }
     BlockPos cell = te.getRelay();
-    te.setRelay(null);
-    if (world.isBlockLoaded(cell) && isRelayOf(world, cell, pos)) {
+    if (isRelayOf(world, cell, pos)) {
       world.setBlockToAir(cell);
     }
+    te.setRelay(null);
   }
 
   /** Whether {@code cell} holds a relay placed by the switch at {@code switchPos}. */

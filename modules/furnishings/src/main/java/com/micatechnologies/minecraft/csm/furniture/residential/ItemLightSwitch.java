@@ -49,7 +49,8 @@ public class ItemLightSwitch extends ItemBlock {
       }
       return EnumActionResult.SUCCESS;
     }
-    if (player.isSneaking()) {
+    // With no link to clear, sneaking places the switch as it does any block.
+    if (player.isSneaking() && SwitchLinks.readLink(stack) != null) {
       if (!world.isRemote) {
         SwitchLinks.clear(stack, player);
       }

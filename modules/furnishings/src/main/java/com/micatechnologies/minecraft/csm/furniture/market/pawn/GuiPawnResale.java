@@ -56,11 +56,13 @@ public class GuiPawnResale extends GuiContainer {
   @Override
   protected void handleMouseClick(Slot slot, int slotId, int mouseButton, ClickType type) {
     if (slot != null && slot.slotNumber < ContainerPawnResale.STOCK_SLOTS) {
-      if (slot.getHasStack() && mouseButton == 0
+      PawnQuotePacket q = container.getQuote();
+      if (q != null && slot.slotNumber < q.offers.length
+          && slot.getHasStack() && mouseButton == 0
           && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE)) {
         CsmFurnishings.NETWORK.sendToServer(new PawnActionPacket(
-            container.getCounter().getPos(), PawnActionPacket.BUY, slot.getSlotIndex(),
-            type == ClickType.QUICK_MOVE));
+            container.getCounter().getPos(), slot.getSlotIndex(), type == ClickType.QUICK_MOVE,
+            slot.getStack().getCount(), q.offers[slot.slotNumber]));
       }
       return;
     }

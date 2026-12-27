@@ -49,6 +49,21 @@ public class TileEntityPawnCounter extends TileEntityDisplayCase {
     return ItemHandlerHelper.insertItemStacked(getItems(), stack, false);
   }
 
+  /** Empties the resale stock: a copied counter must not bring its stock with it. */
+  void clearStock() {
+    for (int s = 0; s < getItems().getSlots(); s++) {
+      if (!getItems().getStackInSlot(s).isEmpty()) {
+        getItems().setStackInSlot(s, ItemStack.EMPTY);
+      }
+    }
+  }
+
+  /** A copied item brings its settings along only when an operator places it. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   @Override
   public boolean accepts(@Nonnull ItemStack stack) {
     return true;

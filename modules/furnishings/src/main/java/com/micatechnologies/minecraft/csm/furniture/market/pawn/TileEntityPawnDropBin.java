@@ -128,6 +128,12 @@ public class TileEntityPawnDropBin extends AbstractTileEntity {
     return ItemStack.EMPTY;
   }
 
+  /** A copied item brings its settings along only when an operator places it. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   @Override
   public void readNBT(NBTTagCompound compound) {
     payee = compound.hasUniqueId(KEY_PAYEE) ? compound.getUniqueId(KEY_PAYEE) : null;

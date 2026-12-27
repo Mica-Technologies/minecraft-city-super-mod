@@ -25,6 +25,7 @@ import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -192,7 +193,8 @@ public final class PawnValuation {
     if (holdsItems(stack)) {
       return Quote.refused("csm.pawn.refuse.full");
     }
-    double base = baseValue(key);
+    String priced = pricedAs(stack);
+    double base = baseValue(priced);
     if (Double.isNaN(base) || base <= 0) {
       return Quote.refused("csm.pawn.refuse.worthless");
     }
@@ -210,7 +212,24 @@ public final class PawnValuation {
     if (payout <= 0) {
       return Quote.refused("csm.pawn.refuse.worthless");
     }
-    return new Quote(null, each, payout, baseSource(key));
+    return new Quote(null, each, payout, baseSource(priced));
+  }
+
+  /**
+   * The key a stack takes its base value from: its own, except that a potion with no effect
+   * (water, or an awkward, thick or mundane one) is worth its bottle. Water is free, so at a
+   * brewed potion's value filling bottles would make money from nothing. An override set for
+   * potions still counts for these.
+   */
+  static String pricedAs(ItemStack stack) {
+    String key = key(stack);
+    if (stack.getItem() == Items.POTIONITEM && PotionUtils.getEffectsFromStack(stack).isEmpty()) {
+      Map<String, Double> overrides = values().getOverrides();
+      if (!overrides.containsKey(key) && !overrides.containsKey(PawnValueSolver.item(key))) {
+        return key(new ItemStack(Items.GLASS_BOTTLE));
+      }
+    }
+    return key;
   }
 
   /** Rounds down to a cent, so a quote never pays more than its value. */
@@ -321,7 +340,9 @@ public final class PawnValuation {
       }
       ItemStack[] matching = ingredient.getMatchingStacks();
       if (matching.length == 0) {
-        continue;
+        // Nothing fills this slot (an ore name with no items), so it cannot be crafted, and
+        // leaving the slot out would price the output too low.
+        return null;
       }
       String[] keys = new String[matching.length];
       String[] refunds = new String[matching.length];
