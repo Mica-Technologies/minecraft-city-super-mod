@@ -2454,6 +2454,16 @@ the whole decision.** `InRoadwayLightLens` is computed in `getActualState` from 
 colour, the tile entity's pattern and link mode, and the block's own position, and the blockstate
 is then a flat list of seven cases with nothing to get subtly wrong. Nothing sets it directly.
 
+### Add-on backplates
+
+An add-on plate (`tlborderaddon*` one block below, `tlborder5addon*` two) is open at the end that
+meets the three-section plate and laps over its rim, a tenth of a model unit in front. That is
+less than the depth buffer resolves from a distance, so the renderer cuts the main plate's face off where
+the add-on starts (`BackplateAddOnTrim`) rather than relying on the gap to hide it. The cut is
+skipped when the two heads are tilted, pitched or hung differently. It is measured from the add-on
+models' open ends, so moving those means changing the constants there; `BackplateAddOnTrimTest`
+checks them against the models.
+
 ### Tilted backplates (formerly a known limitation)
 
 Tilted plates used to be pre-tilted JSON models, limited to JSON's ±22.5°/±45° element rotations
