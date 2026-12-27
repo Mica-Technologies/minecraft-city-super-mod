@@ -4,8 +4,10 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkBulbType;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkCountdown;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkMountType;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.CrosswalkVisorType;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.LegacyNbt;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import net.minecraft.block.state.IBlockState;
@@ -14,8 +16,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * Tile entity for the new custom-rendered crosswalk signals. Combines customization fields (body
- * color, visor color/type, mount type, body tilt) with the countdown learning system from
- * {@link TileEntityCrosswalkSignal}.
+ * color, visor color/type, mount type, body tilt) with the {@link CrosswalkCountdown}.
  */
 public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
@@ -31,19 +32,7 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     // endregion
 
-    // region Countdown Fields
-
-    private static final int VERIFY_TOLERANCE_TICKS = 30;
-
-    private int learnedClearanceTicks = -1;
-    private int currentCountdown = -1;
-    private int lastColorState = -1;
-    private boolean measuring = false;
-    private int measureTicks = 0;
-    private boolean verifying = false;
-    private int verifyTicks = 0;
-
-    // endregion
+    private final CrosswalkCountdown countdown = new CrosswalkCountdown();
 
     // region NBT Keys
 
@@ -61,20 +50,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
     private static final String LEGACY_NBT_BODY_TILT = "bodyTilt";
     private static final String NBT_BULB_TYPE = "bT";
     private static final String LEGACY_NBT_BULB_TYPE = "bulbType";
-    private static final String NBT_LEARNED_CLEARANCE_TICKS = "lCT";
-    private static final String LEGACY_NBT_LEARNED_CLEARANCE_TICKS = "learnedClearanceTicks";
-    private static final String NBT_CURRENT_COUNTDOWN = "cCd";
-    private static final String LEGACY_NBT_CURRENT_COUNTDOWN = "currentCountdown";
-    private static final String NBT_LAST_COLOR_STATE = "lCS";
-    private static final String LEGACY_NBT_LAST_COLOR_STATE = "lastColorState";
-    private static final String NBT_MEASURING = "ms";
-    private static final String LEGACY_NBT_MEASURING = "measuring";
-    private static final String NBT_MEASURE_TICKS = "mTk";
-    private static final String LEGACY_NBT_MEASURE_TICKS = "measureTicks";
-    private static final String NBT_VERIFYING = "vf";
-    private static final String LEGACY_NBT_VERIFYING = "verifying";
-    private static final String NBT_VERIFY_TICKS = "vTk";
-    private static final String LEGACY_NBT_VERIFY_TICKS = "verifyTicks";
 
     // endregion
 
@@ -83,25 +58,18 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
     @Override
     public void readNBT( NBTTagCompound compound ) {
         bodyColor = TrafficSignalBodyColor.fromNBT(
-            readInt( compound, NBT_BODY_COLOR, LEGACY_NBT_BODY_COLOR ) );
+            LegacyNbt.readInt( compound, NBT_BODY_COLOR, LEGACY_NBT_BODY_COLOR ) );
         visorColor = TrafficSignalBodyColor.fromNBT(
-            readInt( compound, NBT_VISOR_COLOR, LEGACY_NBT_VISOR_COLOR ) );
+            LegacyNbt.readInt( compound, NBT_VISOR_COLOR, LEGACY_NBT_VISOR_COLOR ) );
         visorType = CrosswalkVisorType.fromNBT(
-            readInt( compound, NBT_VISOR_TYPE, LEGACY_NBT_VISOR_TYPE ) );
+            LegacyNbt.readInt( compound, NBT_VISOR_TYPE, LEGACY_NBT_VISOR_TYPE ) );
         mountType = CrosswalkMountType.fromNBT(
-            readInt( compound, NBT_MOUNT_TYPE, LEGACY_NBT_MOUNT_TYPE ) );
+            LegacyNbt.readInt( compound, NBT_MOUNT_TYPE, LEGACY_NBT_MOUNT_TYPE ) );
         bodyTilt = TrafficSignalBodyTilt.fromNBT(
-            readInt( compound, NBT_BODY_TILT, LEGACY_NBT_BODY_TILT ) );
+            LegacyNbt.readInt( compound, NBT_BODY_TILT, LEGACY_NBT_BODY_TILT ) );
         bulbType = CrosswalkBulbType.fromNBT(
-            readInt( compound, NBT_BULB_TYPE, LEGACY_NBT_BULB_TYPE ) );
-        learnedClearanceTicks = readInt( compound, NBT_LEARNED_CLEARANCE_TICKS,
-            LEGACY_NBT_LEARNED_CLEARANCE_TICKS );
-        currentCountdown = readInt( compound, NBT_CURRENT_COUNTDOWN, LEGACY_NBT_CURRENT_COUNTDOWN );
-        lastColorState = readInt( compound, NBT_LAST_COLOR_STATE, LEGACY_NBT_LAST_COLOR_STATE );
-        measuring = readBool( compound, NBT_MEASURING, LEGACY_NBT_MEASURING );
-        measureTicks = readInt( compound, NBT_MEASURE_TICKS, LEGACY_NBT_MEASURE_TICKS );
-        verifying = readBool( compound, NBT_VERIFYING, LEGACY_NBT_VERIFYING );
-        verifyTicks = readInt( compound, NBT_VERIFY_TICKS, LEGACY_NBT_VERIFY_TICKS );
+            LegacyNbt.readInt( compound, NBT_BULB_TYPE, LEGACY_NBT_BULB_TYPE ) );
+        countdown.readNBT( compound );
 
         // Strip legacy long-form keys so the next save produces only short-form output
         compound.removeTag( LEGACY_NBT_BODY_COLOR );
@@ -110,42 +78,6 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         compound.removeTag( LEGACY_NBT_MOUNT_TYPE );
         compound.removeTag( LEGACY_NBT_BODY_TILT );
         compound.removeTag( LEGACY_NBT_BULB_TYPE );
-        compound.removeTag( LEGACY_NBT_LEARNED_CLEARANCE_TICKS );
-        compound.removeTag( LEGACY_NBT_CURRENT_COUNTDOWN );
-        compound.removeTag( LEGACY_NBT_LAST_COLOR_STATE );
-        compound.removeTag( LEGACY_NBT_MEASURING );
-        compound.removeTag( LEGACY_NBT_MEASURE_TICKS );
-        compound.removeTag( LEGACY_NBT_VERIFYING );
-        compound.removeTag( LEGACY_NBT_VERIFY_TICKS );
-    }
-
-    private static int readInt( NBTTagCompound compound, String key, String legacyKey ) {
-        if ( compound.hasKey( key ) ) return compound.getInteger( key );
-        if ( compound.hasKey( legacyKey ) ) return compound.getInteger( legacyKey );
-        return 0;
-    }
-
-    private static boolean readBool( NBTTagCompound compound, String key, String legacyKey ) {
-        if ( compound.hasKey( key ) ) return compound.getBoolean( key );
-        return compound.hasKey( legacyKey ) && compound.getBoolean( legacyKey );
-    }
-
-    /**
-     * Reads the legacy or current learned-clearance-ticks NBT tag from a detached compound (e.g.
-     * an oldTileEntityNBT handed to a block replacement hook). Returns -1 if neither key is
-     * present. Used by the configureReplacement paths in the various crosswalk mount block
-     * classes so the short-key optimization is honored transparently when a crosswalk is
-     * swapped between variants.
-     */
-    public static int readLearnedClearanceTicksFromNbt( NBTTagCompound oldNbt ) {
-        if ( oldNbt == null ) return -1;
-        if ( oldNbt.hasKey( NBT_LEARNED_CLEARANCE_TICKS ) ) {
-            return oldNbt.getInteger( NBT_LEARNED_CLEARANCE_TICKS );
-        }
-        if ( oldNbt.hasKey( LEGACY_NBT_LEARNED_CLEARANCE_TICKS ) ) {
-            return oldNbt.getInteger( LEGACY_NBT_LEARNED_CLEARANCE_TICKS );
-        }
-        return -1;
     }
 
     @Override
@@ -156,13 +88,7 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         compound.setInteger( NBT_MOUNT_TYPE, mountType.toNBT() );
         compound.setInteger( NBT_BODY_TILT, bodyTilt.toNBT() );
         compound.setInteger( NBT_BULB_TYPE, bulbType.toNBT() );
-        compound.setInteger( NBT_LEARNED_CLEARANCE_TICKS, learnedClearanceTicks );
-        compound.setInteger( NBT_CURRENT_COUNTDOWN, currentCountdown );
-        compound.setInteger( NBT_LAST_COLOR_STATE, lastColorState );
-        compound.setBoolean( NBT_MEASURING, measuring );
-        compound.setInteger( NBT_MEASURE_TICKS, measureTicks );
-        compound.setBoolean( NBT_VERIFYING, verifying );
-        compound.setInteger( NBT_VERIFY_TICKS, verifyTicks );
+        countdown.writeNBT( compound );
         return compound;
     }
 
@@ -219,48 +145,43 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     // endregion
 
+    /** Saves a change made on the server and sends it to the clients. */
+    private void syncToClients() {
+        if ( world != null && !world.isRemote ) {
+            markDirtySync( world, pos, true );
+        }
+    }
+
     // region Customization Setters (for migration)
 
     public void setBodyColor( TrafficSignalBodyColor color ) {
         this.bodyColor = color;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setVisorColor( TrafficSignalBodyColor color ) {
         this.visorColor = color;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setVisorType( CrosswalkVisorType type ) {
         this.visorType = type;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setMountType( CrosswalkMountType type ) {
         this.mountType = type;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setBodyTilt( TrafficSignalBodyTilt tilt ) {
         this.bodyTilt = tilt;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setBulbType( CrosswalkBulbType type ) {
         this.bulbType = type;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     /**
@@ -289,16 +210,12 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
         if ( isDouble ) {
             this.bulbType = bulbType;
         }
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
     }
 
     public void setLearnedClearanceTicks( int ticks ) {
-        this.learnedClearanceTicks = ticks;
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        countdown.setLearnedTicks( ticks );
+        syncToClients();
     }
 
     // endregion
@@ -307,49 +224,37 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     public TrafficSignalBodyColor getNextBodyPaintColor() {
         bodyColor = bodyColor.getNextColor();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return bodyColor;
     }
 
     public TrafficSignalBodyColor getNextVisorPaintColor() {
         visorColor = visorColor.getNextColor();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return visorColor;
     }
 
     public CrosswalkVisorType getNextVisorType() {
         visorType = visorType.getNextVisorType();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return visorType;
     }
 
     public CrosswalkMountType getNextMountType() {
         mountType = mountType.getNextMountType();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return mountType;
     }
 
     public TrafficSignalBodyTilt getNextBodyTilt() {
         bodyTilt = bodyTilt.getNextTilt();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return bodyTilt;
     }
 
     public CrosswalkBulbType getNextBulbType() {
         bulbType = bulbType.getNextBulbType();
-        if ( world != null && !world.isRemote ) {
-            markDirtySync( world, pos, true );
-        }
+        syncToClients();
         return bulbType;
     }
 
@@ -367,14 +272,14 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
 
     // endregion
 
-    // region Countdown Logic (from TileEntityCrosswalkSignal)
+    // region Countdown
 
     public int getCurrentCountdown() {
-        return currentCountdown;
+        return countdown.getSeconds();
     }
 
     public boolean hasLearnedTiming() {
-        return learnedClearanceTicks > 0;
+        return countdown.hasLearnedTiming();
     }
 
     @Override
@@ -403,91 +308,9 @@ public class TileEntityCrosswalkSignalNew extends AbstractTickableTileEntity {
             return;
         }
 
-        int currentColor = state.getValue( AbstractBlockControllableSignal.COLOR );
-
-        if ( currentColor != lastColorState ) {
-            onColorChanged( lastColorState, currentColor );
-            lastColorState = currentColor;
-        }
-
-        // Accumulate measurement ticks
-        if ( measuring ) {
-            measureTicks++;
-        }
-        if ( verifying ) {
-            verifyTicks++;
-        }
-
-        // Decrement countdown every second (20 ticks)
-        if ( currentCountdown > 0 && currentColor == AbstractBlockControllableSignal.SIGNAL_YELLOW ) {
-            if ( world.getTotalWorldTime() % 20 == 0 ) {
-                currentCountdown--;
-                markDirtySync( world, pos, true );
-            }
-        }
-    }
-
-    private void onColorChanged( int oldColor, int newColor ) {
-        // WALK -> CLEARANCE: start measuring or start countdown
-        if ( oldColor == AbstractBlockControllableSignal.SIGNAL_GREEN &&
-                newColor == AbstractBlockControllableSignal.SIGNAL_YELLOW ) {
-            if ( learnedClearanceTicks <= 0 ) {
-                // First cycle: start measuring
-                measuring = true;
-                measureTicks = 0;
-                currentCountdown = -1;
-            }
-            else {
-                // Subsequent cycles: start countdown and verify
-                currentCountdown = learnedClearanceTicks / 20;
-                verifying = true;
-                verifyTicks = 0;
-            }
+        if ( countdown.tick( state.getValue( AbstractBlockControllableSignal.COLOR ),
+                world.getTotalWorldTime() ) ) {
             markDirtySync( world, pos, true );
-        }
-        // CLEARANCE -> DON'T WALK or OFF: finalize measurement/verification
-        else if ( oldColor == AbstractBlockControllableSignal.SIGNAL_YELLOW &&
-                ( newColor == AbstractBlockControllableSignal.SIGNAL_RED ||
-                        newColor == AbstractBlockControllableSignal.SIGNAL_OFF ) ) {
-            if ( measuring ) {
-                // Round to nearest 10 ticks (half second)
-                learnedClearanceTicks = Math.round( measureTicks / 10.0f ) * 10;
-                measuring = false;
-                measureTicks = 0;
-            }
-            if ( verifying ) {
-                int roundedVerify = Math.round( verifyTicks / 10.0f ) * 10;
-                if ( Math.abs( roundedVerify - learnedClearanceTicks ) > VERIFY_TOLERANCE_TICKS ) {
-                    // Timing changed significantly — reset and re-learn
-                    learnedClearanceTicks = -1;
-                }
-                verifying = false;
-                verifyTicks = 0;
-            }
-            currentCountdown = -1;
-            markDirtySync( world, pos, true );
-        }
-        // CLEARANCE -> WALK: pedestrian recycle (normal operation)
-        else if ( oldColor == AbstractBlockControllableSignal.SIGNAL_YELLOW &&
-                newColor == AbstractBlockControllableSignal.SIGNAL_GREEN ) {
-            // Graceful stop — don't reset learned timing
-            measuring = false;
-            measureTicks = 0;
-            verifying = false;
-            verifyTicks = 0;
-            currentCountdown = -1;
-            markDirtySync( world, pos, true );
-        }
-        // Any other unexpected transition: clean up gracefully
-        else {
-            if ( measuring || verifying ) {
-                measuring = false;
-                measureTicks = 0;
-                verifying = false;
-                verifyTicks = 0;
-                currentCountdown = -1;
-                markDirtySync( world, pos, true );
-            }
         }
     }
 

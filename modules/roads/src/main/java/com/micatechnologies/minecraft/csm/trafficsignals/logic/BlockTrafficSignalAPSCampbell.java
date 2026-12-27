@@ -1,16 +1,19 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
-import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalAPSPolara;
+import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalAPSCampbell;
 import javax.annotation.Nullable;
 import net.minecraft.block.material.Material;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
-public abstract class AbstractBlockTrafficSignalAPSPolara extends
+/**
+ * A Campbell push button: the audible, female voice and gray models.
+ */
+public class BlockTrafficSignalAPSCampbell extends
     AbstractBlockTrafficSignalAPS {
 
-  public AbstractBlockTrafficSignalAPSPolara(Material p_i45394_1_) {
-    super(p_i45394_1_);
+  public BlockTrafficSignalAPSCampbell(String registryName) {
+    super(registryName, Material.ROCK);
   }
 
   /**
@@ -22,7 +25,7 @@ public abstract class AbstractBlockTrafficSignalAPSPolara extends
    */
   @Override
   public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityTrafficSignalAPSPolara.class;
+    return TileEntityTrafficSignalAPSCampbell.class;
   }
 
   /**
@@ -34,7 +37,7 @@ public abstract class AbstractBlockTrafficSignalAPSPolara extends
    */
   @Override
   public String getTileEntityName() {
-    return "tileentitytrafficsignalapspolara";
+    return "tileentitytrafficsignalapscampbell";
   }
 
   /**
@@ -50,6 +53,6 @@ public abstract class AbstractBlockTrafficSignalAPSPolara extends
   @Nullable
   @Override
   public TileEntity createNewTileEntity(World worldIn, int meta) {
-    return new TileEntityTrafficSignalAPSPolara();
+    return new TileEntityTrafficSignalAPSCampbell();
   }
 }

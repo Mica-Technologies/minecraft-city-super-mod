@@ -49,30 +49,16 @@ import net.minecraft.world.World;
 public class BlockParkingMachine extends AbstractBlockRotatableNSEW
     implements ICsmTileEntityProvider {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   private static final long HOUR_MS = 60L * 60L * 1000L;
 
   private static final AxisAlignedBB BOX = new AxisAlignedBB(4 / 16.0, 0, 4 / 16.0, 12 / 16.0, 1,
       12 / 16.0);
 
-  private final String registryName;
   private final boolean exit;
 
   public BlockParkingMachine(String registryName, boolean exit) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0F, 0);
     this.exit = exit;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -114,8 +100,7 @@ public class BlockParkingMachine extends AbstractBlockRotatableNSEW
     TileEntityParkingKiosk kiosk = (TileEntityParkingKiosk) te;
     ItemStack held = player.getHeldItem(hand);
     if (held.isEmpty() && player.isSneaking()) {
-      if ((kiosk.getOwner() != null && kiosk.getOwner().equals(player.getUniqueID()))
-          || player.canUseCommand(2, "")) {
+      if (ParkingPayments.isOwnerOrOperator(player, kiosk.getOwner())) {
         tell(player, "Rate: " + rate(kiosk.cycleRate()) + " an hour");
       } else {
         tell(player, "Only this kiosk's owner can change its rate");

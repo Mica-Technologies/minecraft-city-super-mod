@@ -1,6 +1,5 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import net.minecraft.client.Minecraft;
@@ -101,22 +100,10 @@ public class TileEntityParkingGateRenderer
       float lastY = OpenGlHelper.lastBrightnessY;
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, blockLight, sky);
       long key = armKey(length);
-      int list = ARMS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = ARMS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawShared(tessellator, length);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
+      if (!ARMS.call(key)) {
+        int list = ARMS.begin(key);
         drawShared(tessellator, length);
+        ARMS.end(list);
       }
       OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
     }

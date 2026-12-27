@@ -49,18 +49,23 @@ public abstract class AbstractBlockTrafficSignalSensor extends AbstractBlockRota
     implements ICsmTileEntityProvider, ICsmNoSnowAccumulation, ITrafficSignalSensor,
     DeviceTilt.Tiltable {
 
+  private final AxisAlignedBB boundingBox;
+
+  @Nullable
+  private final float[] tiltPivot;
+
   /**
    * Where the model turns for a {@link DeviceTilt}: the vertical axis through its mount, in the
-   * model's own frame. The default is the block's middle, for a sensor on a stub from the arm
-   * below; a sensor on its own pole or stalk overrides it with that axis. Taken from the models'
-   * geometry (and, for the ones with pre-swung 45 degree models, fitted to those).
+   * model's own frame. That is the block's middle for a sensor on a stub from the arm below, or
+   * the axis of the sensor's own pole or stalk. Taken from the models' geometry (and, for the ones
+   * with pre-swung 45 degree models, fitted to those).
    *
    * @return {x, z} in blocks, or null for a sensor that does not tilt
    */
   @Override
   @Nullable
   public float[] getTiltPivot() {
-    return new float[]{0.5f, 0.5f};
+    return tiltPivot;
   }
 
   @Override
@@ -100,10 +105,15 @@ public abstract class AbstractBlockTrafficSignalSensor extends AbstractBlockRota
    * block properties (stone sound, iron-pickaxe harvest, hardness 2, blast resistance 10). Sensors
    * emit no light and are never opaque cubes, so both light values are zero.
    *
-   * @param materialIn The material of the block.
+   * @param registryName the block's registry name
+   * @param boundingBox  its box, facing north
+   * @param tiltPivot    where it turns, as {@link #getTiltPivot()} gives it
    */
-  public AbstractBlockTrafficSignalSensor(Material materialIn) {
-    super(materialIn, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+  public AbstractBlockTrafficSignalSensor(String registryName, AxisAlignedBB boundingBox,
+      @Nullable float[] tiltPivot) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+    this.boundingBox = boundingBox;
+    this.tiltPivot = tiltPivot;
   }
 
   /**
@@ -119,7 +129,7 @@ public abstract class AbstractBlockTrafficSignalSensor extends AbstractBlockRota
    */
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return SQUARE_BOUNDING_BOX;
+    return boundingBox;
   }
 
   /**

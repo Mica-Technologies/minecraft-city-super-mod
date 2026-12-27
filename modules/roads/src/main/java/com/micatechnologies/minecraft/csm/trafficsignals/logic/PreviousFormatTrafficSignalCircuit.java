@@ -1,63 +1,62 @@
 package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
-import net.minecraft.block.BlockHorizontal;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
 
+/**
+ * Reads a circuit as controllers saved it before the present format, so that an old world's
+ * controllers can be converted. Nothing writes this format any more.
+ */
 public class PreviousFormatTrafficSignalCircuit {
 
   /**
-   * Character used to separate items in lists when performing serialization/deserialization.
+   * Character used to separate items in lists.
    */
   private static final String ITEM_SEPARATOR_CHAR = ";";
 
   /**
-   * Character used to separate lists when performing serialization/deserialization.
+   * Character used to separate lists.
    */
   private static final String LIST_SEPARATOR_CHAR = "/";
 
   /**
-   * Index of the hybrid left turn signals list when performing serialization/deserialization
+   * Index of the hybrid left turn signals list
    */
   private static final int HYBRID_LEFT_LIST_INDEX = 0;
 
   /**
-   * Index of the left turn signals list when performing serialization/deserialization
+   * Index of the left turn signals list
    */
   private static final int LEFT_LIST_INDEX = 1;
 
   /**
-   * Index of the ahead signals list when performing serialization/deserialization
+   * Index of the ahead signals list
    */
   private static final int AHEAD_LIST_INDEX = 2;
 
   /**
-   * Index of the right turn signals list when performing serialization/deserialization
+   * Index of the right turn signals list
    */
   private static final int RIGHT_LIST_INDEX = 3;
 
   /**
-   * Index of the pedestrian signals list when performing serialization/deserialization
+   * Index of the pedestrian signals list
    */
   private static final int PEDESTRIAN_LIST_INDEX = 4;
 
   /**
-   * Index of the protected signals list when performing serialization/deserialization
+   * Index of the protected signals list
    */
   private static final int PROTECTED_LIST_INDEX = 5;
 
   /**
-   * Index of the sensors list when performing serialization/deserialization
+   * Index of the sensors list
    */
   private static final int SENSORS_LIST_INDEX = 6;
 
   /**
-   * Index of the last service time when performing serialization/deserialization
+   * Index of the last service time
    */
   private static final int LAST_SERVICE_TIME_INDEX = 7;
 
@@ -95,15 +94,6 @@ public class PreviousFormatTrafficSignalCircuit {
    * List of sensor block positions.
    */
   private final List<BlockPos> sensors = new ArrayList<>();
-
-  private long lastServiceTime = -1;
-
-  /**
-   * Constructs a traffic signal circuit with no links.
-   */
-  public PreviousFormatTrafficSignalCircuit() {
-    // Do nothing
-  }
 
   /**
    * Constructs a traffic signal circuit and populates its lists using the specified serialized
@@ -149,317 +139,10 @@ public class PreviousFormatTrafficSignalCircuit {
         }
 
       } else {
-        lastServiceTime = Long.parseLong(serializedLists[serializedListIndex]);
+        // Not kept, but a circuit without a number here is damaged and must not be read
+        Long.parseLong(serializedLists[serializedListIndex]);
       }
     }
-  }
-
-  public void markServiced(World world) {
-    lastServiceTime = world.getTotalWorldTime();
-  }
-
-  /**
-   * Returns a serialized string representation of this traffic signal circuit.
-   *
-   * @return serialized traffic signal circuit string
-   */
-  public String getSerialized() {
-    StringBuilder serializedStringBuilder = new StringBuilder();
-
-    // Add hybrid left signal list
-    Iterator<BlockPos> iterator = hybridLeftSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add left signal list
-    iterator = leftSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add ahead signal list
-    iterator = aheadSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add right signal list
-    iterator = rightSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add pedestrian signal list
-    iterator = pedestrianSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add protected signal list
-    iterator = protectedSignals.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add sensor list
-    iterator = sensors.iterator();
-    while (iterator.hasNext()) {
-      serializedStringBuilder.append(iterator.next().toLong());
-      if (iterator.hasNext()) {
-        serializedStringBuilder.append(ITEM_SEPARATOR_CHAR);
-      }
-    }
-    serializedStringBuilder.append(LIST_SEPARATOR_CHAR);
-
-    // Add last service time
-    serializedStringBuilder.append(lastServiceTime);
-
-    // Return built serialized string
-    return serializedStringBuilder.toString();
-  }
-
-   /* public int getCircuitPriority( World world ) {
-        int waitingCount = 0;
-        for ( BlockPos sensorPos : sensors ) {
-            TileEntity tileEntity = world.getTileEntity( sensorPos );
-            if ( tileEntity instanceof TileEntityTrafficSignalSensor ) {
-                TileEntityTrafficSignalSensor tileEntityTrafficSignalSensor
-                        = ( TileEntityTrafficSignalSensor ) tileEntity;
-                waitingCount += tileEntityTrafficSignalSensor.getWaitingCount( world );
-            }
-        }
-
-        // Get time diff since last service
-        if ( waitingCount > 0 ) {
-            long lastServiceTimeDiff = world.getTotalWorldTime() - lastServiceTime;
-            int waitCountOffsetForTime = ( int ) ( lastServiceTimeDiff / 500 );
-            waitingCount += waitCountOffsetForTime;
-        }
-        return waitingCount;
-    }*/
-
-  public boolean areSignalsFacingSameDirection(World world) {
-    // Track encountered facing direction
-    EnumFacing encounteredFacingDirection = null;
-
-    // Loop through hybrid left signals
-    for (BlockPos signalPos : hybridLeftSignals) {
-      IBlockState blockState = world.getBlockState(signalPos);
-      if (blockState.getBlock() instanceof AbstractBlockControllableSignal) {
-        EnumFacing currentFacingDirection = blockState.getValue(BlockHorizontal.FACING);
-        if (encounteredFacingDirection == null) {
-          encounteredFacingDirection = currentFacingDirection;
-        } else if (encounteredFacingDirection != currentFacingDirection) {
-          return false;
-        }
-      }
-    }
-
-    // Loop through left signals
-    for (BlockPos signalPos : leftSignals) {
-      IBlockState blockState = world.getBlockState(signalPos);
-      if (blockState.getBlock() instanceof AbstractBlockControllableSignal) {
-        EnumFacing currentFacingDirection = blockState.getValue(BlockHorizontal.FACING);
-        if (encounteredFacingDirection == null) {
-          encounteredFacingDirection = currentFacingDirection;
-        } else if (encounteredFacingDirection != currentFacingDirection) {
-          return false;
-        }
-      }
-    }
-
-    // Loop through ahead signals
-    for (BlockPos signalPos : aheadSignals) {
-      IBlockState blockState = world.getBlockState(signalPos);
-      if (blockState.getBlock() instanceof AbstractBlockControllableSignal) {
-        EnumFacing currentFacingDirection = blockState.getValue(BlockHorizontal.FACING);
-        if (encounteredFacingDirection == null) {
-          encounteredFacingDirection = currentFacingDirection;
-        } else if (encounteredFacingDirection != currentFacingDirection) {
-          return false;
-        }
-      }
-    }
-
-    // Loop through right signals
-    for (BlockPos signalPos : rightSignals) {
-      IBlockState blockState = world.getBlockState(signalPos);
-      if (blockState.getBlock() instanceof AbstractBlockControllableSignal) {
-        EnumFacing currentFacingDirection = blockState.getValue(BlockHorizontal.FACING);
-        if (encounteredFacingDirection == null) {
-          encounteredFacingDirection = currentFacingDirection;
-        } else if (encounteredFacingDirection != currentFacingDirection) {
-          return false;
-        }
-      }
-    }
-
-    // Loop through protected signals
-    for (BlockPos signalPos : protectedSignals) {
-      IBlockState blockState = world.getBlockState(signalPos);
-      if (blockState.getBlock() instanceof AbstractBlockControllableSignal) {
-        EnumFacing currentFacingDirection = blockState.getValue(BlockHorizontal.FACING);
-        if (encounteredFacingDirection == null) {
-          encounteredFacingDirection = currentFacingDirection;
-        } else if (encounteredFacingDirection != currentFacingDirection) {
-          return false;
-        }
-      }
-    }
-
-    return true;
-  }
-
-  /**
-   * Returns a boolean value (true/false) indicating whether or not the specified {@link BlockPos}
-   * is linked to this traffic signal circuit.
-   *
-   * @param blockPos block position to check link
-   *
-   * @return true if linked to traffic signal circuit
-   */
-  public boolean isLinked(BlockPos blockPos) {
-    return hybridLeftSignals.contains(blockPos) ||
-        leftSignals.contains(blockPos) ||
-        aheadSignals.contains(blockPos) ||
-        rightSignals.contains(blockPos) ||
-        pedestrianSignals.contains(blockPos) ||
-        protectedSignals.contains(blockPos) ||
-        sensors.contains(blockPos);
-  }
-
-  public int getSize() {
-    return hybridLeftSignals.size() +
-        leftSignals.size() +
-        aheadSignals.size() +
-        rightSignals.size() +
-        pedestrianSignals.size() +
-        protectedSignals.size() +
-        sensors.size();
-  }
-
-  /**
-   * Removes any link to the specified {@link BlockPos} within the signal circuit.
-   *
-   * @param blockPos signal/sensor block position to unlink
-   *
-   * @return true is signal found and unlinked
-   */
-  public boolean unlink(BlockPos blockPos) {
-    boolean removed = false;
-    if (hybridLeftSignals.contains(blockPos)) {
-      hybridLeftSignals.remove(blockPos);
-      removed = true;
-    } else if (leftSignals.contains(blockPos)) {
-      leftSignals.remove(blockPos);
-      removed = true;
-    } else if (aheadSignals.contains(blockPos)) {
-      aheadSignals.remove(blockPos);
-      removed = true;
-    } else if (rightSignals.contains(blockPos)) {
-      rightSignals.remove(blockPos);
-      removed = true;
-    } else if (pedestrianSignals.contains(blockPos)) {
-      pedestrianSignals.remove(blockPos);
-      removed = true;
-    } else if (protectedSignals.contains(blockPos)) {
-      protectedSignals.remove(blockPos);
-      removed = true;
-    } else if (sensors.contains(blockPos)) {
-      sensors.remove(blockPos);
-      removed = true;
-    }
-    return removed;
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a hybrid left turn
-   * signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkHybridLeftSignal(BlockPos blockPos) {
-    hybridLeftSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a left turn signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkLeftSignal(BlockPos blockPos) {
-    leftSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as an ahead signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkAheadSignal(BlockPos blockPos) {
-    aheadSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a right turn signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkRightSignal(BlockPos blockPos) {
-    rightSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a pedestrian signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkPedestrianSignal(BlockPos blockPos) {
-    pedestrianSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a protected (bike, rail)
-   * signal.
-   *
-   * @param blockPos block position of signal to link
-   */
-  public void linkProtectedSignal(BlockPos blockPos) {
-    protectedSignals.add(blockPos);
-  }
-
-  /**
-   * Links the specified {@link BlockPos} to the traffic signal circuit as a sensor.
-   *
-   * @param blockPos block position of sensor to link
-   */
-  public void linkSensor(BlockPos blockPos) {
-    sensors.add(blockPos);
   }
 
   /**
@@ -472,7 +155,7 @@ public class PreviousFormatTrafficSignalCircuit {
   }
 
   /**
-   * Returns the list of  eft turn signals in the circuit
+   * Returns the list of left turn signals in the circuit
    *
    * @return left turn signal list
    */

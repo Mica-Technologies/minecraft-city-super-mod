@@ -1,12 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server-side handler for {@link SignalControllerPastePacket}. Gated like the single-value handler,
@@ -14,25 +9,14 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.12
  */
-public class SignalControllerPastePacketHandler implements
-    IMessageHandler<SignalControllerPastePacket, IMessage> {
+public class SignalControllerPastePacketHandler
+    extends SignalControllerPacketHandler<SignalControllerPastePacket> {
 
   @Override
-  public IMessage onMessage(SignalControllerPastePacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())
-          || !CsmPacketUtils.isOperatorOrCreative(player)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.getPos());
-      if (te instanceof TileEntityTrafficSignalController) {
-        TileEntityTrafficSignalController controller = (TileEntityTrafficSignalController) te;
-        paste(controller, message.getSettings());
-        controller.syncServerToClient(player.world);
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityTrafficSignalController controller,
+      SignalControllerPastePacket packet) {
+    paste(controller, packet.getSettings());
+    controller.syncServerToClient(player.world);
   }
 
   /** Applies pasted settings to a controller, which restarts at most once. */

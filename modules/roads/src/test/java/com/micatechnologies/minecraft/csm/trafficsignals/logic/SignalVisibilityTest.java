@@ -13,7 +13,7 @@ class SignalVisibilityTest {
 
   private static final double EPS = 1.0e-6;
 
-  // Rotation angles as the head renderer applies them (DirectionSixteen / getBaseFacingAngle).
+  // Rotation angles as the head renderer applies them (DirectionSixteen / RotationUtils.getAngleFromNorth).
   private static final double NORTH = 0.0;
   private static final double WEST = 90.0;
   private static final double SOUTH = 180.0;

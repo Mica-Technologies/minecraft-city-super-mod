@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Network packet sent from client to server when a player clicks "Paste Appearance" in the
@@ -16,9 +16,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @see CrosswalkConfigGui
  * @see TileEntityCrosswalkSignalNew#applyCopiedAppearance
  */
-public class CrosswalkAppearancePacket implements IMessage {
+public class CrosswalkAppearancePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int bodyColor;
   private int visorColor;
   private int visorType;
@@ -30,7 +29,7 @@ public class CrosswalkAppearancePacket implements IMessage {
 
   public CrosswalkAppearancePacket(BlockPos pos, int bodyColor, int visorColor, int visorType,
       int bulbType) {
-    this.pos = pos;
+    super(pos);
     this.bodyColor = bodyColor;
     this.visorColor = visorColor;
     this.visorType = visorType;
@@ -39,7 +38,7 @@ public class CrosswalkAppearancePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.bodyColor = buf.readInt();
     this.visorColor = buf.readInt();
     this.visorType = buf.readInt();
@@ -48,15 +47,11 @@ public class CrosswalkAppearancePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.bodyColor);
     buf.writeInt(this.visorColor);
     buf.writeInt(this.visorType);
     buf.writeInt(this.bulbType);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getBodyColor() {

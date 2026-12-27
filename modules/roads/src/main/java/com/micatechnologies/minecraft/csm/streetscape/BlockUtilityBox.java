@@ -2,8 +2,12 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRoadSurfaceRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmNoSnowAccumulation;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmUnitMaster;
+import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmOpenModelBlock;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -13,7 +17,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -38,21 +41,9 @@ import net.minecraft.world.World;
  * @version 1.0
  */
 public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
-    implements ICsmNoSnowAccumulation, ICsmTrafficPoleIgnored {
+    implements ICsmOpenModelBlock, ICsmUnitMaster, ICsmNoSnowAccumulation,
+    ICsmTrafficPoleIgnored {
 
-  /**
-   * Carries the registry name to the superclass constructor, which asks for it before this
-   * class's fields are assigned (the same device {@code BlockWorkZoneDevice} uses).
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  /**
-   * Set while this class removes a unit's parts itself, so a part's own removal does not start
-   * a second demolition of the unit it belongs to.
-   */
-  static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
-
-  private final String registryName;
   private final UtilityBoxSpec spec;
 
   /**
@@ -62,19 +53,8 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
    * @param spec         its size, shape and decal
    */
   public BlockUtilityBox(String registryName, UtilityBoxSpec spec) {
-    super(initRegistryName(registryName), SoundType.METAL, "pickaxe", 1, 3F, 12F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 12F, 0F, 0);
     this.spec = spec;
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   public UtilityBoxSpec getSpec() {
@@ -108,43 +88,37 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
   public void onBlockPlacedBy(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state, @Nonnull EntityLivingBase placer, @Nonnull ItemStack stack) {
     super.onBlockPlacedBy(world, pos, state, placer, stack);
-    if (world.isRemote || !spec.isMultiBlock()) {
-      return;
-    }
-    EnumFacing facing = state.getValue(FACING);
-    for (BlockPos cell : spec.partCells(pos, facing)) {
-      if (!world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
-        refuse(world, pos, placer, cell);
-        return;
-      }
-    }
-    IBlockState part = CsmRegistry.getBlock(BlockUtilityBoxPart.REGISTRY_NAME).getDefaultState();
-    for (BlockPos cell : spec.partCells(pos, facing)) {
-      world.setBlockState(cell, part, 3);
+    if (spec.isMultiBlock()) {
+      CsmUnits.placeParts(world, pos, state, placer, cell -> new TextComponentString(String.format(
+          "Not enough room for this box -- blocked at %d, %d, %d", cell.getX(), cell.getY(),
+          cell.getZ())));
     }
   }
 
-  private void refuse(World world, BlockPos pos, EntityLivingBase placer, BlockPos blockedBy) {
-    DEMOLISHING.set(true);
-    try {
-      world.setBlockToAir(pos);
-    } finally {
-      DEMOLISHING.set(false);
+  @Override
+  public List<BlockPos> unitCells(BlockPos master, IBlockState state) {
+    return spec.partCells(master, state.getValue(FACING));
+  }
+
+  @Override
+  public IBlockState unitPart(IBlockState state, int cell) {
+    return CsmRegistry.getBlock(BlockUtilityBoxPart.REGISTRY_NAME).getDefaultState();
+  }
+
+  @Override
+  @Nullable
+  public AxisAlignedBB unitCellBox(IBlockAccess world, BlockPos master, IBlockState state,
+      BlockPos cell) {
+    if (!spec.covers(master, state.getValue(FACING), cell)) {
+      return null;
     }
-    if (placer instanceof EntityPlayer) {
-      EntityPlayer player = (EntityPlayer) placer;
-      if (!player.capabilities.isCreativeMode) {
-        // The held stack is still whole here and shrinks after this, so with a full inventory the
-        // refund has nowhere to go and is dropped instead.
-        ItemStack refund = new ItemStack(this);
-        if (!player.inventory.addItemStackToInventory(refund)) {
-          player.dropItem(refund, false);
-        }
-      }
-      player.sendStatusMessage(new TextComponentString(String.format(
-          "Not enough room for this box -- blocked at %d, %d, %d", blockedBy.getX(),
-          blockedBy.getY(), blockedBy.getZ())), true);
-    }
+    return UtilityBoxSpec.clipToCell(unitOutline(world, master, state).offset(-cell.getX(),
+        -cell.getY(), -cell.getZ()));
+  }
+
+  @Override
+  public AxisAlignedBB unitOutline(IBlockAccess world, BlockPos master, IBlockState state) {
+    return unitBoxInWorld(world, master, state.getValue(FACING));
   }
 
   /**
@@ -154,37 +128,10 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
       @Nonnull IBlockState state) {
-    if (!world.isRemote && !DEMOLISHING.get() && spec.isMultiBlock()) {
-      DEMOLISHING.set(true);
-      try {
-        for (BlockPos cell : spec.partCells(pos, state.getValue(FACING))) {
-          if (world.getBlockState(cell).getBlock() instanceof BlockUtilityBoxPart) {
-            world.setBlockToAir(cell);
-          }
-        }
-      } finally {
-        DEMOLISHING.set(false);
-      }
+    if (spec.isMultiBlock()) {
+      CsmUnits.removeParts(world, pos, state);
     }
     super.breakBlock(world, pos, state);
-  }
-
-  /**
-   * Whether {@code player} may break the unit rooted at {@code root}. Every cell asks this, so a
-   * unit that guards what it holds (a mailbox) is guarded whichever cell is hit. Anyone may,
-   * here.
-   */
-  public boolean mayBreakUnit(World world, BlockPos root, EntityPlayer player) {
-    return true;
-  }
-
-  /**
-   * Asked on the server just before {@code player}, who may break the unit, does. A unit that has
-   * something to hand over first (a meter's money) does it here, and refuses if it cannot, telling
-   * the player why.
-   */
-  protected boolean prepareBreak(World world, BlockPos root, EntityPlayer player) {
-    return true;
   }
 
   /**
@@ -199,7 +146,7 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
   public boolean removedByPlayer(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos,
       @Nonnull EntityPlayer player, boolean willHarvest) {
     if (!mayBreakUnit(world, pos, player)
-        || (!world.isRemote && !prepareBreak(world, pos, player))) {
+        || (!world.isRemote && !prepareUnitBreak(world, pos, player))) {
       return false;
     }
     return super.removedByPlayer(state, world, pos, player, willHarvest);
@@ -250,27 +197,5 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
       }
     }
     return null;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return false;
-  }
-
-  @Nonnull
-  @Override
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 }

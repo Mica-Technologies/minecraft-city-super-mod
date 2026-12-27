@@ -26,13 +26,13 @@ import org.jetbrains.annotations.NotNull;
  *
  * @since 2026.10
  */
-public abstract class AbstractBlockTrafficSignalAPSEuro extends AbstractBlockTrafficSignalAPS {
+public class BlockTrafficSignalAPSEuro extends AbstractBlockTrafficSignalAPS {
 
   /** Whether the request lamp is lit: actual state, read from the tile entity. */
   public static final PropertyBool REQUESTED = PropertyBool.create("requested");
 
-  public AbstractBlockTrafficSignalAPSEuro() {
-    super(Material.ROCK);
+  public BlockTrafficSignalAPSEuro(String registryName) {
+    super(registryName, Material.ROCK);
   }
 
   /**

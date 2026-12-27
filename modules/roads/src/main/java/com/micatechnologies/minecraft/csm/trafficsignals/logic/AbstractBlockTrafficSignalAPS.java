@@ -61,8 +61,8 @@ public abstract class AbstractBlockTrafficSignalAPS extends
           TileEntityTrafficSignalAPS.CROSSWALK_ARROW_ORIENTATION_MIN,
           TileEntityTrafficSignalAPS.CROSSWALK_ARROW_ORIENTATION_MAX);
 
-  public AbstractBlockTrafficSignalAPS(Material p_i45394_1_) {
-    super(p_i45394_1_);
+  public AbstractBlockTrafficSignalAPS(String registryName, Material material) {
+    super(registryName, material);
   }
 
   @Override

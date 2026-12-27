@@ -1,13 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerMode;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -16,33 +10,19 @@ import org.apache.logging.log4j.Logger;
  * and applies the requested parameter value directly, rather than cycling through presets.
  * Gated to op/creative senders within reach, matching the block's own GUI gate.
  */
-public class SignalControllerSetValuePacketHandler implements
-    IMessageHandler<SignalControllerSetValuePacket, IMessage> {
+public class SignalControllerSetValuePacketHandler
+    extends SignalControllerPacketHandler<SignalControllerSetValuePacket> {
 
   private static final Logger LOGGER =
       LogManager.getLogger(SignalControllerSetValuePacketHandler.class);
 
   @Override
-  public IMessage onMessage(SignalControllerSetValuePacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())
-          || !CsmPacketUtils.isOperatorOrCreative(player)) {
-        return;
-      }
-      World world = player.world;
-      TileEntity te = world.getTileEntity(message.getPos());
-      if (!(te instanceof TileEntityTrafficSignalController)) {
-        return;
-      }
-
-      TileEntityTrafficSignalController controller = (TileEntityTrafficSignalController) te;
-      if (applyValue(controller, message.getParamKey(), message.getTickValue())) {
-        // Force sync to client so the GUI sees updated values
-        controller.syncServerToClient(world);
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityTrafficSignalController controller,
+      SignalControllerSetValuePacket packet) {
+    if (applyValue(controller, packet.getParamKey(), packet.getTickValue())) {
+      // Force sync to client so the GUI sees updated values
+      controller.syncServerToClient(player.world);
+    }
   }
 
   /**

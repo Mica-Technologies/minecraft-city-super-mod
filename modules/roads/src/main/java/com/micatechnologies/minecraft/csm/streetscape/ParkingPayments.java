@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import java.util.Locale;
+import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
@@ -23,8 +25,12 @@ public final class ParkingPayments {
 
   /** Whether the player may change a meter's settings and collect from it: its owner, or an op. */
   public static boolean mayConfigure(EntityPlayer player, TileEntityParkingMeter meter) {
-    return (meter.getOwner() != null && meter.getOwner().equals(player.getUniqueID()))
-        || player.canUseCommand(2, "");
+    return isOwnerOrOperator(player, meter.getOwner());
+  }
+
+  /** Whether the player owns something, or is an operator. Nobody owns it if there is no owner. */
+  static boolean isOwnerOrOperator(EntityPlayer player, @Nullable UUID owner) {
+    return player.getUniqueID().equals(owner) || player.canUseCommand(2, "");
   }
 
   /**
@@ -64,7 +70,7 @@ public final class ParkingPayments {
     int affordable = player.capabilities.isCreativeMode ? wanted : Math.min(wanted,
         held / perBlock);
     if (affordable <= 0) {
-      tell(player, "This meter takes " + emeralds(perBlock) + " per "
+      tell(player, "This meter takes " + CsmEmeralds.format(perBlock) + " per "
           + duration(meter.getMinutesPerBlock()) + ".");
       return;
     }
@@ -77,7 +83,7 @@ public final class ParkingPayments {
         meter.addTakings(cost, 0);
       }
     }
-    paid(player, world, pos, meter, space, bought, now, emeralds(cost));
+    paid(player, world, pos, meter, space, bought, now, CsmEmeralds.format(cost));
   }
 
   private static void paid(EntityPlayer player, World world, BlockPos pos,
@@ -102,7 +108,7 @@ public final class ParkingPayments {
       emeralds -= kept;
       meter.clearEmeralds();
       meter.addTakings(kept, 0);
-      said.append("Collected ").append(emeralds(emeralds));
+      said.append("Collected ").append(CsmEmeralds.format(emeralds));
     }
     double money = meter.getStoredMoney();
     if (money > 0) {
@@ -202,9 +208,5 @@ public final class ParkingPayments {
 
   public static String money(double amount) {
     return String.format(Locale.ROOT, "$%.2f", amount);
-  }
-
-  public static String emeralds(long count) {
-    return count + (count == 1 ? " emerald" : " emeralds");
   }
 }

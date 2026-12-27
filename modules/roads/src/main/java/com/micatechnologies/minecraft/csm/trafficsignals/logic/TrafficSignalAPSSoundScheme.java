@@ -123,19 +123,8 @@ public class TrafficSignalAPSSoundScheme {
   TrafficSignalAPSSoundScheme(String name, RoadsSounds locateSound,
       RoadsSounds waitSound, int lenOfWaitSound, RoadsSounds pressSound,
       int lenOfPressSound, RoadsSounds walkSound, int lenOfWalkSound) {
-    this.name = name;
-    this.locateSound = locateSound;
-    this.lenOfLocateSound = 20;
-    this.waitSound = waitSound;
-    this.lenOfWaitSound = lenOfWaitSound;
-    this.pressSound = pressSound;
-    this.lenOfPressSound = lenOfPressSound;
-    this.walkSound = walkSound;
-    this.lenOfWalkSound = lenOfWalkSound;
-    this.clearanceSound = null;
-    this.lenOfClearanceSound = 0;
-    this.volume = 1;
-    this.pitch = 1;
+    this(name, locateSound, 20, waitSound, lenOfWaitSound, pressSound, lenOfPressSound, walkSound,
+        lenOfWalkSound, null, 0);
   }
 
   /**
@@ -159,19 +148,8 @@ public class TrafficSignalAPSSoundScheme {
       RoadsSounds waitSound, int lenOfWaitSound, RoadsSounds pressSound,
       int lenOfPressSound, RoadsSounds walkSound, int lenOfWalkSound,
       RoadsSounds clearanceSound, int lenOfClearanceSound) {
-    this.name = name;
-    this.locateSound = locateSound;
-    this.lenOfLocateSound = 20;
-    this.waitSound = waitSound;
-    this.lenOfWaitSound = lenOfWaitSound;
-    this.pressSound = pressSound;
-    this.lenOfPressSound = lenOfPressSound;
-    this.walkSound = walkSound;
-    this.lenOfWalkSound = lenOfWalkSound;
-    this.clearanceSound = clearanceSound;
-    this.lenOfClearanceSound = lenOfClearanceSound;
-    this.volume = 1;
-    this.pitch = 1;
+    this(name, locateSound, 20, waitSound, lenOfWaitSound, pressSound, lenOfPressSound, walkSound,
+        lenOfWalkSound, clearanceSound, lenOfClearanceSound);
   }
 
   /**
@@ -194,6 +172,14 @@ public class TrafficSignalAPSSoundScheme {
       int lenOfLocateSound,
       RoadsSounds waitSound, int lenOfWaitSound, RoadsSounds pressSound,
       int lenOfPressSound, RoadsSounds walkSound, int lenOfWalkSound) {
+    this(name, locateSound, lenOfLocateSound, waitSound, lenOfWaitSound, pressSound,
+        lenOfPressSound, walkSound, lenOfWalkSound, null, 0);
+  }
+
+  private TrafficSignalAPSSoundScheme(String name, RoadsSounds locateSound,
+      int lenOfLocateSound, RoadsSounds waitSound, int lenOfWaitSound, RoadsSounds pressSound,
+      int lenOfPressSound, RoadsSounds walkSound, int lenOfWalkSound,
+      RoadsSounds clearanceSound, int lenOfClearanceSound) {
     this.name = name;
     this.locateSound = locateSound;
     this.lenOfLocateSound = lenOfLocateSound;
@@ -203,8 +189,8 @@ public class TrafficSignalAPSSoundScheme {
     this.lenOfPressSound = lenOfPressSound;
     this.walkSound = walkSound;
     this.lenOfWalkSound = lenOfWalkSound;
-    this.clearanceSound = null;
-    this.lenOfClearanceSound = 0;
+    this.clearanceSound = clearanceSound;
+    this.lenOfClearanceSound = lenOfClearanceSound;
     this.volume = 1;
     this.pitch = 1;
   }

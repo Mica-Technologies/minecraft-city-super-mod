@@ -4,7 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBakedModelWrappers;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPSEuro;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlockTrafficSignalAPSEuro;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -81,7 +81,7 @@ public final class PushButtonPlateModels {
       found = new HashSet<>();
       for (Block block : CsmRegistry.getBlocks()) {
         if (block instanceof AbstractBlockTrafficSignalAPS
-            && !(block instanceof AbstractBlockTrafficSignalAPSEuro)
+            && !(block instanceof BlockTrafficSignalAPSEuro)
             && block.getRegistryName() != null) {
           found.add(block.getRegistryName().toString());
         }

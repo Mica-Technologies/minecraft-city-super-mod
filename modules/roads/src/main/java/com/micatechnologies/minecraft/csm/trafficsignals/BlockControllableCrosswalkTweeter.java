@@ -1,9 +1,9 @@
-package com.micatechnologies.minecraft.csm.trafficsignals.logic;
+package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.codeutils.ICsmScheduledTickConsumer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
-import com.micatechnologies.minecraft.csm.trafficsignals.APSSoundPacket;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkAccessory;
 import java.util.Random;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -21,7 +21,7 @@ import net.minecraftforge.fml.common.network.NetworkRegistry;
  * @author Mica Technologies
  * @since 2026.12
  */
-public abstract class AbstractBlockControllableCrosswalkTweeter
+public class BlockControllableCrosswalkTweeter
     extends AbstractBlockControllableCrosswalkAccessory
     implements ICsmScheduledTickConsumer, ICsmTrafficPoleIgnored {
 
@@ -30,12 +30,16 @@ public abstract class AbstractBlockControllableCrosswalkTweeter
 
   private static final float TWEETER_HEARING_RANGE = 16.0f;
 
-  protected AbstractBlockControllableCrosswalkTweeter() {
-    super(Material.ROCK);
-  }
+  private final String tweetSound;
 
-  /** @return the sound this tweeter plays, as its full {@code csm:} name */
-  protected abstract String getTweetSound();
+  /**
+   * @param registryName the block's registry name
+   * @param tweetSound   the sound it plays, as its full {@code csm:} name
+   */
+  public BlockControllableCrosswalkTweeter(String registryName, String tweetSound) {
+    super(registryName, Material.ROCK);
+    this.tweetSound = tweetSound;
+  }
 
   @Override
   public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
@@ -83,7 +87,7 @@ public abstract class AbstractBlockControllableCrosswalkTweeter
 
   private void playAndScheduleNext(World world, BlockPos pos) {
     send(world, pos, APSSoundPacket.start(
-        getChannel(pos), getTweetSound(), TWEETER_HEARING_RANGE, false, pos));
+        getChannel(pos), tweetSound, TWEETER_HEARING_RANGE, false, pos));
     world.scheduleUpdate(pos, this, this.tickRate(world));
   }
 

@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client&rarr;server packet carrying a single edit to a controller's ADVANCED (NEMA) program from
@@ -14,9 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @author Mica Technologies
  * @since 2026.6
  */
-public class AdvancedSignalControllerConfigPacket implements IMessage {
+public class AdvancedSignalControllerConfigPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private String action;
   private int index;
   private long value;
@@ -36,7 +35,7 @@ public class AdvancedSignalControllerConfigPacket implements IMessage {
 
   public AdvancedSignalControllerConfigPacket(BlockPos pos, String action, int index, long value,
       int slot) {
-    this.pos = pos;
+    super(pos);
     this.action = action;
     this.index = index;
     this.value = value;
@@ -45,7 +44,7 @@ public class AdvancedSignalControllerConfigPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.action = ByteBufUtils.readUTF8String(buf);
     this.index = buf.readInt();
     this.value = buf.readLong();
@@ -54,15 +53,11 @@ public class AdvancedSignalControllerConfigPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     ByteBufUtils.writeUTF8String(buf, this.action);
     buf.writeInt(this.index);
     buf.writeLong(this.value);
     buf.writeInt(this.slot);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public String getAction() {

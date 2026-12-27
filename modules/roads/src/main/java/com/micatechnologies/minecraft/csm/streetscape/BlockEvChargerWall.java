@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.streetscape;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
+import com.micatechnologies.minecraft.csm.trafficaccessories.ICsmOpenModelBlock;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -12,7 +13,6 @@ import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -32,12 +32,8 @@ import net.minecraft.world.World;
  * @since 2026.10
  */
 public class BlockEvChargerWall extends AbstractBlockRotatableNSEW
-    implements ICsmTrafficPoleIgnored {
+    implements ICsmOpenModelBlock, ICsmTrafficPoleIgnored {
 
-  /** Carries the registry name to the superclass constructor, which asks for it first. */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -45,19 +41,8 @@ public class BlockEvChargerWall extends AbstractBlockRotatableNSEW
    * @param box          the charger's box facing north, in block space
    */
   public BlockEvChargerWall(String registryName, AxisAlignedBB box) {
-    super(initRegistryName(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 10.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 10.0F, 0F, 0);
     this.box = box;
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Override
@@ -107,16 +92,6 @@ public class BlockEvChargerWall extends AbstractBlockRotatableNSEW
   }
 
   @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
   public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
       @Nullable EnumFacing facing) {
     return true;
@@ -127,11 +102,5 @@ public class BlockEvChargerWall extends AbstractBlockRotatableNSEW
   public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos,
       EnumFacing face) {
     return BlockFaceShape.UNDEFINED;
-  }
-
-  @Nonnull
-  @Override
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT_MIPPED;
   }
 }

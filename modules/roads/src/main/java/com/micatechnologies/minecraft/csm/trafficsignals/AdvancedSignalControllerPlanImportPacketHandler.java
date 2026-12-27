@@ -1,14 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AdvancedPlanJson;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Server-side handler for {@link AdvancedSignalControllerPlanImportPacket}: loads the pasted plan
@@ -18,36 +13,23 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * @author Mica Technologies
  * @since 2026.11
  */
-public class AdvancedSignalControllerPlanImportPacketHandler implements
-    IMessageHandler<AdvancedSignalControllerPlanImportPacket, IMessage> {
+public class AdvancedSignalControllerPlanImportPacketHandler
+    extends SignalControllerPacketHandler<AdvancedSignalControllerPlanImportPacket> {
 
   @Override
-  public IMessage onMessage(AdvancedSignalControllerPlanImportPacket message,
-      MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (message.getPos() == null || !CsmPacketUtils.mayEdit(player, message.getPos())
-          || !CsmPacketUtils.isOperatorOrCreative(player)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.getPos());
-      if (!(te instanceof TileEntityTrafficSignalController)) {
-        return;
-      }
-      String json = message.inflate();
-      if (json == null) {
-        tell(player, TextFormatting.RED, "Plan not loaded: the pasted plan was damaged or too "
-            + "large.");
-        return;
-      }
-      try {
-        tell(player, TextFormatting.GREEN,
-            ((TileEntityTrafficSignalController) te).importAdvancedPlanJson(json));
-      } catch (AdvancedPlanJson.PlanFormatException e) {
-        tell(player, TextFormatting.RED, "Plan not loaded: " + e.getMessage());
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityTrafficSignalController controller,
+      AdvancedSignalControllerPlanImportPacket packet) {
+    String json = packet.inflate();
+    if (json == null) {
+      tell(player, TextFormatting.RED, "Plan not loaded: the pasted plan was damaged or too "
+          + "large.");
+      return;
+    }
+    try {
+      tell(player, TextFormatting.GREEN, controller.importAdvancedPlanJson(json));
+    } catch (AdvancedPlanJson.PlanFormatException e) {
+      tell(player, TextFormatting.RED, "Plan not loaded: " + e.getMessage());
+    }
   }
 
   private static void tell(EntityPlayerMP player, TextFormatting color, String text) {

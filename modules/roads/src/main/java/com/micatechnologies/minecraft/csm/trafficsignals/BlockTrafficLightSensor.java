@@ -1,58 +1,37 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalSensor;
-import net.minecraft.block.material.Material;
+import javax.annotation.Nullable;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.world.IBlockAccess;
-import net.minecraft.util.math.BlockPos;
 
 /**
- * Standard traffic light sensor block. Detects vehicles or entities in a configurable zone and
- * sends demand requests to a linked traffic signal controller.
+ * A traffic light sensor block that detects vehicles or entities in a configurable zone. The
+ * models differ only in their housing, so each is an instance with its own name, box and mount
+ * axis.
  *
  * @author Mica Technologies
+ * @see BlockTrafficLightSensorAngled
  * @since 1.0
  */
 public class BlockTrafficLightSensor extends AbstractBlockTrafficSignalSensor {
 
-  public BlockTrafficLightSensor() {
-    super(Material.ROCK);
-  }
-
   /**
-   * Retrieves the registry name of the block.
-   *
-   * @return The registry name of the block.
-   *
-   * @since 1.0
+   * @param registryName the block's registry name
+   * @param boundingBox  its box, facing north
+   * @param tiltPivot    {x, z} of the axis its model turns about, or null if it does not tilt
    */
-  @Override
-  public String getBlockRegistryName() {
-    return "trafficlightsensor";
+  public BlockTrafficLightSensor(String registryName, AxisAlignedBB boundingBox,
+      @Nullable float... tiltPivot) {
+    super(registryName, boundingBox, tiltPivot);
   }
 
-    /**
-     * Retrieves the bounding box of the block.
-     *
-     * @param state  the block state
-     * @param source the block access
-     * @param pos    the block position
-     *
-     * @return The bounding box of the block.
-     *
-     * @since 1.0
-     */
-    @Override
-    public AxisAlignedBB getBlockBoundingBox( IBlockState state, IBlockAccess source, BlockPos pos ) {
-        // Side-mount Autoscope: thin pole + camera near the top, clamp flush to the back edge.
-        return new AxisAlignedBB(0.34, 0.06, 0.30, 0.66, 2.60, 1.05);
-    }
+  /** A sensor small enough to stand on an arm, which traffic poles grow no connector for. */
+  public static class PoleIgnored extends BlockTrafficLightSensor
+      implements ICsmTrafficPoleIgnored {
 
-  /** Turns about the camera pole, clamped to the arm behind it. */
-  @Override
-  @javax.annotation.Nullable
-  public float[] getTiltPivot() {
-    return new float[]{0.5f, 0.82f};
+    public PoleIgnored(String registryName, AxisAlignedBB boundingBox, float... tiltPivot) {
+      super(registryName, boundingBox, tiltPivot);
+    }
   }
 }

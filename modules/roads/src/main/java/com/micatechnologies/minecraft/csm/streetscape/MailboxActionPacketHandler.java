@@ -1,17 +1,14 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.mojang.authlib.GameProfile;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.UsernameCache;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Claims, assigns or frees a mailbox compartment, if the sender may and can reach the box, then
@@ -25,25 +22,22 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @version 1.0
  */
-public class MailboxActionPacketHandler implements IMessageHandler<MailboxActionPacket, IMessage> {
+public class MailboxActionPacketHandler
+    extends CsmBlockPacketHandler<MailboxActionPacket, TileEntityMailbox> {
 
-  @Override
-  public IMessage onMessage(MailboxActionPacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> handle(player, message));
-    return null;
+  public MailboxActionPacketHandler() {
+    super(TileEntityMailbox.class);
   }
 
-  private static void handle(EntityPlayerMP player, MailboxActionPacket message) {
+  /** Anyone who can reach the box may claim a free compartment. */
+  @Override
+  protected boolean mayApply(EntityPlayerMP player, MailboxActionPacket message) {
+    return CsmPacketUtils.canPlayerReach(player, message.getPos());
+  }
+
+  @Override
+  protected void apply(EntityPlayerMP player, TileEntityMailbox box, MailboxActionPacket message) {
     BlockPos pos = message.getPos();
-    if (!CsmPacketUtils.canPlayerReach(player, pos)) {
-      return;
-    }
-    TileEntity te = player.world.getTileEntity(pos);
-    if (!(te instanceof TileEntityMailbox)) {
-      return;
-    }
-    TileEntityMailbox box = (TileEntityMailbox) te;
     int i = message.getCompartment();
     if (i < 0 || i >= box.getCompartmentCount()) {
       return;

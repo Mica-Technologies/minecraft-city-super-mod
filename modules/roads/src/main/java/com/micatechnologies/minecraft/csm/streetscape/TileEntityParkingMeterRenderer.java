@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RoadSurfaceHeight;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.function.ToIntFunction;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -109,7 +110,7 @@ public class TileEntityParkingMeterRenderer
     GlStateManager.pushMatrix();
     GlStateManager.translate(x, y + settle, z);
     GlStateManager.translate(0.5, 0.0, 0.5);
-    GlStateManager.rotate(rotationFor(facing), 0, 1, 0);
+    GlStateManager.rotate(RotationUtils.getAngleFromNorth(facing), 0, 1, 0);
     GlStateManager.translate(-0.5, 0.0, -0.5);
     GlStateManager.scale(0.0625, 0.0625, 0.0625);
     GlStateManager.disableLighting();
@@ -478,19 +479,5 @@ public class TileEntityParkingMeterRenderer
     fr.drawString(s, -width / 2, -fr.FONT_HEIGHT / 2, colour);
     GlStateManager.depthMask(true);
     GlStateManager.popMatrix();
-  }
-
-  private static float rotationFor(EnumFacing facing) {
-    switch (facing) {
-      case WEST:
-        return 90;
-      case SOUTH:
-        return 180;
-      case EAST:
-        return 270;
-      case NORTH:
-      default:
-        return 0;
-    }
   }
 }

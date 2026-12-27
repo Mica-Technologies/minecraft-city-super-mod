@@ -22,8 +22,8 @@ public abstract class AbstractBlockTrafficSignalRequester
   private static final Logger LOGGER =
       LogManager.getLogger(AbstractBlockTrafficSignalRequester.class);
 
-  public AbstractBlockTrafficSignalRequester(Material p_i45394_1_) {
-    super(p_i45394_1_);
+  public AbstractBlockTrafficSignalRequester(String registryName, Material material) {
+    super(registryName, material);
   }
 
   public static void resetRequestCount(World world, BlockPos blockPos) {

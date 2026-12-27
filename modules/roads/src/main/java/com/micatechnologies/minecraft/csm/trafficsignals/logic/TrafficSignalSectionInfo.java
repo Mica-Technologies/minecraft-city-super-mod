@@ -58,16 +58,9 @@ public class TrafficSignalSectionInfo {
   private boolean bulbCommandedLit;
 
   public TrafficSignalSectionInfo() {
-    this.bodyColor = DEFAULT_BODY_PAINT_COLOR;
-    this.doorColor = DEFAULT_DOOR_PAINT_COLOR;
-    this.visorColor = DEFAULT_VISOR_PAINT_COLOR;
-    this.visorType = DEFAULT_VISOR_TYPE;
-    this.bulbStyle = DEFAULT_BULB_STYLE;
-    this.bulbType = DEFAULT_BULB_TYPE;
-    this.bulbColor = DEFAULT_BULB_COLOR;
-    this.bulbCustomColor = DEFAULT_BULB_COLOR;
-    this.bulbLit = DEFAULT_BULB_LIT;
-    this.bulbFlashing = DEFAULT_BULB_FLASHING;
+    this(DEFAULT_BODY_PAINT_COLOR, DEFAULT_DOOR_PAINT_COLOR, DEFAULT_VISOR_PAINT_COLOR,
+        DEFAULT_VISOR_TYPE, DEFAULT_BULB_STYLE, DEFAULT_BULB_TYPE, DEFAULT_BULB_COLOR,
+        DEFAULT_BULB_FLASHING);
   }
 
   public TrafficSignalSectionInfo(TrafficSignalBodyColor bodyColor,
@@ -75,16 +68,8 @@ public class TrafficSignalSectionInfo {
       TrafficSignalBodyColor visorColor, TrafficSignalVisorType visorType,
       TrafficSignalBulbStyle bulbStyle, TrafficSignalBulbType bulbType,
       TrafficSignalBulbColor bulbColor,boolean bulbFlashing) {
-    this.bodyColor = bodyColor;
-    this.doorColor = doorColor;
-    this.visorColor = visorColor;
-    this.visorType = visorType;
-    this.bulbStyle = bulbStyle;
-    this.bulbType = bulbType;
-    this.bulbColor = bulbColor;
-    this.bulbCustomColor = bulbColor;
-    this.bulbLit = DEFAULT_BULB_LIT;
-    this.bulbFlashing = bulbFlashing;
+    this(bodyColor, doorColor, visorColor, visorType, bulbStyle, bulbType, bulbColor, bulbColor,
+        DEFAULT_BULB_LIT, bulbFlashing);
   }
 
   public TrafficSignalSectionInfo(TrafficSignalBodyColor bodyColor,
@@ -92,16 +77,8 @@ public class TrafficSignalSectionInfo {
       TrafficSignalBodyColor visorColor, TrafficSignalVisorType visorType,
       TrafficSignalBulbStyle bulbStyle, TrafficSignalBulbType bulbType,
       TrafficSignalBulbColor bulbColor,boolean bulbLit,boolean bulbFlashing) {
-    this.bodyColor = bodyColor;
-    this.doorColor = doorColor;
-    this.visorColor = visorColor;
-    this.visorType = visorType;
-    this.bulbStyle = bulbStyle;
-    this.bulbType = bulbType;
-    this.bulbColor = bulbColor;
-    this.bulbCustomColor = bulbColor;
-    this.bulbLit = bulbLit;
-    this.bulbFlashing = bulbFlashing;
+    this(bodyColor, doorColor, visorColor, visorType, bulbStyle, bulbType, bulbColor, bulbColor,
+        bulbLit, bulbFlashing);
   }
 
   public TrafficSignalSectionInfo(TrafficSignalBodyColor bodyColor,

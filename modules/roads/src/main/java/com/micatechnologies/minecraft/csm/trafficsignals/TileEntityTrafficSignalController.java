@@ -2404,167 +2404,10 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       syncServerToClient(getWorld());
       return;
     }
-    TrafficSignalProgrammedPhase phase = plan.getPhase(index);
     boolean changed = true;
     switch (action) {
       case "loadTemplate":
         plan.loadStandardEightPhase(circuits, getWorld());
-        break;
-      case "ph.enabled":
-        if (phase != null) {
-          phase.setEnabled(value != 0);
-        }
-        break;
-      case "ph.circuit":
-        if (phase != null) {
-          phase.setCircuitIndex((int) value);
-        }
-        break;
-      case "ph.movement":
-        if (phase != null) {
-          phase.setMovement(TrafficSignalPhaseMovement.fromNBT((int) value));
-        }
-        break;
-      case "ph.flash":
-        if (phase != null) {
-          phase.setFlashOverride(TrafficSignalFlashOverride.fromNBT((int) value));
-        }
-        break;
-      case "ph.recall":
-        if (phase != null) {
-          phase.setRecallMode(TrafficSignalRecallMode.fromNBT((int) value));
-        }
-        break;
-      case "ph.pedRecall":
-        if (phase != null) {
-          phase.setPedRecall(value != 0);
-        }
-        break;
-      case "ph.pedOpts":
-        if (phase != null) {
-          // Combined ped-recall (bit 0) + rest-in-walk (bit 1).
-          phase.setPedRecall((value & 1L) != 0L);
-          phase.setRestInWalk((value & 2L) != 0L);
-        }
-        break;
-      case "ph.phaseOpts":
-        if (phase != null) {
-          // Combined dual-entry (bit 0) + conditional-service (bit 1).
-          phase.setDualEntry((value & 1L) != 0L);
-          phase.setConditionalService((value & 2L) != 0L);
-        }
-        break;
-      case "ph.lockCall":
-        if (phase != null) {
-          phase.setLockCall(value != 0);
-        }
-        break;
-      case "ph.minGreen":
-        if (phase != null) {
-          phase.setMinGreen(clampTicks(value));
-        }
-        break;
-      case "ph.passage":
-        if (phase != null) {
-          phase.setPassage(clampTicks(value));
-        }
-        break;
-      case "ph.maxGreen":
-        if (phase != null) {
-          phase.setMaxGreen(clampTicks(value));
-        }
-        break;
-      case "ph.yellow":
-        if (phase != null) {
-          phase.setYellow(clampTicks(value));
-        }
-        break;
-      case "ph.redClear":
-        if (phase != null) {
-          phase.setRedClear(clampTicks(value));
-        }
-        break;
-      case "ph.walk":
-        if (phase != null) {
-          phase.setWalk(clampTicks(value));
-        }
-        break;
-      case "ph.pedClear":
-        if (phase != null) {
-          phase.setPedClear(clampTicks(value));
-        }
-        break;
-      case "ph.dlyGreen":
-        if (phase != null) {
-          phase.setDelayedGreen(clampTicks(value));
-        }
-        break;
-      case "ph.permPhase":
-        if (phase != null) {
-          // 0 = protected-only; otherwise the opposing-through phase number (clamped 0..8).
-          int pp = (int) value;
-          phase.setPermissivePhase(Math.max(0,
-              Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, pp)));
-        }
-        break;
-      case "ph.exclusion":
-        if (phase != null) {
-          // One partner per phase from the panel (0 = none), kept both ways round so either
-          // phase's row shows the pair; a hand-written list in NBT may still hold several.
-          int partner = (int) Math.max(0,
-              Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, value));
-          int self = phase.getPhaseNumber();
-          for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
-            TrafficSignalProgrammedPhase other = plan.getPhase(n);
-            if (other != null && other != phase && phase.excludes(n)) {
-              other.setExclusionMask(other.getExclusionMask() & ~(1 << self));
-            }
-          }
-          if (partner == 0 || partner == self) {
-            phase.setExclusionMask(0);
-          } else {
-            phase.setExclusionMask(1 << partner);
-            TrafficSignalProgrammedPhase other = plan.getPhase(partner);
-            if (other != null) {
-              other.setExclusionMask(other.getExclusionMask() | (1 << self));
-            }
-          }
-        }
-        break;
-      case "ph.max2":
-        if (phase != null) {
-          phase.setMax2(clampTicks(value));
-        }
-        break;
-      case "ph.bikeMinGreen":
-        if (phase != null) {
-          phase.setBikeMinGreen(clampTicks(value));
-        }
-        break;
-      case "ph.addedInitial":
-        if (phase != null) {
-          phase.setAddedInitial(clampTicks(value));
-        }
-        break;
-      case "ph.maxInitial":
-        if (phase != null) {
-          phase.setMaxInitial(clampTicks(value));
-        }
-        break;
-      case "ph.minGap":
-        if (phase != null) {
-          phase.setMinGap(clampTicks(value));
-        }
-        break;
-      case "ph.timeB4Reduce":
-        if (phase != null) {
-          phase.setTimeBeforeReduce(clampTicks(value));
-        }
-        break;
-      case "ph.timeToReduce":
-        if (phase != null) {
-          phase.setTimeToReduce(clampTicks(value));
-        }
         break;
       case "co.mode":
         plan.getCoordination(slot).setMode(TrafficSignalCoordinationMode.fromNBT((int) value));
@@ -2653,78 +2496,6 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           plan.getPreempts().remove(index);
         }
         break;
-      case "pe.enabled":
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setEnabled(value != 0);
-        }
-        break;
-      case "pe.type":
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setType(TrafficSignalPreemptType.fromNBT((int) value));
-        }
-        break;
-      case "pe.trigCircuit":
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setTriggerCircuitIndex((int) value);
-        }
-        break;
-      case "pe.trigMovement":
-        if (validPreempt(plan, index)) {
-          // PED is not a valid preempt trigger (a latched button request would never drop, so the
-          // dwell stage could never exit — see plan validation); clamp it to THROUGH. The GUI
-          // cycle skips PED, so this only defends against stale clients/values.
-          TrafficSignalPhaseMovement trigMovement = TrafficSignalPhaseMovement.fromNBT((int) value);
-          if (trigMovement == TrafficSignalPhaseMovement.PED) {
-            trigMovement = TrafficSignalPhaseMovement.THROUGH;
-          }
-          TrafficSignalPreempt pe = plan.getPreempts().get(index);
-          pe.setTriggerMovement(trigMovement);
-          pe.setTriggerOnDetectors(false);
-        }
-        break;
-      case "pe.trigDetectors":
-        // The trigger circuit's preempt detectors call the preempt instead of its sensor zone.
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setTriggerOnDetectors(value != 0);
-        }
-        break;
-      case "pe.permLefts":
-        // FYA lefts keep flashing beside the phases this preempt serves (off: held red, #370).
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setPermissiveLefts(value != 0);
-        }
-        break;
-      case "pe.minDwell":
-        if (validPreempt(plan, index)) {
-          plan.getPreempts().get(index).setMinDwell(clampTicks(value));
-        }
-        break;
-      case "pe.trackToggle":
-        if (validPreempt(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalPreempt pe = plan.getPreempts().get(index);
-          pe.setTrackClearPhases(toggleInArray(pe.getTrackClearPhases(), (int) value));
-        }
-        break;
-      case "pe.dwellToggle":
-        if (validPreempt(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalPreempt pe = plan.getPreempts().get(index);
-          pe.setDwellPhases(toggleInArray(pe.getDwellPhases(), (int) value));
-        }
-        break;
-      case "pe.exitToggle":
-        if (validPreempt(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalPreempt pe = plan.getPreempts().get(index);
-          pe.setExitPhases(toggleInArray(pe.getExitPhases(), (int) value));
-        }
-        break;
-      case "pe.signToggle":
-        // Toggles a CIRCUIT (0-based), not a phase: the preempt-driven blankout legends on that
-        // circuit light for the whole sequence.
-        if (validPreempt(plan, index) && value >= 0 && value < circuits.getCircuitCount()) {
-          TrafficSignalPreempt pe = plan.getPreempts().get(index);
-          pe.setSignCircuits(toggleInArray(pe.getSignCircuits(), (int) value));
-        }
-        break;
       case "ov.add":
         if (plan.getVehicleOverlaps().size() < TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS) {
           plan.getVehicleOverlaps().add(new TrafficSignalProgrammedOverlap());
@@ -2735,72 +2506,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           plan.getVehicleOverlaps().remove(index);
         }
         break;
-      case "ov.callPhase":
-        if (validOverlap(plan, index)) {
-          // 0 = no call; otherwise the phase number called by output-zone detection (clamped 0..8).
-          plan.getVehicleOverlaps().get(index).setCallPhase(Math.max(0,
-              Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, (int) value)));
-        }
-        break;
-      case "ov.enabled":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index).setEnabled(value != 0);
-        }
-        break;
-      case "ov.outCircuit":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index).setOutputCircuitIndex((int) value);
-        }
-        break;
-      case "ov.outMovement":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index)
-              .setOutputMovement(TrafficSignalPhaseMovement.fromNBT((int) value));
-        }
-        break;
-      case "ov.includedToggle":
-        if (validOverlap(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
-          ov.setIncludedPhases(toggleInArray(ov.getIncludedPhases(), (int) value));
-        }
-        break;
-      case "ov.trailGreen":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index).setTrailGreen(clampTicks(value));
-        }
-        break;
-      case "ov.leadGreen":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index).setLeadGreen(clampTicks(value));
-        }
-        break;
-      case "ov.type":
-        if (validOverlap(plan, index)) {
-          plan.getVehicleOverlaps().get(index)
-              .setType(TrafficSignalOverlapType.fromNBT((int) value));
-        }
-        break;
-      case "ov.modifierToggle":
-        if (validOverlap(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
-          ov.setModifierPhases(toggleInArray(ov.getModifierPhases(), (int) value));
-        }
-        break;
-      case "ov.patternToggle":
-        // Toggles whether the overlap is off in a pattern (value: the pattern's slot, 0-3).
-        if (validOverlap(plan, index)) {
-          TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
-          ov.setOffInPattern((int) value, !ov.isOffInPattern((int) value));
-        }
-        break;
-      case "ov.permToggle":
-        if (validOverlap(plan, index) && validPhaseNumber(value)) {
-          TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
-          ov.setPermissivePhases(toggleInArray(ov.getPermissivePhases(), (int) value));
-        }
-        break;
       default:
-        changed = false;
+        changed = applyItemEdit(plan, action, index, value);
         break;
     }
     if (changed) {
@@ -2816,6 +2523,259 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       resetController(affectsProgrammedFlash(action), true);
       syncServerToClient(getWorld());
     }
+  }
+
+  /**
+   * Applies an edit to one phase, preempt or overlap of the program.
+   *
+   * @return false if there is no edit of that name. An edit of an item that is not there (any more)
+   *     changes nothing, but still counts as one.
+   */
+  private boolean applyItemEdit(TrafficSignalProgrammedPhasePlan plan, String action, int index,
+      long value) {
+    if (action.startsWith("ph.")) {
+      TrafficSignalProgrammedPhase phase = plan.getPhase(index);
+      return phase == null || applyPhaseEdit(plan, phase, action, value);
+    }
+    if (action.startsWith("pe.")) {
+      return !validPreempt(plan, index)
+          || applyPreemptEdit(plan.getPreempts().get(index), action, value,
+          circuits.getCircuitCount());
+    }
+    if (action.startsWith("ov.")) {
+      return !validOverlap(plan, index)
+          || applyOverlapEdit(plan.getVehicleOverlaps().get(index), action, value);
+    }
+    return false;
+  }
+
+  /** Applies an edit to a phase; false if there is no edit of that name. */
+  private static boolean applyPhaseEdit(TrafficSignalProgrammedPhasePlan plan,
+      TrafficSignalProgrammedPhase phase, String action, long value) {
+    switch (action) {
+      case "ph.enabled":
+        phase.setEnabled(value != 0);
+        break;
+      case "ph.circuit":
+        phase.setCircuitIndex((int) value);
+        break;
+      case "ph.movement":
+        phase.setMovement(TrafficSignalPhaseMovement.fromNBT((int) value));
+        break;
+      case "ph.flash":
+        phase.setFlashOverride(TrafficSignalFlashOverride.fromNBT((int) value));
+        break;
+      case "ph.recall":
+        phase.setRecallMode(TrafficSignalRecallMode.fromNBT((int) value));
+        break;
+      case "ph.pedRecall":
+        phase.setPedRecall(value != 0);
+        break;
+      case "ph.pedOpts":
+        // Combined ped-recall (bit 0) + rest-in-walk (bit 1).
+        phase.setPedRecall((value & 1L) != 0L);
+        phase.setRestInWalk((value & 2L) != 0L);
+        break;
+      case "ph.phaseOpts":
+        // Combined dual-entry (bit 0) + conditional-service (bit 1).
+        phase.setDualEntry((value & 1L) != 0L);
+        phase.setConditionalService((value & 2L) != 0L);
+        break;
+      case "ph.lockCall":
+        phase.setLockCall(value != 0);
+        break;
+      case "ph.minGreen":
+        phase.setMinGreen(clampTicks(value));
+        break;
+      case "ph.passage":
+        phase.setPassage(clampTicks(value));
+        break;
+      case "ph.maxGreen":
+        phase.setMaxGreen(clampTicks(value));
+        break;
+      case "ph.yellow":
+        phase.setYellow(clampTicks(value));
+        break;
+      case "ph.redClear":
+        phase.setRedClear(clampTicks(value));
+        break;
+      case "ph.walk":
+        phase.setWalk(clampTicks(value));
+        break;
+      case "ph.pedClear":
+        phase.setPedClear(clampTicks(value));
+        break;
+      case "ph.dlyGreen":
+        phase.setDelayedGreen(clampTicks(value));
+        break;
+      case "ph.permPhase":
+        // 0 = protected-only; otherwise the opposing-through phase number (clamped 0..8).
+        int pp = (int) value;
+        phase.setPermissivePhase(Math.max(0,
+            Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, pp)));
+        break;
+      case "ph.exclusion":
+        // One partner per phase from the panel (0 = none), kept both ways round so either
+        // phase's row shows the pair; a hand-written list in NBT may still hold several.
+        int partner = (int) Math.max(0,
+            Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, value));
+        int self = phase.getPhaseNumber();
+        for (int n = 1; n <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT; n++) {
+          TrafficSignalProgrammedPhase other = plan.getPhase(n);
+          if (other != null && other != phase && phase.excludes(n)) {
+            other.setExclusionMask(other.getExclusionMask() & ~(1 << self));
+          }
+        }
+        if (partner == 0 || partner == self) {
+          phase.setExclusionMask(0);
+        } else {
+          phase.setExclusionMask(1 << partner);
+          TrafficSignalProgrammedPhase other = plan.getPhase(partner);
+          if (other != null) {
+            other.setExclusionMask(other.getExclusionMask() | (1 << self));
+          }
+        }
+        break;
+      case "ph.max2":
+        phase.setMax2(clampTicks(value));
+        break;
+      case "ph.bikeMinGreen":
+        phase.setBikeMinGreen(clampTicks(value));
+        break;
+      case "ph.addedInitial":
+        phase.setAddedInitial(clampTicks(value));
+        break;
+      case "ph.maxInitial":
+        phase.setMaxInitial(clampTicks(value));
+        break;
+      case "ph.minGap":
+        phase.setMinGap(clampTicks(value));
+        break;
+      case "ph.timeB4Reduce":
+        phase.setTimeBeforeReduce(clampTicks(value));
+        break;
+      case "ph.timeToReduce":
+        phase.setTimeToReduce(clampTicks(value));
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /** Applies an edit to a preempt; false if there is no edit of that name. */
+  private static boolean applyPreemptEdit(TrafficSignalPreempt pe, String action, long value,
+      int circuitCount) {
+    switch (action) {
+      case "pe.enabled":
+        pe.setEnabled(value != 0);
+        break;
+      case "pe.type":
+        pe.setType(TrafficSignalPreemptType.fromNBT((int) value));
+        break;
+      case "pe.trigCircuit":
+        pe.setTriggerCircuitIndex((int) value);
+        break;
+      case "pe.trigMovement":
+        // PED is not a valid preempt trigger (a latched button request would never drop, so the
+        // dwell stage could never exit — see plan validation); clamp it to THROUGH. The GUI
+        // cycle skips PED, so this only defends against stale clients/values.
+        TrafficSignalPhaseMovement trigMovement = TrafficSignalPhaseMovement.fromNBT((int) value);
+        if (trigMovement == TrafficSignalPhaseMovement.PED) {
+          trigMovement = TrafficSignalPhaseMovement.THROUGH;
+        }
+        pe.setTriggerMovement(trigMovement);
+        pe.setTriggerOnDetectors(false);
+        break;
+      case "pe.trigDetectors":
+        // The trigger circuit's preempt detectors call the preempt instead of its sensor zone.
+        pe.setTriggerOnDetectors(value != 0);
+        break;
+      case "pe.permLefts":
+        // FYA lefts keep flashing beside the phases this preempt serves (off: held red, #370).
+        pe.setPermissiveLefts(value != 0);
+        break;
+      case "pe.minDwell":
+        pe.setMinDwell(clampTicks(value));
+        break;
+      case "pe.trackToggle":
+        if (validPhaseNumber(value)) {
+          pe.setTrackClearPhases(toggleInArray(pe.getTrackClearPhases(), (int) value));
+        }
+        break;
+      case "pe.dwellToggle":
+        if (validPhaseNumber(value)) {
+          pe.setDwellPhases(toggleInArray(pe.getDwellPhases(), (int) value));
+        }
+        break;
+      case "pe.exitToggle":
+        if (validPhaseNumber(value)) {
+          pe.setExitPhases(toggleInArray(pe.getExitPhases(), (int) value));
+        }
+        break;
+      case "pe.signToggle":
+        // Toggles a CIRCUIT (0-based), not a phase: the preempt-driven blankout legends on that
+        // circuit light for the whole sequence.
+        if (value >= 0 && value < circuitCount) {
+          pe.setSignCircuits(toggleInArray(pe.getSignCircuits(), (int) value));
+        }
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  /** Applies an edit to an overlap; false if there is no edit of that name. */
+  private static boolean applyOverlapEdit(TrafficSignalProgrammedOverlap ov, String action,
+      long value) {
+    switch (action) {
+      case "ov.callPhase":
+        // 0 = no call; otherwise the phase number called by output-zone detection (clamped 0..8).
+        ov.setCallPhase(Math.max(0,
+            Math.min(TrafficSignalProgrammedPhasePlan.PHASE_COUNT, (int) value)));
+        break;
+      case "ov.enabled":
+        ov.setEnabled(value != 0);
+        break;
+      case "ov.outCircuit":
+        ov.setOutputCircuitIndex((int) value);
+        break;
+      case "ov.outMovement":
+        ov.setOutputMovement(TrafficSignalPhaseMovement.fromNBT((int) value));
+        break;
+      case "ov.includedToggle":
+        if (validPhaseNumber(value)) {
+          ov.setIncludedPhases(toggleInArray(ov.getIncludedPhases(), (int) value));
+        }
+        break;
+      case "ov.trailGreen":
+        ov.setTrailGreen(clampTicks(value));
+        break;
+      case "ov.leadGreen":
+        ov.setLeadGreen(clampTicks(value));
+        break;
+      case "ov.type":
+        ov.setType(TrafficSignalOverlapType.fromNBT((int) value));
+        break;
+      case "ov.modifierToggle":
+        if (validPhaseNumber(value)) {
+          ov.setModifierPhases(toggleInArray(ov.getModifierPhases(), (int) value));
+        }
+        break;
+      case "ov.patternToggle":
+        // Toggles whether the overlap is off in a pattern (value: the pattern's slot, 0-3).
+        ov.setOffInPattern((int) value, !ov.isOffInPattern((int) value));
+        break;
+      case "ov.permToggle":
+        if (validPhaseNumber(value)) {
+          ov.setPermissivePhases(toggleInArray(ov.getPermissivePhases(), (int) value));
+        }
+        break;
+      default:
+        return false;
+    }
+    return true;
   }
 
   /**

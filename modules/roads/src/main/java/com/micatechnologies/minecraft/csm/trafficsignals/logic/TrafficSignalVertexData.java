@@ -13,32 +13,6 @@ public class TrafficSignalVertexData {
   // 10 blocks above road level.
   // Public because the renderer aims a programmed louver by adjusting FROM this authored value.
   public static final float HORIZONTAL_LOUVER_EXTRA_TILT = 15.0f;
-  // New: Generate optimized circle visor (segmented ring)
-  public static List<Box> getOptimizedCircleVisor() {
-    List<Box> boxes = new ArrayList<>();
-    int segments = 16; // Fewer than original; adjust for smoothness
-    float radius = 6.0f; // Approx radius of bulb
-    float thickness = 0.4f; // Visor thickness
-    float depth = 2.0f; // Visor protrusion
-
-    float centerX = 8.0f, centerY = 6.0f, startZ = 11.0f; // Aligned to bulb
-
-    for (int i = 0; i < segments; i++) {
-      float angle1 = (float) (2 * Math.PI * i / segments);
-      float angle2 = (float) (2 * Math.PI * (i + 1) / segments);
-
-      float x1 = centerX + radius * (float) Math.cos(angle1);
-      float y1 = centerY + radius * (float) Math.sin(angle1);
-      float x2 = centerX + radius * (float) Math.cos(angle2);
-      float y2 = centerY + radius * (float) Math.sin(angle2);
-
-      // Outer quad for thickness
-      boxes.add(new Box(new float[]{Math.min(x1, x2), Math.min(y1, y2), startZ},
-          new float[]{Math.max(x1, x2), Math.max(y1, y2), startZ + depth}));
-      // Add inner if needed for louvered, etc.
-    }
-    return boxes;
-  }
 
   public static final List<Box> TUNNEL_VISOR_VERTEX_DATA = Arrays.asList(
       new Box(new float[]{2.90f, 8.10f, 2.00f}, new float[]{3.30f, 8.50f, 11.00f}),

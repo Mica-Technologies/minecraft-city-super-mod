@@ -11,7 +11,6 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSi
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockPoweredTrafficSign;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockStreetNameBlade;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockSignpost;
-import com.micatechnologies.minecraft.csm.trafficsigns.BlockSignpostmount;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockInStreetSign;
 import com.micatechnologies.minecraft.csm.trafficsigns.BlockTrafficSign;
 import net.minecraft.block.Block;
@@ -96,12 +95,12 @@ public class CsmTabRoadSigns extends CsmTab {
     // --- Sign hardware and structure: poles, mounts, backing panels, blank faces ---
     initTabBlock(new BlockTrafficSign("signmetalpost"));
     initTabBlock(new BlockTrafficSign("sign"));
-    initTabBlock(BlockSignpost.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockSignpost("signpost"));
     initTabBlock(new BlockTrafficSign("signpostbackcircle"));
     initTabBlock(new BlockTrafficSign("signpostbackdiamond"));
     initTabBlock(new BlockTrafficSign("signpostbackhalfwide"));
     initTabBlock(new BlockTrafficSign("signpostbackhalf"));
-    initTabBlock(BlockSignpostmount.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockSignpost("signpostmount"));
     initTabBlock(new BlockTrafficSign("signpostbackoctagon"));
     // The two street name blades. Registry names kept: they are what placed blocks in
     // existing worlds are saved as, and the pair has always been crossed (the one named

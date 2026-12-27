@@ -1,46 +1,41 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Network packet sent from client to server when a player clicks a property button in the
  * per-section page of the signal head configuration GUI. Carries the block position, the
  * target section index, and the action to perform on that section.
  */
-public class SignalHeadSectionConfigPacket implements IMessage {
+public class SignalHeadSectionConfigPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int sectionIndex;
   private int actionOrdinal;
 
+  /** For Forge. */
   public SignalHeadSectionConfigPacket() {
-    // Required by Forge
   }
 
   public SignalHeadSectionConfigPacket(BlockPos pos, int sectionIndex, int actionOrdinal) {
-    this.pos = pos;
+    super(pos);
     this.sectionIndex = sectionIndex;
     this.actionOrdinal = actionOrdinal;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
-    this.sectionIndex = buf.readInt();
-    this.actionOrdinal = buf.readInt();
+    super.fromBytes(buf);
+    sectionIndex = buf.readInt();
+    actionOrdinal = buf.readInt();
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
-    buf.writeInt(this.sectionIndex);
-    buf.writeInt(this.actionOrdinal);
-  }
-
-  public BlockPos getPos() {
-    return pos;
+    super.toBytes(buf);
+    buf.writeInt(sectionIndex);
+    buf.writeInt(actionOrdinal);
   }
 
   public int getSectionIndex() {

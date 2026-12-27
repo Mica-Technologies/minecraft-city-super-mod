@@ -1051,13 +1051,7 @@ public class TrafficSignalControllerTicker {
       boolean needsCopy = false;
       for (TrafficSignalControllerCircuit circuit : circuits.getCircuits()) {
         if (circuit.getBeaconSignals().isEmpty()) continue;
-        boolean throughIsGreen = false;
-        for (BlockPos tp : circuit.getThroughSignals()) {
-          if (nextPhase.getGreenSignals().contains(tp)) {
-            throughIsGreen = true;
-            break;
-          }
-        }
+        boolean throughIsGreen = isThroughGreen(nextPhase, circuit);
         for (BlockPos bp : circuit.getBeaconSignals()) {
           boolean beaconShouldBeYellow = !throughIsGreen;
           boolean beaconIsYellow = nextPhase.getYellowSignals().contains(bp);
@@ -1068,27 +1062,10 @@ public class TrafficSignalControllerTicker {
         if (needsCopy) break;
       }
       if (needsCopy) {
-        TrafficSignalPhase overridden = new TrafficSignalPhase(
-            nextPhase.getCircuit(), nextPhase.getUpcomingPhase(), nextPhase.getApplicability());
-        overridden.addOffSignals(nextPhase.getOffSignals());
-        overridden.addGreenSignals(nextPhase.getGreenSignals());
-        overridden.addYellowSignals(nextPhase.getYellowSignals());
-        overridden.addRedSignals(nextPhase.getRedSignals());
-        overridden.addFyaSignals(nextPhase.getFyaSignals());
-        overridden.addRedAmberSignals(nextPhase.getRedAmberSignals());
-        overridden.addFlashingGreenSignals(nextPhase.getFlashingGreenSignals());
-        overridden.addWalkSignals(nextPhase.getWalkSignals());
-        overridden.addDontWalkSignals(nextPhase.getDontWalkSignals());
-        overridden.addFlashDontWalkSignals(nextPhase.getFlashDontWalkSignals());
+        TrafficSignalPhase overridden = nextPhase.copy();
         for (TrafficSignalControllerCircuit circuit : circuits.getCircuits()) {
           if (circuit.getBeaconSignals().isEmpty()) continue;
-          boolean throughIsGreen = false;
-          for (BlockPos tp : circuit.getThroughSignals()) {
-            if (nextPhase.getGreenSignals().contains(tp)) {
-              throughIsGreen = true;
-              break;
-            }
-          }
+          boolean throughIsGreen = isThroughGreen(nextPhase, circuit);
           overridden.removeSignals(circuit.getBeaconSignals());
           if (throughIsGreen) {
             overridden.addOffSignals(circuit.getBeaconSignals());
@@ -1262,13 +1239,11 @@ public class TrafficSignalControllerTicker {
     Map<BlockPos, Map<Integer, Double>> newApproachTotals = new HashMap<>();
 
     // First pass: scan all circuits, track entity distances, determine which circuits are active
-    boolean anyCircuitActive = false;
     boolean[] circuitActive = new boolean[circuits.getCircuitCount()];
 
     for (int i = 0; i < circuits.getCircuitCount(); i++) {
       TrafficSignalControllerCircuit circuit = circuits.getCircuit(i);
       boolean approachDetected = false;
-
 
       // Scan ALL sensors in this circuit (supports multiple sensors for curved roads, etc.)
       for (BlockPos sensorPos : circuit.getSensors()) {
@@ -1300,18 +1275,8 @@ public class TrafficSignalControllerTicker {
         }
       }
 
-      // Update hold timer if approach was detected
-      if (approachDetected) {
-        circuitHoldTimers.put(i, worldTime);
-      }
-
-      // Check if this circuit is still within the hold period
-      Long lastDetectionTime = circuitHoldTimers.get(i);
       circuitActive[i] =
-          lastDetectionTime != null && (worldTime - lastDetectionTime) < WWVDS_BEACON_HOLD_TIME;
-      if (circuitActive[i]) {
-        anyCircuitActive = true;
-      }
+          isHeld(circuitHoldTimers, i, approachDetected, worldTime, WWVDS_BEACON_HOLD_TIME);
     }
 
     entityDistances.clear();
@@ -1320,29 +1285,8 @@ public class TrafficSignalControllerTicker {
     entityApproachTotals.putAll(newApproachTotals);
 
     // Second pass: build the phase based on detection results
-    TrafficSignalPhaseApplicability applicability = anyCircuitActive
-        ? TrafficSignalPhaseApplicability.WRONG_WAY_ACTIVE
-        : TrafficSignalPhaseApplicability.WRONG_WAY_IDLE;
-
-    TrafficSignalPhase nextPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null, applicability);
-
-    for (int i = 0; i < circuits.getCircuitCount(); i++) {
-      TrafficSignalControllerCircuit circuit = circuits.getCircuit(i);
-
-      if (circuitActive[i]) {
-        // Beacons stay on (yellow) — the beacon renderer handles flash logic internally
-        nextPhase.addYellowSignals(circuit.getBeaconSignals());
-      } else {
-        // Beacons off when no active detection on this circuit
-        nextPhase.addOffSignals(circuit.getBeaconSignals());
-      }
-
-      // All non-beacon signals are turned off in WWVDS mode
-      addAllButBeaconsOff(nextPhase, circuit);
-    }
-
-    return nextPhase;
+    return beaconPhase(circuits, circuitActive, TrafficSignalPhaseApplicability.WRONG_WAY_ACTIVE,
+        TrafficSignalPhaseApplicability.WRONG_WAY_IDLE);
   }
 
   /**
@@ -1368,6 +1312,42 @@ public class TrafficSignalControllerTicker {
       }
     }
     return totals;
+  }
+
+  /**
+   * Whether a circuit's beacons are on in a detection mode: from a detection until the hold time
+   * after the last one. Notes the time of a detection.
+   */
+  private static boolean isHeld(Map<Integer, Long> circuitHoldTimers, int circuit,
+      boolean detected, long worldTime, long holdTime) {
+    if (detected) {
+      circuitHoldTimers.put(circuit, worldTime);
+    }
+    Long lastDetectionTime = circuitHoldTimers.get(circuit);
+    return lastDetectionTime != null && worldTime - lastDetectionTime < holdTime;
+  }
+
+  /** The phase of a detection mode: the active circuits' beacons on and everything else dark. */
+  private static TrafficSignalPhase beaconPhase(TrafficSignalControllerCircuits circuits,
+      boolean[] circuitActive, TrafficSignalPhaseApplicability active,
+      TrafficSignalPhaseApplicability idle) {
+    boolean anyActive = false;
+    for (boolean circuit : circuitActive) {
+      anyActive |= circuit;
+    }
+    TrafficSignalPhase phase = new TrafficSignalPhase(TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE,
+        null, anyActive ? active : idle);
+    for (int i = 0; i < circuits.getCircuitCount(); i++) {
+      TrafficSignalControllerCircuit circuit = circuits.getCircuit(i);
+      if (circuitActive[i]) {
+        // Beacons stay on (yellow) — the beacon renderer handles flash logic internally
+        phase.addYellowSignals(circuit.getBeaconSignals());
+      } else {
+        phase.addOffSignals(circuit.getBeaconSignals());
+      }
+      addAllButBeaconsOff(phase, circuit);
+    }
+    return phase;
   }
 
   /** Puts every head and sign of a circuit except its beacons in a phase as dark. */
@@ -1422,7 +1402,6 @@ public class TrafficSignalControllerTicker {
       long worldTime) {
 
     // First pass: scan all circuits for overheight detections
-    boolean anyCircuitActive = false;
     boolean[] circuitActive = new boolean[circuits.getCircuitCount()];
 
     for (int i = 0; i < circuits.getCircuitCount(); i++) {
@@ -1445,44 +1424,24 @@ public class TrafficSignalControllerTicker {
         }
       }
 
-      // Update hold timer if detection occurred
-      if (detected) {
-        circuitHoldTimers.put(i, worldTime);
-      }
-
-      // Check if this circuit is still within the hold period
-      Long lastDetectionTime = circuitHoldTimers.get(i);
       circuitActive[i] =
-          lastDetectionTime != null && (worldTime - lastDetectionTime) < OVERHEIGHT_BEACON_HOLD_TIME;
-      if (circuitActive[i]) {
-        anyCircuitActive = true;
-      }
+          isHeld(circuitHoldTimers, i, detected, worldTime, OVERHEIGHT_BEACON_HOLD_TIME);
     }
 
     // Second pass: build the phase based on detection results
-    TrafficSignalPhaseApplicability applicability = anyCircuitActive
-        ? TrafficSignalPhaseApplicability.OVERHEIGHT_ACTIVE
-        : TrafficSignalPhaseApplicability.OVERHEIGHT_IDLE;
+    return beaconPhase(circuits, circuitActive, TrafficSignalPhaseApplicability.OVERHEIGHT_ACTIVE,
+        TrafficSignalPhaseApplicability.OVERHEIGHT_IDLE);
+  }
 
-    TrafficSignalPhase nextPhase = new TrafficSignalPhase(
-        TrafficSignalPhase.CIRCUIT_NOT_APPLICABLE, null, applicability);
-
-    for (int i = 0; i < circuits.getCircuitCount(); i++) {
-      TrafficSignalControllerCircuit circuit = circuits.getCircuit(i);
-
-      if (circuitActive[i]) {
-        // Beacons stay on (yellow) — the beacon renderer handles flash logic internally
-        nextPhase.addYellowSignals(circuit.getBeaconSignals());
-      } else {
-        // Beacons off when no active detection on this circuit
-        nextPhase.addOffSignals(circuit.getBeaconSignals());
+  /** Whether any of the circuit's through heads is green in the phase. */
+  private static boolean isThroughGreen(TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    for (BlockPos through : circuit.getThroughSignals()) {
+      if (phase.getGreenSignals().contains(through)) {
+        return true;
       }
-
-      // All non-beacon signals are turned off in overheight detection mode
-      addAllButBeaconsOff(nextPhase, circuit);
     }
-
-    return nextPhase;
+    return false;
   }
 
   /**
@@ -1505,18 +1464,7 @@ public class TrafficSignalControllerTicker {
     }
     if (!needsOverride) return phase;
 
-    TrafficSignalPhase overridden = new TrafficSignalPhase(
-        phase.getCircuit(), phase.getUpcomingPhase(), phase.getApplicability());
-    overridden.addOffSignals(phase.getOffSignals());
-    overridden.addGreenSignals(phase.getGreenSignals());
-    overridden.addYellowSignals(phase.getYellowSignals());
-    overridden.addRedSignals(phase.getRedSignals());
-    overridden.addFyaSignals(phase.getFyaSignals());
-    overridden.addRedAmberSignals(phase.getRedAmberSignals());
-    overridden.addFlashingGreenSignals(phase.getFlashingGreenSignals());
-    overridden.addWalkSignals(phase.getWalkSignals());
-    overridden.addDontWalkSignals(phase.getDontWalkSignals());
-    overridden.addFlashDontWalkSignals(phase.getFlashDontWalkSignals());
+    TrafficSignalPhase overridden = phase.copy();
     for (TrafficSignalControllerCircuit circuit : circuits.getCircuits()) {
       overridden.removeSignals(circuit.getBeaconSignals());
       overridden.addYellowSignals(circuit.getBeaconSignals());

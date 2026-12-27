@@ -3,7 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficaccessories.GuideSignFontRenderer;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPS;
-import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockTrafficSignalAPSEuro;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.BlockTrafficSignalAPSEuro;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.GlStateManager;
@@ -45,7 +45,7 @@ public class TileEntityTrafficSignalAPSRenderer
     }
     IBlockState state = te.getWorld().getBlockState(te.getPos());
     if (!(state.getBlock() instanceof AbstractBlockTrafficSignalAPS)
-        || state.getBlock() instanceof AbstractBlockTrafficSignalAPSEuro
+        || state.getBlock() instanceof BlockTrafficSignalAPSEuro
         || !state.getPropertyKeys().contains(BlockHorizontal.FACING)) {
       return;
     }

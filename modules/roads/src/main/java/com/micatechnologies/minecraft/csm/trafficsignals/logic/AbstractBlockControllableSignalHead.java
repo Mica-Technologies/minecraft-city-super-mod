@@ -89,6 +89,10 @@ public abstract class AbstractBlockControllableSignalHead extends AbstractBlockC
     super(p_i45394_1_);
   }
 
+  public AbstractBlockControllableSignalHead(String registryName, Material material) {
+    super(registryName, material);
+  }
+
   /**
    * Where a box span's tether ties to this head: the bottom of the housing as actually drawn.
    *

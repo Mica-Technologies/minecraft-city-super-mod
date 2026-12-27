@@ -2,13 +2,13 @@ package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
 import javax.annotation.Nonnull;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -38,8 +38,9 @@ public abstract class AbstractBlockTrafficSignalSensorAngled extends AbstractBlo
   public static final PropertyEnum<SensorAngle> ANGLE =
       PropertyEnum.create("angle", SensorAngle.class);
 
-  public AbstractBlockTrafficSignalSensorAngled(Material materialIn) {
-    super(materialIn);
+  public AbstractBlockTrafficSignalSensorAngled(String registryName, AxisAlignedBB boundingBox,
+      float[] tiltPivot) {
+    super(registryName, boundingBox, tiltPivot);
     // FACING default (NORTH) is set by the parent; pin ANGLE so the default state has every
     // property assigned.
     this.setDefaultState(this.blockState.getBaseState()

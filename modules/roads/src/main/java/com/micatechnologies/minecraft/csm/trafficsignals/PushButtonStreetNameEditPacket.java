@@ -1,8 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
-import io.netty.buffer.ByteBuf;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Tells a player's client to open the street name editor for a US push button: sent by the
@@ -13,28 +12,12 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @since 2026.12
  */
-public class PushButtonStreetNameEditPacket implements IMessage {
-
-  private BlockPos pos;
+public class PushButtonStreetNameEditPacket extends CsmBlockPacket {
 
   public PushButtonStreetNameEditPacket() {
   }
 
   public PushButtonStreetNameEditPacket(BlockPos pos) {
-    this.pos = pos;
-  }
-
-  @Override
-  public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
-  }
-
-  @Override
-  public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
-  }
-
-  public BlockPos getPos() {
-    return pos;
+    super(pos);
   }
 }

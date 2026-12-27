@@ -236,44 +236,51 @@ public class TrafficSignalControllerCircuit {
     TrafficSignalControllerCircuit circuit = new TrafficSignalControllerCircuit();
 
     // Deserialize flashing left signals
-    circuit.flashingLeftSignals.addAll(readPosList(nbt, NBT_KEY_FLASHING_LEFT_SIGNAL_LIST,
+    circuit.flashingLeftSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_FLASHING_LEFT_SIGNAL_LIST,
         LEGACY_NBT_KEY_FLASHING_LEFT_SIGNAL_LIST));
 
     // Deserialize flashing right signals
-    circuit.flashingRightSignals.addAll(readPosList(nbt, NBT_KEY_FLASHING_RIGHT_SIGNAL_LIST,
+    circuit.flashingRightSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_FLASHING_RIGHT_SIGNAL_LIST,
         LEGACY_NBT_KEY_FLASHING_RIGHT_SIGNAL_LIST));
 
     // Deserialize standard left signals
-    circuit.leftSignals.addAll(readPosList(nbt, NBT_KEY_STANDARD_LEFT_SIGNAL_LIST,
+    circuit.leftSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_STANDARD_LEFT_SIGNAL_LIST,
         LEGACY_NBT_KEY_STANDARD_LEFT_SIGNAL_LIST));
 
     // Deserialize standard right signals
-    circuit.rightSignals.addAll(readPosList(nbt, NBT_KEY_STANDARD_RIGHT_SIGNAL_LIST,
+    circuit.rightSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_STANDARD_RIGHT_SIGNAL_LIST,
         LEGACY_NBT_KEY_STANDARD_RIGHT_SIGNAL_LIST));
 
     // Deserialize through/solid/ball signals
-    circuit.throughSignals.addAll(readPosList(nbt, NBT_KEY_THROUGH_SIGNAL_LIST,
+    circuit.throughSignals.addAll(TrafficSignalPhase.readPosList(nbt, NBT_KEY_THROUGH_SIGNAL_LIST,
         LEGACY_NBT_KEY_THROUGH_SIGNAL_LIST));
 
     // Deserialize pedestrian signals
-    circuit.pedestrianSignals.addAll(readPosList(nbt, NBT_KEY_PEDESTRIAN_SIGNAL_LIST,
+    circuit.pedestrianSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_PEDESTRIAN_SIGNAL_LIST,
         LEGACY_NBT_KEY_PEDESTRIAN_SIGNAL_LIST));
 
     // Deserialize pedestrian beacon signals
-    circuit.pedestrianBeaconSignals.addAll(readPosList(nbt, NBT_KEY_PEDESTRIAN_BEACON_SIGNAL_LIST,
+    circuit.pedestrianBeaconSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_PEDESTRIAN_BEACON_SIGNAL_LIST,
         LEGACY_NBT_KEY_PEDESTRIAN_BEACON_SIGNAL_LIST));
 
     // Deserialize pedestrian accessory signals
-    circuit.pedestrianAccessorySignals.addAll(readPosList(nbt,
+    circuit.pedestrianAccessorySignals.addAll(TrafficSignalPhase.readPosList(nbt,
         NBT_KEY_PEDESTRIAN_ACCESSORY_SIGNAL_LIST, LEGACY_NBT_KEY_PEDESTRIAN_ACCESSORY_SIGNAL_LIST));
 
     // Deserialize protected signals
-    circuit.protectedSignals.addAll(readPosList(nbt, NBT_KEY_PROTECTED_SIGNAL_LIST,
+    circuit.protectedSignals.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_PROTECTED_SIGNAL_LIST,
         LEGACY_NBT_KEY_PROTECTED_SIGNAL_LIST));
 
     // Deserialize beacon signals (new field — absent in old NBT data is handled gracefully)
     if (nbt.hasKey(NBT_KEY_BEACON_SIGNAL_LIST) || nbt.hasKey(LEGACY_NBT_KEY_BEACON_SIGNAL_LIST)) {
-      circuit.beaconSignals.addAll(readPosList(nbt, NBT_KEY_BEACON_SIGNAL_LIST,
+      circuit.beaconSignals.addAll(TrafficSignalPhase.readPosList(nbt, NBT_KEY_BEACON_SIGNAL_LIST,
           LEGACY_NBT_KEY_BEACON_SIGNAL_LIST));
     }
 
@@ -296,7 +303,8 @@ public class TrafficSignalControllerCircuit {
     }
 
     // Deserialize sensors
-    circuit.sensors.addAll(readPosList(nbt, NBT_KEY_SENSOR_LIST, LEGACY_NBT_KEY_SENSOR_LIST));
+    circuit.sensors.addAll(
+        TrafficSignalPhase.readPosList(nbt, NBT_KEY_SENSOR_LIST, LEGACY_NBT_KEY_SENSOR_LIST));
 
     // Strip legacy long-form keys so the owning controller's next save produces short-form
     // output. fromNBT receives the controller's subtag directly, so modifications persist to
@@ -315,22 +323,6 @@ public class TrafficSignalControllerCircuit {
 
     // Return the circuit
     return circuit;
-  }
-
-  /**
-   * Deserializes a BlockPos list from the supplied NBT compound, preferring the short key but
-   * falling back to the legacy long key for worlds saved before the short-key optimization.
-   * Returns an empty list if neither key is present.
-   */
-  private static List<BlockPos> readPosList(NBTTagCompound nbt, String shortKey,
-      String legacyKey) {
-    if (nbt.hasKey(shortKey)) {
-      return SerializationUtils.getBlockPosListFromBlockPosNBTArray(nbt.getTag(shortKey));
-    }
-    if (nbt.hasKey(legacyKey)) {
-      return SerializationUtils.getBlockPosListFromBlockPosNBTArray(nbt.getTag(legacyKey));
-    }
-    return new ArrayList<>();
   }
 
   /**
@@ -586,8 +578,8 @@ public class TrafficSignalControllerCircuit {
 
         // Get the direction of the sensor
         IBlockState blockState = world.getBlockState(sensorPos);
-        // An eight-way sensor (AbstractBlockTrafficSignalSensorHZEight) has no BlockHorizontal
-        // FACING; reading it threw and faulted the controller. It counts in the totals only.
+        // A sensor without a BlockHorizontal FACING, or a block replaced since, counts in the totals
+        // only: reading the property would throw and fault the controller.
         EnumFacing sensorFacingDirection =
             blockState.getPropertyKeys().contains(BlockHorizontal.FACING)
                 ? blockState.getValue(BlockHorizontal.FACING) : null;

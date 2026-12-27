@@ -4,16 +4,9 @@ import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole.TRAFFIC_POLE_COLOR;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficAccessoryNSEWUD;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleBlack;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleSilver;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleTan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleUnpainted;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleWhite;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeBlack;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeGray;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeTan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeUnpainted;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleLargeWhite;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngle;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalMount;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPolePainted;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AngledMastArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmAngled;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmCurve;
@@ -21,19 +14,11 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleFin
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleImpact;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleConcrete;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleDecorative;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleConcrete;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPolePedestal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.LuminaireArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.NycSignalArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TrussSignalArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.MastArmCurveProfile;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleSmallBlack;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleSmallGray;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleSmallTan;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleSmallUnpainted;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleSmallWhite;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficpolehorzdoublemountunpainted;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficpolehorzsinglemountunpainted;
 import com.micatechnologies.minecraft.csm.trafficaccessories.ItemStreetLightConfigTool;
 import net.minecraft.block.Block;
 import net.minecraft.util.BlockRenderLayer;
@@ -147,22 +132,22 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpolehorizsignmountwhite", BB_TRAFFIC_POLE_HORIZ_SIGN_MOUNT, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
 
     // --- Class-based: Traffic Poles (TrafficPole/Diagonal/HZEight) ---
-    initTabBlock(BlockTrafficPoleSmallGray.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalAngleBlack.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpolehorizontal", 4.0D, TRAFFIC_POLE_COLOR.SILVER));
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalangleblack", TRAFFIC_POLE_COLOR.BLACK));
 
     // --- NSEWUD factory blocks: Horizontal Angle Mounts ---
 
     // --- Class-based: Traffic Pole Angles (HZEight) ---
-    initTabBlock(BlockTrafficPoleHorizontalAngleSilver.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalAngleTan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalAngleUnpainted.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleHorizontalAngleWhite.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleSmallBlack.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalanglesilver", TRAFFIC_POLE_COLOR.SILVER));
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalangletan", TRAFFIC_POLE_COLOR.TAN));
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalangleunpainted", TRAFFIC_POLE_COLOR.UNPAINTED));
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalanglewhite", TRAFFIC_POLE_COLOR.WHITE));
+    initTabBlock(new BlockTrafficPolePainted("trafficpolehorizontalblack", 4.0D, TRAFFIC_POLE_COLOR.BLACK));
 
 
     // --- Class-based: Traffic Poles (SmallTan, SmallWhite) ---
-    initTabBlock(BlockTrafficPoleSmallTan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleSmallWhite.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpolehorizontaltan", 4.0D, TRAFFIC_POLE_COLOR.TAN));
+    initTabBlock(new BlockTrafficPolePainted("trafficpolehorizontalwhite", 4.0D, TRAFFIC_POLE_COLOR.WHITE));
 
     // --- Pedestal poles (OBJ; one block, base and cap decided per block from its neighbours) ---
     initTabBlock(new BlockTrafficPolePedestal("trafficpolepedestalsilver", TRAFFIC_POLE_COLOR.SILVER));
@@ -186,7 +171,7 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficPoleConcrete("trafficpoleverticalconcreteoctagon", 6.0, 8.0));
     initTabBlock(new BlockTrafficPoleConcrete("trafficpolehorizontalconcrete", 4.0, 6.0));
     initTabBlock(new BlockTrafficPoleConcrete("trafficpolehorizontalconcreteoctagon", 4.0, 6.0));
-    initTabBlock(BlockTrafficPoleHorizontalAngleConcrete.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalangleconcrete", TRAFFIC_POLE_COLOR.SILVER));
 
     // Sets pedestal finials and concrete pole caps: a pole tool, so it sits with the poles.
     initTabItem(ItemStreetLightConfigTool.class, fmlPreInitializationEvent); // Street Light Configuration Tool
@@ -219,8 +204,8 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficPoleMastArmCurve("trafficpolemastarmcurve10x2concrete", MastArmCurveProfile.P10X2));
 
     // --- Class-based: Traffic Pole Large (vertical) ---
-    initTabBlock(BlockTrafficPoleLargeGray.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleLargeBlack.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpolevertical", 6.0D, TRAFFIC_POLE_COLOR.SILVER));
+    initTabBlock(new BlockTrafficPolePainted("trafficpoleverticalblack", 6.0D, TRAFFIC_POLE_COLOR.BLACK));
 
     // --- NSEWUD factory blocks: Vertical Connectors ---
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpoleverticalconnector", BB_TRAFFIC_POLE_VERT_CONNECTOR, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
@@ -633,8 +618,8 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpoleverticalsignalmountwhite", BB_TRAFFIC_POLE_VERT_SIGNAL_MOUNT, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
 
     // --- Class-based: Traffic Pole Large (Tan, White) ---
-    initTabBlock(BlockTrafficPoleLargeTan.class, fmlPreInitializationEvent);
-    initTabBlock(BlockTrafficPoleLargeWhite.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpoleverticaltan", 6.0D, TRAFFIC_POLE_COLOR.TAN));
+    initTabBlock(new BlockTrafficPolePainted("trafficpoleverticalwhite", 6.0D, TRAFFIC_POLE_COLOR.WHITE));
 
     // --- NSEWUD factory blocks: Horizontal Double Poles ---
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpolehorzdblblack", BB_TRAFFIC_POLE_HORZ_DBL, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
@@ -644,12 +629,12 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpolehorzdblwhite", BB_TRAFFIC_POLE_HORZ_DBL, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
 
     // --- Class-based: ICsmRetiringBlock (7 overrides, unpainted variants) ---
-    initTabBlock(BlockTrafficpolehorzdoublemountunpainted.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorzdoublemountunpainted", 1.0D, "trafficpolehorzunpainted"));
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpolehorzsignmountunpainted", BB_TRAFFIC_POLE_HORIZ_SIGN_MOUNT, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
-    initTabBlock(BlockTrafficpolehorzsinglemountunpainted.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPoleHorizontalMount("trafficpolehorzsinglemountunpainted", 0.75D, "trafficpolehorzunpainted"));
 
     // --- Class-based: Traffic Pole Small (Unpainted) ---
-    initTabBlock(BlockTrafficPoleSmallUnpainted.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpolehorzunpainted", 4.0D, TRAFFIC_POLE_COLOR.UNPAINTED));
 
     // --- NSEWUD factory blocks: Vertical Double Poles ---
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpolevertdblblack", BB_TRAFFIC_POLE_VERT_DBL, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
@@ -665,6 +650,6 @@ public class CsmTabTrafficPoles extends CsmTab {
     initTabBlock(new BlockTrafficAccessoryNSEWUD("trafficpoleverticalsignalmountunpainted", BB_TRAFFIC_POLE_VERT_SIGNAL_MOUNT, BlockRenderLayer.CUTOUT_MIPPED, 2F, true));
 
     // --- Class-based: Traffic Pole Large (Unpainted) ---
-    initTabBlock(BlockTrafficPoleLargeUnpainted.class, fmlPreInitializationEvent);
+    initTabBlock(new BlockTrafficPolePainted("trafficpoleverticalunpainted", 6.0D, TRAFFIC_POLE_COLOR.UNPAINTED));
   }
 }
