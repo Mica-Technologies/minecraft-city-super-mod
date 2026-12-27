@@ -19,6 +19,7 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.Explosion;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -124,6 +125,13 @@ public class BlockPawnDropBin extends BlockResidentialFurniture implements ICsmT
   public float getExplosionResistance(World world, BlockPos pos, @Nullable Entity exploder,
       Explosion explosion) {
     return PawnBlocks.RESISTANCE;
+  }
+
+  /** The Wither and the dragon ignore blast resistance; this is what they ask. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    return false;
   }
 
   @Override

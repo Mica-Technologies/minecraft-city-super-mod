@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
+import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.init.PotionTypes;
@@ -48,7 +49,7 @@ public class TileEntityResidentialFreezer extends TileEntityResidentialStorage
   @Override
   public void update() {
     if (world == null || world.isRemote
-        || Math.floorMod(world.getTotalWorldTime() + pos.hashCode(), 20L) != 0) {
+        || (world.getTotalWorldTime() + AbstractTickableTileEntity.phaseOf(pos, 20)) % 20L != 0) {
       return;
     }
     ItemStackHandler items = getItems();
@@ -69,14 +70,45 @@ public class TileEntityResidentialFreezer extends TileEntityResidentialStorage
       }
       ItemStack empty = new ItemStack(stack.getItem() == Items.WATER_BUCKET ? Items.BUCKET
           : Items.GLASS_BOTTLE);
-      if (roomFor(items, s, empty)) {
-        items.setStackInSlot(s, product);
-        insertElsewhere(items, s, empty);
-        seconds[s] = 0;
-      } else {
-        seconds[s] = FREEZE_SECONDS;
+      seconds[s] = freezeOne(items, s, product, empty) ? 0 : FREEZE_SECONDS;
+    }
+  }
+
+  /**
+   * Freezes one container in slot {@code slot}: on its own, the ice takes its place; from a
+   * stack (another mod can make water containers stack), the ice goes into another slot and the
+   * rest of the stack stays to freeze in its turn.
+   *
+   * @param items   the freezer's slots
+   * @param slot    the slot
+   * @param product the ice
+   * @param empty   the empty container
+   *
+   * @return whether there was room; if not, nothing has changed
+   */
+  static boolean freezeOne(ItemStackHandler items, int slot, ItemStack product, ItemStack empty) {
+    if (items.getStackInSlot(slot).getCount() <= 1) {
+      if (!roomFor(items, slot, empty)) {
+        return false;
+      }
+      items.setStackInSlot(slot, product);
+      insertElsewhere(items, slot, empty);
+      return true;
+    }
+    for (int e = 0; e < items.getSlots(); e++) {
+      if (e == slot || !items.insertItem(e, empty, true).isEmpty()) {
+        continue;
+      }
+      for (int p = 0; p < items.getSlots(); p++) {
+        if (p != slot && p != e && items.insertItem(p, product, true).isEmpty()) {
+          items.extractItem(slot, 1, false);
+          items.insertItem(e, empty, false);
+          items.insertItem(p, product, false);
+          return true;
+        }
       }
     }
+    return false;
   }
 
   /** What {@code stack} freezes into, or empty if it does not freeze. */

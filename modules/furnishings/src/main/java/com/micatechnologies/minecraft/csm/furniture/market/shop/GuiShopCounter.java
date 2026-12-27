@@ -85,21 +85,22 @@ public class GuiShopCounter extends GuiContainer {
 
   @Override
   protected void actionPerformed(GuiButton button) {
-    int action;
     switch (button.id) {
       case BTN_BUY:
-        action = ShopActionPacket.BUY;
-        break;
-      case BTN_SELL:
-        action = ShopActionPacket.SELL;
-        break;
-      case BTN_SETUP:
-        action = ShopActionPacket.OPEN_SETUP;
-        break;
-      default:
+        CsmFurnishings.NETWORK.sendToServer(
+            new ShopActionPacket(shop.getPos(), ShopActionPacket.BUY, shop.getOffer()));
         return;
+      case BTN_SELL:
+        CsmFurnishings.NETWORK.sendToServer(
+            new ShopActionPacket(shop.getPos(), ShopActionPacket.SELL, shop.getOffer()));
+        return;
+      case BTN_SETUP:
+        CsmFurnishings.NETWORK.sendToServer(
+            new ShopActionPacket(shop.getPos(), ShopActionPacket.OPEN_SETUP, 0, 0));
+        return;
+      default:
+        break;
     }
-    CsmFurnishings.NETWORK.sendToServer(new ShopActionPacket(shop.getPos(), action, 0, 0));
   }
 
   @Override

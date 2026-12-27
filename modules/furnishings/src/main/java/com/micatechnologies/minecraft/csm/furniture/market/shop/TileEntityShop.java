@@ -2,13 +2,15 @@ package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import com.micatechnologies.minecraft.csm.furniture.market.TileEntityDisplayCase;
+import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -70,6 +72,7 @@ public class TileEntityShop extends TileEntityDisplayCase {
   private static final String KEY_MONEY_MODE = "mm";
   private static final String KEY_SYMBOL = "cs";
   private static final String KEY_ALL_DECORATIVE = "ad";
+  private static final String KEY_OFFER = "of";
 
   /** The item it sells, one slot, never sold. */
   private final ItemStackHandler template = new ItemStackHandler(1) {
@@ -104,6 +107,7 @@ public class TileEntityShop extends TileEntityDisplayCase {
   private boolean clientMoneyMode;
   private String clientSymbol = "$";
   private boolean clientAllDecorative;
+  private String clientOffer = "";
 
   /**
    * The renderer's cache: the template's item model (an {@code IBakedModel}, typed loosely so
@@ -119,6 +123,19 @@ public class TileEntityShop extends TileEntityDisplayCase {
   @Nullable
   transient float[] clientModelExtent;
   transient boolean clientModelPlain;
+
+  /** The price card's text, its width, and what it was measured with; null to work it out. */
+  @Nullable
+  transient String clientPrice;
+  transient int clientPriceWidth;
+  transient boolean clientPriceUnicode;
+  transient int clientPriceAtlas;
+
+  private static final AtomicInteger REVISIONS = new AtomicInteger();
+  /** Changes whenever the goods must be drawn afresh; no two shops share one. */
+  private transient int goodsRevision = REVISIONS.incrementAndGet();
+  /** The block atlas the model was looked up under; a new atlas means a new model. */
+  transient int clientModelAtlas;
 
   /** Set while loading, when a change of template is not news to anyone. */
   private transient boolean reading;
@@ -157,7 +174,18 @@ public class TileEntityShop extends TileEntityDisplayCase {
     return matches(stack);
   }
 
+  /** What the renderer's compiled goods are of: another number when the template changes. */
+  int getGoodsRevision() {
+    return goodsRevision;
+  }
+
+  /** Has the goods drawn afresh. */
+  void renewGoods() {
+    goodsRevision = REVISIONS.incrementAndGet();
+  }
+
   private void templateChanged() {
+    renewGoods();
     if (!reading && world != null && !world.isRemote) {
       syncedStockKey = Long.MIN_VALUE;
       sync();
@@ -330,6 +358,14 @@ public class TileEntityShop extends TileEntityDisplayCase {
     return Math.max(zeroAllowed ? 0 : 1, Math.min(CsmConfig.getShopsMaxEmeraldPrice(), whole));
   }
 
+  private static double savedMoney(double price, double min) {
+    return Double.isNaN(price) ? min : Math.max(min, Math.min(1_000_000_000.0, price));
+  }
+
+  private static int savedEmeralds(int price, int min) {
+    return Math.max(min, Math.min(2304, price));
+  }
+
   // --- the till ------------------------------------------------------------------------
 
   public double getTillMoney() {
@@ -350,7 +386,7 @@ public class TileEntityShop extends TileEntityDisplayCase {
     if (money) {
       tillMoney = Math.max(0, Math.round((tillMoney + amount) * 100.0) / 100.0);
     } else {
-      tillEmeralds = Math.max(0, tillEmeralds + Math.round(amount));
+      tillEmeralds = CsmEmeralds.clampHeld(tillEmeralds + Math.round(amount));
     }
     super.markDirty();
   }
@@ -437,6 +473,47 @@ public class TileEntityShop extends TileEntityDisplayCase {
     return world != null && world.isRemote ? clientSymbol : ShopEconomy.SUM.currencySymbol();
   }
 
+  /**
+   * Empties a shop that has just been placed. An item copied from another shop brings that shop's
+   * till, stock and owner with it, and none of those may be made twice. What it sells and its
+   * prices stay.
+   *
+   * @param mayServer   whether the placer may make server shops, so a copied one stays one
+   * @param mayInfinite whether the placer may use unlimited stock
+   */
+  void resetPlaced(boolean mayServer, boolean mayInfinite) {
+    tillMoney = 0;
+    tillEmeralds = 0;
+    owner = null;
+    ownerName = "";
+    serverShop &= mayServer;
+    infinite &= mayInfinite;
+    ItemStackHandler items = getItems();
+    quiet = true;
+    try {
+      for (int s = 0; s < items.getSlots(); s++) {
+        if (!items.getStackInSlot(s).isEmpty()) {
+          items.setStackInSlot(s, ItemStack.EMPTY);
+        }
+      }
+    } finally {
+      quiet = false;
+    }
+  }
+
+  /**
+   * What the shop sells and buys and for how much, to compare a customer's click with. Right on
+   * both sides: a client has it as the server last wrote it, along with the prices it shows.
+   */
+  public String getOffer() {
+    if (world != null && world.isRemote) {
+      return clientOffer;
+    }
+    boolean money = isMoneyMode();
+    return TradeOffer.of(getTemplate(), money, sellAmount, getSellPrice(money), buyAmount,
+        getBuyPrice(money));
+  }
+
   /** Whether there is an item to sell. */
   public boolean isSetUp() {
     return !getTemplate().isEmpty();
@@ -444,27 +521,43 @@ public class TileEntityShop extends TileEntityDisplayCase {
 
   // --- saving and syncing ----------------------------------------------------------------
 
+  /** A copied item brings its settings along only when an operator places it. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   @Override
   public void readNBT(NBTTagCompound compound) {
     super.readNBT(compound);
     reading = true;
     try {
-      template.setStackInSlot(0, compound.hasKey(KEY_TEMPLATE)
-          ? new ItemStack(compound.getCompoundTag(KEY_TEMPLATE)) : ItemStack.EMPTY);
+      ItemStack loaded = compound.hasKey(KEY_TEMPLATE)
+          ? new ItemStack(compound.getCompoundTag(KEY_TEMPLATE)) : ItemStack.EMPTY;
+      // A sync mostly brings the template it already has: keeping it keeps the compiled goods
+      if (!ItemStack.areItemStacksEqual(getTemplate(), loaded)) {
+        template.setStackInSlot(0, loaded);
+      }
     } finally {
       reading = false;
     }
     sellAmount = compound.hasKey(KEY_SELL_AMOUNT) ? clampAmount(
         compound.getInteger(KEY_SELL_AMOUNT)) : 1;
-    sellMoney = compound.hasKey(KEY_SELL_MONEY) ? compound.getDouble(KEY_SELL_MONEY) : 1.0;
-    sellEmeralds = compound.hasKey(KEY_SELL_EMERALDS) ? compound.getInteger(KEY_SELL_EMERALDS)
-        : 1;
+    // Held to the widest limits the config allows, not this side's own: a client's config must
+    // not change the price the server sent.
+    sellMoney = compound.hasKey(KEY_SELL_MONEY)
+        ? savedMoney(compound.getDouble(KEY_SELL_MONEY), 0.01) : 1.0;
+    sellEmeralds = compound.hasKey(KEY_SELL_EMERALDS)
+        ? savedEmeralds(compound.getInteger(KEY_SELL_EMERALDS), 1) : 1;
     buyAmount = compound.hasKey(KEY_BUY_AMOUNT) ? clampAmount(compound.getInteger(KEY_BUY_AMOUNT))
         : 1;
-    buyMoney = compound.getDouble(KEY_BUY_MONEY);
-    buyEmeralds = compound.getInteger(KEY_BUY_EMERALDS);
+    buyMoney = savedMoney(compound.getDouble(KEY_BUY_MONEY), 0);
+    buyEmeralds = savedEmeralds(compound.getInteger(KEY_BUY_EMERALDS), 0);
     tillMoney = compound.getDouble(KEY_TILL_MONEY);
-    tillEmeralds = compound.getLong(KEY_TILL_EMERALDS);
+    if (Double.isNaN(tillMoney) || Double.isInfinite(tillMoney)) {
+      tillMoney = 0;
+    }
+    tillEmeralds = CsmEmeralds.clampHeld(compound.getLong(KEY_TILL_EMERALDS));
     owner = compound.hasUniqueId(KEY_OWNER) ? compound.getUniqueId(KEY_OWNER) : null;
     ownerName = compound.getString(KEY_OWNER_NAME);
     serverShop = compound.getBoolean(KEY_SERVER);
@@ -475,6 +568,8 @@ public class TileEntityShop extends TileEntityDisplayCase {
       clientMoneyMode = compound.getBoolean(KEY_MONEY_MODE);
       clientSymbol = compound.getString(KEY_SYMBOL);
       clientAllDecorative = compound.getBoolean(KEY_ALL_DECORATIVE);
+      clientOffer = compound.getString(KEY_OFFER);
+      clientPrice = null;
     }
   }
 
@@ -523,6 +618,7 @@ public class TileEntityShop extends TileEntityDisplayCase {
     tag.setBoolean(KEY_MONEY_MODE, ShopEconomy.isMoneyMode());
     tag.setString(KEY_SYMBOL, ShopEconomy.SUM.currencySymbol());
     tag.setBoolean(KEY_ALL_DECORATIVE, CsmConfig.isShopsDecorativeOnly());
+    tag.setString(KEY_OFFER, getOffer());
     return tag;
   }
 
@@ -539,12 +635,7 @@ public class TileEntityShop extends TileEntityDisplayCase {
     if (!getTemplate().isEmpty()) {
       action.accept(getTemplate());
     }
-    long left = tillEmeralds;
-    while (left > 0) {
-      int n = (int) Math.min(64, left);
-      action.accept(new ItemStack(Items.EMERALD, n));
-      left -= n;
-    }
+    CsmEmeralds.forEachStack(tillEmeralds, action);
   }
 
   @Override

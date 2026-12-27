@@ -82,6 +82,12 @@ public class BlockPSPapaGinos extends AbstractBlockRotatableNSEWUD
     return true;
   }
 
+  /** Smaller than its cell: a player beside it is not inside a solid block. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return true;
+  }
+
   /**
    * Retrieves whether the block connects to redstone.
    *

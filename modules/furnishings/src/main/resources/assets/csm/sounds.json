@@ -112,7 +112,7 @@
     "sounds": [
       {
         "name": "csm:oldrecordplayer",
-        "stream": false
+        "stream": true
       }
     ]
   },

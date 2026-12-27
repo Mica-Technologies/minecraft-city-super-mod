@@ -31,6 +31,8 @@ import com.micatechnologies.minecraft.csm.novelties.ArcadeHighScorePacket;
 import com.micatechnologies.minecraft.csm.novelties.BlockHd;
 import com.micatechnologies.minecraft.csm.novelties.FurnishingsSounds;
 import com.micatechnologies.minecraft.csm.novelties.NoveltiesGuiProvider;
+import com.micatechnologies.minecraft.csm.novelties.RecordPlayerPacket;
+import com.micatechnologies.minecraft.csm.novelties.RecordPlayerPacketHandler;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -134,6 +136,7 @@ public class CsmFurnishings {
     // method as soon as it is created — would fail there. A lambda resolves the call only when
     // it runs, and the client disconnect hooks only ever run on the client.
     CsmLifecycleHooks.onClientDisconnect(() -> BlockHd.clearClientCaches());
+    CsmLifecycleHooks.onClientDisconnect(() -> RecordPlayerPacketHandler.clear());
 
     // The packet order here fixes this channel's discriminators; only append to it.
     NETWORK.registerMessage(
@@ -162,6 +165,11 @@ public class CsmFurnishings {
     NETWORK.registerMessage(
         PawnQuotePacket.Handler.class,
         PawnQuotePacket.class,
+        Side.CLIENT);
+    // An old record player starting or stopping a track.
+    NETWORK.registerMessage(
+        RecordPlayerPacketHandler.class,
+        RecordPlayerPacket.class,
         Side.CLIENT);
 
     // Hand this module's sound names to Core's registrar. Forge runs every mod's

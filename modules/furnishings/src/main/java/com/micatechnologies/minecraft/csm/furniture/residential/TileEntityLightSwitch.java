@@ -62,6 +62,12 @@ public class TileEntityLightSwitch extends AbstractTileEntity {
     markDirty();
   }
 
+  /** A copied item must not bring a link along that nobody checked. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   @Override
   public void readNBT(NBTTagCompound compound) {
     target = read(compound, KEY_TARGET);

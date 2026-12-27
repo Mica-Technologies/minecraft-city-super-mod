@@ -82,10 +82,12 @@ public final class PawnEconomy {
     Entry e = ledger.entry(player.getUniqueID());
     double rate = CsmConfig.getPawnMoneyPerEmerald();
     double[] split = splitEmeralds(e.emeraldRemainder, amount, rate);
+    long whole = (long) split[0];
+    long kept = CsmEmeralds.give(player, whole);
+    whole -= kept;
+    split[1] += kept * rate;
     e.emeraldRemainder = split[1];
     ledger.markDirty();
-    long whole = (long) split[0];
-    CsmEmeralds.give(player, whole);
     String carried = String.format(Locale.ROOT, "%.2f", split[1] / rate);
     ITextComponent text;
     if (whole == 0) {
@@ -156,8 +158,9 @@ public final class PawnEconomy {
   }
 
   /**
-   * Pays a player who may be offline: at once if they are online and the payment goes through,
-   * otherwise kept as owed and paid when they next log in ({@link #settle}).
+   * Pays a player who may be offline: at once if they are online and the payment goes through
+   * (with anything owed from before), otherwise kept as owed and paid when they next use a pawn
+   * counter or log in ({@link #settle}). An online player is told the first time.
    */
   public static void payOrOwe(MinecraftServer server, UUID payee, double amount, String reason) {
     if (amount <= 0) {
@@ -165,14 +168,26 @@ public final class PawnEconomy {
     }
     EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(payee);
     if (online != null && pay(online, amount, reason).isPaid()) {
+      settle(online);
       return;
     }
     PawnLedger ledger = PawnLedger.get(server.getEntityWorld());
-    ledger.entry(payee).owed += amount;
+    Entry e = ledger.entry(payee);
+    boolean first = e.owed <= 0;
+    e.owed += amount;
     ledger.markDirty();
+    if (online != null && first) {
+      ITextComponent text = new TextComponentTranslation("csm.pawn.msg.owed_later",
+          describe(amount));
+      text.getStyle().setColor(TextFormatting.YELLOW);
+      online.sendMessage(text);
+    }
   }
 
-  /** Pays what a player is owed, if anything; called when they log in. */
+  /**
+   * Pays what a player is owed, if anything; called when they log in, when they open a pawn
+   * counter, and after a payment that went through.
+   */
   public static void settle(EntityPlayerMP player) {
     PawnLedger ledger = PawnLedger.get(player.world);
     Entry e = ledger.entry(player.getUniqueID());
@@ -183,13 +198,14 @@ public final class PawnEconomy {
     // Cleared first: in emerald mode pay() saves the remainder into this same entry.
     e.owed = 0;
     ledger.markDirty();
-    Payment paid = pay(player, owed, "Pawn shop: items pawned while you were away");
+    Payment paid = pay(player, owed, "Pawn shop: payout owed from earlier");
     if (paid.isPaid()) {
       ITextComponent text = new TextComponentTranslation("csm.pawn.msg.owed", paid.paid);
       text.getStyle().setColor(TextFormatting.GREEN);
       player.sendMessage(text);
     } else {
       e.owed = owed;
+      ledger.markDirty();
     }
   }
 

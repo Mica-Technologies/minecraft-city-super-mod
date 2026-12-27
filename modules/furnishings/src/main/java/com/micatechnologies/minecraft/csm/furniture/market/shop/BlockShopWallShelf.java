@@ -16,6 +16,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Explosion;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -95,6 +96,13 @@ public class BlockShopWallShelf extends BlockResidentialRun implements ICsmTileE
   public float getExplosionResistance(World world, BlockPos pos, @Nullable Entity exploder,
       Explosion explosion) {
     return ShopBlocks.RESISTANCE;
+  }
+
+  /** The Wither and the dragon ignore blast resistance; this is what they ask. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    return false;
   }
 
   @Override

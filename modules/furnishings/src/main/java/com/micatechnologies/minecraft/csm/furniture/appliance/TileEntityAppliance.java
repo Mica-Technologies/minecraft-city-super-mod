@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.appliance;
 
+import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSound;
 import javax.annotation.Nonnull;
@@ -51,8 +52,7 @@ public class TileEntityAppliance extends AbstractTileEntity implements ITickable
   private final ApplianceInventory items = new ApplianceInventory(this::spec) {
     @Override
     protected void onContentsChanged(int slot) {
-      markDirty();
-      recipeStale = true;
+      slotsChanged();
     }
   };
 
@@ -190,6 +190,12 @@ public class TileEntityAppliance extends AbstractTileEntity implements ITickable
     return true;
   }
 
+  /** The slots hold something else: to be saved, and the recipe looked up again. */
+  void slotsChanged() {
+    markDirty();
+    recipeStale = true;
+  }
+
   @Override
   public void update() {
     if (world == null || world.isRemote) {
@@ -200,7 +206,7 @@ public class TileEntityAppliance extends AbstractTileEntity implements ITickable
       return;
     }
     if (spec.usesWater() && water < spec.getWaterCapacity()
-        && Math.floorMod(world.getTotalWorldTime() + pos.hashCode(), 20L) == 0
+        && (world.getTotalWorldTime() + AbstractTickableTileEntity.phaseOf(pos, 20)) % 20L == 0
         && spec.isPlumbed(world, pos)) {
       water = spec.getWaterCapacity();
       markDirty();

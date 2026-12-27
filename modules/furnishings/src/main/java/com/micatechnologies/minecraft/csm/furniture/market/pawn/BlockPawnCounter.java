@@ -8,12 +8,14 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Explosion;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -44,6 +46,9 @@ public class BlockPawnCounter extends BlockDisplayCase {
       return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
     }
     if (!world.isRemote) {
+      if (player instanceof EntityPlayerMP) {
+        PawnEconomy.settle((EntityPlayerMP) player);
+      }
       open(player, pos, GUI_PAWN);
     }
     return true;
@@ -81,6 +86,13 @@ public class BlockPawnCounter extends BlockDisplayCase {
   public float getExplosionResistance(World world, BlockPos pos, @Nullable Entity exploder,
       Explosion explosion) {
     return PawnBlocks.RESISTANCE;
+  }
+
+  /** The Wither and the dragon ignore blast resistance; this is what they ask. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    return false;
   }
 
   @Override

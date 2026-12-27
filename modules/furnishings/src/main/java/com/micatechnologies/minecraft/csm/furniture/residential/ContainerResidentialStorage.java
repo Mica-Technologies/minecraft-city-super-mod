@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.furniture.residential;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -8,7 +9,6 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * A TV stand's or sideboard's slots over the player's inventory, laid out as a vanilla chest's
@@ -43,9 +43,11 @@ public class ContainerResidentialStorage extends Container {
     this.rows = Math.max(1, slots / 9);
     this.boxSlots = rows * 9;
     IItemHandler handler = server ? storage.getItems() : new ItemStackHandler(boxSlots);
+    Runnable changed = server ? storage::markDirty : null;
     for (int r = 0; r < rows; r++) {
       for (int c = 0; c < 9; c++) {
-        addSlotToContainer(new SlotItemHandler(handler, c + r * 9, 8 + c * 18, 18 + r * 18));
+        addSlotToContainer(new CsmSlotItemHandler(handler, c + r * 9, 8 + c * 18, 18 + r * 18,
+            changed));
       }
     }
     // Where a vanilla chest of this many rows puts the player's inventory.

@@ -111,6 +111,13 @@ public class BlockShopGondola extends BlockBookcase implements ICsmTileEntityPro
     return ShopBlocks.RESISTANCE;
   }
 
+  /** The Wither and the dragon ignore blast resistance; this is what they ask. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    return false;
+  }
+
   @Override
   public boolean hasTileEntity(IBlockState state) {
     return true;

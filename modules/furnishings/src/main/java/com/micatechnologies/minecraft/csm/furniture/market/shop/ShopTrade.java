@@ -167,7 +167,8 @@ public final class ShopTrade {
     boolean any = false;
     long emeralds = shop.getTillEmeralds();
     if (emeralds > 0) {
-      CsmEmeralds.give(player, emeralds);
+      // A very full till is emptied over several goes; what was not handed over stays in it
+      emeralds -= CsmEmeralds.give(player, emeralds);
       shop.addTill(false, -emeralds);
       tell(player, "csm.shop.msg.collected", CsmEmeralds.format(emeralds));
       any = true;

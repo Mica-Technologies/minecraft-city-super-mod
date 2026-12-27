@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.furniture.market.shop;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.furniture.market.TradeOffer;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
@@ -12,7 +13,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 /**
  * A button pressed on a shop's screen: buy, sell back, or one of the owner's settings. The server
  * runs it on its own thread only if the player can reach the shop, and checks who they are for
- * every setting ({@link ShopPermissions}); prices and amounts are clamped by the shop.
+ * every setting ({@link ShopPermissions}); prices and amounts are clamped by the shop. A setting
+ * also needs the player to be allowed to build there. Buying and selling carry the terms the
+ * screen showed ({@link TradeOffer}), and are refused if the shop's have changed since.
  *
  * @since 2026.10
  */
@@ -45,6 +48,7 @@ public class ShopActionPacket implements IMessage {
   private int action;
   private int count;
   private double value;
+  private String offer = "";
 
   public ShopActionPacket() {
   }
@@ -56,12 +60,19 @@ public class ShopActionPacket implements IMessage {
     this.value = value;
   }
 
+  /** A trade ({@link #BUY} or {@link #SELL}) on the terms shown to the customer. */
+  public ShopActionPacket(BlockPos pos, int action, String offer) {
+    this(pos, action, 0, 0);
+    this.offer = offer;
+  }
+
   @Override
   public void fromBytes(ByteBuf buf) {
     pos = BlockPos.fromLong(buf.readLong());
     action = buf.readByte();
     count = buf.readInt();
     value = buf.readDouble();
+    offer = CsmPacketUtils.readBoundedString(buf, TradeOffer.MAX_BYTES);
   }
 
   @Override
@@ -70,6 +81,7 @@ public class ShopActionPacket implements IMessage {
     buf.writeByte(action);
     buf.writeInt(count);
     buf.writeDouble(value);
+    CsmPacketUtils.writeBoundedString(buf, offer, TradeOffer.MAX_BYTES);
   }
 
   /** Server side. */
@@ -93,10 +105,16 @@ public class ShopActionPacket implements IMessage {
       TileEntityShop shop = (TileEntityShop) te;
       switch (m.action) {
         case BUY:
-          ShopTrade.buy(player, shop);
-          return;
         case SELL:
-          ShopTrade.sell(player, shop);
+          if (!shop.getOffer().equals(m.offer)) {
+            ShopTrade.tell(player, "csm.shop.msg.changed");
+            shop.sync();
+            ShopStatusPacket.send(player, shop);
+          } else if (m.action == BUY) {
+            ShopTrade.buy(player, shop);
+          } else {
+            ShopTrade.sell(player, shop);
+          }
           return;
         case WITHDRAW:
           ShopTrade.withdraw(player, shop);
@@ -115,8 +133,8 @@ public class ShopActionPacket implements IMessage {
         default:
           break;
       }
-      // Settings: the shop's managers only.
-      if (!ShopPermissions.mayManage(player, shop)) {
+      // Settings: the shop's managers only, where they may build.
+      if (!ShopPermissions.mayManage(player, shop) || !CsmPacketUtils.mayEdit(player, m.pos)) {
         return;
       }
       switch (m.action) {

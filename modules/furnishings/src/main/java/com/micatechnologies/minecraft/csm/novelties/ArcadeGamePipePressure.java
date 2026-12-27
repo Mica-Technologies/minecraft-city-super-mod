@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.novelties;
 
+import java.util.Random;
+
 /**
  * <b>Pipe Pressure</b> — an original CSM cabinet game. A water main has to be routed across a grid of
  * loose pipe fittings before the pressure in the header climbs into the red.
@@ -15,7 +17,7 @@ package com.micatechnologies.minecraft.csm.novelties;
  */
 public class ArcadeGamePipePressure extends ArcadeGame {
 
-  private static final int GRID_SIZE = 7;
+  static final int GRID_SIZE = 7;
   private static final float CELL = 26F;
   private static final float MARGIN = 14F;
   private static final float FIELD_WIDTH = GRID_SIZE * CELL + MARGIN * 2F;
@@ -24,10 +26,10 @@ public class ArcadeGamePipePressure extends ArcadeGame {
   /**
    * Connection bits for each of the four sides of a fitting.
    */
-  private static final int NORTH = 1;
-  private static final int EAST = 2;
-  private static final int SOUTH = 4;
-  private static final int WEST = 8;
+  static final int NORTH = 1;
+  static final int EAST = 2;
+  static final int SOUTH = 4;
+  static final int WEST = 8;
 
   /**
    * The fitting shapes available, as connection masks in their unrotated orientation: a straight, an
@@ -138,21 +140,21 @@ public class ArcadeGamePipePressure extends ArcadeGame {
   }
 
   /**
-   * Scrambles a fresh board and resets the header.
+   * Deals a fresh board that can be solved but is not solved yet, and resets the header.
    *
    * @since 1.0
    */
   private void newBoard() {
     inletRow = random.nextInt(GRID_SIZE);
     outletRow = random.nextInt(GRID_SIZE);
-    // A blank is only worth including once the player has room to route around it.
-    int shapeCount = level >= 3 ? FITTING_SHAPES.length : FITTING_SHAPES.length - 1;
-    for (int row = 0; row < GRID_SIZE; row++) {
-      for (int column = 0; column < GRID_SIZE; column++) {
-        int shape = FITTING_SHAPES[random.nextInt(shapeCount)];
-        fittings[row][column] = rotate(shape, random.nextInt(4));
+    do {
+      // Blanks come in once the player knows the game.
+      int[][] dealt = deal(random, inletRow, outletRow, level >= 3);
+      for (int row = 0; row < GRID_SIZE; row++) {
+        System.arraycopy(dealt[row], 0, fittings[row], 0, GRID_SIZE);
       }
-    }
+      floodFill();
+    } while (isConnected());
     pressureLimit = Math.max(18 * TICK_RATE, BASE_PRESSURE_STEPS - (level - 1) * 5 * TICK_RATE);
     pressure = 0;
     cursorColumn = 0;
@@ -161,7 +163,52 @@ public class ArcadeGamePipePressure extends ArcadeGame {
     rotateCooldown = 0;
     boardIntroTimer = BOARD_INTRO_STEPS;
     completionFlash = 0;
-    floodFill();
+  }
+
+  /**
+   * Deals a board on which a route from the inlet to the outlet can always be made: a route is
+   * laid first and its tiles given fittings that can join it, the rest are filled at random, and
+   * then every fitting is turned at random. Fittings dealt at random without a route rarely had
+   * one, since a straight cannot turn a corner nor an elbow go straight on.
+   *
+   * @param random    the source of chance
+   * @param inletRow  the row the water comes in by, on the left
+   * @param outletRow the row it goes out by, on the right
+   * @param blanks    whether tiles off the route may be blank
+   *
+   * @return the connection masks, by row and column
+   */
+  static int[][] deal(Random random, int inletRow, int outletRow, boolean blanks) {
+    int[][] board = new int[GRID_SIZE][GRID_SIZE];
+    int shapeCount = blanks ? FITTING_SHAPES.length : FITTING_SHAPES.length - 1;
+    for (int row = 0; row < GRID_SIZE; row++) {
+      for (int column = 0; column < GRID_SIZE; column++) {
+        board[row][column] = FITTING_SHAPES[random.nextInt(shapeCount)];
+      }
+    }
+    // The route enters each column from the west, runs up or down it to a row picked at random,
+    // and leaves to the east.
+    int from = inletRow;
+    for (int column = 0; column < GRID_SIZE; column++) {
+      int to = column == GRID_SIZE - 1 ? outletRow : random.nextInt(GRID_SIZE);
+      int step = Integer.signum(to - from);
+      for (int row = from; ; row += step) {
+        boolean corner = step != 0 && (row == from || row == to);
+        // A tee has both a straight run and a corner in it, so it can stand in for either.
+        int shape = random.nextInt(4) == 0 ? FITTING_SHAPES[2] : FITTING_SHAPES[corner ? 1 : 0];
+        board[row][column] = shape;
+        if (row == to) {
+          break;
+        }
+      }
+      from = to;
+    }
+    for (int[] row : board) {
+      for (int column = 0; column < GRID_SIZE; column++) {
+        row[column] = rotate(row[column], random.nextInt(4));
+      }
+    }
+    return board;
   }
 
   /**
@@ -174,7 +221,7 @@ public class ArcadeGamePipePressure extends ArcadeGame {
    *
    * @since 1.0
    */
-  private static int rotate(int mask, int turns) {
+  static int rotate(int mask, int turns) {
     int result = mask;
     for (int i = 0; i < turns; i++) {
       // Shift every bit one side clockwise, wrapping west back round to north.

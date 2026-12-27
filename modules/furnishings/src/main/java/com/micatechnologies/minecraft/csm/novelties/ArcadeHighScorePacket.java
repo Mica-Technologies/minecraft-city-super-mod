@@ -92,7 +92,7 @@ public class ArcadeHighScorePacket implements IMessage {
   @Override
   public void toBytes(ByteBuf buf) {
     buf.writeLong(this.pos.toLong());
-    net.minecraftforge.fml.common.network.ByteBufUtils.writeUTF8String(buf, this.gameId);
+    CsmPacketUtils.writeBoundedString(buf, this.gameId, MAX_GAME_ID_CHARS);
     buf.writeInt(this.score);
   }
 

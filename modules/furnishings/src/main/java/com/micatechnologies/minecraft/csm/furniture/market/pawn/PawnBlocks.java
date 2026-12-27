@@ -5,6 +5,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
@@ -25,10 +26,21 @@ public final class PawnBlocks {
   private PawnBlocks() {
   }
 
-  /** Placed by someone without the node: taken back up, the item returned. */
+  /**
+   * Placed: it starts empty and unclaimed, whatever its item carried. By someone without the node:
+   * taken back up, the item returned.
+   */
   public static void placed(World world, BlockPos pos, Block block, EntityLivingBase placer) {
-    if (world.isRemote || !(placer instanceof EntityPlayer)
-        || PawnPermissions.isAdmin((EntityPlayer) placer)) {
+    if (world.isRemote || !(placer instanceof EntityPlayer)) {
+      return;
+    }
+    TileEntity te = world.getTileEntity(pos);
+    if (te instanceof TileEntityPawnCounter) {
+      ((TileEntityPawnCounter) te).clearStock();
+    } else if (te instanceof TileEntityPawnDropBin) {
+      ((TileEntityPawnDropBin) te).setPayee(null, "");
+    }
+    if (PawnPermissions.isAdmin((EntityPlayer) placer)) {
       return;
     }
     EntityPlayer player = (EntityPlayer) placer;
@@ -59,9 +71,12 @@ public final class PawnBlocks {
     return false;
   }
 
-  /** Breaking speed: none for those who may not break it. */
+  /**
+   * Breaking speed: none for those who may not break it. Only the server decides: a client knows
+   * its player's operator level but not what a permissions mod has granted.
+   */
   public static boolean mayDig(EntityPlayer player) {
-    return PawnPermissions.isAdmin(player);
+    return player.world.isRemote || PawnPermissions.isAdmin(player);
   }
 
   /** Sends each line of a pawn's outcome. */
