@@ -1,16 +1,15 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityPortableMessageSign;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
-public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
+public class TileEntityPortableMessageSignUpdatePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private List<String[]> pages = new ArrayList<>();
   private int flasherMode;
   private int cycleSpeed;
@@ -23,18 +22,12 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
 
   public TileEntityPortableMessageSignUpdatePacket(BlockPos pos, List<String[]> pages,
       int flasherMode, int cycleSpeed, int trailerColor, int signAngle) {
-    this.pos = pos;
-    this.pages = pages;
-    this.flasherMode = flasherMode;
-    this.cycleSpeed = cycleSpeed;
-    this.trailerColor = trailerColor;
-    this.signAngle = signAngle;
-    this.housingColor = 0;
+    this(pos, pages, flasherMode, cycleSpeed, trailerColor, signAngle, 0);
   }
 
   public TileEntityPortableMessageSignUpdatePacket(BlockPos pos, List<String[]> pages,
       int flasherMode, int cycleSpeed, int trailerColor, int signAngle, int housingColor) {
-    this.pos = pos;
+    super(pos);
     this.pages = pages;
     this.flasherMode = flasherMode;
     this.cycleSpeed = cycleSpeed;
@@ -45,7 +38,7 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.flasherMode = buf.readInt();
     this.cycleSpeed = buf.readInt();
     this.trailerColor = buf.readInt();
@@ -67,7 +60,7 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.flasherMode);
     buf.writeInt(this.cycleSpeed);
     buf.writeInt(this.trailerColor);
@@ -80,10 +73,6 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
       }
     }
     buf.writeInt(this.housingColor);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public List<String[]> getPages() {

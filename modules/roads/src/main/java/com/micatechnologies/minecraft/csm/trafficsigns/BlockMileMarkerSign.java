@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficsigns;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
 import net.minecraft.block.properties.IProperty;
@@ -41,33 +42,7 @@ public class BlockMileMarkerSign extends AbstractBlockSign implements ICsmTileEn
 
   /** What the plate says, from the tile entity. */
   public static final IUnlistedProperty<MileMarkerLegend> LEGEND =
-      new IUnlistedProperty<MileMarkerLegend>() {
-        @Override
-        public String getName() {
-          return "legend";
-        }
-
-        @Override
-        public boolean isValid(MileMarkerLegend value) {
-          return true;
-        }
-
-        @Override
-        public Class<MileMarkerLegend> getType() {
-          return MileMarkerLegend.class;
-        }
-
-        @Override
-        public String valueToString(MileMarkerLegend value) {
-          return String.valueOf(value);
-        }
-      };
-
-  /**
-   * Carries the plate to {@link #getBlockRegistryName()}, which the superclass constructor calls
-   * before this class's fields are assigned; see {@link BlockTrafficSign}.
-   */
-  private static final ThreadLocal<MileMarkerLayout> PENDING = new ThreadLocal<>();
+      new CsmUnlistedProperty<>("legend", MileMarkerLegend.class);
 
   private final MileMarkerLayout layout;
 
@@ -77,21 +52,8 @@ public class BlockMileMarkerSign extends AbstractBlockSign implements ICsmTileEn
    * @param layout the plate
    */
   public BlockMileMarkerSign(MileMarkerLayout layout) {
-    this(stash(layout), layout);
-  }
-
-  private BlockMileMarkerSign(Void ignored, MileMarkerLayout layout) {
+    super(layout.getRegistryName());
     this.layout = layout;
-  }
-
-  private static Void stash(MileMarkerLayout layout) {
-    PENDING.set(layout);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return (layout != null ? layout : PENDING.get()).getRegistryName();
   }
 
   /** The plate this block draws. */

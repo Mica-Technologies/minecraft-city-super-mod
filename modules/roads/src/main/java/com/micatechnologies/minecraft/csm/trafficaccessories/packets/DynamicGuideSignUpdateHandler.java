@@ -1,38 +1,27 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityDynamicGuideSign;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
-public class DynamicGuideSignUpdateHandler implements
-    IMessageHandler<DynamicGuideSignUpdatePacket, IMessage> {
+public class DynamicGuideSignUpdateHandler
+    extends CsmBlockPacketHandler<DynamicGuideSignUpdatePacket, TileEntityDynamicGuideSign> {
+
+  public DynamicGuideSignUpdateHandler() {
+    super(TileEntityDynamicGuideSign.class);
+  }
 
   @Override
-  public IMessage onMessage(DynamicGuideSignUpdatePacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
-        return;
-      }
-      World serverWorld = player.world;
-      TileEntity tileEntity = serverWorld.getTileEntity(message.getPos());
-      if (tileEntity instanceof TileEntityDynamicGuideSign) {
-        // Stored as this server reads it, never as the client wrote it: a crafted document would
-        // be saved and sent to every client that sees the sign.
-        GuideSignData data = GuideSignData.fromJson(message.getSignDataJson());
-        if (fitsStorage(data)) {
-          ((TileEntityDynamicGuideSign) tileEntity).setSignData(data);
-        }
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityDynamicGuideSign sign,
+      DynamicGuideSignUpdatePacket packet) {
+    // Stored as this server reads it, never as the client wrote it: a crafted document would
+    // be saved and sent to every client that sees the sign.
+    GuideSignData data = GuideSignData.fromJson(packet.getSignDataJson());
+    if (fitsStorage(data)) {
+      sign.setSignData(data);
+    }
   }
 
   /**

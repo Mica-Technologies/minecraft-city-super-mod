@@ -172,27 +172,12 @@ public class TileEntityRadarSpeedSignRenderer
     int block = combined & 0xFFFF;
 
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    long key = panelKey(te, combined);
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !PANEL_LISTS.call(key)) {
+      int list = bake ? PANEL_LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       drawPanel(te, sky, block);
-    } else {
-      long key = panelKey(te, combined);
-      int list = PANEL_LISTS.get(key);
-      if (list == CsmDisplayListCache.NO_LIST) {
-        list = PANEL_LISTS.allocate(key);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          drawPanel(te, sky, block);
-          GL11.glEndList();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-        // A direct draw resets the colour cache after its colour array; a replay does not.
-        GlStateManager.resetColor();
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        drawPanel(te, sky, block);
-      }
+      PANEL_LISTS.end(list);
     }
     renderLegend(te);
     if (te.isShowHeader()) {

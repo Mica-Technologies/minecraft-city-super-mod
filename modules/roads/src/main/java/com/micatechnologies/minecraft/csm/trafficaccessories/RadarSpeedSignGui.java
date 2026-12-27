@@ -113,7 +113,7 @@ public class RadarSpeedSignGui extends GuiScreen {
             + TileEntityRadarSpeedSign.MULTIPLIER_NAMES[tileEntity.getMultiplierIndex()];
       case CYCLE_SCALE:
         return "Panel Size: "
-            + TileEntityRadarSpeedSign.SCALE_NAMES[tileEntity.getScaleIndex()];
+            + RoadsideSignOptions.SCALE_NAMES[tileEntity.getScaleIndex()];
       case CYCLE_FACE_COLOR:
         return "Face: " + tileEntity.getFaceColor().getFriendlyName();
       case TOGGLE_HEADER:

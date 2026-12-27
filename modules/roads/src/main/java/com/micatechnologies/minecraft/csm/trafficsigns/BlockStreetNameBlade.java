@@ -44,14 +44,6 @@ public class BlockStreetNameBlade extends AbstractBlockSign implements ICsmTileE
   /** GUI id these blocks open; the editor is the dynamic street sign's. */
   public static final int GUI_ID = 29;
 
-  /**
-   * Carries the registry name to the superclass constructor, which asks for it before this
-   * class's fields are assigned -- the same hand-off {@link BlockTrafficSign} makes, and for
-   * the same reason. Without it the block registers as {@code csm:null}.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final StreetSignMount mount;
 
   /**
@@ -61,22 +53,8 @@ public class BlockStreetNameBlade extends AbstractBlockSign implements ICsmTileE
    * @since 1.0
    */
   public BlockStreetNameBlade(String registryName, StreetSignMount mount) {
-    this(initRegistryName(registryName), registryName, mount);
-  }
-
-  private BlockStreetNameBlade(Void ignored, String registryName, StreetSignMount mount) {
-    this.registryName = registryName;
+    super(registryName);
     this.mount = mount;
-  }
-
-  private static Void initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return null;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   /** The bracket this block's blades are carried on. */

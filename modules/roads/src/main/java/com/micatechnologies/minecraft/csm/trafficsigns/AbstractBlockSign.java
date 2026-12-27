@@ -100,8 +100,19 @@ public abstract class AbstractBlockSign extends AbstractBlockRotatableHZEight
   public static final PropertyEnum<SignShift> SHIFT =
       PropertyEnum.create("shift", SignShift.class);
 
+  /** Constructs a sign whose class names itself. */
   public AbstractBlockSign() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+    this(null);
+  }
+
+  /**
+   * Constructs a sign whose class is used for more than one block.
+   *
+   * @param registryName the registry name, or {@code null} if the class overrides
+   *                     {@link #getBlockRegistryName()}
+   */
+  protected AbstractBlockSign(@Nullable String registryName) {
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   /**

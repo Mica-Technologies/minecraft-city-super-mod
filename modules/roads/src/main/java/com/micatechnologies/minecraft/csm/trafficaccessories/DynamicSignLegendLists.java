@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignAtlas;
+import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignShieldType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -217,6 +218,67 @@ final class DynamicSignLegendLists {
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
     GuideSignFontRenderer.addString(buf, text, leftX, centerY, z, capHeightPx, color, sky, block);
     draw(tess);
+  }
+
+  /** One cell of the sign atlas, as {@link #addAtlasCell} adds it. */
+  void atlasCell(float centerX, float centerY, float halfWidth, float halfHeight, float z,
+      float uLeft, float uRight, float[] uv, int rgb, int sky, int block) {
+    use(ATLAS);
+    Tessellator tess = Tessellator.getInstance();
+    BufferBuilder buf = tess.getBuffer();
+    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+    addAtlasCell(buf, centerX, centerY, halfWidth, halfHeight, z, uLeft, uRight, uv, rgb, sky,
+        block);
+    draw(tess);
+  }
+
+  /**
+   * Adds a cell of the sign atlas to a draw. Its {@code u0} belongs on the left edge: the
+   * transform the signs are drawn in already un-mirrors pixel space.
+   *
+   * @param uLeft  the cell's u at the quad's left edge, {@code uv[0]} unless it is mirrored
+   * @param uRight the cell's u at the quad's right edge, {@code uv[2]} unless it is mirrored
+   * @param uv     the cell, as {@link GuideSignAtlas} gives it
+   * @param rgb    the tint, 0xRRGGBB: white draws the cell in its own colours
+   */
+  static void addAtlasCell(BufferBuilder buf, float centerX, float centerY, float halfWidth,
+      float halfHeight, float z, float uLeft, float uRight, float[] uv, int rgb, int sky,
+      int block) {
+    float left = centerX - halfWidth;
+    float right = centerX + halfWidth;
+    float top = centerY + halfHeight;
+    float bottom = centerY - halfHeight;
+    atlasVertex(buf, right, top, z, uRight, uv[1], rgb, sky, block);
+    atlasVertex(buf, left, top, z, uLeft, uv[1], rgb, sky, block);
+    atlasVertex(buf, left, bottom, z, uLeft, uv[3], rgb, sky, block);
+    atlasVertex(buf, right, bottom, z, uRight, uv[3], rgb, sky, block);
+  }
+
+  private static void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v,
+      int rgb, int sky, int block) {
+    buf.pos(x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF).tex(u, v)
+        .lightmap(sky, block).endVertex();
+  }
+
+  /**
+   * A route number over its shield, shrunk to fit so that a long one stays inside the shield's
+   * legend area instead of spilling over its edges.
+   */
+  void routeNumber(String route, GuideSignShieldType shieldType, float centerX, float centerY,
+      float shieldWidth, float shieldHeight, float z, int sky, int block) {
+    float capPx = shieldHeight * shieldType.getRouteTextCapFraction();
+    float available = shieldWidth * shieldType.getRouteTextMaxFraction();
+    float width = GuideSignFontRenderer.getStringWidth(route, capPx);
+    if (width > available) {
+      capPx *= available / width;
+      width = available;
+    }
+    // Centred where the marker leaves room for it (above TEXAS, below Colorado's flag). The
+    // offset is measured top-down in the atlas cell, and pixel space here runs upwards.
+    float textCenterX = centerX + (shieldType.getRouteTextCenterX() - 0.5f) * shieldWidth;
+    float textCenterY = centerY - (shieldType.getRouteTextCenterY() - 0.5f) * shieldHeight;
+    text(route, textCenterX - width / 2.0f, textCenterY, z, capPx, shieldType.getRouteTextColor(),
+        sky, block);
   }
 
   /** Releases every run compiled for a position. */

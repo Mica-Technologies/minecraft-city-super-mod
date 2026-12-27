@@ -1,11 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmScrollViewport;
 import com.micatechnologies.minecraft.csm.trafficaccessories.packets.DynamicGuideSignUpdatePacket;
 import com.micatechnologies.minecraft.csm.roads.CsmRoads;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.ExitTabData;
-import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignColor;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignElement;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignPanel;
@@ -14,35 +12,20 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.PostType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightMode;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignTemplates;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.renderer.GlStateManager;
-import org.lwjgl.opengl.GL11;
 import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.util.text.TextFormatting;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 
-public class DynamicGuideSignGui extends GuiScreen {
+/** The editing screen for a dynamic highway guide sign. */
+public class DynamicGuideSignGui extends AbstractScrollingSignGui {
 
   private static final int TAB_PROPERTIES = 0;
   private static final int TAB_PANEL = 1;
   private static final int TAB_ROW = 2;
   private static final int TAB_PREVIEW = 3;
-
-  private static final int BTN_TAB_PROPERTIES = 100;
-  private static final int BTN_TAB_PANEL = 101;
-  private static final int BTN_TAB_ROW = 102;
-  private static final int BTN_TAB_PREVIEW = 103;
-  private static final int BTN_SAVE = 200;
-  private static final int BTN_CANCEL = 201;
 
   private static final int BTN_SIGN_COLOR = 10;
   private static final int BTN_POST_TYPE = 11;
@@ -115,29 +98,11 @@ public class DynamicGuideSignGui extends GuiScreen {
   private static final int BTN_ROW_LIST = 1000;
   private static final int BTN_ELEMENT_LIST = 2000;
 
-  private static final int FIELD_WIDTH = 240;
-  private static final int BTN_HEIGHT = 18;
-  private static final int SCROLL_STEP = 12;
-  private static final int SCROLLBAR_WIDTH = 4;
-
   private final TileEntityDynamicGuideSign tileEntity;
   private GuideSignData data;
-  private int currentTab = TAB_PROPERTIES;
   private int selectedPanel = 0;
   private int selectedRow = 0;
   private int selectedElement = 0;
-
-  private int tabContentScroll = 0;
-  private int tabContentMaxScroll = 0;
-  private int viewportTop = 0;
-  private int viewportBottom = 0;
-  private int contentLeft = 0;
-
-  private final List<GuiButton> contentButtons = new ArrayList<>();
-  private final List<Integer> contentButtonNaturalY = new ArrayList<>();
-  private final List<GuiTextField> contentTextFields = new ArrayList<>();
-  private final List<Integer> contentTextFieldNaturalY = new ArrayList<>();
-  private int customContentBottom = 0;
 
   private GuiTextField textField;
   private GuiTextField routeField;
@@ -156,129 +121,43 @@ public class DynamicGuideSignGui extends GuiScreen {
   // Static so the next-template selection is preserved across GUI opens.
   private static int templateIndex = 0;
 
-  private final List<String> previewLines = new ArrayList<>();
-  private static final int PREVIEW_LINE_HEIGHT = 11;
-  // Height of the WYSIWYG sign preview box at the top of the Preview tab.
-  private static final int PREVIEW_VISUAL_HEIGHT = 100;
   // Renders the live preview with the exact world (TESR) code path, fullbright.
   private final TileEntityDynamicGuideSignRenderer previewRenderer =
       new TileEntityDynamicGuideSignRenderer();
 
   public DynamicGuideSignGui(TileEntityDynamicGuideSign tileEntity) {
+    super("Properties", "Panels", "Elements", "Preview");
     this.tileEntity = tileEntity;
     this.data = tileEntity.getSignData().copy();
   }
 
   @Override
   public void initGui() {
-    Keyboard.enableRepeatEvents(true);
-    super.initGui();
-    buttonList.clear();
-    contentButtons.clear();
-    contentButtonNaturalY.clear();
-    contentTextFields.clear();
-    contentTextFieldNaturalY.clear();
     // The tab being built opens its own fields; one left over from another tab would keep taking
     // keys and be written back on the next sync.
     textField = null;
     routeField = null;
     exitTextField = null;
     tooLargeToSave = false;
+    super.initGui();
+  }
 
-    ScaledResolution sr = new ScaledResolution(this.mc);
-    int centerX = sr.getScaledWidth() / 2;
-    int left = centerX - FIELD_WIDTH / 2;
-    int tabWidth = FIELD_WIDTH / 4;
-    int startY = 25;
-    int bottomY = sr.getScaledHeight() - 30;
-
-    contentLeft = left;
-    viewportTop = startY + BTN_HEIGHT + 6;
-    viewportBottom = bottomY - 4;
-    customContentBottom = 0;
-
-    buttonList.add(new GuiButton(BTN_TAB_PROPERTIES, left, startY, tabWidth, BTN_HEIGHT,
-        "Properties"));
-    buttonList.add(new GuiButton(BTN_TAB_PANEL, left + tabWidth, startY, tabWidth, BTN_HEIGHT,
-        "Panels"));
-    buttonList.add(new GuiButton(BTN_TAB_ROW, left + tabWidth * 2, startY, tabWidth, BTN_HEIGHT,
-        "Elements"));
-    buttonList.add(new GuiButton(BTN_TAB_PREVIEW, left + tabWidth * 3, startY, tabWidth,
-        BTN_HEIGHT, "Preview"));
-
-    int halfW = (FIELD_WIDTH - 4) / 2;
-
+  @Override
+  protected void buildTab(int left, int y, int halfW) {
     switch (currentTab) {
       case TAB_PROPERTIES:
-        buildPropertiesTab(left, viewportTop, halfW);
+        buildPropertiesTab(left, y, halfW);
         break;
       case TAB_PANEL:
-        buildPanelTab(left, viewportTop, halfW);
+        buildPanelTab(left, y, halfW);
         break;
       case TAB_ROW:
-        buildRowTab(left, viewportTop, halfW);
+        buildRowTab(left, y, halfW);
         break;
       case TAB_PREVIEW:
-        buildPreviewTab(left, viewportTop);
+        buildPreviewTab(y);
+        customContentBottom += 4;
         break;
-    }
-
-    buttonList.add(new GuiButton(BTN_SAVE, left, bottomY, halfW, BTN_HEIGHT, "Save"));
-    buttonList.add(
-        new GuiButton(BTN_CANCEL, left + halfW + 4, bottomY, halfW, BTN_HEIGHT, "Cancel"));
-
-    recomputeMaxScroll();
-    applyTabScroll();
-    updateTabButtonStates();
-  }
-
-  private void addContentBtn(GuiButton btn) {
-    contentButtons.add(btn);
-    contentButtonNaturalY.add(btn.y);
-    buttonList.add(btn);
-  }
-
-  private void addContentField(GuiTextField field) {
-    contentTextFields.add(field);
-    contentTextFieldNaturalY.add(field.y);
-  }
-
-  private void recomputeMaxScroll() {
-    int maxBottom = viewportTop;
-    for (int i = 0; i < contentButtons.size(); i++) {
-      int b = contentButtonNaturalY.get(i) + contentButtons.get(i).height;
-      if (b > maxBottom) maxBottom = b;
-    }
-    for (int i = 0; i < contentTextFields.size(); i++) {
-      int b = contentTextFieldNaturalY.get(i) + contentTextFields.get(i).height;
-      if (b > maxBottom) maxBottom = b;
-    }
-    if (customContentBottom > maxBottom) maxBottom = customContentBottom;
-    int viewportHeight = viewportBottom - viewportTop;
-    int extent = maxBottom - viewportTop;
-    tabContentMaxScroll = Math.max(0, extent - viewportHeight);
-    if (tabContentScroll > tabContentMaxScroll) tabContentScroll = tabContentMaxScroll;
-    if (tabContentScroll < 0) tabContentScroll = 0;
-  }
-
-  private void applyTabScroll() {
-    for (int i = 0; i < contentButtons.size(); i++) {
-      GuiButton btn = contentButtons.get(i);
-      int naturalY = contentButtonNaturalY.get(i);
-      int scrolledY = naturalY - tabContentScroll;
-      btn.y = scrolledY;
-      // Fully inside, not merely overlapping -- see CsmScrollViewport: a button half under the
-      // Save row is invisible but still clickable, and one click presses both.
-      btn.visible = CsmScrollViewport.isRowVisible(scrolledY, btn.height, viewportTop,
-          viewportBottom);
-    }
-    for (int i = 0; i < contentTextFields.size(); i++) {
-      GuiTextField field = contentTextFields.get(i);
-      int naturalY = contentTextFieldNaturalY.get(i);
-      int scrolledY = naturalY - tabContentScroll;
-      field.y = scrolledY;
-      field.setVisible(CsmScrollViewport.isRowVisible(scrolledY, field.height, viewportTop,
-          viewportBottom));
     }
   }
 
@@ -363,11 +242,9 @@ public class DynamicGuideSignGui extends GuiScreen {
     y += BTN_HEIGHT + 2;
 
     if (panel.hasExitTab()) {
-      exitTextField = new GuiTextField(60, fontRenderer, left, y, halfW - 2, BTN_HEIGHT);
-      exitTextField.setMaxStringLength(10);
-      exitTextField.setText(panel.getExitTab().getText());
+      exitTextField =
+          addContentField(60, left, y, halfW - 2, 10, panel.getExitTab().getText());
       exitTextFieldTab = panel.getExitTab();
-      addContentField(exitTextField);
       addContentBtn(
           new GuiButton(BTN_EXIT_TAB_POS, left + halfW + 2, y, halfW, BTN_HEIGHT, ""));
       y += BTN_HEIGHT + 2;
@@ -499,12 +376,9 @@ public class DynamicGuideSignGui extends GuiScreen {
 
     switch (elem.getType()) {
       case GuideSignElement.TYPE_TEXT:
-        textField = new GuiTextField(70, fontRenderer, left, y, FIELD_WIDTH, BTN_HEIGHT);
-        textField.setMaxStringLength(24);
-        textField.setText(elem.getText());
+        textField = addContentField(70, left, y, FIELD_WIDTH, 24, elem.getText());
         textFieldElement = elem;
         textField.setFocused(true);
-        addContentField(textField);
         y += BTN_HEIGHT + 2;
         addContentBtn(
             new GuiButton(BTN_TEXT_SCALE_DOWN, left, y, 30, BTN_HEIGHT, "-"));
@@ -518,12 +392,9 @@ public class DynamicGuideSignGui extends GuiScreen {
         addContentBtn(new GuiButton(BTN_SHIELD_TYPE, left + 22, y, FIELD_WIDTH - 22,
             BTN_HEIGHT, ""));
         y += BTN_HEIGHT + 2;
-        routeField = new GuiTextField(71, fontRenderer, left, y, halfW - 2, BTN_HEIGHT);
-        routeField.setMaxStringLength(5);
-        routeField.setText(elem.getRouteNumber());
+        routeField = addContentField(71, left, y, halfW - 2, 5, elem.getRouteNumber());
         routeFieldElement = elem;
         routeField.setFocused(true);
-        addContentField(routeField);
         addContentBtn(new GuiButton(BTN_BANNER_TYPE_PREV, left + halfW + 2, y, 20,
             BTN_HEIGHT, "<"));
         addContentBtn(
@@ -575,13 +446,8 @@ public class DynamicGuideSignGui extends GuiScreen {
     }
   }
 
-  private void buildPreviewTab(int left, int y) {
-    rebuildPreviewLines();
-    int totalHeight = PREVIEW_VISUAL_HEIGHT + 4 + previewLines.size() * PREVIEW_LINE_HEIGHT;
-    customContentBottom = y + totalHeight + 4;
-  }
-
-  private void rebuildPreviewLines() {
+  @Override
+  protected void rebuildPreviewLines() {
     previewLines.clear();
     previewLines.add(TextFormatting.GOLD + "=== Sign ===");
     previewLines.add("Color: " + data.getSignColor().getFriendlyName());
@@ -644,33 +510,9 @@ public class DynamicGuideSignGui extends GuiScreen {
     }
   }
 
-  private void drawPreviewLabels(int left, int y) {
-    drawVisualPreview(left, y);
-    int lineY = y + PREVIEW_VISUAL_HEIGHT + 4;
-    for (String line : previewLines) {
-      drawScrolledString(line, left, lineY, 0xFFFFFF);
-      lineY += PREVIEW_LINE_HEIGHT;
-    }
-  }
-
-  // Live WYSIWYG preview drawn with the TESR's own render path. The sign is scaled to
-  // fit the preview box; posts (when present) hang below the body and share the fit.
-  private void drawVisualPreview(int left, int naturalY) {
-    int boxTop = naturalY - tabContentScroll;
-    if (boxTop + PREVIEW_VISUAL_HEIGHT < viewportTop || boxTop > viewportBottom) {
-      return;
-    }
-    // The preview scrolls with the rest of the tab, so everything it draws is clipped to the
-    // viewport as well as to its own box -- past the strips it would land on the tab buttons or
-    // the Save row.
-    int clipTop = Math.max(boxTop, viewportTop);
-    int clipBottom = Math.min(boxTop + PREVIEW_VISUAL_HEIGHT, viewportBottom);
-    if (clipBottom <= clipTop) {
-      return;
-    }
-    // Dark backdrop so white borders and light sign colors stay visible.
-    drawRect(left, clipTop, left + FIELD_WIDTH, clipBottom, 0xFF2A2A2E);
-
+  /** The sign with what stands out above and below it, so that all of it fits the preview. */
+  @Override
+  protected float[] previewBox() {
     float[] dims = previewRenderer.computeSignDimensions(data);
     float signW = dims[0];
     float signH = dims[1];
@@ -688,142 +530,41 @@ public class DynamicGuideSignGui extends GuiScreen {
       postExtra = Math.max(postExtra, lightExtra);
     }
     float totalH = signH + tabExtra + postExtra;
-    float scale = Math.min((FIELD_WIDTH - 8) / signW,
-        (PREVIEW_VISUAL_HEIGHT - 8) / totalH);
-
-    float cx = left + FIELD_WIDTH / 2.0f;
-    // Place the sign's vertical center so tab (above) and post stub (below) both fit.
-    float topMargin = (PREVIEW_VISUAL_HEIGHT - totalH * scale) / 2.0f;
-    float cy = boxTop + topMargin + (tabExtra + signH / 2.0f) * scale;
-
-    // Clip to the preview box: posts run 48 sign-px below the sign and would otherwise
-    // draw over the summary text and buttons. glScissor takes real pixels, bottom-up.
-    ScaledResolution sr = new ScaledResolution(mc);
-    int f = sr.getScaleFactor();
-    GL11.glEnable(GL11.GL_SCISSOR_TEST);
-    GL11.glScissor(left * f, mc.displayHeight - clipBottom * f,
-        FIELD_WIDTH * f, (clipBottom - clipTop) * f);
-
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(cx, cy, 120);
-    // Flip Y: sign pixel space is +Y up. Flip Z too: GUI ortho treats larger z as
-    // closer, but the sign's readable face is at SMALLER z than its aluminum back —
-    // without the flip the preview shows the back of the sign. No X mirror here — the
-    // TESR applies its own mirror only in world space; in GUI space +X is already the
-    // reader's right.
-    GlStateManager.scale(scale, -scale, -1.0f);
-    GlStateManager.translate(-8.0f, -8.0f, 0.0f);
-    GlStateManager.enableDepth();
-    previewRenderer.renderForGui(data);
-    GlStateManager.popMatrix();
-
-    GL11.glDisable(GL11.GL_SCISSOR_TEST);
-
-    // Reset depth so the preview's z-layered quads can't occlude later GUI drawing.
-    GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
-    GlStateManager.disableLighting();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-  }
-
-  private void updateTabButtonStates() {
-    for (GuiButton btn : buttonList) {
-      if (btn.id == BTN_TAB_PROPERTIES) {
-        btn.enabled = currentTab != TAB_PROPERTIES;
-      } else if (btn.id == BTN_TAB_PANEL) {
-        btn.enabled = currentTab != TAB_PANEL;
-      } else if (btn.id == BTN_TAB_ROW) {
-        btn.enabled = currentTab != TAB_ROW;
-      } else if (btn.id == BTN_TAB_PREVIEW) {
-        btn.enabled = currentTab != TAB_PREVIEW;
-      }
-    }
+    // A sign's own middle is at 8, 8.
+    return new float[]{8.0f, 8.0f + (tabExtra - postExtra) / 2.0f, signW, totalH};
   }
 
   @Override
-  public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-    drawDefaultBackground();
+  protected void renderPreview() {
+    previewRenderer.renderForGui(data);
+  }
 
-    ScaledResolution sr = new ScaledResolution(this.mc);
-    int centerX = sr.getScaledWidth() / 2;
-    int left = centerX - FIELD_WIDTH / 2;
-
+  @Override
+  protected void drawTitle(int centerX) {
     if (tooLargeToSave) {
       drawCenteredString(fontRenderer, "Not saved: the sign is too large. Remove some elements.",
           centerX, 10, 0xFF6666);
     } else {
       drawCenteredString(fontRenderer, "Dynamic Highway Guide Sign", centerX, 10, 0x00CC66);
     }
+  }
 
+  @Override
+  protected void drawTab(int left, int y, int centerX) {
     switch (currentTab) {
       case TAB_PROPERTIES:
-        drawPropertiesLabels(left, viewportTop, centerX);
+        drawPropertiesLabels(left, y, centerX);
         break;
       case TAB_PANEL:
-        drawPanelLabels(left, viewportTop, centerX);
-        if (exitTextField != null && exitTextField.getVisible()) {
-          exitTextField.drawTextBox();
-        }
+        drawPanelLabels(left, y, centerX);
         break;
       case TAB_ROW:
-        drawRowLabels(left, viewportTop, centerX);
-        if (textField != null && textField.getVisible()) {
-          textField.drawTextBox();
-        }
-        if (routeField != null && routeField.getVisible()) {
-          routeField.drawTextBox();
-        }
+        drawRowLabels(left, y, centerX);
         break;
       case TAB_PREVIEW:
-        drawPreviewLabels(left, viewportTop);
+        drawPreviewTab(left, y);
         break;
     }
-
-    super.drawScreen(mouseX, mouseY, partialTicks);
-
-    if (tabContentMaxScroll > 0) {
-      int trackX = left + FIELD_WIDTH + 4;
-      int trackHeight = viewportBottom - viewportTop;
-      int viewportH = trackHeight;
-      int totalContent = trackHeight + tabContentMaxScroll;
-      int thumbHeight = Math.max(8, (viewportH * trackHeight) / totalContent);
-      int thumbTrack = trackHeight - thumbHeight;
-      int thumbY = viewportTop
-          + (tabContentMaxScroll == 0 ? 0 : thumbTrack * tabContentScroll / tabContentMaxScroll);
-      drawRect(trackX, viewportTop, trackX + SCROLLBAR_WIDTH, viewportTop + trackHeight,
-          0x55000000);
-      drawRect(trackX, thumbY, trackX + SCROLLBAR_WIDTH, thumbY + thumbHeight, 0xCCAAAAAA);
-    }
-  }
-
-  private void drawScrolledCenteredString(String text, int x, int naturalY, int color) {
-    int y = naturalY - tabContentScroll;
-    if (CsmScrollViewport.isRowVisible(y, fontRenderer.FONT_HEIGHT, viewportTop, viewportBottom)) {
-      drawCenteredString(fontRenderer, text, x, y, color);
-    }
-  }
-
-  private void drawScrolledString(String text, int x, int naturalY, int color) {
-    int y = naturalY - tabContentScroll;
-    if (CsmScrollViewport.isRowVisible(y, fontRenderer.FONT_HEIGHT, viewportTop, viewportBottom)) {
-      drawString(fontRenderer, text, x, y, color);
-    }
-  }
-
-  /**
-   * A colour button's label that fits its button: the prefix and full name, else the prefix and
-   * short name, else the short name alone (the exit tab's colour button is 84 px).
-   */
-  private String colorLabel(String prefix, GuideSignColor color, int buttonWidth) {
-    int room = buttonWidth - 8;
-    String full = prefix + color.getFriendlyName();
-    if (fontRenderer.getStringWidth(full) <= room) {
-      return full;
-    }
-    String shortened = prefix + color.getShortName();
-    if (fontRenderer.getStringWidth(shortened) <= room) {
-      return shortened;
-    }
-    return color.getShortName();
   }
 
   private void drawPropertiesLabels(int left, int y, int centerX) {
@@ -985,37 +726,7 @@ public class DynamicGuideSignGui extends GuiScreen {
   }
 
   @Override
-  protected void keyTyped(char typedChar, int keyCode) throws IOException {
-    if (keyCode == Keyboard.KEY_ESCAPE) {
-      this.mc.displayGuiScreen(null);
-      return;
-    }
-    if (textField != null && textField.getVisible()) {
-      textField.textboxKeyTyped(typedChar, keyCode);
-      syncTextFieldToElement();
-    }
-    if (routeField != null && routeField.getVisible()) {
-      routeField.textboxKeyTyped(typedChar, keyCode);
-      syncRouteFieldToElement();
-    }
-    if (exitTextField != null && exitTextField.getVisible()) {
-      exitTextField.textboxKeyTyped(typedChar, keyCode);
-      syncExitTextFieldToPanel();
-    }
-  }
-
-  @Override
-  protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-    if (textField != null && textField.getVisible()) {
-      textField.mouseClicked(mouseX, mouseY, mouseButton);
-    }
-    if (routeField != null && routeField.getVisible()) {
-      routeField.mouseClicked(mouseX, mouseY, mouseButton);
-    }
-    if (exitTextField != null && exitTextField.getVisible()) {
-      exitTextField.mouseClicked(mouseX, mouseY, mouseButton);
-    }
-
+  protected boolean contentClicked(int mouseX, int mouseY) {
     for (GuiButton btn : buttonList) {
       int btnId = btn.id;
       // A row scrolled out of the viewport is still in the list, under other buttons.
@@ -1030,79 +741,27 @@ public class DynamicGuideSignGui extends GuiScreen {
         selectedRow = btnId - BTN_ROW_LIST;
       }
       initGui();
-      return;
+      return true;
     }
-
-    super.mouseClicked(mouseX, mouseY, mouseButton);
+    return false;
   }
 
   @Override
-  public void handleMouseInput() throws IOException {
-    super.handleMouseInput();
-    int scroll = Mouse.getEventDWheel();
-    if (scroll != 0 && tabContentMaxScroll > 0) {
-      int delta = scroll > 0 ? -SCROLL_STEP : SCROLL_STEP;
-      int prev = tabContentScroll;
-      tabContentScroll = Math.max(0, Math.min(tabContentMaxScroll, tabContentScroll + delta));
-      if (tabContentScroll != prev) {
-        applyTabScroll();
-      }
+  protected boolean save() {
+    String json = data.toJson();
+    if (json.getBytes(StandardCharsets.UTF_8).length
+        > DynamicGuideSignUpdatePacket.MAX_JSON_BYTES) {
+      // Sent, it would be cut short and the sign lost. Stay open so it can be made smaller.
+      tooLargeToSave = true;
+      return false;
     }
+    CsmRoads.NETWORK.sendToServer(new DynamicGuideSignUpdatePacket(tileEntity.getPos(), json));
+    return true;
   }
 
   @Override
-  public void updateScreen() {
-    if (textField != null) textField.updateCursorCounter();
-    if (routeField != null) routeField.updateCursorCounter();
-    if (exitTextField != null) exitTextField.updateCursorCounter();
-  }
-
-  @Override
-  @ParametersAreNonnullByDefault
-  protected void actionPerformed(GuiButton button) {
-    switch (button.id) {
-      case BTN_TAB_PROPERTIES:
-        syncAllFields();
-        currentTab = TAB_PROPERTIES;
-        tabContentScroll = 0;
-        initGui();
-        break;
-      case BTN_TAB_PANEL:
-        syncAllFields();
-        currentTab = TAB_PANEL;
-        tabContentScroll = 0;
-        initGui();
-        break;
-      case BTN_TAB_ROW:
-        syncAllFields();
-        currentTab = TAB_ROW;
-        tabContentScroll = 0;
-        initGui();
-        break;
-      case BTN_TAB_PREVIEW:
-        syncAllFields();
-        currentTab = TAB_PREVIEW;
-        tabContentScroll = 0;
-        initGui();
-        break;
-
-      case BTN_SAVE:
-        syncAllFields();
-        String json = data.toJson();
-        if (json.getBytes(StandardCharsets.UTF_8).length
-            > DynamicGuideSignUpdatePacket.MAX_JSON_BYTES) {
-          // Sent, it would be cut short and the sign lost. Stay open so it can be made smaller.
-          tooLargeToSave = true;
-          break;
-        }
-        CsmRoads.NETWORK.sendToServer(
-            new DynamicGuideSignUpdatePacket(tileEntity.getPos(), json));
-        this.mc.displayGuiScreen(null);
-        break;
-      case BTN_CANCEL:
-        this.mc.displayGuiScreen(null);
-        break;
-
+  protected void contentPressed(int id) {
+    switch (id) {
       case BTN_SIGN_COLOR:
         data.cycleSignColor();
         break;
@@ -1179,7 +838,7 @@ public class DynamicGuideSignGui extends GuiScreen {
         initGui();
         break;
       case BTN_COPY:
-        syncAllFields();
+        syncFields();
         clipboardJson = data.toJson();
         initGui();
         break;
@@ -1299,16 +958,14 @@ public class DynamicGuideSignGui extends GuiScreen {
         break;
       }
       case BTN_EDIT_ROW:
-        syncAllFields();
-        currentTab = TAB_ROW;
-        tabContentScroll = 0;
+        syncFields();
         selectedElement = 0;
-        initGui();
+        showTab(TAB_ROW);
         break;
 
       case BTN_ROW_PREV:
         if (selectedRow > 0) {
-          syncAllFields();
+          syncFields();
           selectedRow--;
           selectedElement = 0;
           tabContentScroll = 0;
@@ -1318,7 +975,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       case BTN_ROW_NEXT: {
         GuideSignPanel panel = data.getPanels().get(selectedPanel);
         if (selectedRow < panel.getRows().size() - 1) {
-          syncAllFields();
+          syncFields();
           selectedRow++;
           selectedElement = 0;
           tabContentScroll = 0;
@@ -1399,7 +1056,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       case BTN_ELEM_TYPE_CYCLE: {
         GuideSignElement elem = getSelectedElement();
         if (elem != null) {
-          syncAllFields();
+          syncFields();
           int nextType = (elem.getType() + 1) % GuideSignElement.TYPE_COUNT;
           elem.setType(nextType);
           initGui();
@@ -1500,28 +1157,17 @@ public class DynamicGuideSignGui extends GuiScreen {
     }
   }
 
-  private void syncTextFieldToElement() {
+  @Override
+  protected void syncFields() {
     if (textField != null) {
       textFieldElement.setText(textField.getText());
     }
-  }
-
-  private void syncRouteFieldToElement() {
     if (routeField != null) {
       routeFieldElement.setRouteNumber(routeField.getText());
     }
-  }
-
-  private void syncExitTextFieldToPanel() {
     if (exitTextField != null) {
       exitTextFieldTab.setText(exitTextField.getText());
     }
-  }
-
-  private void syncAllFields() {
-    syncTextFieldToElement();
-    syncRouteFieldToElement();
-    syncExitTextFieldToPanel();
   }
 
   private GuideSignRow getSelectedRow() {
@@ -1561,15 +1207,5 @@ public class DynamicGuideSignGui extends GuiScreen {
       return s.substring(0, maxLen - 2) + "..";
     }
     return s;
-  }
-
-  @Override
-  public boolean doesGuiPauseGame() {
-    return true;
-  }
-
-  @Override
-  public void onGuiClosed() {
-    Keyboard.enableRepeatEvents(false);
   }
 }

@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficsigns;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client-to-server packet for the dynamic route marker sign's editor: the whole configuration,
@@ -13,12 +13,11 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  * @version 1.0
  * @since 2026.9.20
  */
-public class RouteMarkerConfigPacket implements IMessage {
+public class RouteMarkerConfigPacket extends CsmBlockPacket {
 
   /** Cap on what is read off the wire at all, before the tile entity clamps it properly. */
   private static final int MAX_WIRE_LENGTH = 16;
 
-  private BlockPos pos;
   private int shieldOrdinal;
   private String routeNumber = "";
 
@@ -27,14 +26,14 @@ public class RouteMarkerConfigPacket implements IMessage {
   }
 
   public RouteMarkerConfigPacket(BlockPos pos, int shieldOrdinal, String routeNumber) {
-    this.pos = pos;
+    super(pos);
     this.shieldOrdinal = shieldOrdinal;
     this.routeNumber = routeNumber == null ? "" : routeNumber;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.shieldOrdinal = buf.readInt();
     String read = ByteBufUtils.readUTF8String(buf);
     this.routeNumber = read.length() > MAX_WIRE_LENGTH
@@ -43,13 +42,9 @@ public class RouteMarkerConfigPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.shieldOrdinal);
     ByteBufUtils.writeUTF8String(buf, this.routeNumber);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getShieldOrdinal() {

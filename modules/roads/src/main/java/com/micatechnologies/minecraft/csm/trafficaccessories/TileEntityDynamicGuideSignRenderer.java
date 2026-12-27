@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.BannerPosition;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.CornerStyle;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.ExitTabData;
@@ -18,7 +19,6 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSign
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignSymbolType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.PostType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.RowAlignment;
-import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightMode;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightType;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +33,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EnumSkyBlock;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntityDynamicGuideSignRenderer
@@ -148,8 +147,9 @@ public class TileEntityDynamicGuideSignRenderer
   private static final float APL_EXIT_TEXT_CAP_HEIGHT = 3.6f;
   private static final String APL_EXIT_TEXT = "EXIT ONLY";
 
-  // Per-step chamfer for ROUND corners. Two stair steps approximate a small radius.
-  private static final float CORNER_STEP = 0.6f;
+  // The tint of an atlas cell: white as it is, dark over a yellow patch.
+  private static final int TINT_WHITE = 0xFFFFFF;
+  private static final int TINT_DARK = 0x141414;
 
   // Beyond CsmPerformance.signDetailDistanceSq() (64 blocks on HIGH) the sign renders as a cheap
   // LOD (body, back, and posts only — no text, shields, or arrows). The TE's render distance is
@@ -176,9 +176,6 @@ public class TileEntityDynamicGuideSignRenderer
   // Members of the lighting assembly overlap each other by this much so no two faces are
   // ever coplanar (coplanar faces z-fight).
   private static final float JOINT_OVERLAP = 0.3f;
-  // Effective sky light (0-15) at or below which SignLightMode.NIGHT energizes the
-  // lights. 8 is vanilla's own darkness threshold, which lands the switch-on at dusk.
-  private static final int LIGHT_NIGHT_SKY_THRESHOLD = 8;
   /**
    * The sign's blank face: its border, its painted background and its backing. None of it changes
    * unless the sign is reconfigured or the light moves, yet it was rebuilt every frame. Keyed on
@@ -291,7 +288,8 @@ public class TileEntityDynamicGuideSignRenderer
     worldBlockLight = combinedLight & 0xFFFF;
     ambientSkyLight = worldSkyLight;
     ambientBlockLight = worldBlockLight;
-    lightOn = resolveLightOn(data, te);
+    lightOn = data.getLightType() != SignLightType.NONE
+        && DynamicSignParts.isLit(data.getLightMode(), te);
 
     EnumFacing facing = blockState.getValue(BlockHorizontal.FACING);
     if (data.getPostType() == PostType.TRUSS) {
@@ -310,24 +308,7 @@ public class TileEntityDynamicGuideSignRenderer
     // NORTH. Assigning 0 degrees to SOUTH therefore rendered the north/south pair backwards --
     // a sign set to face south showed its blank back to a viewer standing south of it -- while
     // east and west, being a quarter turn either side, came out right and hid the error.
-    float rotY = 0;
-    switch (facing) {
-      case NORTH:
-        rotY = 0;
-        break;
-      case WEST:
-        rotY = 90;
-        break;
-      case SOUTH:
-        rotY = 180;
-        break;
-      case EAST:
-        rotY = 270;
-        break;
-      default:
-        break;
-    }
-    GlStateManager.rotate(rotY, 0, 1, 0);
+    GlStateManager.rotate(RotationUtils.getAngleFromNorth(facing), 0, 1, 0);
     // A post-mounted sign turned toward a road's bearing: the heads' tilt, the same angle and
     // sense as AbstractBlockControllableSignalHead.getTiltedRotation, about the vertical line
     // through its posts (the block's middle across, the posts' middle in depth), so the panel
@@ -404,37 +385,6 @@ public class TileEntityDynamicGuideSignRenderer
     float totalSignHeight = Math.max(Math.max(16.0f, data.getMinHeight()), naturalHeight);
     return new Memo(data, contentScale, totalSignWidth, contentWidth, naturalHeight,
         totalSignHeight);
-  }
-
-  /**
-   * Whether the sign's lighting is energized right now.
-   *
-   * <p>NIGHT is a photocell: it reads the sky light actually reaching the sign, minus the
-   * world's current skylight subtraction, so the lights come on at dusk, in a storm, and
-   * inside a tunnel -- and stay off at noon in the open. A dimension with no sky (the
-   * Nether) reads 0 and the lights simply stay on.</p>
-   */
-  private boolean resolveLightOn(GuideSignData data, TileEntityDynamicGuideSign te) {
-    if (data.getLightType() == SignLightType.NONE) {
-      return false;
-    }
-    SignLightMode mode = data.getLightMode();
-    if (mode == SignLightMode.ON) {
-      return true;
-    }
-    if (mode == SignLightMode.REDSTONE) {
-      return te.isPowered();
-    }
-    if (mode == SignLightMode.NIGHT) {
-      // calculateSkylightSubtracted, NOT getSkylightSubtracted: the cached field behind the
-      // getter is written once in the WorldClient constructor and never updated again, so on
-      // the client it forever reports the sky as it was when the player joined. The
-      // calculating call derives it from the celestial angle and the weather every time.
-      int skyLevel = te.getWorld().getLightFor(EnumSkyBlock.SKY, te.getPos())
-          - te.getWorld().calculateSkylightSubtracted(1.0f);
-      return skyLevel <= LIGHT_NIGHT_SKY_THRESHOLD;
-    }
-    return false;
   }
 
   /** {width, height} of the sign body in sign pixels, for preview fit math. */
@@ -542,26 +492,12 @@ public class TileEntityDynamicGuideSignRenderer
     if (stateDirty && pos != null) {
       cleanupDisplayList(pos);
     }
-    int backgroundList = bakeable
-        ? BACKGROUND_LISTS.get(pos, backgroundKey)
-        : CsmDisplayListCache.NO_LIST;
-    if (backgroundList == CsmDisplayListCache.NO_LIST && bakeable) {
-      backgroundList = BACKGROUND_LISTS.allocate(pos, backgroundKey);
-      if (backgroundList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(backgroundList, GL11.GL_COMPILE);
-        renderSignBackground(signLeft, signBottom, totalSignWidth, totalSignHeight,
-            faceZ, signColor, borderWidth, cornerStyle, legendR, legendG, legendB);
-        GL11.glEndList();
-      }
-    }
-    if (backgroundList == CsmDisplayListCache.NO_LIST) {
+    if (!bakeable || !BACKGROUND_LISTS.call(pos, backgroundKey)) {
+      int list = bakeable
+          ? BACKGROUND_LISTS.begin(pos, backgroundKey) : CsmDisplayListCache.NO_LIST;
       renderSignBackground(signLeft, signBottom, totalSignWidth, totalSignHeight,
           faceZ, signColor, borderWidth, cornerStyle, legendR, legendG, legendB);
-    } else {
-      GL11.glCallList(backgroundList);
-      // The list's vertices carry colour; a replay leaves GL's current colour at the last one
-      // without GlStateManager knowing, where a direct draw would have reset it.
-      GlStateManager.resetColor();
+      BACKGROUND_LISTS.end(list);
     }
     // The background sets polygon offset through raw GL and leaves it off at zero, so bring
     // GlStateManager's cache to the same: enable then disable forces the real glDisable whatever
@@ -624,36 +560,16 @@ public class TileEntityDynamicGuideSignRenderer
         | ((long) (trussInset * 2) & 0xFL) << 45;
     // Bound outside the list, every frame (the legend pass leaves it bound; this is a no-op then).
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    int hardwareList = bakeable
-        ? HARDWARE_LISTS.get(pos, hardwareKey)
-        : CsmDisplayListCache.NO_LIST;
-    if (hardwareList == CsmDisplayListCache.NO_LIST && bakeable) {
-      hardwareList = HARDWARE_LISTS.allocate(pos, hardwareKey);
-      if (hardwareList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(hardwareList, GL11.GL_COMPILE);
-        renderHardwareGeometry(data, signLeft, signBottom, signTop, totalSignWidth, faceZ,
-            borderWidth, skipPost, skipLighting);
-        GL11.glEndList();
+    if (!bakeable || !HARDWARE_LISTS.call(pos, hardwareKey)) {
+      int list = bakeable ? HARDWARE_LISTS.begin(pos, hardwareKey) : CsmDisplayListCache.NO_LIST;
+      if (!skipPost) {
+        renderPost(data.getPostType(), signLeft, signBottom, signTop, totalSignWidth, faceZ);
       }
-    }
-    if (hardwareList == CsmDisplayListCache.NO_LIST) {
-      renderHardwareGeometry(data, signLeft, signBottom, signTop, totalSignWidth, faceZ,
-          borderWidth, skipPost, skipLighting);
-    } else {
-      GL11.glCallList(hardwareList);
-      GlStateManager.resetColor();
-    }
-  }
-
-  private void renderHardwareGeometry(GuideSignData data, float signLeft, float signBottom,
-      float signTop, float totalSignWidth, float faceZ, int borderWidth, boolean skipPost,
-      boolean skipLighting) {
-    if (!skipPost) {
-      renderPost(data.getPostType(), signLeft, signBottom, signTop, totalSignWidth, faceZ);
-    }
-    if (!skipLighting) {
-      renderSignLighting(data, signLeft, signBottom, signTop, totalSignWidth, faceZ,
-          borderWidth);
+      if (!skipLighting) {
+        renderSignLighting(data, signLeft, signBottom, signTop, totalSignWidth, faceZ,
+            borderWidth);
+      }
+      HARDWARE_LISTS.end(list);
     }
   }
 
@@ -770,8 +686,8 @@ public class TileEntityDynamicGuideSignRenderer
     if (borderWidth > 0) {
       float bw = borderWidth * BORDER_INSET;
       List<RenderHelper.Box> border = new ArrayList<>();
-      addRectBoxes(border, left - bw, bottom - bw, left + width + bw, bottom + height + bw,
-          faceZ, faceZ + LIT_FACE_DEPTH, cornerStyle);
+      DynamicSignParts.addRectBoxes(border, left - bw, bottom - bw, left + width + bw,
+          bottom + height + bw, faceZ, faceZ + LIT_FACE_DEPTH, cornerStyle);
 
       GL11.glPolygonOffset(0.0f, BORDER_DEPTH_OFFSET);
       buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
@@ -782,8 +698,8 @@ public class TileEntityDynamicGuideSignRenderer
 
     float inset = borderWidth > 0 ? borderWidth * BORDER_INSET : 0;
     List<RenderHelper.Box> face = new ArrayList<>();
-    addRectBoxes(face, left + inset, bottom + inset, left + width - inset, bottom + height - inset,
-        faceZ - 0.1f, faceZ + LIT_FACE_DEPTH - 0.1f, cornerStyle);
+    DynamicSignParts.addRectBoxes(face, left + inset, bottom + inset, left + width - inset,
+        bottom + height - inset, faceZ - 0.1f, faceZ + LIT_FACE_DEPTH - 0.1f, cornerStyle);
 
     GL11.glPolygonOffset(0.0f, 0.0f);
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
@@ -801,9 +717,10 @@ public class TileEntityDynamicGuideSignRenderer
     // as dark as the night around it.
     float bw = borderWidth > 0 ? borderWidth * BORDER_INSET : 0;
     List<RenderHelper.Box> back = new ArrayList<>();
-    addRectBoxes(back, left - bw - BACK_SLEEVE_MARGIN, bottom - bw - BACK_SLEEVE_MARGIN,
-        left + width + bw + BACK_SLEEVE_MARGIN, bottom + height + bw + BACK_SLEEVE_MARGIN,
-        faceZ + BACK_SLEEVE_LIP, frontZ + 0.05f, cornerStyle);
+    DynamicSignParts.addRectBoxes(back, left - bw - BACK_SLEEVE_MARGIN,
+        bottom - bw - BACK_SLEEVE_MARGIN, left + width + bw + BACK_SLEEVE_MARGIN,
+        bottom + height + bw + BACK_SLEEVE_MARGIN, faceZ + BACK_SLEEVE_LIP, frontZ + 0.05f,
+        cornerStyle);
     GL11.glPolygonOffset(0.0f, BACK_DEPTH_OFFSET);
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
     RenderHelper.addBoxesToBufferLit(back, buf, 0.55f, 0.56f, 0.58f, 1.0f, 0, 0, 0,
@@ -811,26 +728,6 @@ public class TileEntityDynamicGuideSignRenderer
     tess.draw();
     GL11.glPolygonOffset(0.0f, 0.0f);
     GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
-  }
-
-  // Voxel-style approximation of a rounded corner: split the rect into a horizontal
-  // and vertical strip that overlap in the middle, leaving a CORNER_STEP square gap
-  // at each of the 4 outer corners. Falls back to a single box if the rect is too
-  // small for the notch or if the style is SHARP.
-  private void addRectBoxes(List<RenderHelper.Box> boxes, float l, float b, float r, float t,
-      float z1, float z2, CornerStyle style) {
-    boolean canNotch = style == CornerStyle.ROUND
-        && (r - l) > 2 * CORNER_STEP
-        && (t - b) > 2 * CORNER_STEP;
-    if (!canNotch) {
-      boxes.add(new RenderHelper.Box(new float[]{l, b, z1}, new float[]{r, t, z2}));
-      return;
-    }
-    float s = CORNER_STEP;
-    boxes.add(new RenderHelper.Box(
-        new float[]{l, b + s, z1}, new float[]{r, t - s, z2}));
-    boxes.add(new RenderHelper.Box(
-        new float[]{l + s, b, z1}, new float[]{r - s, t, z2}));
   }
 
   private float computeRowX(GuideSignRow row, float contentLeft, float contentRight,
@@ -902,8 +799,8 @@ public class TileEntityDynamicGuideSignRenderer
 
     if (borderWidth > 0) {
       List<RenderHelper.Box> tabBorder = new ArrayList<>();
-      addRectBoxes(tabBorder, tabX - bw, tabBottom - bw, tabX + tabWidth + bw, tabTop + bw,
-          tabFaceZ + 0.1f, tabFaceZ + 0.1f + LIT_FACE_DEPTH, cornerStyle);
+      DynamicSignParts.addRectBoxes(tabBorder, tabX - bw, tabBottom - bw, tabX + tabWidth + bw,
+          tabTop + bw, tabFaceZ + 0.1f, tabFaceZ + 0.1f + LIT_FACE_DEPTH, cornerStyle);
       buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
       RenderHelper.addBoxesToBufferLit(tabBorder, buf, legendR, legendG, legendB, 1.0f,
           0, 0, 0, worldSkyLight, worldBlockLight);
@@ -912,7 +809,7 @@ public class TileEntityDynamicGuideSignRenderer
 
     GuideSignColor tabColor = tab.getGuideSignColor();
     List<RenderHelper.Box> tabBg = new ArrayList<>();
-    addRectBoxes(tabBg, tabX, tabBottom, tabX + tabWidth, tabTop, tabFaceZ,
+    DynamicSignParts.addRectBoxes(tabBg, tabX, tabBottom, tabX + tabWidth, tabTop, tabFaceZ,
         tabFaceZ + LIT_FACE_DEPTH, cornerStyle);
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
     RenderHelper.addBoxesToBufferLit(tabBg, buf,
@@ -924,9 +821,10 @@ public class TileEntityDynamicGuideSignRenderer
     // it, drawn oversize and sleeving the tab's painted plates so a lit tab shows its
     // fullbright on the face only.
     List<RenderHelper.Box> tabBack = new ArrayList<>();
-    addRectBoxes(tabBack, tabX - bw - BACK_SLEEVE_MARGIN, tabBottom - bw - BACK_SLEEVE_MARGIN,
-        tabX + tabWidth + bw + BACK_SLEEVE_MARGIN, tabTop + bw + BACK_SLEEVE_MARGIN,
-        tabFaceZ + 0.1f + BACK_SLEEVE_LIP, tabFrontZ + 0.15f, cornerStyle);
+    DynamicSignParts.addRectBoxes(tabBack, tabX - bw - BACK_SLEEVE_MARGIN,
+        tabBottom - bw - BACK_SLEEVE_MARGIN, tabX + tabWidth + bw + BACK_SLEEVE_MARGIN,
+        tabTop + bw + BACK_SLEEVE_MARGIN, tabFaceZ + 0.1f + BACK_SLEEVE_LIP, tabFrontZ + 0.15f,
+        cornerStyle);
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
     // Ambient, like the sign body's back slab: the tab is lit on its face only.
     RenderHelper.addBoxesToBufferLit(tabBack, buf, 0.55f, 0.56f, 0.58f, 1.0f, 0, 0, 0,
@@ -970,7 +868,7 @@ public class TileEntityDynamicGuideSignRenderer
     float barR = onYellowPatch ? 0.08f : legendR;
     float barG = onYellowPatch ? 0.08f : legendG;
     float barB = onYellowPatch ? 0.08f : legendB;
-    float arrowTint = onYellowPatch ? 0.08f : 1.0f;
+    int arrowTint = onYellowPatch ? TINT_DARK : TINT_WHITE;
 
     // Lightmap is baked per-vertex; sub-element renderers use worldSkyLight / worldBlockLight.
     for (GuideSignElement elem : row.getElements()) {
@@ -1116,14 +1014,11 @@ public class TileEntityDynamicGuideSignRenderer
       float centerX = contentLeft + (lane + 0.5f) * pitch;
       // The atlas arrow is white; exit-only lanes tint it near-black over the patch.
       boolean isExit = exitLanes > 0 && lane >= firstExitLane && lane <= lastExitLane;
-      float tint = isExit ? 0.08f : 1.0f;
+      int tint = isExit ? TINT_DARK : TINT_WHITE;
       float[] uv = isExit ? uvExit : uvThrough;
       float centerY = isExit ? exitCenterY : throughCenterY;
-      // u0 on the left edge: the enclosing transform already un-mirrors pixel space.
-      atlasVertex(buf, centerX + halfW, centerY + halfH, qZ, uv[2], uv[1], tint);
-      atlasVertex(buf, centerX - halfW, centerY + halfH, qZ, uv[0], uv[1], tint);
-      atlasVertex(buf, centerX - halfW, centerY - halfH, qZ, uv[0], uv[3], tint);
-      atlasVertex(buf, centerX + halfW, centerY - halfH, qZ, uv[2], uv[3], tint);
+      DynamicSignLegendLists.addAtlasCell(buf, centerX, centerY, halfW, halfH, qZ, uv[0], uv[2],
+          uv, tint, worldSkyLight, worldBlockLight);
     }
     LEGEND_LISTS.draw(tess);
 
@@ -1214,8 +1109,8 @@ public class TileEntityDynamicGuideSignRenderer
       float mx = halfW + SHIELD_BACK_MARGIN;
       float my = halfSize + SHIELD_BACK_MARGIN;
       List<RenderHelper.Box> back = new ArrayList<>();
-      addRectBoxes(back, shieldCenterX - mx, shieldCenterY - my, shieldCenterX + mx,
-          shieldCenterY + my, faceZ - 0.25f, faceZ - 0.2f, CornerStyle.ROUND);
+      DynamicSignParts.addRectBoxes(back, shieldCenterX - mx, shieldCenterY - my,
+          shieldCenterX + mx, shieldCenterY + my, faceZ - 0.25f, faceZ - 0.2f, CornerStyle.ROUND);
       LEGEND_LISTS.use(DynamicSignLegendLists.WHITE);
       buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
       RenderHelper.addBoxesToBufferLit(back, buf, 0.95f, 0.95f, 0.93f, 1.0f, 0, 0, 0,
@@ -1223,41 +1118,13 @@ public class TileEntityDynamicGuideSignRenderer
       LEGEND_LISTS.draw(tess);
     }
 
-    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-
-    float qLeft = shieldCenterX - halfW;
-    float qRight = shieldCenterX + halfW;
-    float qTop = shieldCenterY + halfSize;
-    float qBottom = shieldCenterY - halfSize;
-    float qZ = faceZ - 0.3f;
-
-    // u0 on the left edge: the enclosing transform already un-mirrors pixel space.
-    atlasVertex(buf, qRight, qTop, qZ, uv[2], uv[1]);
-    atlasVertex(buf, qLeft, qTop, qZ, uv[0], uv[1]);
-    atlasVertex(buf, qLeft, qBottom, qZ, uv[0], uv[3]);
-    atlasVertex(buf, qRight, qBottom, qZ, uv[2], uv[3]);
-
-    LEGEND_LISTS.draw(tess);
+    LEGEND_LISTS.atlasCell(shieldCenterX, shieldCenterY, halfW, halfSize, faceZ - 0.3f, uv[0],
+        uv[2], uv, TINT_WHITE, worldSkyLight, worldBlockLight);
 
     String routeNum = elem.getRouteNumber();
     if (routeNum != null && !routeNum.isEmpty()) {
-      // Shrink to fit: long route numbers scale down so they stay inside the
-      // shield's legend area instead of spilling over its edges.
-      float capPx = sSize * shieldType.getRouteTextCapFraction();
-      float avail = shieldW * shieldType.getRouteTextMaxFraction();
-      float w = GuideSignFontRenderer.getStringWidth(routeNum, capPx);
-      if (w > avail) {
-        capPx *= avail / w;
-        w = avail;
-      }
-      // Centred where the marker leaves room for it (above TEXAS, below Colorado's flag). The
-      // offset is measured top-down in the atlas cell, and pixel space here runs upwards.
-      float textCenterX = shieldCenterX + (shieldType.getRouteTextCenterX() - 0.5f) * shieldW;
-      float textCenterY = shieldCenterY - (shieldType.getRouteTextCenterY() - 0.5f) * sSize;
-      LEGEND_LISTS.text(routeNum, textCenterX - w / 2.0f, textCenterY,
-          faceZ - 0.4f, capPx, shieldType.getRouteTextColor(),
-          worldSkyLight, worldBlockLight);
+      LEGEND_LISTS.routeNumber(routeNum, shieldType, shieldCenterX, shieldCenterY, shieldW, sSize,
+          faceZ - 0.4f, worldSkyLight, worldBlockLight);
     }
 
     if (!bannerText.isEmpty()) {
@@ -1283,7 +1150,7 @@ public class TileEntityDynamicGuideSignRenderer
   }
 
   private void renderArrowElement(GuideSignElement elem, float x, float topY,
-      float rowHeight, float faceZ, float tint) {
+      float rowHeight, float faceZ, int tint) {
     GuideSignArrowType arrowType = elem.getGuideSignArrowType();
     float[] uv = GuideSignAtlas.getArrowUV(arrowType);
 
@@ -1292,27 +1159,15 @@ public class TileEntityDynamicGuideSignRenderer
     float centerY = topY - rowHeight / 2.0f;
     float halfSize = aSize / 2.0f;
 
-    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
-
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-
-    float qZ = faceZ - 0.3f;
-    // u0 on the left edge: the enclosing transform already un-mirrors pixel space.
     // The atlas arrow is white; the tint turns it dark on yellow-patch rows.
-    atlasVertex(buf, centerX + halfSize, centerY + halfSize, qZ, uv[2], uv[1], tint);
-    atlasVertex(buf, centerX - halfSize, centerY + halfSize, qZ, uv[0], uv[1], tint);
-    atlasVertex(buf, centerX - halfSize, centerY - halfSize, qZ, uv[0], uv[3], tint);
-    atlasVertex(buf, centerX + halfSize, centerY - halfSize, qZ, uv[2], uv[3], tint);
-
-    LEGEND_LISTS.draw(tess);
+    LEGEND_LISTS.atlasCell(centerX, centerY, halfSize, halfSize, faceZ - 0.3f, uv[0], uv[2], uv,
+        tint, worldSkyLight, worldBlockLight);
   }
 
   // A legend symbol: its atlas cell holds it stretched square, so the quad is drawn at the
   // symbol's own aspect, inset by its clear space. White in the atlas and tinted like an arrow.
   private void renderSymbolElement(GuideSignElement elem, float x, float topY,
-      float rowHeight, float faceZ, float tint) {
+      float rowHeight, float faceZ, int tint) {
     GuideSignSymbolType symbol = elem.getGuideSignSymbolType();
     float[] uv = GuideSignAtlas.getSymbolUV(symbol);
     float s = elem.getTextScale() * contentScale;
@@ -1321,31 +1176,13 @@ public class TileEntityDynamicGuideSignRenderer
     float left = x + SYMBOL_MARGIN * s;
     float centerY = topY - rowHeight / 2.0f;
 
-    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-    float qZ = faceZ - 0.3f;
-    atlasVertex(buf, left + w, centerY + h / 2, qZ, uv[2], uv[1], tint);
-    atlasVertex(buf, left, centerY + h / 2, qZ, uv[0], uv[1], tint);
-    atlasVertex(buf, left, centerY - h / 2, qZ, uv[0], uv[3], tint);
-    atlasVertex(buf, left + w, centerY - h / 2, qZ, uv[2], uv[3], tint);
-    LEGEND_LISTS.draw(tess);
+    LEGEND_LISTS.atlasCell(left + w / 2, centerY, w / 2, h / 2, faceZ - 0.3f, uv[0], uv[2], uv,
+        tint, worldSkyLight, worldBlockLight);
   }
 
   private float getSymbolWidth(GuideSignElement elem) {
     float s = elem.getTextScale() * contentScale;
     return (SYMBOL_SIZE * elem.getGuideSignSymbolType().getAspect() + 2 * SYMBOL_MARGIN) * s;
-  }
-
-  private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v) {
-    atlasVertex(buf, x, y, z, u, v, 1.0f);
-  }
-
-  private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v,
-      float tint) {
-    buf.pos(x, y, z).color(tint, tint, tint, 1.0f).tex(u, v)
-        .lightmap(worldSkyLight, worldBlockLight).endVertex();
   }
 
   private void renderPanelDivider(float signLeft, float y, float signWidth,
