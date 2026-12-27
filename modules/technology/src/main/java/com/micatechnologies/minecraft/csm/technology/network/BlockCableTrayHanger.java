@@ -51,30 +51,14 @@ public class BlockCableTrayHanger extends AbstractBlock {
   private static final AxisAlignedBB BOX = new AxisAlignedBB(1.5 / 16, 0, 1.5 / 16, 14.5 / 16, 1,
       14.5 / 16);
 
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * @param registryName the block's registry name
    */
   public BlockCableTrayHanger(String registryName) {
-    super(pending(registryName), SoundType.METAL, "pickaxe", 0, 1.5F, 10F, 0F, 0);
-    this.registryName = registryName;
-    PENDING_REGISTRY_NAME.remove();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 1.5F, 10F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, Axis.Z)
         .withProperty(NORTH, false).withProperty(EAST, false).withProperty(SOUTH, false)
         .withProperty(WEST, false));
-  }
-
-  private static Material pending(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
   }
 
   @Nonnull

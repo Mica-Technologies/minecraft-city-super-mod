@@ -2,19 +2,16 @@ package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsLinkerItem;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 
 /**
@@ -59,35 +56,11 @@ public class BlockSpeakerFactory extends BlockRotatableNSEWUDFactory
     return new TileEntitySpeaker();
   }
 
-  /**
-   * Right-click handling for the ambient mode picker. With an {@link ICsmTtsLinkerItem} in
-   * hand we return false so the linker item's own {@code onItemUse} runs (TTS link / unlink
-   * UX). Otherwise an empty-handed click cycles the speaker's ambient sound selection.
-   *
-   * <p>The linker ships in the Text to Speech module, which requires this one, so its class
-   * is not on this module's compile classpath; the Core marker interface is what the check
-   * has to go through.</p>
-   */
+  /** Cycles the ambient sound: {@link TileEntitySpeaker#onBlockActivated}. */
   @Override
   public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing,
       float hitX, float hitY, float hitZ) {
-    if (hand != EnumHand.MAIN_HAND) {
-      return true;
-    }
-    ItemStack held = player.getHeldItem(hand);
-    if (!held.isEmpty() && held.getItem() instanceof ICsmTtsLinkerItem) {
-      return false;
-    }
-    if (worldIn.isRemote) {
-      return true;
-    }
-    TileEntity te = worldIn.getTileEntity(pos);
-    if (!(te instanceof TileEntitySpeaker)) {
-      return true;
-    }
-    String newName = ((TileEntitySpeaker) te).cycleAmbientSound();
-    player.sendMessage(new TextComponentString("§bSpeaker ambient: §f" + newName));
-    return true;
+    return TileEntitySpeaker.onBlockActivated(worldIn, pos, player, hand);
   }
 }

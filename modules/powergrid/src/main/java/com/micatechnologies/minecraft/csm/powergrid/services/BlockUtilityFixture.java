@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.powergrid.services;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -26,13 +27,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockUtilityFixture extends AbstractBlockRotatableNSEW {
 
-  /**
-   * Carries the registry name to the superclass constructor, which asks for it before this
-   * class's fields are assigned.
-   */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -42,21 +36,8 @@ public class BlockUtilityFixture extends AbstractBlockRotatableNSEW {
    * @param box          its box facing north: x0, y0, z0, x1, y1, z1 in sixteenths
    */
   public BlockUtilityFixture(String registryName, double[] box) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0, true);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0, true);
+    this.box = RotationUtils.box16(box);
   }
 
   @Override

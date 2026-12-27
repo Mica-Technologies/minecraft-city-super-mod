@@ -1,30 +1,18 @@
 package com.micatechnologies.minecraft.csm.tts;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
-public class TileEntityRedstoneTTSUpdateHandler implements
-    IMessageHandler<TileEntityRedstoneTTSUpdatePacket, IMessage> {
+public class TileEntityRedstoneTTSUpdateHandler extends
+    CsmBlockPacketHandler<TileEntityRedstoneTTSUpdatePacket, TileEntityRedstoneTTS> {
+
+  public TileEntityRedstoneTTSUpdateHandler() {
+    super(TileEntityRedstoneTTS.class);
+  }
 
   @Override
-  public IMessage onMessage(TileEntityRedstoneTTSUpdatePacket message, MessageContext ctx) {
-    EntityPlayerMP player = ctx.getServerHandler().player;
-    player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
-        return;
-      }
-      World serverWorld = player.world;
-      TileEntity tileEntity = serverWorld.getTileEntity(message.getPos());
-      if (tileEntity instanceof TileEntityRedstoneTTS) {
-        ((TileEntityRedstoneTTS) tileEntity).setTtsConfig(message.getTtsString(),
-            message.getTtsVoice());
-      }
-    });
-    return null;
+  protected void apply(EntityPlayerMP player, TileEntityRedstoneTTS tts,
+      TileEntityRedstoneTTSUpdatePacket packet) {
+    tts.setTtsConfig(packet.getTtsString(), packet.getTtsVoice());
   }
 }

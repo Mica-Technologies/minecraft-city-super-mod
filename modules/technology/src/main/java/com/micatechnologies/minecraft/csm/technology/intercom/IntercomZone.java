@@ -1,9 +1,11 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioBand;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioChannel;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioModel;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioTuning;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * One zone of an intercom: its name, and what its speakers play between pages: nothing, a
@@ -43,12 +45,12 @@ public final class IntercomZone {
    * @param volume  how loud its programme plays, 0 to {@link #MAX_VOLUME}; pages ignore it
    */
   public IntercomZone(String name, Source source, int fmHz, int radioHz, int volume) {
-    this.name = IntercomSettings.clean(name, MAX_NAME);
+    this.name = CsmText.clean(name, MAX_NAME);
     this.source = source == null ? Source.OFF : source;
     this.fmHz = RadioBand.BROADCAST_FM.tune(fmHz);
     int tuned = tuneRadio(radioHz);
     this.radioHz = tuned < 0 ? DEFAULT_RADIO_HZ : tuned;
-    this.volume = Math.max(0, Math.min(MAX_VOLUME, volume));
+    this.volume = MathHelper.clamp(volume, 0, MAX_VOLUME);
   }
 
   /**

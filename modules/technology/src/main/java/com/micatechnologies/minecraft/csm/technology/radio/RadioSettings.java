@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology.radio;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * What a handheld radio is set to: on or off, its preset, volume, squelch, privacy code, scan
@@ -84,17 +85,13 @@ public final class RadioSettings {
       boolean scan, String unitId, boolean vfo, int frequencyHz) {
     this.on = on;
     this.channel = channel >= 0 && channel < MAX_CHANNELS ? channel : 0;
-    this.volume = clamp(volume, 0, MAX_VOLUME);
-    this.squelch = clamp(squelch, 0, MAX_SQUELCH);
-    this.privacyCode = clamp(privacyCode, 0, RadioModel.MAX_PRIVACY_CODE);
+    this.volume = MathHelper.clamp(volume, 0, MAX_VOLUME);
+    this.squelch = MathHelper.clamp(squelch, 0, MAX_SQUELCH);
+    this.privacyCode = MathHelper.clamp(privacyCode, 0, RadioModel.MAX_PRIVACY_CODE);
     this.scan = scan;
     this.unitId = cleanUnitId(unitId);
     this.vfo = vfo;
     this.frequencyHz = Math.max(0, frequencyHz);
-  }
-
-  private static int clamp(int value, int low, int high) {
-    return value < low ? low : Math.min(value, high);
   }
 
   /**

@@ -44,7 +44,7 @@ public class SpeakerAmbientPacketHandler
 
   @SideOnly(Side.CLIENT)
   private static void handle(SpeakerAmbientPacket message) {
-    BlockPos pos = message.getSpeakerPos();
+    BlockPos pos = message.getPos();
     if (!message.isStart()) {
       stopAt(pos);
       return;

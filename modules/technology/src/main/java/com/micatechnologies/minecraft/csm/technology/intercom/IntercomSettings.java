@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
@@ -36,7 +36,7 @@ public final class IntercomSettings {
   private IntercomSettings(IntercomZone[] zones, boolean chime, String voice, boolean locked) {
     this.zones = zones;
     this.chime = chime;
-    this.voice = clean(voice, MAX_VOICE);
+    this.voice = CsmText.clean(voice, MAX_VOICE);
     this.locked = locked;
   }
 
@@ -73,20 +73,6 @@ public final class IntercomSettings {
 
   public IntercomSettings withLocked(boolean to) {
     return new IntercomSettings(zones, chime, voice, to);
-  }
-
-  /** Text with formatting codes and control characters taken out, cut to length. */
-  public static String clean(String raw, int max) {
-    StringBuilder out = new StringBuilder();
-    for (int i = 0; raw != null && i < raw.length() && out.length() < max; i++) {
-      char c = raw.charAt(i);
-      if (c == '\u00a7') {
-        i++;
-      } else if (c >= ' ' && c != 127) {
-        out.append(c);
-      }
-    }
-    return out.toString().trim();
   }
 
   // --- saved ---------------------------------------------------------------------------------
@@ -128,14 +114,14 @@ public final class IntercomSettings {
 
   void write(ByteBuf buf) {
     for (IntercomZone z : zones) {
-      writeString(buf, z.getName());
+      writeString(buf, z.getName(), IntercomZone.MAX_NAME);
       buf.writeByte(z.getSource().ordinal());
       buf.writeInt(z.getFmHz());
       buf.writeInt(z.getRadioHz());
       buf.writeByte(z.getVolume());
     }
     buf.writeBoolean(chime);
-    writeString(buf, voice);
+    writeString(buf, voice, MAX_VOICE);
     buf.writeBoolean(locked);
   }
 
@@ -150,11 +136,8 @@ public final class IntercomSettings {
         buf.readBoolean());
   }
 
-  /** Writes a string whose length in characters is already held to its limit. */
-  static void writeString(ByteBuf buf, String s) {
-    byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
+  static void writeString(ByteBuf buf, String s, int maxChars) {
+    CsmPacketUtils.writeBoundedString(buf, s, maxChars * 3);
   }
 
   static String readString(ByteBuf buf, int maxChars) {

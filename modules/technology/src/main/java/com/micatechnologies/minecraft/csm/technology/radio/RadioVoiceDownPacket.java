@@ -60,7 +60,7 @@ public class RadioVoiceDownPacket implements IMessage {
     buf.writeInt(stream);
     buf.writeBoolean(end);
     reception.write(buf);
-    RadioReception.writeString(buf, unitId, MAX_UNIT_BYTES);
+    CsmPacketUtils.writeBoundedString(buf, unitId, MAX_UNIT_BYTES);
     int length = Math.min(data.length, RadioVoiceCodec.MAX_PACKET_BYTES);
     buf.writeInt(length);
     buf.writeBytes(data, 0, length);

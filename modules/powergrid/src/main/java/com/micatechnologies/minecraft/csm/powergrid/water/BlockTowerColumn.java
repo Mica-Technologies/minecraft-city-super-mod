@@ -34,9 +34,6 @@ public class BlockTowerColumn extends AbstractBlock {
   /** Nothing of this column, and no tank, is above. */
   public static final PropertyBool TOP = PropertyBool.create("top");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -44,21 +41,9 @@ public class BlockTowerColumn extends AbstractBlock {
    * @param radius       the shaft's radius, in sixteenths
    */
   public BlockTowerColumn(String registryName, double radius) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 10F, 0F, 0);
     double r = radius / 16.0;
     this.box = new AxisAlignedBB(0.5 - r, 0, 0.5 - r, 0.5 + r, 1, 0.5 + r);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

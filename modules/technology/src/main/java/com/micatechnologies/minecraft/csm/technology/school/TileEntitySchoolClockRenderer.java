@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -110,7 +111,7 @@ public class TileEntitySchoolClockRenderer
   private static void hand(BufferBuilder buffer, double bx, double by, double bz,
       SchoolClockDial dial, EnumFacing facing, double degrees, double length, double tail,
       double halfWidth, double lift, int red, int green, int blue, float shade) {
-    double[] c = ClockTime.handCorners(degrees, length, tail, halfWidth);
+    double[] c = ClockTime.handCorners(degrees, length, tail, halfWidth, 0.6);
     EnumFacing face = dial.getFace();
     // The dial's outward normal, and the viewer's right as they look at it (up x normal).
     double nx = face.getXOffset();

@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology.intercom;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.technology.radio.RadioVoiceCodec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -54,7 +55,7 @@ public class IntercomTalkPacket implements IMessage {
 
   static IntercomTalkPacket text(BlockPos pos, int mask, String text) {
     return new IntercomTalkPacket(TEXT, pos, mask, new byte[0],
-        IntercomSettings.clean(text, IntercomSettings.MAX_PAGE));
+        CsmText.clean(text, IntercomSettings.MAX_PAGE));
   }
 
   @Override
@@ -79,10 +80,9 @@ public class IntercomTalkPacket implements IMessage {
       buf.writeByte(mask);
     }
     if (action == DATA) {
-      buf.writeInt(data.length);
-      buf.writeBytes(data);
+      CsmPacketUtils.writeBytes(buf, data);
     } else if (action == TEXT) {
-      IntercomSettings.writeString(buf, text);
+      IntercomSettings.writeString(buf, text, IntercomSettings.MAX_PAGE);
     }
   }
 

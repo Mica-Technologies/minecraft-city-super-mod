@@ -53,24 +53,8 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
   /** Nothing of the column, and no tank, is above this section. */
   public static final PropertyBool TOP = PropertyBool.create("top");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockPedestalSection(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3F, 12F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3F, 12F, 0F, 0);
   }
 
   @Override
@@ -140,15 +124,11 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
     if (world.isRemote) {
       return;
     }
-    BlockPos root = pos;
     BlockPos below = pos.down();
-    IBlockState under = world.getBlockState(below);
-    if (under.getBlock() instanceof BlockTankPart) {
-      BlockPos other = TankUnits.findRoot(world, below);
-      if (other != null && world.getBlockState(other).getBlock() == this) {
-        root = other.up();
-      }
-    }
+    BlockPos other = world.getBlockState(below).getBlock() instanceof BlockTankPart
+        ? TankUnits.findRoot(world, below) : null;
+    BlockPos root = other != null && world.getBlockState(other).getBlock() == this
+        ? other.up() : pos;
     List<BlockPos> cells = ring(root);
     cells.add(root);
     for (BlockPos cell : cells) {
@@ -158,8 +138,7 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
       }
     }
     IBlockState part = CsmRegistry.getBlock(BlockTankPart.REGISTRY_NAME).getDefaultState();
-    TankUnits.DEMOLISHING.set(true);
-    try {
+    TankUnits.GUARD.run(() -> {
       if (!root.equals(pos)) {
         world.setBlockToAir(pos);
         world.setBlockState(root, state, 3);
@@ -167,18 +146,15 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
       for (BlockPos cell : ring(root)) {
         world.setBlockState(cell, part, 3);
       }
-    } finally {
-      TankUnits.DEMOLISHING.set(false);
-    }
+    });
   }
 
   @Override
   public void demolishUnit(World world, BlockPos root, @Nullable EntityPlayer player) {
-    if (world.isRemote || TankUnits.DEMOLISHING.get()) {
+    if (world.isRemote || TankUnits.GUARD.isActive()) {
       return;
     }
-    TankUnits.DEMOLISHING.set(true);
-    try {
+    TankUnits.GUARD.run(() -> {
       for (BlockPos cell : ring(root)) {
         if (world.getBlockState(cell).getBlock() instanceof BlockTankPart) {
           world.setBlockToAir(cell);
@@ -187,9 +163,7 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
       if (world.getBlockState(root).getBlock() == this) {
         world.setBlockToAir(root);
       }
-    } finally {
-      TankUnits.DEMOLISHING.set(false);
-    }
+    });
     TankUnits.drop(world, root, player, this);
   }
 
@@ -212,7 +186,7 @@ public class BlockPedestalSection extends AbstractBlock implements ITankRoot,
 
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-    if (!world.isRemote && !TankUnits.DEMOLISHING.get()) {
+    if (!world.isRemote && !TankUnits.GUARD.isActive()) {
       demolishUnit(world, pos, null);
     }
     super.breakBlock(world, pos, state);

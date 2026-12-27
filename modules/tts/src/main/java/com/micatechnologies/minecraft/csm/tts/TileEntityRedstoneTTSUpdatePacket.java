@@ -1,13 +1,12 @@
 package com.micatechnologies.minecraft.csm.tts;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
-public class TileEntityRedstoneTTSUpdatePacket implements IMessage {
+public class TileEntityRedstoneTTSUpdatePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private String ttsString;
   private String ttsVoice;
 
@@ -16,14 +15,14 @@ public class TileEntityRedstoneTTSUpdatePacket implements IMessage {
   }
 
   public TileEntityRedstoneTTSUpdatePacket(BlockPos pos, String ttsString, String ttsVoice) {
-    this.pos = pos;
+    super(pos);
     this.ttsString = ttsString;
     this.ttsVoice = ttsVoice;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.ttsString =
         CsmPacketUtils.readBoundedString(buf, TileEntityRedstoneTTS.MAX_TEXT_BYTES);
     this.ttsVoice =
@@ -32,13 +31,9 @@ public class TileEntityRedstoneTTSUpdatePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     CsmPacketUtils.writeBoundedString(buf, this.ttsString, TileEntityRedstoneTTS.MAX_TEXT_BYTES);
     CsmPacketUtils.writeBoundedString(buf, this.ttsVoice, TileEntityRedstoneTTS.MAX_VOICE_BYTES);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public String getTtsString() {

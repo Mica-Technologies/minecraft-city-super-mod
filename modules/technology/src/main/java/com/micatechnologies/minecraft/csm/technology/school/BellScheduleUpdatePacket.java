@@ -1,12 +1,11 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client to server, from the bell controller's screen: save its schedule, or ring a tone now.
@@ -14,7 +13,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @since 2026.10
  */
-public class BellScheduleUpdatePacket implements IMessage {
+public class BellScheduleUpdatePacket extends CsmBlockPacket {
 
   /** Save the schedule carried. */
   public static final byte SAVE = 0;
@@ -24,13 +23,17 @@ public class BellScheduleUpdatePacket implements IMessage {
   /** The smallest an encoded bell can be: minute, tone, enabled, text length. */
   private static final int MIN_ENTRY_BYTES = 2 + 1 + 1 + 4;
 
-  private BlockPos pos;
   private byte action;
   private byte ringTone;
   private List<BellSchedule.Entry> entries = new ArrayList<>();
 
   public BellScheduleUpdatePacket() {
     // Required by Forge
+  }
+
+  private BellScheduleUpdatePacket(BlockPos pos, byte action) {
+    super(pos);
+    this.action = action;
   }
 
   /**
@@ -42,9 +45,7 @@ public class BellScheduleUpdatePacket implements IMessage {
    * @return the packet
    */
   public static BellScheduleUpdatePacket save(BlockPos pos, BellSchedule schedule) {
-    BellScheduleUpdatePacket p = new BellScheduleUpdatePacket();
-    p.pos = pos;
-    p.action = SAVE;
+    BellScheduleUpdatePacket p = new BellScheduleUpdatePacket(pos, SAVE);
     p.entries = new ArrayList<>(schedule.getEntries());
     return p;
   }
@@ -58,15 +59,9 @@ public class BellScheduleUpdatePacket implements IMessage {
    * @return the packet
    */
   public static BellScheduleUpdatePacket ring(BlockPos pos, BellTone tone) {
-    BellScheduleUpdatePacket p = new BellScheduleUpdatePacket();
-    p.pos = pos;
-    p.action = RING;
+    BellScheduleUpdatePacket p = new BellScheduleUpdatePacket(pos, RING);
     p.ringTone = (byte) tone.ordinal();
     return p;
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public byte getAction() {
@@ -83,7 +78,7 @@ public class BellScheduleUpdatePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     action = buf.readByte();
     ringTone = buf.readByte();
     int count = CsmPacketUtils.readBoundedCount(buf, BellSchedule.MAX_ENTRIES, MIN_ENTRY_BYTES);
@@ -99,7 +94,7 @@ public class BellScheduleUpdatePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(action);
     buf.writeByte(ringTone);
     buf.writeInt(entries.size());
@@ -107,9 +102,7 @@ public class BellScheduleUpdatePacket implements IMessage {
       buf.writeShort(e.getMinute());
       buf.writeByte(e.getTone().ordinal());
       buf.writeBoolean(e.isEnabled());
-      byte[] bytes = e.getText().getBytes(StandardCharsets.UTF_8);
-      buf.writeInt(bytes.length);
-      buf.writeBytes(bytes);
+      CsmPacketUtils.writeBoundedString(buf, e.getText(), BellAnnouncePacket.MAX_TEXT_BYTES);
     }
   }
 }

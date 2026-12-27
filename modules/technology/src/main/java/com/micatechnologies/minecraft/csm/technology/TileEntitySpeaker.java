@@ -4,17 +4,22 @@ import com.micatechnologies.minecraft.csm.CsmConstants;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsBroadcaster;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmTtsLinkerItem;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.World;
 
 /**
  * Backing tile entity for every block in the speaker family (Atlas, Bose, FourJay, JBL,
@@ -135,6 +140,33 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
     }
     lastSelectedDisplayName = newSel.isEmpty() ? "off" : displayNameFor(newSel);
     return lastSelectedDisplayName;
+  }
+
+  /**
+   * A click on a speaker's block, whichever block that is: stands aside for a linker, whose own
+   * {@code onItemUse} then runs, and otherwise cycles the ambient sound and says which it is now.
+   *
+   * <p>The linker ships in the Text to Speech module, which requires this one, so its class is
+   * not on this module's compile classpath; the check goes through Core's marker interface.</p>
+   *
+   * @return whether the click was used
+   */
+  public static boolean onBlockActivated(World world, BlockPos pos, EntityPlayer player,
+      EnumHand hand) {
+    if (hand != EnumHand.MAIN_HAND) {
+      return true;
+    }
+    if (player.getHeldItem(hand).getItem() instanceof ICsmTtsLinkerItem) {
+      return false;
+    }
+    if (!world.isRemote) {
+      TileEntity te = world.getTileEntity(pos);
+      if (te instanceof TileEntitySpeaker) {
+        String name = ((TileEntitySpeaker) te).cycleAmbientSound();
+        player.sendMessage(new TextComponentString("§bSpeaker ambient: §f" + name));
+      }
+    }
+    return true;
   }
 
   public String getLastSelectedDisplayName() {

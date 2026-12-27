@@ -19,31 +19,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 public class ItemRackUnit extends AbstractItem {
 
-  /** The type, for {@link #getItemRegistryName()}, called before this class's fields are set. */
-  private static final ThreadLocal<RackUnitType> PENDING = new ThreadLocal<>();
-
   private final RackUnitType type;
 
   /**
    * @param type the unit
    */
   public ItemRackUnit(RackUnitType type) {
-    this(stash(type), type);
-  }
-
-  private ItemRackUnit(Void ignored, RackUnitType type) {
+    super(type.getRegistryName());
     this.type = type;
-    PENDING.remove();
-  }
-
-  private static Void stash(RackUnitType type) {
-    PENDING.set(type);
-    return null;
-  }
-
-  @Override
-  public String getItemRegistryName() {
-    return (type != null ? type : PENDING.get()).getRegistryName();
   }
 
   /** The unit. */

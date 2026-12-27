@@ -3,11 +3,11 @@ package com.micatechnologies.minecraft.csm.technology.radio;
 /**
  * What one player may put on the air, kept from one transmission to the next. A transmission ends
  * whenever its talker's client says so, so anything counted only within one could be started
- * afresh at will.
+ * afresh at will. An intercom's page is held to the same voice budget.
  *
  * @since 2026.12
  */
-final class TalkLimit {
+public final class TalkLimit {
 
   /**
    * The least time between two transmissions, in ticks: working out who hears one is the costly
@@ -34,7 +34,7 @@ final class TalkLimit {
   }
 
   /** Counts some voice against this second's budget; false if that is spent, and to drop it. */
-  boolean takes(long tick, int cost) {
+  public boolean takes(long tick, int cost) {
     long now = tick / 20;
     if (now != second) {
       second = now;

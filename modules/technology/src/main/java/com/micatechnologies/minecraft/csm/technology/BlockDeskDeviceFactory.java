@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.technology;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmSurfaceRested;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -26,13 +27,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW implements ICsmSurfaceRested {
 
-  /**
-   * The registry name, for the {@code AbstractBlock} constructor, which asks for it before this
-   * class's fields are set.
-   */
-  private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB boundingBox;
 
   /**
@@ -40,21 +34,8 @@ public class BlockDeskDeviceFactory extends AbstractBlockRotatableNSEW implement
    * @param box          the device's box facing north, in sixteenths: x0, y0, z0, x1, y1, z1
    */
   public BlockDeskDeviceFactory(String registryName, double[] box) {
-    super(initRegistryName(registryName), SoundType.METAL, "pickaxe", 1, 1F, 10F, 0F, 0);
-    this.registryName = registryName;
-    this.boundingBox = new AxisAlignedBB(box[0] / 16, box[1] / 16, box[2] / 16, box[3] / 16,
-        box[4] / 16, box[5] / 16);
-    PENDING_REGISTRY_NAME.remove();
-  }
-
-  private static Material initRegistryName(String name) {
-    PENDING_REGISTRY_NAME.set(name);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING_REGISTRY_NAME.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 1F, 10F, 0F, 0);
+    this.boundingBox = RotationUtils.box16(box);
   }
 
   @Override

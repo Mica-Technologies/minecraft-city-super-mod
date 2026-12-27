@@ -23,9 +23,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockRiprap extends AbstractBlock {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -33,20 +30,8 @@ public class BlockRiprap extends AbstractBlock {
    * @param height       the layer's height, in sixteenths
    */
   public BlockRiprap(String registryName, double height) {
-    super(stash(registryName), SoundType.STONE, "pickaxe", 0, 1.5F, 10F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 0, 1.5F, 10F, 0F, 0);
     this.box = new AxisAlignedBB(0, 0, 0, 1, height / 16.0, 1);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

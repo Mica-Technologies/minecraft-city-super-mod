@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -24,9 +25,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockSchoolFixture extends AbstractBlockRotatableNSEW {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
 
   /**
@@ -36,32 +34,8 @@ public class BlockSchoolFixture extends AbstractBlockRotatableNSEW {
    * @param box          its box facing north: x0, y0, z0, x1, y1, z1 in sixteenths
    */
   public BlockSchoolFixture(String registryName, double[] box) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0);
-    this.registryName = registryName;
-    this.box = toBox(box);
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  /**
-   * A box given in sixteenths as {x0, y0, z0, x1, y1, z1}.
-   *
-   * @param b the box in sixteenths
-   *
-   * @return the box in blocks
-   */
-  protected static AxisAlignedBB toBox(double[] b) {
-    return new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0, b[4] / 16.0,
-        b[5] / 16.0);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0);
+    this.box = RotationUtils.box16(box);
   }
 
   @Override

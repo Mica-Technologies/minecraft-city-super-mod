@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -207,9 +209,10 @@ public class TileEntityBellController extends AbstractTickableTileEntity {
     }
     schedule = entries.isEmpty() ? BellSchedule.EMPTY : new BellSchedule(entries);
     links.clear();
-    int[] xyz = compound.getIntArray(KEY_LINKS);
-    for (int i = 0; i + 2 < xyz.length && links.size() < MAX_LINKS; i += 3) {
-      links.add(new BlockPos(xyz[i], xyz[i + 1], xyz[i + 2]));
+    for (BlockPos p : SerializationUtils.getPositionInts(compound, KEY_LINKS)) {
+      if (links.size() < MAX_LINKS) {
+        links.add(p);
+      }
     }
   }
 
@@ -232,14 +235,7 @@ public class TileEntityBellController extends AbstractTickableTileEntity {
       compound.setTag(KEY_SCHEDULE, list);
     }
     if (!links.isEmpty()) {
-      int[] xyz = new int[links.size() * 3];
-      for (int i = 0; i < links.size(); i++) {
-        BlockPos p = links.get(i);
-        xyz[i * 3] = p.getX();
-        xyz[i * 3 + 1] = p.getY();
-        xyz[i * 3 + 2] = p.getZ();
-      }
-      compound.setIntArray(KEY_LINKS, xyz);
+      SerializationUtils.setPositionInts(compound, KEY_LINKS, links);
     }
     return compound;
   }

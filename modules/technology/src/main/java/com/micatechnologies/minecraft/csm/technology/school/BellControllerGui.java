@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.technology.school;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
 import com.micatechnologies.minecraft.csm.technology.CsmTechnology;
 import java.io.IOException;
 import java.util.ArrayList;

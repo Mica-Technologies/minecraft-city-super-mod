@@ -38,8 +38,7 @@ public class IntercomVoicePacket implements IMessage {
   @Override
   public void toBytes(ByteBuf buf) {
     buf.writeInt(page);
-    buf.writeInt(data.length);
-    buf.writeBytes(data);
+    CsmPacketUtils.writeBytes(buf, data);
   }
 
   /** Client side: into the speakers. */

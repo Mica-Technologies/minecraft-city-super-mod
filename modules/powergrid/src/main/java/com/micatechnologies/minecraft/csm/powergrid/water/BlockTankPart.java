@@ -122,7 +122,7 @@ public class BlockTankPart extends AbstractBlock implements ICsmNoSnowAccumulati
   /** Removed some other way (an explosion, a command): the unit goes too, without a drop. */
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-    if (!world.isRemote && !TankUnits.DEMOLISHING.get()) {
+    if (!world.isRemote && !TankUnits.GUARD.isActive()) {
       BlockPos root = TankUnits.findRoot(world, pos);
       if (root != null) {
         ((ITankRoot) world.getBlockState(root).getBlock()).demolishUnit(world, root, null);
