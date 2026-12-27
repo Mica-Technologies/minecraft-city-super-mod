@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Map;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -249,6 +250,108 @@ public final class CsmDisplayListCache {
     entry.byState.put(stateKey, listId);
     liveLists.incrementAndGet();
     return listId;
+  }
+
+  /**
+   * Draws the position's list for a state if it is compiled. The usual shape of a renderer:
+   *
+   * <pre>{@code
+   * if (!LISTS.call(pos, key)) {
+   *   int list = LISTS.begin(pos, key);
+   *   drawGeometry();
+   *   LISTS.end(list);
+   * }
+   * }</pre>
+   *
+   * <p>The texture, blend, depth mask, cull and colour are set before it, every frame, and
+   * {@code drawGeometry} sets none of them. The current colour is unknown to the state manager
+   * after a replay, so this also makes the next {@code GlStateManager.color} reach GL.</p>
+   *
+   * @return whether it was drawn; if not, compile it
+   */
+  public boolean call(BlockPos pos, long stateKey) {
+    return replay(get(pos, stateKey));
+  }
+
+  /**
+   * As {@link #call}, for a list that is compiled again in place when it goes out of date: draws
+   * it, out of date or not, unless it may be compiled again now ({@link CsmCompileBudget}).
+   *
+   * @param stale whether the list no longer shows what it should
+   *
+   * @return whether it was drawn; if not, compile it, with {@link #beginTimed}
+   */
+  public boolean callOrDefer(BlockPos pos, long stateKey, boolean stale) {
+    int listId = get(pos, stateKey);
+    if (listId != NO_LIST && stale && CsmCompileBudget.mayRecompile()) {
+      return false;
+    }
+    return replay(listId);
+  }
+
+  /**
+   * Starts compiling the position's list for a state, in place of what it held. What is drawn from
+   * here to {@link #end} goes into the list and not on the screen. If the driver refuses a list
+   * nothing is started and this returns {@link #NO_LIST}: the same drawing then goes straight to
+   * the screen, so the caller has no second case to write.
+   *
+   * @return what to give {@link #end}
+   */
+  public int begin(BlockPos pos, long stateKey) {
+    return open(allocate(pos, stateKey), false);
+  }
+
+  /** As {@link #begin}, with the time taken charged to {@link CsmCompileBudget} at the end. */
+  public int beginTimed(BlockPos pos, long stateKey) {
+    return open(allocate(pos, stateKey), true);
+  }
+
+  /**
+   * Finishes what {@link #begin} started and draws it.
+   *
+   * @param listId what {@link #begin} returned, or {@link #NO_LIST} if nothing was started
+   *
+   * @return whether a list was compiled, for a caller that notes which version it holds
+   */
+  public boolean end(int listId) {
+    return close(listId);
+  }
+
+  /** Whether the list being compiled is timed, and since when. Lists are never nested. */
+  private static boolean timing;
+  private static long timedSince;
+
+  static int open(int listId, boolean timed) {
+    if (listId != NO_LIST) {
+      timing = timed;
+      if (timed) {
+        timedSince = CsmCompileBudget.begin();
+      }
+      GL11.glNewList(listId, GL11.GL_COMPILE);
+    }
+    return listId;
+  }
+
+  static boolean close(int listId) {
+    if (listId == NO_LIST) {
+      GlStateManager.resetColor();
+      return false;
+    }
+    GL11.glEndList();
+    if (timing) {
+      timing = false;
+      CsmCompileBudget.end(timedSince);
+    }
+    return replay(listId);
+  }
+
+  static boolean replay(int listId) {
+    if (listId == NO_LIST) {
+      return false;
+    }
+    GL11.glCallList(listId);
+    GlStateManager.resetColor();
+    return true;
   }
 
   /**

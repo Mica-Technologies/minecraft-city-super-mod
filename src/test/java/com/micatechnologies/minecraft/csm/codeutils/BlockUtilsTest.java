@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Unit tests for {@link BlockUtils} direction mapping methods. These test the pure
- * logic of getRelativeFacing() and getOppositeFacing() without needing a Minecraft world.
+ * logic of getRelativeFacing() without needing a Minecraft world.
  */
 class BlockUtilsTest {
 
@@ -58,25 +58,6 @@ class BlockUtilsTest {
     for (EnumFacing direction : EnumFacing.VALUES) {
       assertNotNull(BlockUtils.getRelativeFacing(base, direction),
           "getRelativeFacing(" + base + ", " + direction + ") should not return null");
-    }
-  }
-
-  @ParameterizedTest
-  @EnumSource(EnumFacing.class)
-  void oppositeFacingShouldNeverReturnNull(EnumFacing base) {
-    for (EnumFacing direction : EnumFacing.VALUES) {
-      assertNotNull(BlockUtils.getOppositeFacing(base, direction),
-          "getOppositeFacing(" + base + ", " + direction + ") should not return null");
-    }
-  }
-
-  @Test
-  void oppositeFacingNorthBaseShouldReturnOpposite() {
-    // When base is NORTH, getOppositeFacing should return direction.getOpposite()
-    for (EnumFacing direction : EnumFacing.VALUES) {
-      assertEquals(direction.getOpposite(),
-          BlockUtils.getOppositeFacing(EnumFacing.NORTH, direction),
-          "NORTH base opposite should match EnumFacing.getOpposite() for " + direction);
     }
   }
 

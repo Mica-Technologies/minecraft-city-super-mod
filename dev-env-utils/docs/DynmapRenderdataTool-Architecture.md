@@ -297,8 +297,8 @@ placeholder texture.
 `RenderLayerResolver` reads each block's `getBlockRenderLayer()` return — a direct match in the
 block's own Java file, a parent-chain walk for blocks whose layer comes from an abstract base, and a
 tab-file scan that picks up factory-instantiated blocks
-(`new BlockRotatableNSEWUDFactory("name", ..., BlockRenderLayer.X, ...)`), which have no per-block
-Java file. Mapping: `SOLID`/`null` → `OPAQUE` (the `transparency=` clause is omitted),
+(`new BlockRotatableNSEWUDFactory("name", ...)` and its siblings, by the layer in the call or in
+its `CsmBlockSettings`), which have no per-block Java file. Mapping: `SOLID`/`null` → `OPAQUE` (the `transparency=` clause is omitted),
 `CUTOUT`/`CUTOUT_MIPPED` → `TRANSPARENT`, `TRANSLUCENT` → `SEMITRANSPARENT`, undetectable →
 `TRANSPARENT` (safe fallback that keeps cutout textures visible).
 

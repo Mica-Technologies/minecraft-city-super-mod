@@ -8,11 +8,9 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,7 +18,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -88,7 +85,7 @@ public final class CsmMemStatsModels implements CsmMemStats.ModelProbe {
     }
   }
 
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
+  private final CsmModelWalk fields = new CsmModelWalk(f -> true);
   private final ReferenceOpenHashSet<Object> countedQuads = new ReferenceOpenHashSet<>();
   private final ReferenceOpenHashSet<Object> seenModels = new ReferenceOpenHashSet<>();
   private final IdentityHashMap<Object, Sig> sigCache = new IdentityHashMap<>();
@@ -407,7 +404,7 @@ public final class CsmMemStatsModels implements CsmMemStats.ModelProbe {
   }
 
   private void scanFields(Object node, Sig sig, ReferenceOpenHashSet<Object> local, int depth) {
-    for (Field f : fieldsOf(node.getClass())) {
+    for (Field f : fields.fieldsOf(node.getClass())) {
       Object value;
       try {
         value = f.get(node);
@@ -427,29 +424,6 @@ public final class CsmMemStatsModels implements CsmMemStats.ModelProbe {
         }
       }
     }
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
-          continue;
-        }
-        try {
-          f.setAccessible(true);
-          fields.add(f);
-        } catch (Throwable ignored) {
-          // Skip a field the JVM will not open.
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 
   private static void add(Sig into, Sig from) {

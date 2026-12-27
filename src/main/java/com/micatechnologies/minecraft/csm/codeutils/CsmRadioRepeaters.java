@@ -14,7 +14,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
 
@@ -67,14 +66,8 @@ public class CsmRadioRepeaters extends WorldSavedData {
   }
 
   private static CsmRadioRepeaters of(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    CsmRadioRepeaters data = (CsmRadioRepeaters) storage.getOrLoadData(CsmRadioRepeaters.class,
-        NAME);
-    if (data == null) {
-      data = new CsmRadioRepeaters(NAME);
-      storage.setData(NAME, data);
-    }
-    return data;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), CsmRadioRepeaters.class,
+        NAME, CsmRadioRepeaters::new);
   }
 
   /**

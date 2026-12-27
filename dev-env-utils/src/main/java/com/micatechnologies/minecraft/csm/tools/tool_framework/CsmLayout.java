@@ -1087,9 +1087,16 @@ public class CsmLayout
                     explicit = stringConstant( byCtor.group( 4 ), byCtor.group( 5 ) );
                 }
                 if ( explicit != null ) {
-                    String simple = qualified.substring( qualified.lastIndexOf( '.' ) + 1 );
-                    found.add( new Registration( explicit, simple, module, sources.get( simple ),
-                                                 item, false ) );
+                    String simple = sourceClassName( qualified, sources );
+                    SourceClass info = sources.get( simple );
+                    boolean set = !item && info != null && info.blockSet;
+                    found.add( new Registration( explicit, simple, module, info, item, set ) );
+                    if ( set ) {
+                        for ( String suffix : BLOCK_SET_SUFFIXES ) {
+                            found.add( new Registration( explicit + suffix, simple, module, info,
+                                                         false, false ) );
+                        }
+                    }
                 }
                 else {
                     // No-arg constructor: the class supplies its own registry name.
@@ -1111,6 +1118,29 @@ public class CsmLayout
         }
         registrations = found;
         return found;
+    }
+
+    /**
+     * The class whose source file describes a registration: the last part of the name that has
+     * one. A class nested in a factory, such as {@code BlockRotatableNSEWFactory.PoleFitted},
+     * goes by the factory.
+     *
+     * @param qualified the class name as the tab has it
+     * @param sources   the source scan
+     *
+     * @return the simple class name
+     *
+     * @since 1.3
+     */
+    private static String sourceClassName( String qualified, Map< String, SourceClass > sources )
+    {
+        String[] parts = qualified.split( "\\." );
+        for ( int i = parts.length - 1; i >= 0; i-- ) {
+            if ( sources.containsKey( parts[ i ] ) ) {
+                return parts[ i ];
+            }
+        }
+        return parts[ parts.length - 1 ];
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -64,8 +65,37 @@ public abstract class AbstractBlockRoadSurfaceRotatableNSEW extends AbstractBloc
       float resistance,
       float lightLevel,
       int lightOpacity) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
-        lightOpacity);
+    this(null, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockRoadSurfaceRotatableNSEW(@Nullable String registryName,
+      Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
   }
 
   /**
@@ -117,8 +147,6 @@ public abstract class AbstractBlockRoadSurfaceRotatableNSEW extends AbstractBloc
   @Override
   @Nonnull
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    AxisAlignedBB box = super.getBoundingBox(state, source, pos);
-    double offset = getRoadSurfaceOffset(source, pos);
-    return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
+    return settleOntoRoad(super.getBoundingBox(state, source, pos), source, pos);
   }
 }

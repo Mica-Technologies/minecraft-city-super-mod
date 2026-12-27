@@ -150,4 +150,45 @@ class SerializationUtilsTest {
   }
 
   // endregion
+
+  // region: position lists in int arrays
+
+  @Test
+  void positionLongsRoundTripInOrder() {
+    List<BlockPos> original = Arrays.asList(new BlockPos(1, 2, 3),
+        new BlockPos(-30000000, 255, 30000000), new BlockPos(1, 2, 3), new BlockPos(-1, 0, -1));
+    NBTTagCompound compound = new NBTTagCompound();
+    SerializationUtils.setPositionLongs(compound, "p", original);
+    assertEquals(original, SerializationUtils.getPositionLongs(compound, "p"));
+  }
+
+  @Test
+  void longsPutTheHighHalfFirst() {
+    NBTTagCompound compound = new NBTTagCompound();
+    SerializationUtils.setLongs(compound, "p", new long[]{0x0000000180000002L, -1L});
+    assertArrayEquals(new int[]{1, 0x80000002, -1, -1}, compound.getIntArray("p"));
+    assertArrayEquals(new long[]{0x0000000180000002L, -1L},
+        SerializationUtils.getLongs(compound, "p"));
+  }
+
+  @Test
+  void positionIntsAreXyzTriples() {
+    List<BlockPos> original = Arrays.asList(new BlockPos(1, 2, 3), new BlockPos(-4, 5, -6));
+    NBTTagCompound compound = new NBTTagCompound();
+    SerializationUtils.setPositionInts(compound, "p", original);
+    assertArrayEquals(new int[]{1, 2, 3, -4, 5, -6}, compound.getIntArray("p"));
+    assertEquals(original, SerializationUtils.getPositionInts(compound, "p"));
+  }
+
+  @Test
+  void aMissingOrCutOffListIsReadAsFarAsItGoes() {
+    NBTTagCompound compound = new NBTTagCompound();
+    assertTrue(SerializationUtils.getPositionLongs(compound, "p").isEmpty());
+    assertTrue(SerializationUtils.getPositionInts(compound, "p").isEmpty());
+    compound.setIntArray("p", new int[]{1, 2, 3, 4});
+    assertEquals(Collections.singletonList(new BlockPos(1, 2, 3)),
+        SerializationUtils.getPositionInts(compound, "p"));
+  }
+
+  // endregion
 }

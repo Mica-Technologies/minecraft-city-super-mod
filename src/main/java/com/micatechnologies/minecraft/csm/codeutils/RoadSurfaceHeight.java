@@ -201,15 +201,17 @@ public final class RoadSurfaceHeight {
    *
    * @param surface the height of the surface, as returned by {@link #surfaceFromBox}
    *
-   * @return the offset to apply, at most zero and never below {@code -}{@link #MAX_DROP}
+   * @return the offset to apply, at most zero and never below {@code -}{@link #MAX_MARKING_DROP}
    *
    * @since 1.0
    */
-  public static double offsetForSurface(double surface) {
+  static double offsetForSurface(double surface) {
     if (surface >= NO_OFFSET) {
       return 0.0;
     }
-    return Math.max(-(NO_OFFSET - surface), -MAX_DROP);
+    // A generic surface never asks for more than MAX_DROP (surfaceFromBox refuses one that
+    // would); only a marking reports a top far enough down to need the deeper limit.
+    return Math.max(-(NO_OFFSET - surface), -MAX_MARKING_DROP);
   }
 
   /**
@@ -219,18 +221,12 @@ public final class RoadSurfaceHeight {
    * @param world the block access to read from
    * @param pos   the position of the block that is settling
    *
-   * @return the offset to apply, at most zero and never below {@code -}{@link #MAX_DROP}
+   * @return the offset to apply, at most zero and never below {@code -}{@link #MAX_MARKING_DROP}
    *
    * @since 1.0
    */
   public static double offsetFor(IBlockAccess world, BlockPos pos) {
-    double surface = surfaceBelow(world, pos);
-    if (surface >= NO_OFFSET) {
-      return 0.0;
-    }
-    // A generic surface never asks for more than MAX_DROP (surfaceFromBox refuses one that
-    // would); only a marking reports a top far enough down to need the deeper limit.
-    return Math.max(-(NO_OFFSET - surface), -MAX_MARKING_DROP);
+    return offsetForSurface(surfaceBelow(world, pos));
   }
 
   /**

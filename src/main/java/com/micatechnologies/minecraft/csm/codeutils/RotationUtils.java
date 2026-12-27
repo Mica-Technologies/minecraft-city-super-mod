@@ -14,6 +14,52 @@ import net.minecraft.util.math.AxisAlignedBB;
 public class RotationUtils {
 
   /**
+   * A box given in sixteenths of a block, as a model file has it.
+   *
+   * @return the box, in blocks
+   *
+   * @since 2026.12
+   */
+  public static AxisAlignedBB box16(double x0, double y0, double z0, double x1, double y1,
+      double z1) {
+    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
+  }
+
+  /**
+   * The same from an array, as a tab line gives one: x0, y0, z0, x1, y1, z1 in sixteenths.
+   *
+   * @return the box, in blocks
+   *
+   * @since 2026.12
+   */
+  public static AxisAlignedBB box16(double[] box) {
+    return box16(box[0], box[1], box[2], box[3], box[4], box[5]);
+  }
+
+  /**
+   * The angle to turn something drawn facing north by, about the vertical axis as OpenGL has it,
+   * for it to face another way: north 0, west 90, south 180, east 270.
+   *
+   * @param facing the way to face; up and down give 0
+   *
+   * @return the angle, in degrees
+   *
+   * @since 2026.12
+   */
+  public static float getAngleFromNorth(EnumFacing facing) {
+    switch (facing) {
+      case WEST:
+        return 90F;
+      case SOUTH:
+        return 180F;
+      case EAST:
+        return 270F;
+      default:
+        return 0F;
+    }
+  }
+
+  /**
    * Rotates the specified bounding box (default/north) to align with the specified
    * {@link DirectionEight} value.
    *
@@ -40,24 +86,6 @@ public class RotationUtils {
 
       return firstBox.union(secondBox);
     }
-  }
-
-  /**
-   * Rotates the specified bounding box (default/north) to align with the specified
-   * {@link DirectionSixteen} value.
-   *
-   * @param boundingBox the bounding box to rotate (default/north)
-   * @param facing      the direction to rotate the bounding box to
-   *
-   * @return the rotated bounding box which aligns with the specified {@link DirectionSixteen} value
-   *
-   * @since 1.2
-   */
-  public static AxisAlignedBB rotateBoundingBoxByFacing(AxisAlignedBB boundingBox,
-      DirectionSixteen facing) {
-    // Map DirectionSixteen to EnumFacing, using the closest cardinal direction
-    EnumFacing enumFacing = mapDirectionSixteenToEnumFacing(facing);
-    return rotateBoundingBoxByFacing(boundingBox, enumFacing);
   }
 
   /**
@@ -138,44 +166,6 @@ public class RotationUtils {
         return EnumFacing.WEST;
       default:
         return EnumFacing.NORTH; // Default to North for any unexpected cases
-    }
-  }
-
-  /**
-   * Maps the specified {@link DirectionSixteen} value to the associated {@link EnumFacing} value.
-   *
-   * @param direction the {@link DirectionSixteen} value to map to an {@link EnumFacing} value
-   *
-   * @return the associated {@link EnumFacing} value
-   *
-   * @since 1.2
-   */
-  private static EnumFacing mapDirectionSixteenToEnumFacing(DirectionSixteen direction) {
-    switch (direction) {
-      case N:
-      case NNE:
-      case NNW:
-        return EnumFacing.NORTH;
-      case S:
-      case SSE:
-      case SSW:
-        return EnumFacing.SOUTH;
-      case E:
-      case ENE:
-      case ESE:
-        return EnumFacing.EAST;
-      case W:
-      case WNW:
-      case WSW:
-        return EnumFacing.WEST;
-      // For diagonal directions, choose the closest cardinal direction
-      case NE:
-      case SE:
-      case SW:
-      case NW:
-        return mapDirectionEightToEnumFacing(DirectionEight.valueOf(direction.name()));
-      default:
-        throw new IllegalArgumentException("Unexpected direction: " + direction);
     }
   }
 

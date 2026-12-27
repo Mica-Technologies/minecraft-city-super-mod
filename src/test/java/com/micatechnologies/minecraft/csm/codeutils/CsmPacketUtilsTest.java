@@ -3,12 +3,14 @@ package com.micatechnologies.minecraft.csm.codeutils;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -229,6 +231,54 @@ class CsmPacketUtilsTest {
     buf.writeBytes(new byte[16]);
     assertThrows(IndexOutOfBoundsException.class,
         () -> CsmPacketUtils.readBoundedCount(buf, Integer.MAX_VALUE, 2));
+  }
+
+  // endregion
+
+  // region writeBytes, enumAt, block packets
+
+  @Test
+  void writeBytesIsReadBackByReadBoundedBytes() {
+    byte[] data = {9, 8, 7};
+    ByteBuf buf = Unpooled.buffer();
+    CsmPacketUtils.writeBytes(buf, data);
+    assertArrayEquals(data, CsmPacketUtils.readBoundedBytes(buf, 3));
+    assertFalse(buf.isReadable());
+  }
+
+  private enum Action {
+    FIRST, SECOND
+  }
+
+  @Test
+  void enumAtIsNullOutOfRange() {
+    assertSame(Action.SECOND, CsmPacketUtils.enumAt(Action.values(), 1));
+    assertNull(CsmPacketUtils.enumAt(Action.values(), 2));
+    assertNull(CsmPacketUtils.enumAt(Action.values(), -1));
+  }
+
+  private static final class TestPacket extends CsmBlockActionPacket {
+
+    TestPacket() {
+    }
+
+    TestPacket(BlockPos pos, Action action) {
+      super(pos, action.ordinal());
+    }
+  }
+
+  @Test
+  void anActionPacketIsAPositionThenAnInt() {
+    BlockPos pos = new BlockPos(-12, 70, 34);
+    ByteBuf buf = Unpooled.buffer();
+    new TestPacket(pos, Action.SECOND).toBytes(buf);
+    assertEquals(12, buf.readableBytes());
+    assertEquals(pos.toLong(), buf.getLong(0));
+    assertEquals(1, buf.getInt(8));
+    TestPacket read = new TestPacket();
+    read.fromBytes(buf);
+    assertEquals(pos, read.getPos());
+    assertSame(Action.SECOND, read.getAction(Action.values()));
   }
 
   // endregion

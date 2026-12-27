@@ -409,9 +409,6 @@ public class WikiGeneratorTool {
      * Derives rotation type string from the parent class name and source contents.
      */
     private String deriveRotationType(String parentClass, String src) {
-        if (parentClass.contains("HZSixteen") || src.contains("AbstractBlockRotatableHZSixteen")) {
-            return "16 directions (horizontal)";
-        }
         if (parentClass.contains("HZEight") || src.contains("AbstractBlockRotatableHZEight")) {
             return "8 directions (horizontal)";
         }

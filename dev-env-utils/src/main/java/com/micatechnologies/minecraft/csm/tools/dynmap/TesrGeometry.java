@@ -92,14 +92,14 @@ public final class TesrGeometry {
      * {@code modellist:} pipeline via the trailing {@code R/x/y/z} token.
      */
     private static final List<double[]> PORTABLE_MESSAGE_SIGN_BOXES = Arrays.asList(
-            // Trailer (TileEntityPortableMessageSignRenderer TRAILER_*: 19.5 × 6 × 36, offset +4 in z).
+            // Trailer (AbstractTrailerSignRenderer TRAILER_*: 19.5 × 6 × 36, offset +4 in z).
             new double[]{-1.75, 4.5, -6.0, 17.75, 10.5, 30.0},
             // Lower portion of the mast (MAST_SIZE=4.5, extends to y=40.5, clamped to y=32).
             new double[]{5.75, 10.5, 5.75, 10.25, 32.0, 10.25}
     );
 
     private static final List<double[]> PORTABLE_SPEED_LIMIT_SIGN_BOXES = Arrays.asList(
-            // Same trailer as the message sign (TileEntityPortableSpeedLimitRenderer TRAILER_*).
+            // Same trailer as the message sign (AbstractTrailerSignRenderer TRAILER_*).
             new double[]{-1.75, 4.5, -6.0, 17.75, 10.5, 30.0},
             // Lower portion of the mast (MAST_HEIGHT=24, extends to y=34.5, clamped to y=32).
             new double[]{5.75, 10.5, 5.75, 10.25, 32.0, 10.25}

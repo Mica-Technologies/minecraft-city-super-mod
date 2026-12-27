@@ -96,13 +96,6 @@ public class Csm {
     FluidRegistry.enableUniversalBucket(); // Enables the required universal bucket
   }
 
-  /**
-   * The world generator for the mod.
-   *
-   * @since 2.0.0
-   */
-  public CsmWorldGenerator csmWorldGenerator = new CsmWorldGenerator();
-
   public static Logger getLogger() {
     return logger;
   }
@@ -160,12 +153,6 @@ public class Csm {
           new com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingGuiProvider());
       MinecraftForge.EVENT_BUS.register(
           new com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingPanels.Ticker());
-
-      // Register the mod's world generator
-      logger.info("Registering world generator");
-      GameRegistry.registerWorldGenerator(csmWorldGenerator,
-          CsmWorldGenerator.WORLD_GENERATION_WEIGHT);
-      logger.info("Finished registering world generator");
 
       // Register Core's network message(s). Every module registers its own packets on its
       // own channel from its pre-initialization, so a packet's discriminator depends only on

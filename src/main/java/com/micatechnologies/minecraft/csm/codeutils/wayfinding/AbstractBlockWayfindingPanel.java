@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -56,33 +57,10 @@ public abstract class AbstractBlockWayfindingPanel extends AbstractBlockRotatabl
 
   /** What the cell draws, from its tile entity and the world round the panel. */
   public static final IUnlistedProperty<WayfindingFace> FACE =
-      new IUnlistedProperty<WayfindingFace>() {
-        @Override
-        public String getName() {
-          return "face";
-        }
+      new CsmUnlistedProperty<>("face", WayfindingFace.class, face -> face.sign.getLine(0));
 
-        @Override
-        public boolean isValid(WayfindingFace value) {
-          return value != null;
-        }
-
-        @Override
-        public Class<WayfindingFace> getType() {
-          return WayfindingFace.class;
-        }
-
-        @Override
-        public String valueToString(WayfindingFace value) {
-          return value.sign.getLine(0);
-        }
-      };
-
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   private static final AxisAlignedBB DEFAULT_BOX =
       new AxisAlignedBB(0, 0, 6 / 16.0, 1, 1, 10 / 16.0);
-
-  private final String registryName;
 
   /**
    * Constructs a panel block.
@@ -90,19 +68,7 @@ public abstract class AbstractBlockWayfindingPanel extends AbstractBlockRotatabl
    * @param registryName its registry name
    */
   protected AbstractBlockWayfindingPanel(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0F, 0);
   }
 
   /** The presets the editor's preset button steps through, this block's own first. */

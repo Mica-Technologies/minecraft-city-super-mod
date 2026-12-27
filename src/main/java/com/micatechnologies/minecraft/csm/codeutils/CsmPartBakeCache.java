@@ -197,28 +197,28 @@ public final class CsmPartBakeCache {
   private void hookVanilla() {
     try {
       Class<?> keyClass = Class.forName(LOADER + "$BakedModelCacheKey");
-      keyModel = open(keyClass, "model");
-      keyState = open(keyClass, "state");
-      keyFormat = open(keyClass, "format");
-      keyGetter = open(keyClass, "bakedTextureGetter");
+      keyModel = CsmModelWalk.open(keyClass, "model");
+      keyState = CsmModelWalk.open(keyClass, "state");
+      keyFormat = CsmModelWalk.open(keyClass, "format");
+      keyGetter = CsmModelWalk.open(keyClass, "bakedTextureGetter");
       wrapperClass = Class.forName(LOADER + "$VanillaModelWrapper");
-      wrapperLocation = open(wrapperClass, "location");
-      wrapperModel = open(wrapperClass, "model");
-      wrapperUvlock = open(wrapperClass, "uvlock");
-      wrapperAnimation = open(wrapperClass, "animation");
-      animationJoints = open(
+      wrapperLocation = CsmModelWalk.open(wrapperClass, "location");
+      wrapperModel = CsmModelWalk.open(wrapperClass, "model");
+      wrapperUvlock = CsmModelWalk.open(wrapperClass, "uvlock");
+      wrapperAnimation = CsmModelWalk.open(wrapperClass, "animation");
+      animationJoints = CsmModelWalk.open(
           Class.forName("net.minecraftforge.client.model.animation.ModelBlockAnimation"),
           "joints");
-      compositionFirst = open(ModelStateComposition.class, "first");
-      compositionSecond = open(ModelStateComposition.class, "second");
-      multiStates = open(MultiModelState.class, "states");
+      compositionFirst = CsmModelWalk.open(ModelStateComposition.class, "first");
+      compositionSecond = CsmModelWalk.open(ModelStateComposition.class, "second");
+      multiStates = CsmModelWalk.open(MultiModelState.class, "states");
       partStateClass = Class.forName("net.minecraftforge.client.model.MultiModelState$PartState");
-      partStateState = open(partStateClass, "state");
-      simpleMap = open(SimpleModelState.class, "map");
+      partStateState = CsmModelWalk.open(partStateClass, "state");
+      simpleMap = CsmModelWalk.open(SimpleModelState.class, "map");
 
       Class<?> vanillaLoader = Class.forName(LOADER + "$VanillaLoader");
       Object loader = vanillaLoader.getEnumConstants()[0];
-      Field cacheField = open(vanillaLoader, "modelCache");
+      Field cacheField = CsmModelWalk.open(vanillaLoader, "modelCache");
       LoadingCache<Object, IBakedModel> forge =
           (LoadingCache<Object, IBakedModel>) cacheField.get(loader);
       if (!(forge instanceof Forwarding)) {
@@ -231,13 +231,13 @@ public final class CsmPartBakeCache {
   }
 
   private void objFields() throws ReflectiveOperationException {
-    objLocation = open(OBJModel.class, "modelLocation");
-    objCustomData = open(OBJModel.class, "customData");
-    objMaterials = open(OBJModel.MaterialLibrary.class, "materials");
+    objLocation = CsmModelWalk.open(OBJModel.class, "modelLocation");
+    objCustomData = CsmModelWalk.open(OBJModel.class, "customData");
+    objMaterials = CsmModelWalk.open(OBJModel.MaterialLibrary.class, "materials");
     Class<?> custom = Class.forName("net.minecraftforge.client.model.obj.OBJModel$CustomData");
-    customAmbient = open(custom, "ambientOcclusion");
-    customGui3d = open(custom, "gui3d");
-    customFlipV = open(custom, "flipV");
+    customAmbient = CsmModelWalk.open(custom, "ambientOcclusion");
+    customGui3d = CsmModelWalk.open(custom, "gui3d");
+    customFlipV = CsmModelWalk.open(custom, "flipV");
   }
 
   static Field objLocationField() {
@@ -499,12 +499,6 @@ public final class CsmPartBakeCache {
       return k;
     }
     return false;
-  }
-
-  private static Field open(Class<?> type, String name) throws NoSuchFieldException {
-    Field f = type.getDeclaredField(name);
-    f.setAccessible(true);
-    return f;
   }
 
   /** Forge's vanilla-wrapper bake cache, with this cache in front of it for CSM's parts. */

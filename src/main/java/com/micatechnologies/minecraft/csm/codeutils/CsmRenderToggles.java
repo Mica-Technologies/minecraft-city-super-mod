@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Runtime switches for individual render passes, used to measure where frame time goes and to A/B
@@ -232,6 +234,78 @@ public final class CsmRenderToggles {
    */
   public static boolean signalLayoutPerFrame = false;
 
+  /** One toggle's field, reached by the name {@code /csm renderpass} knows it by. */
+  private static final class Toggle {
+
+    private final BooleanSupplier get;
+    private final Consumer<Boolean> set;
+
+    private Toggle(BooleanSupplier get, Consumer<Boolean> set) {
+      this.get = get;
+      this.set = set;
+    }
+  }
+
+  /** Every toggle by name, in the order they are listed. A new field above needs a line here. */
+  private static final Map<String, Toggle> TOGGLES = new LinkedHashMap<>();
+
+  static {
+    toggle("signalBulbs", () -> skipSignalBulbs, v -> skipSignalBulbs = v);
+    toggle("signalVisorInteriors", () -> skipSignalVisorInteriors,
+        v -> skipSignalVisorInteriors = v);
+    toggle("signalMount", () -> skipSignalMount, v -> skipSignalMount = v);
+    toggle("signalBody", () -> skipSignalBody, v -> skipSignalBody = v);
+    toggle("signalVisibilityWash", () -> skipSignalVisibilityWash,
+        v -> skipSignalVisibilityWash = v);
+    toggle("signalVisibilityMask", () -> skipSignalVisibilityMask,
+        v -> skipSignalVisibilityMask = v);
+    toggle("signalIncandescentFade", () -> skipSignalIncandescentFade,
+        v -> skipSignalIncandescentFade = v);
+    toggle("visorInteriorsPerFrame", () -> visorInteriorsPerFrame, v -> visorInteriorsPerFrame = v);
+    toggle("bulbsPerFrame", () -> bulbsPerFrame, v -> bulbsPerFrame = v);
+    toggle("crosswalkArms", () -> skipCrosswalkArms, v -> skipCrosswalkArms = v);
+    toggle("crosswalkCountdown", () -> skipCrosswalkCountdown, v -> skipCrosswalkCountdown = v);
+    toggle("crosswalkFace", () -> skipCrosswalkFace, v -> skipCrosswalkFace = v);
+    toggle("guideSign", () -> skipGuideSign, v -> skipGuideSign = v);
+    toggle("streetSign", () -> skipStreetSign, v -> skipStreetSign = v);
+    toggle("guideSignForceFarLod", () -> guideSignForceFarLod, v -> guideSignForceFarLod = v);
+    toggle("streetSignForceFarLod", () -> streetSignForceFarLod, v -> streetSignForceFarLod = v);
+    toggle("guideSignPost", () -> skipGuideSignPost, v -> skipGuideSignPost = v);
+    toggle("guideSignLighting", () -> skipGuideSignLighting, v -> skipGuideSignLighting = v);
+    toggle("streetSignStructurePerFrame", () -> streetSignStructurePerFrame,
+        v -> streetSignStructurePerFrame = v);
+    toggle("guideSignBackgroundPerFrame", () -> guideSignBackgroundPerFrame,
+        v -> guideSignBackgroundPerFrame = v);
+    toggle("crosswalkFacePerFrame", () -> crosswalkFacePerFrame, v -> crosswalkFacePerFrame = v);
+    toggle("crosswalkCountdownPerFrame", () -> crosswalkCountdownPerFrame,
+        v -> crosswalkCountdownPerFrame = v);
+    toggle("spanWireCable", () -> skipSpanWireCable, v -> skipSpanWireCable = v);
+    toggle("spanWireCablePerFrame", () -> spanWireCablePerFrame, v -> spanWireCablePerFrame = v);
+    toggle("bridgeCable", () -> skipBridgeCable, v -> skipBridgeCable = v);
+    toggle("bridgeCablePerFrame", () -> bridgeCablePerFrame, v -> bridgeCablePerFrame = v);
+    toggle("ziplineCablePerFrame", () -> ziplineCablePerFrame, v -> ziplineCablePerFrame = v);
+    toggle("venueScoreboardPerFrame", () -> venueScoreboardPerFrame,
+        v -> venueScoreboardPerFrame = v);
+    toggle("lightupAirModel", () -> lightupAirModel, v -> lightupAirModel = v);
+    toggle("lightSwitchAtOnce", () -> lightSwitchAtOnce, v -> lightSwitchAtOnce = v);
+    toggle("strobeRoomFlash", () -> skipStrobeRoomFlash, v -> skipStrobeRoomFlash = v);
+    toggle("strobeRoomFlashHold", () -> strobeRoomFlashHold, v -> strobeRoomFlashHold = v);
+    toggle("venueScoreboard", () -> skipVenueScoreboard, v -> skipVenueScoreboard = v);
+    toggle("venueRibbonText", () -> skipVenueRibbonText, v -> skipVenueRibbonText = v);
+    toggle("venueBanners", () -> skipVenueBanners, v -> skipVenueBanners = v);
+    toggle("venueMarquee", () -> skipVenueMarquee, v -> skipVenueMarquee = v);
+    toggle("venueBallpark", () -> skipVenueBallpark, v -> skipVenueBallpark = v);
+    toggle("venueField", () -> skipVenueField, v -> skipVenueField = v);
+    toggle("venueBowling", () -> skipVenueBowling, v -> skipVenueBowling = v);
+    toggle("venueCourts", () -> skipVenueCourts, v -> skipVenueCourts = v);
+    toggle("sharedBakesPerFrame", () -> sharedBakesPerFrame, v -> sharedBakesPerFrame = v);
+    toggle("signalLayoutPerFrame", () -> signalLayoutPerFrame, v -> signalLayoutPerFrame = v);
+  }
+
+  private static void toggle(String name, BooleanSupplier get, Consumer<Boolean> set) {
+    TOGGLES.put(name, new Toggle(get, set));
+  }
+
   private CsmRenderToggles() {
   }
 
@@ -242,48 +316,7 @@ public final class CsmRenderToggles {
    */
   public static Map<String, Boolean> snapshot() {
     Map<String, Boolean> values = new LinkedHashMap<>();
-    values.put("signalBulbs", skipSignalBulbs);
-    values.put("signalVisorInteriors", skipSignalVisorInteriors);
-    values.put("signalMount", skipSignalMount);
-    values.put("signalBody", skipSignalBody);
-    values.put("signalVisibilityWash", skipSignalVisibilityWash);
-    values.put("signalVisibilityMask", skipSignalVisibilityMask);
-    values.put("signalIncandescentFade", skipSignalIncandescentFade);
-    values.put("visorInteriorsPerFrame", visorInteriorsPerFrame);
-    values.put("bulbsPerFrame", bulbsPerFrame);
-    values.put("crosswalkArms", skipCrosswalkArms);
-    values.put("crosswalkCountdown", skipCrosswalkCountdown);
-    values.put("crosswalkFace", skipCrosswalkFace);
-    values.put("guideSign", skipGuideSign);
-    values.put("streetSign", skipStreetSign);
-    values.put("guideSignForceFarLod", guideSignForceFarLod);
-    values.put("streetSignForceFarLod", streetSignForceFarLod);
-    values.put("guideSignPost", skipGuideSignPost);
-    values.put("guideSignLighting", skipGuideSignLighting);
-    values.put("streetSignStructurePerFrame", streetSignStructurePerFrame);
-    values.put("guideSignBackgroundPerFrame", guideSignBackgroundPerFrame);
-    values.put("crosswalkFacePerFrame", crosswalkFacePerFrame);
-    values.put("crosswalkCountdownPerFrame", crosswalkCountdownPerFrame);
-    values.put("spanWireCable", skipSpanWireCable);
-    values.put("spanWireCablePerFrame", spanWireCablePerFrame);
-    values.put("bridgeCable", skipBridgeCable);
-    values.put("bridgeCablePerFrame", bridgeCablePerFrame);
-    values.put("ziplineCablePerFrame", ziplineCablePerFrame);
-    values.put("venueScoreboardPerFrame", venueScoreboardPerFrame);
-    values.put("lightupAirModel", lightupAirModel);
-    values.put("lightSwitchAtOnce", lightSwitchAtOnce);
-    values.put("strobeRoomFlash", skipStrobeRoomFlash);
-    values.put("strobeRoomFlashHold", strobeRoomFlashHold);
-    values.put("venueScoreboard", skipVenueScoreboard);
-    values.put("venueRibbonText", skipVenueRibbonText);
-    values.put("venueBanners", skipVenueBanners);
-    values.put("venueMarquee", skipVenueMarquee);
-    values.put("venueBallpark", skipVenueBallpark);
-    values.put("venueField", skipVenueField);
-    values.put("venueBowling", skipVenueBowling);
-    values.put("venueCourts", skipVenueCourts);
-    values.put("sharedBakesPerFrame", sharedBakesPerFrame);
-    values.put("signalLayoutPerFrame", signalLayoutPerFrame);
+    TOGGLES.forEach((name, toggle) -> values.put(name, toggle.get.getAsBoolean()));
     return values;
   }
 
@@ -296,140 +329,18 @@ public final class CsmRenderToggles {
    * @return true if the name matched a toggle
    */
   public static boolean set(String name, boolean skipped) {
-    if ("signalBulbs".equalsIgnoreCase(name)) {
-      skipSignalBulbs = skipped;
-    } else if ("signalVisorInteriors".equalsIgnoreCase(name)) {
-      skipSignalVisorInteriors = skipped;
-    } else if ("signalMount".equalsIgnoreCase(name)) {
-      skipSignalMount = skipped;
-    } else if ("signalBody".equalsIgnoreCase(name)) {
-      skipSignalBody = skipped;
-    } else if ("signalVisibilityWash".equalsIgnoreCase(name)) {
-      skipSignalVisibilityWash = skipped;
-    } else if ("signalVisibilityMask".equalsIgnoreCase(name)) {
-      skipSignalVisibilityMask = skipped;
-    } else if ("signalIncandescentFade".equalsIgnoreCase(name)) {
-      skipSignalIncandescentFade = skipped;
-    } else if ("visorInteriorsPerFrame".equalsIgnoreCase(name)) {
-      visorInteriorsPerFrame = skipped;
-    } else if ("bulbsPerFrame".equalsIgnoreCase(name)) {
-      bulbsPerFrame = skipped;
-    } else if ("crosswalkArms".equalsIgnoreCase(name)) {
-      skipCrosswalkArms = skipped;
-    } else if ("crosswalkCountdown".equalsIgnoreCase(name)) {
-      skipCrosswalkCountdown = skipped;
-    } else if ("crosswalkFace".equalsIgnoreCase(name)) {
-      skipCrosswalkFace = skipped;
-    } else if ("guideSign".equalsIgnoreCase(name)) {
-      skipGuideSign = skipped;
-    } else if ("streetSign".equalsIgnoreCase(name)) {
-      skipStreetSign = skipped;
-    } else if ("guideSignForceFarLod".equalsIgnoreCase(name)) {
-      guideSignForceFarLod = skipped;
-    } else if ("streetSignForceFarLod".equalsIgnoreCase(name)) {
-      streetSignForceFarLod = skipped;
-    } else if ("guideSignPost".equalsIgnoreCase(name)) {
-      skipGuideSignPost = skipped;
-    } else if ("guideSignLighting".equalsIgnoreCase(name)) {
-      skipGuideSignLighting = skipped;
-    } else if ("streetSignStructurePerFrame".equalsIgnoreCase(name)) {
-      streetSignStructurePerFrame = skipped;
-    } else if ("guideSignBackgroundPerFrame".equalsIgnoreCase(name)) {
-      guideSignBackgroundPerFrame = skipped;
-    } else if ("crosswalkFacePerFrame".equalsIgnoreCase(name)) {
-      crosswalkFacePerFrame = skipped;
-    } else if ("crosswalkCountdownPerFrame".equalsIgnoreCase(name)) {
-      crosswalkCountdownPerFrame = skipped;
-    } else if ("spanWireCable".equalsIgnoreCase(name)) {
-      skipSpanWireCable = skipped;
-    } else if ("spanWireCablePerFrame".equalsIgnoreCase(name)) {
-      spanWireCablePerFrame = skipped;
-    } else if ("bridgeCable".equalsIgnoreCase(name)) {
-      skipBridgeCable = skipped;
-    } else if ("bridgeCablePerFrame".equalsIgnoreCase(name)) {
-      bridgeCablePerFrame = skipped;
-    } else if ("ziplineCablePerFrame".equalsIgnoreCase(name)) {
-      ziplineCablePerFrame = skipped;
-    } else if ("venueScoreboardPerFrame".equalsIgnoreCase(name)) {
-      venueScoreboardPerFrame = skipped;
-    } else if ("lightupAirModel".equalsIgnoreCase(name)) {
-      lightupAirModel = skipped;
-    } else if ("lightSwitchAtOnce".equalsIgnoreCase(name)) {
-      lightSwitchAtOnce = skipped;
-    } else if ("strobeRoomFlash".equalsIgnoreCase(name)) {
-      skipStrobeRoomFlash = skipped;
-    } else if ("strobeRoomFlashHold".equalsIgnoreCase(name)) {
-      strobeRoomFlashHold = skipped;
-    } else if ("venueScoreboard".equalsIgnoreCase(name)) {
-      skipVenueScoreboard = skipped;
-    } else if ("venueRibbonText".equalsIgnoreCase(name)) {
-      skipVenueRibbonText = skipped;
-    } else if ("venueBanners".equalsIgnoreCase(name)) {
-      skipVenueBanners = skipped;
-    } else if ("venueMarquee".equalsIgnoreCase(name)) {
-      skipVenueMarquee = skipped;
-    } else if ("venueBallpark".equalsIgnoreCase(name)) {
-      skipVenueBallpark = skipped;
-    } else if ("venueField".equalsIgnoreCase(name)) {
-      skipVenueField = skipped;
-    } else if ("venueBowling".equalsIgnoreCase(name)) {
-      skipVenueBowling = skipped;
-    } else if ("venueCourts".equalsIgnoreCase(name)) {
-      skipVenueCourts = skipped;
-    } else if ("sharedBakesPerFrame".equalsIgnoreCase(name)) {
-      sharedBakesPerFrame = skipped;
-    } else if ("signalLayoutPerFrame".equalsIgnoreCase(name)) {
-      signalLayoutPerFrame = skipped;
-    } else {
-      return false;
+    for (Map.Entry<String, Toggle> entry : TOGGLES.entrySet()) {
+      if (entry.getKey().equalsIgnoreCase(name)) {
+        entry.getValue().set.accept(skipped);
+        return true;
+      }
     }
-    return true;
+    return false;
   }
 
   /** Restores every toggle to its shipping value. */
   public static void reset() {
-    skipSignalBulbs = false;
-    skipSignalVisorInteriors = false;
-    skipSignalMount = false;
-    skipSignalBody = false;
-    skipSignalVisibilityWash = false;
-    skipSignalVisibilityMask = false;
-    skipSignalIncandescentFade = false;
-    visorInteriorsPerFrame = false;
-    bulbsPerFrame = false;
-    skipCrosswalkArms = false;
-    skipCrosswalkCountdown = false;
-    skipCrosswalkFace = false;
-    skipGuideSign = false;
-    skipStreetSign = false;
-    guideSignForceFarLod = false;
-    streetSignForceFarLod = false;
-    skipGuideSignPost = false;
-    skipGuideSignLighting = false;
-    streetSignStructurePerFrame = false;
-    guideSignBackgroundPerFrame = false;
-    crosswalkFacePerFrame = false;
-    crosswalkCountdownPerFrame = false;
-    skipSpanWireCable = false;
-    spanWireCablePerFrame = false;
-    skipBridgeCable = false;
-    bridgeCablePerFrame = false;
-    ziplineCablePerFrame = false;
-    venueScoreboardPerFrame = false;
-    lightupAirModel = false;
-    lightSwitchAtOnce = false;
-    skipStrobeRoomFlash = false;
-    strobeRoomFlashHold = false;
-    skipVenueScoreboard = false;
-    skipVenueRibbonText = false;
-    skipVenueBanners = false;
-    skipVenueMarquee = false;
-    skipVenueBallpark = false;
-    skipVenueField = false;
-    skipVenueBowling = false;
-    skipVenueCourts = false;
-    sharedBakesPerFrame = false;
-    signalLayoutPerFrame = false;
+    TOGGLES.values().forEach(toggle -> toggle.set.accept(false));
   }
 
   /**

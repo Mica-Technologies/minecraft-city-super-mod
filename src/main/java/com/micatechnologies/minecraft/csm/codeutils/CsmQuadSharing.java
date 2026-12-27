@@ -8,7 +8,6 @@ import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -262,7 +261,7 @@ public final class CsmQuadSharing {
     }
   }
 
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
+  private final CsmModelWalk fields = new CsmModelWalk(f -> f.getType() != String.class);
   private final Map<Class<?>, Boolean> modelHelpers = new HashMap<>();
   private Field itemQuadsField;
   private Field guiModelField;
@@ -346,7 +345,7 @@ public final class CsmQuadSharing {
     } finally {
       canonical = null;
       visited = null;
-      fieldCache.clear();
+      fields.clear();
       modelHelpers.clear();
     }
   }
@@ -400,7 +399,7 @@ public final class CsmQuadSharing {
     } finally {
       canonical = null;
       visited = null;
-      fieldCache.clear();
+      fields.clear();
       modelHelpers.clear();
     }
   }
@@ -484,7 +483,7 @@ public final class CsmQuadSharing {
     }
     // A wrapper or container (Forge's perspective wrapper, MultiModel.Baked, weighted and
     // multipart models): look for the models it holds.
-    for (Field f : fieldsOf(type)) {
+    for (Field f : fields.fieldsOf(type)) {
       Object value;
       try {
         value = f.get(model);
@@ -521,7 +520,7 @@ public final class CsmQuadSharing {
       visitValue(((Pair<?, ?>) value).getRight(), depth + 1);
     } else if (isModelHelper(value.getClass())) {
       // WeightedBakedModel's entries: a helper class that belongs to a model class.
-      for (Field f : fieldsOf(value.getClass())) {
+      for (Field f : fields.fieldsOf(value.getClass())) {
         try {
           visitValue(f.get(value), depth + 1);
         } catch (Throwable ignored) {
@@ -670,29 +669,5 @@ public final class CsmQuadSharing {
     if (ownModels) {
       list.trimToSize();
     }
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()
-            || f.getType() == String.class) {
-          continue;
-        }
-        try {
-          f.setAccessible(true);
-          fields.add(f);
-        } catch (Throwable ignored) {
-          // A field the JVM will not open holds nothing this pass needs.
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 }

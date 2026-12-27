@@ -76,19 +76,28 @@ class RotationUtilsTest {
   }
 
   @Test
-  void rotateByDirectionSixteenShouldNotReturnNull() {
-    for (DirectionSixteen dir : DirectionSixteen.values()) {
-      AxisAlignedBB result = RotationUtils.rotateBoundingBoxByFacing(TEST_BB, dir);
-      assertNotNull(result, "Rotation by " + dir + " should not return null");
-    }
-  }
-
-  @Test
   void rotateNorthThenSouthShouldReturnOriginal() {
     // Rotating by SOUTH twice should return to original (SOUTH is 180-degree rotation)
     AxisAlignedBB first = RotationUtils.rotateBoundingBoxByFacing(TEST_BB, EnumFacing.SOUTH);
     AxisAlignedBB second = RotationUtils.rotateBoundingBoxByFacing(first, EnumFacing.SOUTH);
     assertBBEquals(TEST_BB, second);
+  }
+
+  @Test
+  void box16IsInSixteenths() {
+    assertBBEquals(new AxisAlignedBB(0.125, 0, 0.5, 1, 1.5, 0.75),
+        RotationUtils.box16(2, 0, 8, 16, 24, 12));
+    assertEquals(RotationUtils.box16(2, 0, 8, 16, 24, 12),
+        RotationUtils.box16(new double[]{2, 0, 8, 16, 24, 12}));
+  }
+
+  @Test
+  void anglesGoTheWayBoxesTurn() {
+    assertEquals(0F, RotationUtils.getAngleFromNorth(EnumFacing.NORTH));
+    assertEquals(90F, RotationUtils.getAngleFromNorth(EnumFacing.WEST));
+    assertEquals(180F, RotationUtils.getAngleFromNorth(EnumFacing.SOUTH));
+    assertEquals(270F, RotationUtils.getAngleFromNorth(EnumFacing.EAST));
+    assertEquals(0F, RotationUtils.getAngleFromNorth(EnumFacing.UP));
   }
 
   private static void assertBBEquals(AxisAlignedBB expected, AxisAlignedBB actual) {

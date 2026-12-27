@@ -127,6 +127,26 @@ public final class CsmSharedDisplayLists {
     return listId;
   }
 
+  /**
+   * Draws an appearance's list if it is compiled; see {@link CsmDisplayListCache#call} for the
+   * shape and the rules.
+   *
+   * @return whether it was drawn; if not, compile it
+   */
+  public boolean call(long key) {
+    return CsmDisplayListCache.replay(get(key));
+  }
+
+  /** Starts compiling an appearance's list; see {@link CsmDisplayListCache#begin}. */
+  public int begin(long key) {
+    return CsmDisplayListCache.open(allocate(key), false);
+  }
+
+  /** Finishes what {@link #begin} started and draws it; see {@link CsmDisplayListCache#end}. */
+  public boolean end(int listId) {
+    return CsmDisplayListCache.close(listId);
+  }
+
   /** Releases every list this store holds. */
   public void clear() {
     for (SharedList list : lists.values()) {

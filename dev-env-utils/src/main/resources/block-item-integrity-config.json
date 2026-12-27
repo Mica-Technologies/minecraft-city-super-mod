@@ -21,10 +21,6 @@
     "codeutils/AbstractBlockTrafficPole.java",
     "codeutils/AbstractBlockTrafficPoleDiagonal.java",
     "lighting/AbstractBrightLightPoleColored.java",
-    "trafficsignals/AbstractBlockControllableCrosswalkSignal.java",
-    "trafficsignals/logic/AbstractBlockTrafficSignalAPSCampbell.java",
-    "trafficsignals/logic/AbstractBlockTrafficSignalAPSPolara.java",
-    "codeutils/AbstractBlockRotatableHZSixteen.java",
     "trafficsignals/logic/AbstractBlockControllableSignalHead.java",
     "trafficaccessories/AbstractBlockSignalBackplate.java",
     "trafficaccessories/AbstractBlockSignalBackplateFitted.java"

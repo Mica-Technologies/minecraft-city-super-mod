@@ -4,6 +4,7 @@ import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -41,6 +42,22 @@ public abstract class AbstractBlockTrafficPoleDiagonal extends AbstractBlockTraf
    * @since 1.0
    */
   public static final PropertyBool MOUNT_SOUTH = PropertyBool.create("mountsouth");
+
+  /** Constructs a pole whose class overrides {@link #getBlockRegistryName()}. */
+  public AbstractBlockTrafficPoleDiagonal() {
+    super();
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName the registry name
+   *
+   * @since 2026.12
+   */
+  protected AbstractBlockTrafficPoleDiagonal(String registryName) {
+    super(registryName, Material.ROCK);
+  }
 
   /**
    * Creates a new {@link BlockStateContainer} for the block with the required property for

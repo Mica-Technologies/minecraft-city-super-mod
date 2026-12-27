@@ -25,60 +25,9 @@ public class CsmConfig {
   private static final String CATEGORY_GENERAL = "general";
 
   /**
-   * The category for wiki configuration options.
-   *
-   * @since 1.0
-   */
-  private static final String CATEGORY_WIKI = "wiki";
-
-  /**
    * The category for traffic pole configuration options.
    */
   private static final String CATEGORY_TRAFFIC_POLES = "trafficPoles";
-
-  /**
-   * The configuration field name for the generateWikiFiles option.
-   *
-   * @since 1.0
-   */
-  private static final String FIELD_KEY_GENERATE_WIKI_FILES = "generateWikiFiles";
-
-  /**
-   * The configuration field name for the wikiFilesFolder option.
-   *
-   * @since 1.0
-   */
-  private static final String FIELD_KEY_WIKI_FILES_FOLDER = "wikiFilesFolder";
-
-  /**
-   * The configuration field comment for the generateWikiFiles option.
-   *
-   * @since 1.0
-   */
-  private static final String FIELD_DESCRIPTION_GENERATE_WIKI_FILES =
-      "Set to true to enable generating wiki files for the mod.";
-
-  /**
-   * The configuration field comment for the wikiFilesFolder option.
-   *
-   * @since 1.0
-   */
-  private static final String FIELD_DESCRIPTION_WIKI_FILES_FOLDER =
-      "The folder to generate wiki files in (relative to Minecraft install).";
-
-  /**
-   * The configuration field default value for the generateWikiFiles option.
-   *
-   * @since 1.0
-   */
-  private static final boolean FIELD_DEFAULT_GENERATE_WIKI_FILES = false;
-
-  /**
-   * The configuration field default value for the wikiFilesFolder option.
-   *
-   * @since 1.0
-   */
-  private static final String FIELD_DEFAULT_WIKI_FILES_FOLDER = "csmWiki";
 
   private static final String FIELD_KEY_ENABLE_STROBE_EFFECT = "enableStrobeEffect";
   private static final String FIELD_DESCRIPTION_ENABLE_STROBE_EFFECT =
@@ -367,20 +316,6 @@ public class CsmConfig {
   private static int arrowBoardSpeedPercent;
 
   /**
-   * The configuration field value for the generateWikiFiles option.
-   *
-   * @since 1.0
-   */
-  private static boolean generateWikiFiles;
-
-  /**
-   * The configuration field value for the wikiFilesFolder option.
-   *
-   * @since 1.0
-   */
-  private static String wikiFilesFolder;
-
-  /**
    * Parsed, immutable set of registry IDs that traffic poles should skip when evaluating
    * adjacency. Rebuilt on every load/reload and every runtime add/remove, so the field reference
    * is what changes (replace-by-reference), not the set itself — safe to read concurrently without
@@ -489,10 +424,6 @@ public class CsmConfig {
         FIELD_DESCRIPTION_ENABLE_THERMOSTAT_DISPLAY);
     animateDoors = config.getBoolean(FIELD_KEY_ANIMATE_DOORS, CATEGORY_GENERAL,
         FIELD_DEFAULT_ANIMATE_DOORS, FIELD_DESCRIPTION_ANIMATE_DOORS);
-    generateWikiFiles = config.getBoolean(FIELD_KEY_GENERATE_WIKI_FILES, CATEGORY_WIKI,
-        FIELD_DEFAULT_GENERATE_WIKI_FILES, FIELD_DESCRIPTION_GENERATE_WIKI_FILES);
-    wikiFilesFolder = config.getString(FIELD_KEY_WIKI_FILES_FOLDER, CATEGORY_WIKI,
-        FIELD_DEFAULT_WIKI_FILES_FOLDER, FIELD_DESCRIPTION_WIKI_FILES_FOLDER);
 
     arrowBoardSpeedPercent = config.getInt(FIELD_KEY_ARROW_BOARD_SPEED_PERCENT, CATEGORY_GENERAL,
         FIELD_DEFAULT_ARROW_BOARD_SPEED_PERCENT, FIELD_MIN_ARROW_BOARD_SPEED_PERCENT,
@@ -806,13 +737,8 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getChainsawBrushPiles() {
-    String v = chainsawBrushPiles == null ? "" : chainsawBrushPiles.trim().toUpperCase(Locale.ROOT);
-    for (String allowed : FIELD_VALUES_CHAINSAW_BRUSH_PILES) {
-      if (allowed.equals(v)) {
-        return v;
-      }
-    }
-    return FIELD_DEFAULT_CHAINSAW_BRUSH_PILES;
+    return allowedWord(chainsawBrushPiles, FIELD_VALUES_CHAINSAW_BRUSH_PILES,
+        FIELD_DEFAULT_CHAINSAW_BRUSH_PILES);
   }
 
   /**
@@ -896,13 +822,8 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getHvacLightweightMode() {
-    String v = hvacLightweightMode == null ? "" : hvacLightweightMode.trim().toUpperCase(Locale.ROOT);
-    for (String allowed : FIELD_VALUES_HVAC_LIGHTWEIGHT_MODE) {
-      if (allowed.equals(v)) {
-        return v;
-      }
-    }
-    return FIELD_DEFAULT_HVAC_LIGHTWEIGHT_MODE;
+    return allowedWord(hvacLightweightMode, FIELD_VALUES_HVAC_LIGHTWEIGHT_MODE,
+        FIELD_DEFAULT_HVAC_LIGHTWEIGHT_MODE);
   }
 
   /**
@@ -1005,13 +926,8 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getPerformanceModeName() {
-    String v = performanceMode == null ? "" : performanceMode.trim().toUpperCase(Locale.ROOT);
-    for (String allowed : FIELD_VALUES_PERFORMANCE_MODE) {
-      if (allowed.equals(v)) {
-        return v;
-      }
-    }
-    return FIELD_DEFAULT_PERFORMANCE_MODE;
+    return allowedWord(performanceMode, FIELD_VALUES_PERFORMANCE_MODE,
+        FIELD_DEFAULT_PERFORMANCE_MODE);
   }
 
   /**
@@ -1027,19 +943,32 @@ public class CsmConfig {
     if (config == null || mode == null) {
       return false;
     }
-    String upper = mode.trim().toUpperCase(Locale.ROOT);
-    for (String allowed : FIELD_VALUES_PERFORMANCE_MODE) {
-      if (allowed.equals(upper)) {
-        config.get(CATEGORY_PERFORMANCE, FIELD_KEY_PERFORMANCE_MODE,
-            FIELD_DEFAULT_PERFORMANCE_MODE, FIELD_DESCRIPTION_PERFORMANCE_MODE,
-            FIELD_VALUES_PERFORMANCE_MODE).set(upper);
-        performanceMode = upper;
-        configVersion++;
-        config.save();
-        return true;
+    String allowed = allowedWord(mode, FIELD_VALUES_PERFORMANCE_MODE, null);
+    if (allowed == null) {
+      return false;
+    }
+    config.get(CATEGORY_PERFORMANCE, FIELD_KEY_PERFORMANCE_MODE, FIELD_DEFAULT_PERFORMANCE_MODE,
+        FIELD_DESCRIPTION_PERFORMANCE_MODE, FIELD_VALUES_PERFORMANCE_MODE).set(allowed);
+    performanceMode = allowed;
+    configVersion++;
+    config.save();
+    return true;
+  }
+
+  /**
+   * The one of an option's allowed words that a configured value names, whatever its case and the
+   * spaces round it, or {@code otherwise} if it names none.
+   */
+  private static String allowedWord(String value, String[] allowedWords, String otherwise) {
+    if (value != null) {
+      String word = value.trim().toUpperCase(Locale.ROOT);
+      for (String allowed : allowedWords) {
+        if (allowed.equals(word)) {
+          return allowed;
+        }
       }
     }
-    return false;
+    return otherwise;
   }
 
   /** CUSTOM only: the farthest CSM's animated blocks are drawn, in blocks; 0 for no limit. */
@@ -1059,13 +988,7 @@ public class CsmConfig {
 
   /** CUSTOM only: {@code FULL}, {@code CONE} or {@code LENS}, upper case; {@code FULL} if not. */
   public static String getCustomStrobeDetail() {
-    String v = customStrobeDetail == null ? "" : customStrobeDetail.trim().toUpperCase(Locale.ROOT);
-    for (String allowed : FIELD_VALUES_STROBE_DETAIL) {
-      if (allowed.equals(v)) {
-        return v;
-      }
-    }
-    return "FULL";
+    return allowedWord(customStrobeDetail, FIELD_VALUES_STROBE_DETAIL, "FULL");
   }
 
   /** CUSTOM only: whether lit emergency lights cast their glow. */
@@ -1215,28 +1138,6 @@ public class CsmConfig {
     int percent = arrowBoardSpeedPercent <= 0 ? FIELD_DEFAULT_ARROW_BOARD_SPEED_PERCENT
         : arrowBoardSpeedPercent;
     return Math.max(1L, stageMillis * 100L / percent);
-  }
-
-  /**
-   * Retrieves whether wiki generation is enabled.
-   *
-   * @return {@code true} if wiki generation is enabled, {@code false} otherwise.
-   *
-   * @since 1.0
-   */
-  public static boolean isWikiGenerationEnabled() {
-    return generateWikiFiles;
-  }
-
-  /**
-   * Retrieves the wiki files folder.
-   *
-   * @return the wiki files folder
-   *
-   * @since 1.0
-   */
-  public static String getWikiFilesFolder() {
-    return wikiFilesFolder;
   }
 
   /**

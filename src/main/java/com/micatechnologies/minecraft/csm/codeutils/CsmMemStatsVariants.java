@@ -3,7 +3,6 @@ package com.micatechnologies.minecraft.csm.codeutils;
 import com.micatechnologies.minecraft.csm.CsmConstants;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -58,7 +57,9 @@ public final class CsmMemStatsVariants {
   private static final String SUB_MODEL =
       "net.minecraftforge.client.model.BlockStateLoader$SubModel";
 
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
+  // Without the outer-instance links (they lead to the unbaked model and from there to the whole
+  // model loader).
+  private final CsmModelWalk fields = new CsmModelWalk(f -> !f.isSynthetic());
 
   private CsmMemStatsVariants() {
   }
@@ -305,7 +306,7 @@ public final class CsmMemStatsVariants {
     if (!(node instanceof IBakedModel) && !isBakedHolder(node)) {
       return;
     }
-    for (Field f : fieldsOf(node.getClass())) {
+    for (Field f : fields.fieldsOf(node.getClass())) {
       collect(f.get(node), seen, into, depth + 1);
     }
   }
@@ -315,24 +316,6 @@ public final class CsmMemStatsVariants {
     String n = o.getClass().getName();
     return n.startsWith("net.minecraft.client.renderer.block.model.WeightedBakedModel")
         || n.startsWith("net.minecraftforge.client.model.MultiModel");
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    return fieldCache.computeIfAbsent(type, t -> {
-      List<Field> fields = new ArrayList<>();
-      for (Class<?> c = t; c != null && c != Object.class; c = c.getSuperclass()) {
-        for (Field f : c.getDeclaredFields()) {
-          // Skip statics, primitives and the outer-instance links (they lead to the unbaked
-          // model and from there to the whole model loader).
-          if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()
-              || f.isSynthetic()) {
-            continue;
-          }
-          fields.add(accessible(f));
-        }
-      }
-      return fields;
-    });
   }
 
   private static Object get(Object o, String name) throws Exception {

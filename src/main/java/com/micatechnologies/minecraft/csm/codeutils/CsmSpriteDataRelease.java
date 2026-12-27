@@ -4,14 +4,10 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.CsmConstants;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ModelBlock;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -21,14 +17,12 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
-import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.client.model.obj.OBJModel;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Lets go of the pixel copies CSM's still sprites keep in the Java heap, as soon as the block
@@ -97,7 +91,7 @@ public final class CsmSpriteDataRelease {
     CONTAINERS.add("net.minecraftforge.client.model.MultiModel");
   }
 
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
+  private final CsmModelWalk walk = CsmModelWalk.unbaked();
 
   /**
    * Step 1: once the block atlas is uploaded, releases every CSM still sprite no bake reads.
@@ -128,7 +122,7 @@ public final class CsmSpriteDataRelease {
       Csm.getLogger().warn("Could not release sprite pixel data at upload; it is released after "
           + "the bake instead", t);
     } finally {
-      fieldCache.clear();
+      walk.clear();
     }
   }
 
@@ -194,38 +188,25 @@ public final class CsmSpriteDataRelease {
    * @return false if no CSM model is loaded (a stitch outside a model load), so nothing is known
    */
   private boolean pixelReaderTextures(Set<String> keep) throws ReflectiveOperationException {
-    Class<?> wrapperClass = Class.forName(LOADER + "$VanillaModelWrapper");
-    Field modelField = wrapperClass.getDeclaredField("model");
-    modelField.setAccessible(true);
-    Field cacheField = ModelLoaderRegistry.class.getDeclaredField("cache");
-    cacheField.setAccessible(true);
-    Map<?, ?> cache = (Map<?, ?>) cacheField.get(null);
-
-    boolean csmLoaded = false;
-    for (Object key : cache.keySet()) {
-      if (key instanceof ResourceLocation
-          && CsmConstants.MOD_NAMESPACE.equals(((ResourceLocation) key).getNamespace())) {
-        csmLoaded = true;
-        break;
-      }
-    }
-    if (!csmLoaded) {
+    Class<?> wrapperClass = CsmModelWalk.wrapperClass();
+    Field modelField = CsmModelWalk.open(wrapperClass, "model");
+    Map<?, ?> cache = CsmModelWalk.modelCache();
+    if (cache.keySet().stream().noneMatch(CsmModelWalk::isCsm)) {
       return false;
     }
 
     ReferenceOpenHashSet<Object> seen = new ReferenceOpenHashSet<>();
     Set<ResourceLocation> textures = new HashSet<>();
-    walk(cache.values(), wrapperClass, modelField, seen, textures, 0);
+    Predicate<IModel> enter = model -> enter(model, wrapperClass, modelField, textures);
+    walk.models(cache.values(), seen, 16, enter);
     // The loader's variant map: every model its bake loop bakes (the cache holds them too).
     Class<?> vanillaLoader = Class.forName(LOADER + "$VanillaLoader");
-    Field loaderField = vanillaLoader.getDeclaredField("loader");
-    loaderField.setAccessible(true);
-    Object loader = loaderField.get(vanillaLoader.getEnumConstants()[0]);
+    Object loader = CsmModelWalk.open(vanillaLoader, "loader")
+        .get(vanillaLoader.getEnumConstants()[0]);
     if (loader != null) {
-      Field stateModels = ModelLoader.class.getDeclaredField("stateModels");
-      stateModels.setAccessible(true);
-      walk(((Map<?, ?>) stateModels.get(loader)).values(), wrapperClass, modelField, seen,
-          textures, 0);
+      Map<?, ?> stateModels =
+          (Map<?, ?>) CsmModelWalk.open(ModelLoader.class, "stateModels").get(loader);
+      walk.models(stateModels.values(), seen, 16, enter);
     }
     for (ResourceLocation texture : textures) {
       keep.add(texture.toString());
@@ -233,57 +214,32 @@ public final class CsmSpriteDataRelease {
     return true;
   }
 
-  private void walk(Object node, Class<?> wrapperClass, Field modelField,
-      ReferenceOpenHashSet<Object> seen, Set<ResourceLocation> keep, int depth) {
-    if (node == null || depth > 16) {
-      return;
-    }
-    if (node instanceof Collection) {
-      for (Object o : (Collection<?>) node) {
-        walk(o, wrapperClass, modelField, seen, keep, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Map) {
-      for (Object o : ((Map<?, ?>) node).values()) {
-        walk(o, wrapperClass, modelField, seen, keep, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Pair) {
-      walk(((Pair<?, ?>) node).getLeft(), wrapperClass, modelField, seen, keep, depth + 1);
-      walk(((Pair<?, ?>) node).getRight(), wrapperClass, modelField, seen, keep, depth + 1);
-      return;
-    }
-    if (!(node instanceof IModel) || !seen.add(node)) {
-      return;
-    }
-    IModel model = (IModel) node;
-    if (wrapperClass.isInstance(node)) {
+  /**
+   * Keeps the textures of a model that may read their pixels as it bakes.
+   *
+   * @return whether the models inside it are to be looked at too
+   */
+  private static boolean enter(IModel model, Class<?> wrapperClass, Field modelField,
+      Set<ResourceLocation> keep) {
+    if (wrapperClass.isInstance(model)) {
       // A JSON model: only one drawn from its texture reads pixels.
       try {
-        if (readsPixels((ModelBlock) modelField.get(node))) {
+        if (readsPixels((ModelBlock) modelField.get(model))) {
           keepAll(model, keep);
         }
       } catch (Throwable t) {
         keepAll(model, keep);
       }
-      return;
+      return false;
     }
-    if (node instanceof OBJModel) {
-      return;
+    if (model instanceof OBJModel) {
+      return false;
     }
-    if (!CONTAINERS.contains(node.getClass().getName())) {
+    if (!CONTAINERS.contains(model.getClass().getName())) {
       // A kind of model not known here: it may read the pixels of anything it names.
       keepAll(model, keep);
     }
-    for (Field f : fieldsOf(node.getClass())) {
-      try {
-        walk(f.get(node), wrapperClass, modelField, seen, keep, depth + 1);
-      } catch (Throwable ignored) {
-        // Unreadable field: its models are not known, but a container reads no pixels itself.
-      }
-    }
+    return true;
   }
 
   private static void keepAll(IModel model, Set<ResourceLocation> keep) {
@@ -310,33 +266,5 @@ public final class CsmSpriteDataRelease {
       b = b.parent;
     }
     return true;
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        Class<?> t = f.getType();
-        if (Modifier.isStatic(f.getModifiers()) || t.isPrimitive()) {
-          continue;
-        }
-        if (IModel.class.isAssignableFrom(t) || Collection.class.isAssignableFrom(t)
-            || Map.class.isAssignableFrom(t) || Pair.class.isAssignableFrom(t)
-            || t == Object.class) {
-          try {
-            f.setAccessible(true);
-            fields.add(f);
-          } catch (Throwable ignored) {
-            // Skip a field the JVM will not open.
-          }
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 }

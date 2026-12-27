@@ -152,8 +152,8 @@ parts rather than a single bounding cube.
 The tool reads each block's `getBlockRenderLayer()` return value and maps it into Dynmap's
 transparency keyword. Direct match in the block's own Java file, with a parent-chain walk for
 blocks whose layer comes from an abstract base. For blocks instantiated via
-`new BlockRotatableNSEWUDFactory(...)` in tab files (no per-block Java file), the layer is
-extracted from the constructor argument list.
+`new BlockRotatableNSEWUDFactory(...)` or another block factory in tab files (no per-block Java
+file), the layer is the one named in the constructor call or in the `CsmBlockSettings` passed to it.
 
 Mapping:
 

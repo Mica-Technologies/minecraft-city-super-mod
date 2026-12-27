@@ -142,10 +142,12 @@ class RoadSurfaceHeightTest {
   }
 
   @Test
-  void dropShouldBeClampedToTwoBlocks() {
-    // Nothing legitimate asks for more than two, so anything that does is refused rather than
-    // sinking a device through the world.
-    assertEquals(-2.0, RoadSurfaceHeight.offsetForSurface(-5.0), TOL);
+  void dropShouldBeClampedToTheDeepestMarking() {
+    // Nothing legitimate asks for more than a stack of paint does, so anything that does is
+    // held there rather than sinking a device through the world.
+    assertEquals(-3.0, RoadSurfaceHeight.MAX_MARKING_DROP * -1.0, TOL);
+    assertEquals(-3.0, RoadSurfaceHeight.offsetForSurface(-5.0), TOL);
+    assertEquals(-3.0, RoadSurfaceHeight.offsetForSurface(-2.0), TOL);
     assertEquals(-2.0, RoadSurfaceHeight.offsetForSurface(-1.0), TOL);
   }
 
@@ -160,7 +162,8 @@ class RoadSurfaceHeightTest {
   @Test
   void offsetShouldNeverExceedTheClamp() {
     for (double surface = -3.0; surface <= 2.0; surface += 0.05) {
-      assertTrue(RoadSurfaceHeight.offsetForSurface(surface) >= -2.0,
+      assertTrue(RoadSurfaceHeight.offsetForSurface(surface)
+              >= -RoadSurfaceHeight.MAX_MARKING_DROP,
           "surface " + surface + " produced a drop beyond the clamp");
     }
   }

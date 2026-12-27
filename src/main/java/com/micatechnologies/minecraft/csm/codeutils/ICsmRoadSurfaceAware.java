@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
@@ -48,5 +49,21 @@ public interface ICsmRoadSurfaceAware {
   default Vec3d getRoadSurfaceOffsetVector(IBlockAccess world, BlockPos pos) {
     double offset = getRoadSurfaceOffset(world, pos);
     return offset == 0.0 ? Vec3d.ZERO : new Vec3d(0.0, offset, 0.0);
+  }
+
+  /**
+   * Moves a box down with the block, so that it is selected and collided with where it is drawn.
+   *
+   * @param box   the box in the block's own cell
+   * @param world the block access to read from
+   * @param pos   the position of this block
+   *
+   * @return the box, settled onto the surface below
+   *
+   * @since 2026.12
+   */
+  default AxisAlignedBB settleOntoRoad(AxisAlignedBB box, IBlockAccess world, BlockPos pos) {
+    double offset = getRoadSurfaceOffset(world, pos);
+    return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
   }
 }

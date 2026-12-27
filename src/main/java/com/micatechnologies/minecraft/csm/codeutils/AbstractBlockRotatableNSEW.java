@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
@@ -53,7 +54,22 @@ public abstract class AbstractBlockRotatableNSEW extends AbstractBlock {
    * @since 1.0
    */
   public AbstractBlockRotatableNSEW(Material material, boolean setDefaultState) {
-    super(material);
+    this(null, material, setDefaultState);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName    The registry name, or {@code null} if the class overrides
+   *                        {@link #getBlockRegistryName()}.
+   * @param material        The material of the block.
+   * @param setDefaultState Whether to set the default state of the block
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockRotatableNSEW(@Nullable String registryName, Material material,
+      boolean setDefaultState) {
+    super(registryName, material);
     if (setDefaultState) {
       this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
     }
@@ -110,8 +126,66 @@ public abstract class AbstractBlockRotatableNSEW extends AbstractBlock {
       float lightLevel,
       int lightOpacity,
       boolean setDefaultState) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
-        lightOpacity);
+    this(null, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity, setDefaultState);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockRotatableNSEW(@Nullable String registryName, Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity) {
+    this(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity, true);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   * @param setDefaultState  Whether to set the default state of the block
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockRotatableNSEW(@Nullable String registryName, Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity,
+      boolean setDefaultState) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
     if (setDefaultState) {
       this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
     }
@@ -233,25 +307,7 @@ public abstract class AbstractBlockRotatableNSEW extends AbstractBlock {
   @Override
   @Nonnull
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-
-    // Rotate the bounding box based on the facing direction if FACING property is present
-    if (state.getBlock() instanceof AbstractBlockRotatableNSEW) {
-      // Retrieve the actual state. Vanilla also asks a block that has just been replaced (its
-      // path listener wants the old state's collision box after the swap), when the world here
-      // already holds another block: reading that block's state would read our properties off
-      // a state that has none of them, so fall back to the state we were given.
-      IBlockState here = source.getBlockState(pos);
-      IBlockState actualState = here.getBlock() == this ? here.getActualState(source, pos) : state;
-
-      // Rotate the bounding box based on the facing direction if FACING property is present
-      if (actualState.getPropertyKeys().contains(FACING)) {
-        return RotationUtils.rotateBoundingBoxByFacing(
-            getBlockBoundingBox(actualState, source, pos),
-            actualState.getValue(FACING));
-      }
-    }
-
-    // Default to a square bounding box
-    return SQUARE_BOUNDING_BOX;
+    return state.getBlock() instanceof AbstractBlockRotatableNSEW
+        ? getBoxTurnedTo(FACING, state, source, pos) : SQUARE_BOUNDING_BOX;
   }
 }

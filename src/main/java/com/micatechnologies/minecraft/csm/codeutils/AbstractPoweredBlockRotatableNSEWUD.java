@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.SoundType;
@@ -92,11 +93,8 @@ public abstract class AbstractPoweredBlockRotatableNSEWUD extends AbstractBlock 
       float resistance,
       float lightLevel,
       int lightOpacity) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
-        lightOpacity);
-    this.setDefaultState(this.blockState.getBaseState()
-        .withProperty(FACING, EnumFacing.NORTH)
-        .withProperty(POWERED, false));
+    this(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
+        lightOpacity, true);
   }
 
   /**
@@ -130,6 +128,38 @@ public abstract class AbstractPoweredBlockRotatableNSEWUD extends AbstractBlock 
           .withProperty(FACING, EnumFacing.NORTH)
           .withProperty(POWERED, false));
     }
+  }
+
+  /**
+   * Constructs an {@link AbstractPoweredBlockRotatableNSEWUD} instance with its registry name, for
+   * a class that makes more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   *
+   * @since 2026.12
+   */
+  public AbstractPoweredBlockRotatableNSEWUD(@Nullable String registryName, Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
+    this.setDefaultState(this.blockState.getBaseState()
+        .withProperty(FACING, EnumFacing.NORTH)
+        .withProperty(POWERED, false));
   }
 
   /**
@@ -266,26 +296,8 @@ public abstract class AbstractPoweredBlockRotatableNSEWUD extends AbstractBlock 
   @Override
   @Nonnull
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-
-    // Rotate the bounding box based on the facing direction if FACING property is present
-    if (state.getBlock() instanceof AbstractPoweredBlockRotatableNSEWUD) {
-      // Retrieve the actual state. Vanilla also asks a block that has just been replaced (its
-      // path listener wants the old state's collision box after the swap), when the world here
-      // already holds another block: reading that block's state would read our properties off
-      // a state that has none of them, so fall back to the state we were given.
-      IBlockState here = source.getBlockState(pos);
-      IBlockState actualState = here.getBlock() == this ? here.getActualState(source, pos) : state;
-
-      // Rotate the bounding box based on the facing direction if FACING property is present
-      if (actualState.getPropertyKeys().contains(FACING)) {
-        return RotationUtils.rotateBoundingBoxByFacing(
-            getBlockBoundingBox(actualState, source, pos),
-            actualState.getValue(FACING));
-      }
-    }
-
-    // Default to a square bounding box
-    return SQUARE_BOUNDING_BOX;
+    return state.getBlock() instanceof AbstractPoweredBlockRotatableNSEWUD
+        ? getBoxTurnedTo(FACING, state, source, pos) : SQUARE_BOUNDING_BOX;
   }
 
 }
