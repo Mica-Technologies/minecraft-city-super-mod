@@ -1,12 +1,11 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
-public class TileEntityVariableSpeedLimitUpdatePacket implements IMessage {
+public class TileEntityVariableSpeedLimitUpdatePacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int speedValue;
   private int flasherMode;
   private int trailerColor;
@@ -19,18 +18,13 @@ public class TileEntityVariableSpeedLimitUpdatePacket implements IMessage {
 
   public TileEntityVariableSpeedLimitUpdatePacket(BlockPos pos, int speedValue,
       int flasherMode, int trailerColor, int signAngle) {
-    this.pos = pos;
-    this.speedValue = speedValue;
-    this.flasherMode = flasherMode;
-    this.trailerColor = trailerColor;
-    this.signAngle = signAngle;
-    this.housingColor = 0;
+    this(pos, speedValue, flasherMode, trailerColor, signAngle, 0, false);
   }
 
   public TileEntityVariableSpeedLimitUpdatePacket(BlockPos pos, int speedValue,
       int flasherMode, int trailerColor, int signAngle, int housingColor,
       boolean fullScreen) {
-    this.pos = pos;
+    super(pos);
     this.speedValue = speedValue;
     this.flasherMode = flasherMode;
     this.trailerColor = trailerColor;
@@ -41,7 +35,7 @@ public class TileEntityVariableSpeedLimitUpdatePacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    this.pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     this.speedValue = buf.readInt();
     this.flasherMode = buf.readInt();
     this.trailerColor = buf.readInt();
@@ -56,17 +50,13 @@ public class TileEntityVariableSpeedLimitUpdatePacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(this.pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(this.speedValue);
     buf.writeInt(this.flasherMode);
     buf.writeInt(this.trailerColor);
     buf.writeInt(this.signAngle);
     buf.writeInt(this.housingColor);
     buf.writeBoolean(this.fullScreen);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getSpeedValue() {

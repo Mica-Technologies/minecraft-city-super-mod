@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.DirectionEight;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.CornerStyle;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignAtlas;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignColor;
@@ -30,7 +31,6 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.EnumSkyBlock;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -407,7 +407,7 @@ public class TileEntityDynamicStreetSignRenderer
     worldBlockLight = combinedLight & 0xFFFF;
     ambientSkyLight = worldSkyLight;
     ambientBlockLight = worldBlockLight;
-    lightOn = resolveLightOn(data, te);
+    lightOn = data.hasInternalLight() && DynamicSignParts.isLit(data.getLightMode(), te);
 
     IBlockState blockState = te.getWorld().getBlockState(te.getPos());
 
@@ -475,11 +475,6 @@ public class TileEntityDynamicStreetSignRenderer
   }
 
   /**
-   * Draws the blade flat for the GUI preview, fullbright, through the exact world render
-   * path. The caller owns the matrix: pixel space is +X reader-right and +Y up, and quads
-   * land in the block's own 0..16 box.
-   */
-  /**
    * How far to turn the assembly for the block's facing.
    *
    * <p>Two kinds of block are drawn by this renderer and they do not carry the same facing
@@ -500,20 +495,16 @@ public class TileEntityDynamicStreetSignRenderer
     if (!state.getPropertyKeys().contains(BlockHorizontal.FACING)) {
       return 0.0f;
     }
-    switch (state.getValue(BlockHorizontal.FACING)) {
-      case WEST:
-        return 90.0f;
-      case SOUTH:
-        return 180.0f;
-      case EAST:
-        return 270.0f;
-      default:
-        // The panel is modelled on the block's +Z side reading toward -Z, so an unrotated
-        // draw faces NORTH. Assigning 0 to SOUTH rendered the north/south pair backwards,
-        // while east and west, a quarter turn either side, came out right and hid it.
-        return 0.0f;
-    }
+    // The panel is modelled on the block's +Z side reading toward -Z, so an unrotated draw
+    // faces NORTH.
+    return RotationUtils.getAngleFromNorth(state.getValue(BlockHorizontal.FACING));
   }
+
+  /**
+   * Draws the blade flat for the GUI preview, fullbright, through the exact world render
+   * path. The caller owns the matrix: pixel space is +X reader-right and +Y up, and quads
+   * land in the block's own 0..16 box.
+   */
   public void renderForGui(StreetSignData data) {
     worldSkyLight = FULLBRIGHT;
     worldBlockLight = FULLBRIGHT;
@@ -524,35 +515,6 @@ public class TileEntityDynamicStreetSignRenderer
     lightOn = data.hasInternalLight() && data.getLightMode() != SignLightMode.OFF;
     hangRails = StreetSignHangerRails.NONE;
     renderSign(data, false, null, true, 0, new Memo(data, computeLayout(data)));
-  }
-
-  /**
-   * Whether the blade's internal illumination is energized right now.
-   *
-   * <p>NIGHT is a photocell reading the sky light actually reaching the sign minus the
-   * world's current skylight subtraction, so it comes on at dusk, in a storm, and in a
-   * tunnel. Use {@code calculateSkylightSubtracted}, never {@code getSkylightSubtracted}:
-   * the cached field behind the getter is written once in the {@code WorldClient} constructor
-   * and never updated, so client-side it forever reports the sky as it was when the player
-   * joined.
-   */
-  private boolean resolveLightOn(StreetSignData data, TileEntityDynamicStreetSign te) {
-    if (!data.hasInternalLight()) {
-      return false;
-    }
-    SignLightMode mode = data.getLightMode();
-    if (mode == SignLightMode.ON) {
-      return true;
-    }
-    if (mode == SignLightMode.REDSTONE) {
-      return te.isPowered();
-    }
-    if (mode == SignLightMode.NIGHT) {
-      int skyLevel = te.getWorld().getLightFor(EnumSkyBlock.SKY, te.getPos())
-          - te.getWorld().calculateSkylightSubtracted(1.0f);
-      return skyLevel <= LIGHT_NIGHT_SKY_THRESHOLD;
-    }
-    return false;
   }
 
   // ==================================================================== layout =========
@@ -971,22 +933,10 @@ public class TileEntityDynamicStreetSignRenderer
     // The face additionally follows the illumination, which the structure does not.
     long faceKey = structureKey | (lightOn ? 1L << 32 : 0L);
 
-    int coreList = bakeable ? CORE_LISTS.get(pos, structureKey) : CsmDisplayListCache.NO_LIST;
-    if (coreList == CsmDisplayListCache.NO_LIST && bakeable) {
-      coreList = CORE_LISTS.allocate(pos, structureKey);
-      if (coreList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(coreList, GL11.GL_COMPILE);
-        renderCore(l, data.getCornerStyle());
-        GL11.glEndList();
-      }
-    }
-    if (coreList == CsmDisplayListCache.NO_LIST) {
+    if (!bakeable || !CORE_LISTS.call(pos, structureKey)) {
+      int list = bakeable ? CORE_LISTS.begin(pos, structureKey) : CsmDisplayListCache.NO_LIST;
       renderCore(l, data.getCornerStyle());
-    } else {
-      GL11.glCallList(coreList);
-      // Every list here carries vertex colour, and a replay leaves GL's current colour at the
-      // last vertex's without GlStateManager knowing; a direct draw resets it in its post-draw.
-      GlStateManager.resetColor();
+      CORE_LISTS.end(list);
     }
 
     renderFace(l, data, signColor, legendR, legendG, legendB, legendTextColor, farLod,
@@ -1019,22 +969,11 @@ public class TileEntityDynamicStreetSignRenderer
     // Frame, hangers and cable share one list: they are contiguous in the draw order and all draw
     // against the white pixel, so nothing separates them.
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-    int frameList = bakeable ? FRAME_LISTS.get(pos, structureKey) : CsmDisplayListCache.NO_LIST;
-    if (frameList == CsmDisplayListCache.NO_LIST && bakeable) {
-      frameList = FRAME_LISTS.allocate(pos, structureKey);
-      if (frameList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(frameList, GL11.GL_COMPILE);
-        renderStructure(l, data);
-        GL11.glEndList();
-      }
-    }
-    if (frameList == CsmDisplayListCache.NO_LIST) {
+    if (!bakeable || !FRAME_LISTS.call(pos, structureKey)) {
+      int list = bakeable ? FRAME_LISTS.begin(pos, structureKey) : CsmDisplayListCache.NO_LIST;
       renderStructure(l, data);
-    } else {
-      GL11.glCallList(frameList);
-      GlStateManager.resetColor();
+      FRAME_LISTS.end(list);
     }
-
   }
 
   /**
@@ -1171,9 +1110,9 @@ public class TileEntityDynamicStreetSignRenderer
     float m = BACK_SLEEVE_MARGIN;
     List<RenderHelper.Box> core = new ArrayList<>();
     for (Layout b : l.blades()) {
-      addRectBoxes(core, b.signLeft - b.borderInset - m, b.signBottom - b.borderInset - m,
-          b.signRight + b.borderInset + m, b.signTop + b.borderInset + m,
-          b.faceZ + Z_CORE_FRONT, b.coreBack, corners);
+      DynamicSignParts.addRectBoxes(core, b.signLeft - b.borderInset - m,
+          b.signBottom - b.borderInset - m, b.signRight + b.borderInset + m,
+          b.signTop + b.borderInset + m, b.faceZ + Z_CORE_FRONT, b.coreBack, corners);
     }
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
@@ -1194,20 +1133,10 @@ public class TileEntityDynamicStreetSignRenderer
 
     Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
 
-    int faceList = bakeable ? FACE_LISTS.get(pos, faceKey) : CsmDisplayListCache.NO_LIST;
-    if (faceList == CsmDisplayListCache.NO_LIST && bakeable) {
-      faceList = FACE_LISTS.allocate(pos, faceKey);
-      if (faceList != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(faceList, GL11.GL_COMPILE);
-        renderFaceBackground(l, signColor, legendR, legendG, legendB, corners);
-        GL11.glEndList();
-      }
-    }
-    if (faceList == CsmDisplayListCache.NO_LIST) {
+    if (!bakeable || !FACE_LISTS.call(pos, faceKey)) {
+      int list = bakeable ? FACE_LISTS.begin(pos, faceKey) : CsmDisplayListCache.NO_LIST;
       renderFaceBackground(l, signColor, legendR, legendG, legendB, corners);
-    } else {
-      GL11.glCallList(faceList);
-      GlStateManager.resetColor();
+      FACE_LISTS.end(list);
     }
 
     if (farLod) {
@@ -1315,8 +1244,8 @@ public class TileEntityDynamicStreetSignRenderer
     if (l.borderInset > 0) {
       List<RenderHelper.Box> border = new ArrayList<>();
       for (Layout b : l.blades()) {
-        addRectBoxes(border, b.signLeft - b.borderInset, b.signBottom - b.borderInset,
-            b.signRight + b.borderInset, b.signTop + b.borderInset,
+        DynamicSignParts.addRectBoxes(border, b.signLeft - b.borderInset,
+            b.signBottom - b.borderInset, b.signRight + b.borderInset, b.signTop + b.borderInset,
             b.faceZ + Z_BORDER_PLATE, b.faceZ + Z_BORDER_PLATE + LIT_FACE_DEPTH, corners);
       }
       buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
@@ -1330,7 +1259,7 @@ public class TileEntityDynamicStreetSignRenderer
     // white from the front.
     List<RenderHelper.Box> face = new ArrayList<>();
     for (Layout b : l.blades()) {
-      addRectBoxes(face, b.signLeft, b.signBottom, b.signRight, b.signTop,
+      DynamicSignParts.addRectBoxes(face, b.signLeft, b.signBottom, b.signRight, b.signTop,
           b.faceZ + Z_FACE_PLATE, b.faceZ + Z_FACE_PLATE + LIT_FACE_DEPTH, corners);
     }
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
@@ -1416,37 +1345,14 @@ public class TileEntityDynamicStreetSignRenderer
     float halfHeight = l.emblemSize / 2.0f;
     float centerX = x + halfWidth;
     float centerY = l.contentCenterY;
-    float z = l.faceZ + Z_EMBLEM;
 
-    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-    // u0 on the left edge: the enclosing transform already un-mirrors pixel space.
-    atlasVertex(buf, centerX + halfWidth, centerY + halfHeight, z, uv[2], uv[1]);
-    atlasVertex(buf, centerX - halfWidth, centerY + halfHeight, z, uv[0], uv[1]);
-    atlasVertex(buf, centerX - halfWidth, centerY - halfHeight, z, uv[0], uv[3]);
-    atlasVertex(buf, centerX + halfWidth, centerY - halfHeight, z, uv[2], uv[3]);
-    LEGEND_LISTS.draw(tess);
+    LEGEND_LISTS.atlasCell(centerX, centerY, halfWidth, halfHeight, l.faceZ + Z_EMBLEM, uv[0],
+        uv[2], uv, 0xFFFFFF, worldSkyLight, worldBlockLight);
 
     String route = legend.getShieldRoute();
     if (isShield && !route.isEmpty()) {
-      // Shrink to fit so a long route number stays inside the shield's legend area instead
-      // of spilling past its outline.
-      float capPx = l.emblemSize * shieldType.getRouteTextCapFraction();
-      float available = l.emblemWidth * shieldType.getRouteTextMaxFraction();
-      float width = GuideSignFontRenderer.getStringWidth(route, capPx);
-      if (width > available) {
-        capPx *= available / width;
-        width = available;
-      }
-      // Centred where the marker leaves room for it (above TEXAS, below Colorado's flag). The
-      // offset is measured top-down in the atlas cell, and pixel space here runs upwards.
-      float textCenterX = centerX + (shieldType.getRouteTextCenterX() - 0.5f) * l.emblemWidth;
-      float textCenterY = centerY - (shieldType.getRouteTextCenterY() - 0.5f) * l.emblemSize;
-      LEGEND_LISTS.text(route, textCenterX - width / 2.0f, textCenterY,
-          l.faceZ + Z_ROUTE_TEXT, capPx, shieldType.getRouteTextColor(),
-          worldSkyLight, worldBlockLight);
+      LEGEND_LISTS.routeNumber(route, shieldType, centerX, centerY, l.emblemWidth, l.emblemSize,
+          l.faceZ + Z_ROUTE_TEXT, worldSkyLight, worldBlockLight);
     }
   }
 
@@ -1474,19 +1380,9 @@ public class TileEntityDynamicStreetSignRenderer
     float uLeft = backFace ? uv[2] : uv[0];
     float uRight = backFace ? uv[0] : uv[2];
     float half = l.arrowSize / 2.0f;
-    float centerX = x + half;
-    float centerY = l.contentCenterY;
-    float z = l.faceZ + Z_EMBLEM;
 
-    LEGEND_LISTS.use(DynamicSignLegendLists.ATLAS);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-    atlasVertex(buf, centerX + half, centerY + half, z, uRight, uv[1], legendTextColor);
-    atlasVertex(buf, centerX - half, centerY + half, z, uLeft, uv[1], legendTextColor);
-    atlasVertex(buf, centerX - half, centerY - half, z, uLeft, uv[3], legendTextColor);
-    atlasVertex(buf, centerX + half, centerY - half, z, uRight, uv[3], legendTextColor);
-    LEGEND_LISTS.draw(tess);
+    LEGEND_LISTS.atlasCell(x + half, l.contentCenterY, half, half, l.faceZ + Z_EMBLEM, uLeft,
+        uRight, uv, legendTextColor, worldSkyLight, worldBlockLight);
   }
 
   /**
@@ -1788,36 +1684,5 @@ public class TileEntityDynamicStreetSignRenderer
     RenderHelper.addBoxesToBufferLit(cable, buf, 0.11f, 0.11f, 0.12f, 1.0f, 0, 0, 0,
         ambientSkyLight, ambientBlockLight);
     tess.draw();
-  }
-
-  /**
-   * Voxel approximation of a rounded corner: a horizontal and a vertical strip that overlap
-   * in the middle and leave a {@code CORNER_STEP} square notch at each outer corner. Falls
-   * back to one box when the style is SHARP or the rectangle is too small to notch.
-   */
-  private void addRectBoxes(List<RenderHelper.Box> boxes, float l, float b, float r, float t,
-      float z1, float z2, CornerStyle style) {
-    boolean canNotch = style == CornerStyle.ROUND
-        && (r - l) > 2 * CORNER_STEP
-        && (t - b) > 2 * CORNER_STEP;
-    if (!canNotch) {
-      boxes.add(new RenderHelper.Box(new float[]{l, b, z1}, new float[]{r, t, z2}));
-      return;
-    }
-    float s = CORNER_STEP;
-    boxes.add(new RenderHelper.Box(new float[]{l, b + s, z1}, new float[]{r, t - s, z2}));
-    boxes.add(new RenderHelper.Box(new float[]{l + s, b, z1}, new float[]{r - s, t, z2}));
-  }
-
-  private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v) {
-    buf.pos(x, y, z).color(1.0f, 1.0f, 1.0f, 1.0f).tex(u, v)
-        .lightmap(worldSkyLight, worldBlockLight).endVertex();
-  }
-
-  /** An atlas vertex tinted a colour, 0xRRGGBB: for a white atlas cell drawn in another. */
-  private void atlasVertex(BufferBuilder buf, float x, float y, float z, float u, float v,
-      int rgb) {
-    buf.pos(x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF).tex(u, v)
-        .lightmap(worldSkyLight, worldBlockLight).endVertex();
   }
 }

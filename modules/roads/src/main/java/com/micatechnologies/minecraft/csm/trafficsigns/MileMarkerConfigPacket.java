@@ -1,9 +1,9 @@
 package com.micatechnologies.minecraft.csm.trafficsigns;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client-to-server packet for the mile marker's editor: every setting at once. The server clamps
@@ -11,12 +11,11 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  *
  * @since 2026.9
  */
-public class MileMarkerConfigPacket implements IMessage {
+public class MileMarkerConfigPacket extends CsmBlockPacket {
 
   /** Cap on what is read off the wire at all, before the tile entity clamps it properly. */
   private static final int MAX_WIRE_LENGTH = 8;
 
-  private BlockPos pos;
   private int mile;
   private int tenth;
   private int shieldOrdinal;
@@ -29,7 +28,7 @@ public class MileMarkerConfigPacket implements IMessage {
 
   public MileMarkerConfigPacket(BlockPos pos, int mile, int tenth, int shieldOrdinal,
       String route, int direction) {
-    this.pos = pos;
+    super(pos);
     this.mile = mile;
     this.tenth = tenth;
     this.shieldOrdinal = shieldOrdinal;
@@ -39,7 +38,7 @@ public class MileMarkerConfigPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     mile = buf.readInt();
     tenth = buf.readInt();
     shieldOrdinal = buf.readInt();
@@ -50,16 +49,12 @@ public class MileMarkerConfigPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeInt(mile);
     buf.writeInt(tenth);
     buf.writeInt(shieldOrdinal);
     ByteBufUtils.writeUTF8String(buf, route);
     buf.writeInt(direction);
-  }
-
-  public BlockPos getPos() {
-    return pos;
   }
 
   public int getMile() {

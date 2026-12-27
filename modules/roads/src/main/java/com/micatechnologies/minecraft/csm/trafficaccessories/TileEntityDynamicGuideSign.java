@@ -1,7 +1,5 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
-import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import com.micatechnologies.minecraft.csm.trafficaccessories.truss.ISignTruss;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
@@ -14,10 +12,8 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public class TileEntityDynamicGuideSign extends AbstractTileEntity {
+public class TileEntityDynamicGuideSign extends AbstractDynamicSignTileEntity<GuideSignData> {
 
-  private static final String NBT_KEY = "signData";
-  private static final String NBT_KEY_POWERED = "lightPowered";
   /**
    * The tilt as a top-level tag, the signal heads' key: read, never written. {@code /blockdata
    * x y z {tlt:4}} (or MCMCP's set_block_nbt) turns a post-mounted sign without rewriting its
@@ -25,18 +21,6 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
    * Since it is never written back, setting the same value again still applies.
    */
   static final String NBT_KEY_TILT = "tlt";
-
-  private String signDataJson = "";
-  // Redstone power at this block, kept server-authoritative and synced so the client-side
-  // renderer can light the sign in SignLightMode.REDSTONE without polling neighbors every
-  // frame. Only meaningful for lighting; the sign has no other redstone behavior.
-  private boolean powered = false;
-  private transient GuideSignData cachedData = null;
-  private transient boolean stateDirty = true;
-  // What the renderer worked out from cachedData -- the sign's layout and its legend's texture
-  // run -- so none of it is redone per frame. Cleared everywhere cachedData is; typed Object so
-  // this common class never names a client-only renderer type.
-  private transient Object renderCache = null;
 
   /** Furthest the sign looks above and below itself for the truss it hangs from, blocks. */
   static final int TRUSS_LOOK_UP = 8;
@@ -60,14 +44,10 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
     // A sync also arrives when the cell behind changed (see the block's neighborChanged), so
     // the cached truss behind is out of date.
     trussLook.invalidate();
-    signDataJson = compound.getString(NBT_KEY);
-    powered = compound.getBoolean(NBT_KEY_POWERED);
+    super.readNBT(compound);
     if (compound.hasKey(NBT_KEY_TILT, Constants.NBT.TAG_ANY_NUMERIC)) {
-      signDataJson = withTilt(signDataJson, compound.getInteger(NBT_KEY_TILT));
+      replaceJson(withTilt(getSignDataJson(), compound.getInteger(NBT_KEY_TILT)));
     }
-    cachedData = null;
-    renderCache = null;
-    stateDirty = true;
   }
 
   /** The sign JSON with its tilt set to a TrafficSignalBodyTilt ordinal (out of range: square). */
@@ -79,80 +59,12 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
   }
 
   @Override
-  public NBTTagCompound writeNBT(NBTTagCompound compound) {
-    compound.setString(NBT_KEY, signDataJson);
-    compound.setBoolean(NBT_KEY_POWERED, powered);
-    return compound;
-  }
-
-  public GuideSignData getSignData() {
-    if (cachedData == null) {
-      cachedData = GuideSignData.fromJson(signDataJson);
-    }
-    return cachedData;
+  protected GuideSignData parse(String json) {
+    return GuideSignData.fromJson(json);
   }
 
   public void setSignData(GuideSignData data) {
-    if (data == null) {
-      data = new GuideSignData();
-    }
-    this.signDataJson = data.toJson();
-    this.cachedData = null;
-    this.renderCache = null;
-    this.stateDirty = true;
-    if (getWorld() != null) {
-      markDirtySync(getWorld(), getPos(), true);
-    }
-  }
-
-  public void setSignDataJson(String json) {
-    this.signDataJson = json != null ? json : "";
-    this.cachedData = null;
-    this.renderCache = null;
-    this.stateDirty = true;
-    if (getWorld() != null) {
-      markDirtySync(getWorld(), getPos(), true);
-    }
-  }
-
-  public String getSignDataJson() {
-    return signDataJson;
-  }
-
-  public boolean isPowered() {
-    return powered;
-  }
-
-  /**
-   * Records the redstone power state and, when it actually changed, pushes it to clients
-   * so redstone-controlled sign lighting updates without a block update.
-   */
-  public void setPowered(boolean powered) {
-    if (this.powered == powered) {
-      return;
-    }
-    this.powered = powered;
-    this.stateDirty = true;
-    if (getWorld() != null) {
-      markDirtySync(getWorld(), getPos(), true);
-    }
-  }
-
-  public boolean isStateDirty() {
-    return stateDirty;
-  }
-
-  public void clearStateDirty() {
-    stateDirty = false;
-  }
-
-  /** The renderer's per-sign cache, or null after any change to the sign's data. */
-  public Object getRenderCache() {
-    return renderCache;
-  }
-
-  public void setRenderCache(Object renderCache) {
-    this.renderCache = renderCache;
+    setSignDataJson((data == null ? new GuideSignData() : data).toJson());
   }
 
   /**
@@ -210,19 +122,8 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityDynamicGuideSignRenderer.cleanupDisplayList(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityDynamicGuideSignRenderer.cleanupDisplayList(pos);
-    }
+  protected void releaseDisplayLists() {
+    TileEntityDynamicGuideSignRenderer.cleanupDisplayList(pos);
   }
 
   @Override
@@ -234,14 +135,5 @@ public class TileEntityDynamicGuideSign extends AbstractTileEntity {
     return new AxisAlignedBB(
         pos.getX() - 15, pos.getY() - 11, pos.getZ() - 15,
         pos.getX() + 16, pos.getY() + 9, pos.getZ() + 16);
-  }
-
-  @Override
-  @SideOnly(Side.CLIENT)
-  public double getMaxRenderDistanceSquared() {
-    // Matches the traffic signal heads' 128 blocks. The renderer draws full detail
-    // (text, shields, arrows) only inside 64 blocks; between 64 and 128 it draws a
-    // cheap LOD of just the sign body, back, and posts.
-    return CsmPerformance.capRenderDistanceSq(LONG_RANGE_RENDER_DISTANCE_SQUARED);
   }
 }

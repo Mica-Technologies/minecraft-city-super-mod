@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -82,11 +83,6 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
 
   public static final int MIN_SPEED = 5;
   public static final int MAX_SPEED = 75;
-  public static final int SPEED_STEP = 5;
-
-  /** Panel sizes, matching the school zone assembly so the two can share a pole. */
-  public static final float[] SCALES = {0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
-  public static final String[] SCALE_NAMES = {"75%", "100%", "125%", "150%", "200%"};
 
   /** Default scan zone: this far out from the face, this far to either side of the lane. */
   private static final int DEFAULT_RANGE = 12;
@@ -134,7 +130,8 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
   }
 
   public float getScale() {
-    return SCALES[clamp(scaleIndex, 0, SCALES.length - 1)];
+    return RoadsideSignOptions.SCALES[
+        MathHelper.clamp(scaleIndex, 0, RoadsideSignOptions.SCALES.length - 1)];
   }
 
   public boolean isShowHeader() {
@@ -173,17 +170,17 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
   }
 
   public void setPostedSpeed(int speed) {
-    this.postedSpeed = clamp(speed, MIN_SPEED, MAX_SPEED);
+    this.postedSpeed = MathHelper.clamp(speed, MIN_SPEED, MAX_SPEED);
     sync();
   }
 
   public void setMultiplierIndex(int index) {
-    this.multiplierIndex = clamp(index, 0, MULTIPLIERS.length - 1);
+    this.multiplierIndex = MathHelper.clamp(index, 0, MULTIPLIERS.length - 1);
     sync();
   }
 
   public void setScaleIndex(int index) {
-    this.scaleIndex = clamp(index, 0, SCALES.length - 1);
+    this.scaleIndex = MathHelper.clamp(index, 0, RoadsideSignOptions.SCALES.length - 1);
     sync();
   }
 
@@ -285,7 +282,7 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
    * @return the speed in mph, rounded
    */
   public static int toDisplayedSpeed(double blocksPerSecond, int multiplierIndex) {
-    double multiplier = MULTIPLIERS[clamp(multiplierIndex, 0, MULTIPLIERS.length - 1)];
+    double multiplier = MULTIPLIERS[MathHelper.clamp(multiplierIndex, 0, MULTIPLIERS.length - 1)];
     return (int) Math.round(blocksPerSecond * MPS_TO_MPH * multiplier);
   }
 
@@ -374,21 +371,18 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
     }
   }
 
-  private static int clamp(int value, int min, int max) {
-    return value < min ? min : (value > max ? max : value);
-  }
-
   @Override
   public void readNBT(NBTTagCompound compound) {
     // hasKey throughout, because zero is a legal value for several of these and an absent tag
     // has to mean "unconfigured" rather than "set to zero".
     postedSpeed = compound.hasKey(KEY_SPEED)
-        ? clamp(compound.getInteger(KEY_SPEED), MIN_SPEED, MAX_SPEED)
+        ? MathHelper.clamp(compound.getInteger(KEY_SPEED), MIN_SPEED, MAX_SPEED)
         : 25;
     multiplierIndex = compound.hasKey(KEY_MULTIPLIER)
-        ? clamp(compound.getInteger(KEY_MULTIPLIER), 0, MULTIPLIERS.length - 1)
+        ? MathHelper.clamp(compound.getInteger(KEY_MULTIPLIER), 0, MULTIPLIERS.length - 1)
         : DEFAULT_MULTIPLIER_INDEX;
-    scaleIndex = clamp(compound.getInteger(KEY_SCALE), 0, SCALES.length - 1);
+    scaleIndex = MathHelper.clamp(compound.getInteger(KEY_SCALE), 0,
+        RoadsideSignOptions.SCALES.length - 1);
     showHeader = compound.getBoolean(KEY_HEADER);
     faceColor = MutcdSignFaceColor.fromNBT(compound.getInteger(KEY_FACE_COLOR));
     zoneCorner1 = compound.hasKey(KEY_ZONE_1)

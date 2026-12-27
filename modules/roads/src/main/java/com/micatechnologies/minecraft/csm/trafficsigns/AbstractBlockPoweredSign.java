@@ -37,8 +37,8 @@ public abstract class AbstractBlockPoweredSign extends AbstractBlockSign {
    */
   public static final PropertyBool POWERED = PropertyBool.create("powered");
 
-  public AbstractBlockPoweredSign() {
-    super();
+  protected AbstractBlockPoweredSign(String registryName) {
+    super(registryName);
     // AbstractBlockSign's constructor set a default state that predates the POWERED property, so
     // re-establish a fully specified default here (Minecraft requires every property to have a
     // value on the default state).
