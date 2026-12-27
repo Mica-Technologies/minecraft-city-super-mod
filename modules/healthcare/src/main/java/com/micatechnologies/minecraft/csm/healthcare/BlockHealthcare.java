@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.healthcare;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,9 +69,6 @@ public class BlockHealthcare extends AbstractBlockRotatableNSEW {
   /** The status message when a seat is taken. */
   private static final String SEAT_TAKEN = "csm.healthcare.seat.taken";
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
   private final Mount mount;
   private final boolean collides;
@@ -88,11 +86,9 @@ public class BlockHealthcare extends AbstractBlockRotatableNSEW {
    */
   public BlockHealthcare(String registryName, int[] box, HealthcareMaterial material, Mount mount,
       boolean collides) {
-    super(stash(registryName, material), material.getSound(), material.getTool(), 0,
+    super(registryName, material.getMaterial(), material.getSound(), material.getTool(), 0,
         material.getHardness(), material.getHardness() * 2.0F, 0.0F, 0, false);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
+    this.box = RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
     this.mount = mount;
     this.collides = collides;
     IBlockState base = this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH);
@@ -100,13 +96,6 @@ public class BlockHealthcare extends AbstractBlockRotatableNSEW {
       base = base.withProperty(flag, false);
     }
     setDefaultState(defaultExtras(base));
-    PENDING.remove();
-  }
-
-  private static net.minecraft.block.material.Material stash(String registryName,
-      HealthcareMaterial material) {
-    PENDING.set(registryName);
-    return material.getMaterial();
   }
 
   /**
@@ -156,11 +145,6 @@ public class BlockHealthcare extends AbstractBlockRotatableNSEW {
 
   public Mount getMount() {
     return mount;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

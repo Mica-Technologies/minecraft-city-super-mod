@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.concourse;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunCorners;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunShape;
@@ -42,11 +44,11 @@ public class BlockConcourseRun extends BlockVenue {
   /** Which piece. */
   public enum Kind {
     /** The concession stand's back counter. */
-    BACK_COUNTER(box(0, 0, 0, 16, 16, 16), Material.IRON, SoundType.METAL),
+    BACK_COUNTER(box16(0, 0, 0, 16, 16, 16), Material.IRON, SoundType.METAL),
     /** The suite bar counter. */
-    SUITE_BAR(box(0, 0, 0, 16, 16, 16), Material.WOOD, SoundType.WOOD),
+    SUITE_BAR(box16(0, 0, 0, 16, 16, 16), Material.WOOD, SoundType.WOOD),
     /** The suite drink rail. */
-    DRINK_RAIL(box(0, 0, 0, 16, 16, 8.5), Material.WOOD, SoundType.WOOD);
+    DRINK_RAIL(box16(0, 0, 0, 16, 16, 8.5), Material.WOOD, SoundType.WOOD);
 
     final AxisAlignedBB box;
     final Material material;
@@ -74,10 +76,6 @@ public class BlockConcourseRun extends BlockVenue {
     super(registryName, kind.material, kind.sound, 1.5F);
     this.kind = kind;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-  }
-
-  static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1, double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   @Override

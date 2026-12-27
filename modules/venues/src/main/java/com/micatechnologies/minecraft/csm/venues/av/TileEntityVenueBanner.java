@@ -1,12 +1,9 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * A banner's tile entity: its three lines and three colours. It does not tick.
@@ -19,7 +16,7 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityVenueBanner extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   static final int[] MAX = {24, 8, 24};
 
@@ -32,10 +29,6 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
   private int cloth;
   private int trim;
   private int ink = VenueColours.WHITE;
-
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
 
   /** A championship banner's tile entity (and what a saved one is read into). */
   public TileEntityVenueBanner() {
@@ -73,10 +66,6 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
     return ink;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The banner's block, or null before it is there. */
   BlockVenueBanner block() {
     if (world == null) {
@@ -84,17 +73,6 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
     }
     IBlockState s = world.getBlockState(pos);
     return s.getBlock() instanceof BlockVenueBanner ? (BlockVenueBanner) s.getBlock() : null;
-  }
-
-  /** The way the banner faces. */
-  public EnumFacing getFacing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockVenueBanner) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
   }
 
   // --- IVenueTextHolder ----------------------------------------------------------------------
@@ -149,7 +127,7 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
   public void applyText(String[] in, int[] choices) {
     for (int i = 0; i < 3; i++) {
       if (IVenueTextHolder.given(in, i)) {
-        lines[i] = TileEntityScoreboard.clean(in[i], MAX[i]);
+        lines[i] = CsmText.cleanAscii(in[i], MAX[i]);
       }
     }
     if (IVenueTextHolder.given(choices, 0)) {
@@ -161,9 +139,7 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
     if (IVenueTextHolder.given(choices, 2)) {
       ink = VenueColours.clamp(choices[2]);
     }
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   // --- NBT -----------------------------------------------------------------------------------
@@ -173,7 +149,7 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
     String old = key();
     for (int i = 0; i < 3; i++) {
       if (c.hasKey(K_LINE[i])) {
-        lines[i] = TileEntityScoreboard.clean(c.getString(K_LINE[i]), MAX[i]);
+        lines[i] = CsmText.cleanAscii(c.getString(K_LINE[i]), MAX[i]);
       }
     }
     if (c.hasKey(K_CLOTH)) {
@@ -186,7 +162,7 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
       ink = VenueColours.clamp(c.getInteger(K_INK));
     }
     if (!old.equals(key())) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -208,15 +184,6 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
   // --- rendering -----------------------------------------------------------------------------
 
   @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockVenueBanner b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, getFacing());
-  }
-
-  @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(128.0 * 128.0);
   }
@@ -228,18 +195,7 @@ public class TileEntityVenueBanner extends AbstractTileEntity implements IVenueT
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityVenueBannerRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityVenueBannerRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityVenueBannerRenderer.release(pos);
   }
 }

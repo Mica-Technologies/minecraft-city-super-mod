@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.bowling;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
 import net.minecraft.block.SoundType;
@@ -91,7 +92,7 @@ public class BlockBowlingLane extends BlockVenue {
   public static final PropertyBool BUMPERS = PropertyBool.create("bumpers");
 
   /** The kind, for the base constructor, which builds the block state before fields are set. */
-  private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Kind> PENDING = new CsmPending<>();
 
   /** How far a lane block looks back for the foul line, and so how far a change can show. */
   public static final int REACH = 24;
@@ -108,21 +109,16 @@ public class BlockBowlingLane extends BlockVenue {
    * @param synthetic    the synthetic finish rather than maple
    */
   public BlockBowlingLane(String registryName, Kind kind, boolean synthetic) {
-    super(stash(registryName, kind), Material.WOOD, SoundType.WOOD, 1.5F);
+    super(PENDING.stash(kind, registryName), Material.WOOD, SoundType.WOOD, 1.5F);
     this.kind = kind;
     this.synthetic = synthetic;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(RIGHT, false).withProperty(mark, 0);
     if (kind == Kind.LANE) {
       s = s.withProperty(BUMPERS, false);
     }
     setDefaultState(s);
-  }
-
-  private static String stash(String registryName, Kind kind) {
-    PENDING.set(kind);
-    return registryName;
   }
 
   /** Lane or approach. */
@@ -138,7 +134,7 @@ public class BlockBowlingLane extends BlockVenue {
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    Kind k = PENDING.get();
+    Kind k = PENDING.resolve(null);
     if (k == null) {
       k = Kind.LANE;
     }

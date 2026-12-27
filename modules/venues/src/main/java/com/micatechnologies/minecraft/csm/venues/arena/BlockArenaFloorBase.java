@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.arena;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -18,8 +19,8 @@ import net.minecraft.world.IBlockAccess;
  * their top: metadata ({@link BlockArenaFloor}), an anchor's facing and kind
  * ({@link BlockArenaFloorAnchor}) or the anchor found nearby ({@link BlockArenaFloorPainted}).
  *
- * <p>The registry name and one constructor argument are stashed for the base constructor, which
- * asks for the name and builds the block state before the subclass's fields are set.</p>
+ * <p>One constructor argument is kept for the base constructor, which builds the block state
+ * before the subclass's fields are set.</p>
  *
  * @since 2026.10
  */
@@ -65,10 +66,8 @@ public abstract class BlockArenaFloorBase extends AbstractBlock {
     }
   }
 
-  /** The registry name and the subclass's argument, for the base constructor. */
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
+  /** The subclass's argument, for the base constructor. */
+  private static final CsmPending<Object> PENDING = new CsmPending<>();
 
   /**
    * Constructs a floor block.
@@ -79,30 +78,18 @@ public abstract class BlockArenaFloorBase extends AbstractBlock {
    *                     base constructor runs
    */
   protected BlockArenaFloorBase(String registryName, Surface surface, Object arg) {
-    super(stash(registryName, surface, arg), surface.sound, surface.tool, 0, surface.hardness,
-        surface.hardness * 3.0F, 0.0F, 255);
-    this.registryName = registryName;
+    super(registryName, PENDING.stash(arg, surface.material), surface.sound, surface.tool, 0,
+        surface.hardness, surface.hardness * 3.0F, 0.0F, 255);
     if (surface.slippery) {
       slipperiness = 0.98F;
     }
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, Surface surface, Object arg) {
-    PENDING.set(new Object[]{registryName, arg});
-    return surface.material;
+    PENDING.clear();
   }
 
   /** The subclass's constructor argument, while the base constructor runs; null after. */
   @Nullable
   protected static Object pendingArg() {
-    Object[] p = PENDING.get();
-    return p == null ? null : p[1];
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
+    return PENDING.resolve(null);
   }
 
   @Override

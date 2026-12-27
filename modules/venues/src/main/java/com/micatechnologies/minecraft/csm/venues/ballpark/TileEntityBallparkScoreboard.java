@@ -1,17 +1,14 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * A ballpark scoreboard's tile entity: the line score and the count, edited in the venue text
@@ -32,7 +29,8 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityBallparkScoreboard extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityBallparkScoreboard extends AbstractVenueBoardTile
+    implements IVenueTextHolder {
 
   static final int NAME_MAX = 10;
   static final int INNINGS_MAX = 12;
@@ -52,10 +50,6 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
   private int awayColour = VenueColours.NAVY;
   private int homeColour = VenueColours.CRIMSON;
   private int batting;
-
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
 
   // --- reading -------------------------------------------------------------------------------
 
@@ -125,10 +119,6 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
     return batting == 1;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The board's block, or null before it is there. */
   BlockBallparkScoreboard block() {
     if (world == null) {
@@ -144,22 +134,12 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
     return b != null && b.isSmall();
   }
 
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockBallparkScoreboard) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
-  }
-
   // --- cleaning ------------------------------------------------------------------------------
 
   private static String cleanInnings(String s) {
     StringBuilder b = new StringBuilder();
     int n = 0;
-    for (String t : TileEntityScoreboard.clean(s, 64).split("\\s+")) {
+    for (String t : CsmText.cleanAscii(s, 64).split("\\s+")) {
       if (t.isEmpty() || n >= INNINGS_MAX) {
         continue;
       }
@@ -182,28 +162,6 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
       n++;
     }
     return b.toString();
-  }
-
-  /** The whole numbers in a line, in order. */
-  private static int[] numbers(String s, int n) {
-    int[] out = new int[n];
-    java.util.Arrays.fill(out, -1);
-    int i = 0;
-    for (String t : TileEntityScoreboard.clean(s, 64).split("[^0-9]+")) {
-      if (t.isEmpty() || i >= n) {
-        continue;
-      }
-      try {
-        out[i++] = Integer.parseInt(t.length() > 3 ? t.substring(0, 3) : t);
-      } catch (NumberFormatException ignored) {
-        // not a number
-      }
-    }
-    return out;
-  }
-
-  private static int clamp(int v, int max, int old) {
-    return v < 0 ? old : Math.min(max, v);
   }
 
   // --- IVenueTextHolder ----------------------------------------------------------------------
@@ -301,19 +259,16 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
         batting = choices[2] == 1 ? 1 : 0;
       }
     }
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   private void setLine(int line, String s) {
     switch (line) {
       case 0:
-        away = TileEntityScoreboard.clean(s, NAME_MAX);
+        away = CsmText.cleanAscii(s, NAME_MAX);
         break;
       case 1:
-        home = TileEntityScoreboard.clean(s, NAME_MAX);
+        home = CsmText.cleanAscii(s, NAME_MAX);
         break;
       case 2:
         awayInnings = cleanInnings(s);
@@ -350,10 +305,10 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
   public void readNBT(NBTTagCompound c) {
     String old = key();
     if (c.hasKey("away")) {
-      away = TileEntityScoreboard.clean(c.getString("away"), NAME_MAX);
+      away = CsmText.cleanAscii(c.getString("away"), NAME_MAX);
     }
     if (c.hasKey("home")) {
-      home = TileEntityScoreboard.clean(c.getString("home"), NAME_MAX);
+      home = CsmText.cleanAscii(c.getString("home"), NAME_MAX);
     }
     if (c.hasKey("ai")) {
       awayInnings = cleanInnings(c.getString("ai"));
@@ -373,7 +328,7 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
     homeColour = c.hasKey("hc") ? VenueColours.clamp(c.getInteger("hc")) : homeColour;
     batting = c.hasKey("bat") ? (c.getInteger("bat") == 1 ? 1 : 0) : batting;
     if (!old.equals(key())) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -405,39 +360,13 @@ public class TileEntityBallparkScoreboard extends AbstractTileEntity implements 
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockBallparkScoreboard b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, facing());
-  }
-
   @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(192.0 * 192.0);
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityBallparkScoreboardRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityBallparkScoreboardRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityBallparkScoreboardRenderer.release(pos);
   }
 }

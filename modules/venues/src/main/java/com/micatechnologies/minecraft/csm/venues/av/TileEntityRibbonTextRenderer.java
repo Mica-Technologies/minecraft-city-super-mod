@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.venues.av;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import java.nio.ByteBuffer;
@@ -9,7 +10,6 @@ import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -63,9 +63,8 @@ public class TileEntityRibbonTextRenderer extends TileEntitySpecialRenderer<Tile
     if (te == null || te.getWorld() == null || CsmRenderToggles.skipVenueRibbonText) {
       return;
     }
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     CsmFontRenderer fr = CsmFontRenderer.electronicSign();
     float length = te.runCells() * 16f;
@@ -81,36 +80,15 @@ public class TileEntityRibbonTextRenderer extends TileEntitySpecialRenderer<Tile
     GlStateManager.rotate(180F, 0F, 1F, 0F);
     GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-
-    GlStateManager.disableTexture2D();
-    int bg = VenueColours.rgb(te.getBackground());
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-    int r = (bg >> 16) & 0xFF;
-    int g = (bg >> 8) & 0xFF;
-    int b = bg & 0xFF;
-    buf.pos(0, LED_H, 0).color(r, g, b, 255).endVertex();
-    buf.pos(length, LED_H, 0).color(r, g, b, 255).endVertex();
-    buf.pos(length, 0, 0).color(r, g, b, 255).endVertex();
-    buf.pos(0, 0, 0).color(r, g, b, 255).endVertex();
-    tess.draw();
-    GlStateManager.enableTexture2D();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
+    long light = CsmLitFace.begin(true);
+    CsmLitFace.quad(CsmLitFace.beginQuads(), 0, 0, length, LED_H,
+        VenueColours.rgb(te.getBackground()));
+    CsmLitFace.endQuads();
 
     if (!te.getText().isEmpty()) {
       clip(0, 1, 0);
       clip(1, -1, length);
-      GlStateManager.enableBlend();
-      GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-      GlStateManager.depthMask(false);
-      fr.bindAtlas();
+      CsmLitFace.beginText(fr, 0f);
       float top = (LED_H - TEXT_H) / 2f;
       float speed = TileEntityRibbonText.SPEEDS[te.getSpeed()];
       if (speed <= 0f) {
@@ -125,17 +103,12 @@ public class TileEntityRibbonTextRenderer extends TileEntitySpecialRenderer<Tile
           }
         }
       }
-      GlStateManager.depthMask(true);
-      GlStateManager.disableBlend();
+      CsmLitFace.endText();
       GL11.glDisable(GL11.GL_CLIP_PLANE0);
       GL11.glDisable(GL11.GL_CLIP_PLANE1);
-      GlStateManager.resetColor();
-      GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -153,19 +126,10 @@ public class TileEntityRibbonTextRenderer extends TileEntitySpecialRenderer<Tile
       float scale) {
     GlStateManager.pushMatrix();
     GlStateManager.translate(left, top, 0.1f);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr, scale);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr, scale);
+      LISTS.end(list);
     }
     GlStateManager.popMatrix();
   }

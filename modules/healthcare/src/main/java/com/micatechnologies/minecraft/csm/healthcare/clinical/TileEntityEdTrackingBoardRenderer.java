@@ -3,14 +3,12 @@ package com.micatechnologies.minecraft.csm.healthcare.clinical;
 import com.micatechnologies.minecraft.csm.codeutils.CsmCompileBudget;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareScreenSprites;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.BlockPos;
@@ -106,65 +104,29 @@ public class TileEntityEdTrackingBoardRenderer
     layout(fr);
     long now = EdTrackingSchedule.minuteOf(te.getWorld().getWorldTime());
 
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-te.getFacing().getHorizontalAngle(), 0F, 1F, 0F);
-    GlStateManager.translate((8 - SCREEN_LEFT_X) / 16.0, SCREEN_TOP_Y / 16.0,
-        (8 - SCREEN_Z) / 16.0);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), SCREEN_LEFT_X, SCREEN_TOP_Y, SCREEN_Z);
+    long light = CsmLitFace.begin(true);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableTexture2D();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+    // The screen's texture, a hair in front of the baked one, looked up once a stitch
+    CsmLitFace.atlasSprite(HealthcareScreenSprites.edBoard(), WIDTH, HEIGHT, 16.0 * HEIGHT / WIDTH,
+        SCREEN_LIFT);
 
-    screen();
+    CsmLitFace.beginText(fr, SCREEN_LIFT + TEXT_LIFT);
 
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, SCREEN_LIFT + TEXT_LIFT);
-
-    if (CsmRenderToggles.sharedBakesPerFrame) {
+    // The whole page in one list for this board, rebuilt when the minute or the page changes, and
+    // then only when this frame's compile budget allows.
+    BlockPos pos = te.getPos();
+    long key = pageKey(now, te.getPage(), te.getBeds());
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !PAGES.callOrDefer(pos, 0L, te.clientPageKey != key)) {
+      int list = bake ? PAGES.beginTimed(pos, 0L) : CsmDisplayListCache.NO_LIST;
       text(fr, te, now);
-    } else {
-      // The whole page in one list for this board, rebuilt when the minute or the page changes,
-      // and then only when this frame's compile budget allows.
-      long key = pageKey(now, te.getPage(), te.getBeds());
-      int list = PAGES.get(te.getPos(), 0L);
-      boolean stale = te.clientPageKey != key;
-      if (list == CsmDisplayListCache.NO_LIST || stale && CsmCompileBudget.mayRecompile()) {
-        list = PAGES.allocate(te.getPos(), 0L);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          long started = CsmCompileBudget.begin();
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          text(fr, te, now);
-          GL11.glEndList();
-          CsmCompileBudget.end(started);
-          te.clientPageKey = key;
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        text(fr, te, now);
+      if (PAGES.end(list)) {
+        te.clientPageKey = key;
       }
     }
-    // The text's colours are per vertex, which leaves GL's current colour where the state
-    // manager's cache does not know it: make the next color() call reach GL.
-    GlStateManager.resetColor();
-
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -236,24 +198,6 @@ public class TileEntityEdTrackingBoardRenderer
    */
   public static void release(BlockPos pos) {
     PAGES.invalidate(pos);
-  }
-
-  /** The screen's texture, one quad a hair in front of the baked one, fullbright. */
-  private void screen() {
-    bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-    TextureAtlasSprite sprite = HealthcareScreenSprites.edBoard();
-    float u0 = sprite.getMinU();
-    float u1 = sprite.getMaxU();
-    float v0 = sprite.getMinV();
-    float v1 = sprite.getInterpolatedV(16.0 * HEIGHT / WIDTH);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-    buf.pos(0, HEIGHT, SCREEN_LIFT).tex(u0, v1).endVertex();
-    buf.pos(WIDTH, HEIGHT, SCREEN_LIFT).tex(u1, v1).endVertex();
-    buf.pos(WIDTH, 0, SCREEN_LIFT).tex(u1, v0).endVertex();
-    buf.pos(0, 0, SCREEN_LIFT).tex(u0, v0).endVertex();
-    tess.draw();
   }
 
   private static void layout(CsmFontRenderer fr) {

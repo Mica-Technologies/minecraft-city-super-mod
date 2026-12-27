@@ -1,13 +1,15 @@
 package com.micatechnologies.minecraft.csm.venues.field;
 
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.quad;
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.text;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -64,70 +66,33 @@ public class TileEntityFieldScoreboardRenderer
       return;
     }
     boolean soccer = te.soccer();
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-(te.facing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
-    GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.translate(FACE[1] / 16.0, FACE[3] / 16.0, (FACE[4] - LIFT) / 16.0);
-    GlStateManager.rotate(180F, 0F, 1F, 0F);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.disableTexture2D();
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), FACE[1], FACE[3], FACE[4] - LIFT);
+    long light = CsmLitFace.begin(true);
     panels(te, soccer);
-    GlStateManager.enableTexture2D();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, TEXT_Z);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr, soccer);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    CsmLitFace.beginText(fr, TEXT_Z);
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr, soccer);
+      LISTS.end(list);
     }
     // the clock changes every tenth: drawn each frame
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-    TileEntityScoreboardRenderer.line(buf, fr,
-        te.clockText(te.getWorld().getTotalWorldTime(), partialTicks), MID_U, 6f, 17f, 44f,
-        YELLOW, 0);
+    text(buf, fr, te.clockText(te.getWorld().getTotalWorldTime(), partialTicks), MID_U, 6f, 17f,
+        44f, YELLOW, 0);
     tess.draw();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
   private static void panels(TileEntityFieldScoreboard te, boolean soccer) {
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+    BufferBuilder buf = CsmLitFace.beginQuads();
     for (int t = 0; t < 2; t++) {
       boolean home = t == 0;
       float u = home ? HOME_U : AWAY_U;
@@ -152,17 +117,7 @@ public class TileEntityFieldScoreboardRenderer
         quad(buf, u - 18f, 64f, u + 18f, 77f, PANEL);
       }
     }
-    tess.draw();
-  }
-
-  private static void quad(BufferBuilder buf, float u0, float v0, float u1, float v1, int rgb) {
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
-    buf.pos(u0, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v0, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u0, v0, 0).color(r, g, b, 255).endVertex();
+    CsmLitFace.endQuads();
   }
 
   private static void glyphs(TileEntityFieldScoreboard te, CsmFontRenderer fr, boolean soccer) {
@@ -175,16 +130,16 @@ public class TileEntityFieldScoreboardRenderer
       int bar = te.colour(home);
       int ink = VenueColours.isLight(bar) ? 0x141414 : WHITE;
       String name = (home ? te.getHome() : te.getAway()).toUpperCase(java.util.Locale.ROOT);
-      text(buf, fr, name, u, 5f, 10f, BAR_W - 4f, ink);
-      text(buf, fr, Integer.toString(te.score(home)), u, 22f, 20f, 30f, AMBER);
+      text(buf, fr, name, u, 5f, 10f, BAR_W - 4f, ink, 0);
+      text(buf, fr, Integer.toString(te.score(home)), u, 22f, 20f, 30f, AMBER, 0);
     }
-    text(buf, fr, soccer ? "HALF" : "QTR", MID_U, 30f, 6f, 30f, WHITE);
+    text(buf, fr, soccer ? "HALF" : "QTR", MID_U, 30f, 6f, 30f, WHITE, 0);
     text(buf, fr, te.getPeriod().toUpperCase(java.util.Locale.ROOT), MID_U, 38.5f, 10f, 18f,
-        AMBER);
+        AMBER, 0);
     if (soccer) {
-      text(buf, fr, "ADDED TIME", MID_U, 55f, 6f, 60f, WHITE);
+      text(buf, fr, "ADDED TIME", MID_U, 55f, 6f, 60f, WHITE, 0);
       if (te.getAdded() > 0) {
-        text(buf, fr, "+" + te.getAdded(), MID_U, 64f, 11f, 26f, AMBER);
+        text(buf, fr, "+" + te.getAdded(), MID_U, 64f, 11f, 26f, AMBER, 0);
       }
     } else {
       String[] labels = {"DOWN", "TO GO", "BALL ON"};
@@ -192,16 +147,11 @@ public class TileEntityFieldScoreboardRenderer
           te.getDistance(), te.getBallOn()};
       float[] us = {30f, MID_U, 162f};
       for (int i = 0; i < 3; i++) {
-        text(buf, fr, labels[i], us[i], 56f, 6f, 36f, WHITE);
+        text(buf, fr, labels[i], us[i], 56f, 6f, 36f, WHITE, 0);
         text(buf, fr, values[i].toUpperCase(java.util.Locale.ROOT), us[i], 65f, 11f, 34f,
-            AMBER);
+            AMBER, 0);
       }
     }
     tess.draw();
-  }
-
-  private static void text(BufferBuilder buf, CsmFontRenderer fr, String s, float u, float v,
-      float height, float maxW, int rgb) {
-    TileEntityScoreboardRenderer.line(buf, fr, s, u, v, height, maxW, rgb, 0);
   }
 }

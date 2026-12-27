@@ -1,13 +1,11 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * A ribbon board's or a banner's words and colours from {@link GuiVenueText}, to the server. At
@@ -20,11 +18,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.10
  */
-public class VenueTextPacket implements IMessage {
+public class VenueTextPacket extends CsmBlockPacket {
 
   private static final int MAX_WIRE = 128;
 
-  BlockPos pos;
   String[] lines;
   int[] choices;
 
@@ -32,14 +29,14 @@ public class VenueTextPacket implements IMessage {
   }
 
   public VenueTextPacket(BlockPos pos, String[] lines, int[] choices) {
-    this.pos = pos;
+    super(pos);
     this.lines = lines;
     this.choices = choices;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     int n = buf.readUnsignedByte();
     if (n > IVenueTextHolder.MAX_LINES) {
       throw new IndexOutOfBoundsException("too many lines: " + n);
@@ -64,7 +61,7 @@ public class VenueTextPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     int sent = 0;
     for (int i = 0; i < lines.length; i++) {
       sent |= IVenueTextHolder.given(lines, i) ? 1 << i : 0;
@@ -90,21 +87,20 @@ public class VenueTextPacket implements IMessage {
   }
 
   /** Applies it on the server's thread, if the player can reach the block. */
-  public static class Handler implements IMessageHandler<VenueTextPacket, IMessage> {
+  public static class Handler extends CsmBlockPacketHandler<VenueTextPacket, IVenueTextHolder> {
+
+    public Handler() {
+      super(IVenueTextHolder.class);
+    }
 
     @Override
-    public IMessage onMessage(VenueTextPacket m, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> {
-        if (!VenuePackets.canReach(player, m.pos)) {
-          return;
-        }
-        TileEntity te = player.world.getTileEntity(m.pos);
-        if (te instanceof IVenueTextHolder) {
-          ((IVenueTextHolder) te).applyText(m.lines, m.choices);
-        }
-      });
-      return null;
+    protected boolean mayApply(EntityPlayerMP player, VenueTextPacket m) {
+      return VenuePackets.canReach(player, m.getPos());
+    }
+
+    @Override
+    protected void apply(EntityPlayerMP player, IVenueTextHolder board, VenueTextPacket m) {
+      board.applyText(m.lines, m.choices);
     }
   }
 }

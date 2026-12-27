@@ -1,21 +1,13 @@
 package com.micatechnologies.minecraft.csm.venues.field;
 
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.venues.BlockVenueUnit;
-import com.micatechnologies.minecraft.csm.venues.IVenueUnitListener;
 import com.micatechnologies.minecraft.csm.venues.VenuesGuiProvider;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractBlockClockBoard;
 import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
 /**
@@ -31,8 +23,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockFieldScoreboard extends BlockVenueUnit implements ICsmTileEntityProvider,
-    IVenueUnitListener {
+public class BlockFieldScoreboard extends AbstractBlockClockBoard {
 
   private final boolean soccer;
 
@@ -45,60 +36,13 @@ public class BlockFieldScoreboard extends BlockVenueUnit implements ICsmTileEnti
    * @param boxes        its boxes
    */
   public BlockFieldScoreboard(String registryName, boolean soccer, int[] cells, int[] boxes) {
-    super(registryName, cells, boxes);
+    super(registryName, false, cells, boxes, VenuesGuiProvider.TEXT_GUI_ID);
     this.soccer = soccer;
   }
 
   /** The soccer board rather than the football one. */
   public boolean isSoccer() {
     return soccer;
-  }
-
-  @Override
-  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (hand != EnumHand.MAIN_HAND) {
-      return true;
-    }
-    TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityFieldScoreboard)) {
-      return false;
-    }
-    if (player.isSneaking() && player.getHeldItem(hand).isEmpty()) {
-      if (!world.isRemote) {
-        TileEntityFieldScoreboard board = (TileEntityFieldScoreboard) te;
-        boolean running = board.toggleClock();
-        player.sendStatusMessage(running
-            ? new TextComponentTranslation("csm.venues.scoreboard.running")
-            : new TextComponentTranslation("csm.venues.scoreboard.stopped",
-                board.clockText(world.getTotalWorldTime(), 0)), true);
-      }
-      return true;
-    }
-    if (world.isRemote) {
-      VenuesGuiProvider.open(player, world, pos, VenuesGuiProvider.TEXT_GUI_ID);
-    }
-    return true;
-  }
-
-  @Override
-  public void onUnitNeighborChanged(World world, BlockPos master, IBlockState state,
-      BlockPos cell) {
-    TileEntity te = world.getTileEntity(master);
-    if (te instanceof TileEntityFieldScoreboard) {
-      TileEntityFieldScoreboard board = (TileEntityFieldScoreboard) te;
-      board.redstone(isUnitPowered(world, master, state, cell, board.isPowered()));
-    }
-  }
-
-  @Override
-  @SuppressWarnings("deprecation")
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    if (!world.isRemote) {
-      onUnitNeighborChanged(world, pos, state, pos);
-    }
   }
 
   @Override

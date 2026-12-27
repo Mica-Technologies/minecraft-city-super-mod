@@ -1,7 +1,10 @@
 package com.micatechnologies.minecraft.csm.healthcare.codeblue;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareLinkCatchUp;
+import com.micatechnologies.minecraft.csm.healthcare.LinkMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -15,10 +18,8 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -63,13 +64,8 @@ public class CodeBlueNetwork extends WorldSavedData {
    * @return its network, made empty if it has none yet
    */
   public static CodeBlueNetwork get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    CodeBlueNetwork net = (CodeBlueNetwork) storage.getOrLoadData(CodeBlueNetwork.class, NAME);
-    if (net == null) {
-      net = new CodeBlueNetwork(NAME);
-      storage.setData(NAME, net);
-    }
-    return net;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), CodeBlueNetwork.class, NAME,
+        CodeBlueNetwork::new);
   }
 
   private static boolean isButton(World world, BlockPos pos) {
@@ -89,11 +85,12 @@ public class CodeBlueNetwork extends WorldSavedData {
    */
   public void link(World world, BlockPos button, BlockPos annunciator) {
     if (!isButton(world, button)) {
-      throw new IllegalArgumentException("there is no code blue button at " + describe(button));
+      throw new IllegalArgumentException("there is no code blue button at "
+          + CsmText.coordinates(button));
     }
     if (!isAnnunciator(world, annunciator)) {
       throw new IllegalArgumentException("there is no code blue annunciator at "
-          + describe(annunciator));
+          + CsmText.coordinates(annunciator));
     }
     if (calls.computeIfAbsent(button.toLong(), k -> new LinkedHashSet<>())
         .add(annunciator.toLong())) {
@@ -374,19 +371,13 @@ public class CodeBlueNetwork extends WorldSavedData {
     NBTTagList links = nbt.getTagList("links", 10);
     for (int i = 0; i < links.tagCount(); i++) {
       NBTTagCompound l = links.getCompoundTagAt(i);
-      NBTTagList to = l.getTagList("a", 4);
       Set<Long> set = new LinkedHashSet<>();
-      for (int j = 0; j < to.tagCount(); j++) {
-        set.add(((NBTTagLong) to.get(j)).getLong());
-      }
+      LinkMap.readLongs(l.getTagList("a", 4), set);
       if (!set.isEmpty()) {
         calls.put(l.getLong("b"), set);
       }
     }
-    NBTTagList on = nbt.getTagList("active", 4);
-    for (int i = 0; i < on.tagCount(); i++) {
-      active.add(((NBTTagLong) on.get(i)).getLong());
-    }
+    LinkMap.readLongs(nbt.getTagList("active", 4), active);
   }
 
   @Override
@@ -396,24 +387,11 @@ public class CodeBlueNetwork extends WorldSavedData {
     for (Map.Entry<Long, Set<Long>> e : calls.entrySet()) {
       NBTTagCompound l = new NBTTagCompound();
       l.setLong("b", e.getKey());
-      NBTTagList to = new NBTTagList();
-      for (long a : e.getValue()) {
-        to.appendTag(new NBTTagLong(a));
-      }
-      l.setTag("a", to);
+      l.setTag("a", LinkMap.writeLongs(e.getValue()));
       links.appendTag(l);
     }
     nbt.setTag("links", links);
-    NBTTagList on = new NBTTagList();
-    for (long b : active) {
-      on.appendTag(new NBTTagLong(b));
-    }
-    nbt.setTag("active", on);
+    nbt.setTag("active", LinkMap.writeLongs(active));
     return nbt;
-  }
-
-  /** A position as {@code x y z}. */
-  public static String describe(BlockPos pos) {
-    return pos.getX() + " " + pos.getY() + " " + pos.getZ();
   }
 }

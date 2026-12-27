@@ -1,22 +1,14 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
-import javax.annotation.Nonnull;
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
+import com.micatechnologies.minecraft.csm.venues.BlockVenueFixture;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockStateContainer;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 
 /**
  * A ballpark fixture that is one block turned to a facing: home plate, a base, the pitcher's
@@ -38,26 +30,26 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockBallparkFixture extends BlockVenue {
+public class BlockBallparkFixture extends BlockVenueFixture {
 
   /** Which fixture. */
   public enum Kind {
     /** Home plate. */
-    HOME_PLATE(2, "home_plate", Material.ROCK, SoundType.STONE, box(0, 0, 0, 16, 0.6, 16), true),
+    HOME_PLATE(2, "home_plate", Material.ROCK, SoundType.STONE, box16(0, 0, 0, 16, 0.6, 16), true),
     /** A base. */
-    BASE(4, "base", Material.CLOTH, SoundType.CLOTH, box(0, 0, 0, 16, 1.6, 16), true),
+    BASE(4, "base", Material.CLOTH, SoundType.CLOTH, box16(0, 0, 0, 16, 1.6, 16), true),
     /** The pitcher's rubber, flush in any ground. */
-    RUBBER(1, null, Material.ROCK, SoundType.STONE, box(3, 0, 6.5, 13, 0.6, 9.5), true),
+    RUBBER(1, null, Material.ROCK, SoundType.STONE, box16(3, 0, 6.5, 13, 0.6, 9.5), true),
     /** Helmet cubbies against the dugout wall. */
-    HELMET_RACK(1, null, Material.IRON, SoundType.METAL, box(0.5, 2, 10, 15.5, 15, 16), false),
+    HELMET_RACK(1, null, Material.IRON, SoundType.METAL, box16(0.5, 2, 10, 15.5, 15, 16), false),
     /** A bat rack against the dugout wall. */
-    BAT_RACK(1, null, Material.WOOD, SoundType.WOOD, box(1, 0, 11, 15, 14.6, 15.5), false),
+    BAT_RACK(1, null, Material.WOOD, SoundType.WOOD, box16(1, 0, 11, 15, 14.6, 15.5), false),
     /** A ten-gallon water cooler on its stand. */
-    WATER_COOLER(1, null, Material.IRON, SoundType.METAL, box(3, 0, 3.5, 15, 15.5, 12.5), false),
+    WATER_COOLER(1, null, Material.IRON, SoundType.METAL, box16(3, 0, 3.5, 15, 15.5, 12.5), false),
     /** A batting cage's roof net at the top of its cell: no collision. */
-    NET_ROOF(1, null, Material.CLOTH, SoundType.CLOTH, box(0, 15, 0, 16, 16, 16), false),
+    NET_ROOF(1, null, Material.CLOTH, SoundType.CLOTH, box16(0, 15, 0, 16, 16, 16), false),
     /** A two-wheel pitching machine on its stand. */
-    PITCHING_MACHINE(1, null, Material.IRON, SoundType.METAL, box(2, 0, 2, 14, 15, 15), false);
+    PITCHING_MACHINE(1, null, Material.IRON, SoundType.METAL, box16(2, 0, 2, 14, 15, 15), false);
 
     final int variants;
     @Nullable
@@ -78,10 +70,6 @@ public class BlockBallparkFixture extends BlockVenue {
     }
   }
 
-  /** The kind, for the base constructor, which builds the block state before fields are set. */
-  private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
-
-  private PropertyInteger variant;
   private final Kind kind;
 
   /**
@@ -91,83 +79,14 @@ public class BlockBallparkFixture extends BlockVenue {
    * @param kind         which fixture
    */
   public BlockBallparkFixture(String registryName, Kind kind) {
-    super(stash(registryName, kind), kind.material, kind.sound, kind.flat ? 0.8F : 1.5F);
+    super(registryName, kind.material, kind.sound, kind.flat ? 0.8F : 1.5F, kind.variants,
+        kind.box, kind != Kind.NET_ROOF);
     this.kind = kind;
-    PENDING.remove();
-    IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH);
-    if (variant != null) {
-      s = s.withProperty(variant, 0);
-    }
-    setDefaultState(s);
-  }
-
-  private static String stash(String registryName, Kind kind) {
-    PENDING.set(kind);
-    return registryName;
-  }
-
-  private static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1,
-      double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   @Override
-  @Nonnull
-  protected BlockStateContainer createBlockState() {
-    Kind k = PENDING.get();
-    if (k != null && k.variants > 1) {
-      variant = PropertyInteger.create("variant", 0, k.variants - 1);
-      return new CsmBlockStateContainer(this, FACING, variant);
-    }
-    return new CsmBlockStateContainer(this, FACING);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateFromMeta(int meta) {
-    IBlockState s = getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3));
-    if (variant != null) {
-      s = s.withProperty(variant, Math.min(kind.variants - 1, (meta >> 2) & 3));
-    }
-    return s;
-  }
-
-  @Override
-  public int getMetaFromState(IBlockState state) {
-    int meta = state.getValue(FACING).getHorizontalIndex();
-    return variant == null ? meta : meta | state.getValue(variant) << 2;
-  }
-
-  @Override
-  public int damageDropped(IBlockState state) {
-    return 0;
-  }
-
-  @Override
-  public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return kind.box;
-  }
-
-  @Nullable
-  @Override
-  public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess source,
-      BlockPos pos) {
-    return kind == Kind.NET_ROOF ? NULL_AABB : super.getCollisionBoundingBox(state, source, pos);
-  }
-
-  @Override
-  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (variant == null || !player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
-      return false;
-    }
-    if (!world.isRemote) {
-      int v = (state.getValue(variant) + 1) % kind.variants;
-      world.setBlockState(pos, state.withProperty(variant, v), 3);
-      player.sendStatusMessage(new TextComponentTranslation("csm.venues.ballpark.variant",
-          new TextComponentTranslation("csm.venues.ballpark.variant." + kind.key + "." + v)),
-          true);
-    }
-    return true;
+  protected ITextComponent variantMessage(int v) {
+    return new TextComponentTranslation("csm.venues.ballpark.variant",
+        new TextComponentTranslation("csm.venues.ballpark.variant." + kind.key + "." + v));
   }
 }

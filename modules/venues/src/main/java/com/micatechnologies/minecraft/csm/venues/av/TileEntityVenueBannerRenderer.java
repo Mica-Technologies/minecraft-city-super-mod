@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.venues.av;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -58,9 +59,8 @@ public class TileEntityVenueBannerRenderer
     if (block == null) {
       return;
     }
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     boolean large = block.isLarge();
     float right = large ? RIGHT_LARGE : RIGHT_SMALL;
@@ -70,12 +70,8 @@ public class TileEntityVenueBannerRenderer
     GlStateManager.translate(x + 0.5, y, z + 0.5);
     GlStateManager.rotate(-(te.getFacing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
     GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
+    long light = CsmLitFace.begin(false);
+    CsmLitFace.beginText(fr, 0f);
 
     // the north face: its left edge as seen is the cloth's east edge
     GlStateManager.pushMatrix();
@@ -91,30 +87,17 @@ public class TileEntityVenueBannerRenderer
     lines(te, fr, large, right - LEFT);
     GlStateManager.popMatrix();
 
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
   private static void lines(TileEntityVenueBanner te, CsmFontRenderer fr, boolean large,
       float width) {
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr, large, width);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr, large, width);
+      LISTS.end(list);
     }
   }
 
@@ -127,7 +110,7 @@ public class TileEntityVenueBannerRenderer
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
     for (int i = 0; i < 3; i++) {
-      TileEntityScoreboardRenderer.line(buf, fr, te.getLine(i).toUpperCase(java.util.Locale.ROOT),
+      CsmLitFace.text(buf, fr, te.getLine(i).toUpperCase(java.util.Locale.ROOT),
           width / 2f, rows[i][0], rows[i][1], width - 2 * margin, ink, 0);
     }
     tess.draw();

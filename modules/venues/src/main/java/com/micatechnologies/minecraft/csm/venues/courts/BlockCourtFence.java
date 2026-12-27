@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.venues.courts;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,10 +58,8 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
   /** The chain-link stack group, the same string as Building's chain-link fence's. */
   private static final String CHAIN_LINK_GROUP = "chainlink";
 
-  /** The registry name, for the base constructor, which asks for it before fields are set. */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-  /** Whether it is the curtain, for the same reason. */
-  private static final ThreadLocal<Boolean> PENDING_CURTAIN = new ThreadLocal<>();
+  /** Whether it is the curtain, for the base constructor, which builds the block state. */
+  private static final CsmPending<Boolean> PENDING = new CsmPending<>();
 
   public static final PropertyInteger COLOUR = PropertyInteger.create("colour", 0, 3);
   /** The curtain's sides. */
@@ -79,7 +78,6 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
       EnumFacing.EAST, EnumFacing.WEST};
 
   private final boolean curtain;
-  private final String registryName;
 
   /**
    * One side of the chain-link court fence: whether a panel runs out there (it joins what is
@@ -140,12 +138,10 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
    * @param curtain      the divider curtain rather than the chain-link
    */
   public BlockCourtFence(String registryName, boolean curtain) {
-    super(stash(registryName, curtain), curtain ? SoundType.CLOTH : SoundType.METAL, "pickaxe",
-        0, 1.5F, 3.0F, 0.0F, 0);
+    super(registryName, PENDING.stash(curtain, curtain ? Material.CLOTH : Material.IRON),
+        curtain ? SoundType.CLOTH : SoundType.METAL, "pickaxe", 0, 1.5F, 3.0F, 0.0F, 0);
     this.curtain = curtain;
-    this.registryName = registryName;
-    PENDING.remove();
-    PENDING_CURTAIN.remove();
+    PENDING.clear();
     IBlockState base = blockState.getBaseState().withProperty(COLOUR, 0).withProperty(TOP, true);
     if (curtain) {
       base = base.withProperty(NORTH, false).withProperty(SOUTH, false)
@@ -155,16 +151,6 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
           .withProperty(FENCE_EAST, Side.NONE).withProperty(FENCE_WEST, Side.NONE);
     }
     setDefaultState(base);
-  }
-
-  private static Material stash(String registryName, boolean curtain) {
-    PENDING.set(registryName);
-    PENDING_CURTAIN.set(curtain);
-    return curtain ? Material.CLOTH : Material.IRON;
-  }
-
-  private boolean curtain() {
-    return registryName != null ? curtain : Boolean.TRUE.equals(PENDING_CURTAIN.get());
   }
 
   private static PropertyBool curtainSide(EnumFacing side) {
@@ -191,11 +177,6 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
       default:
         return FENCE_WEST;
     }
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -232,7 +213,7 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
   @Nonnull
   protected BlockStateContainer createBlockState() {
     // Fence: 4 colours x 4^4 sides x top = 2,048 states; curtain: 4 x 2^4 x 2 = 128.
-    if (curtain()) {
+    if (Boolean.TRUE.equals(PENDING.resolve(null))) {
       return new CsmBlockStateContainer(this, COLOUR, NORTH, SOUTH, EAST, WEST, TOP);
     }
     return new CsmBlockStateContainer(this, COLOUR, FENCE_NORTH, FENCE_SOUTH, FENCE_EAST,
@@ -278,7 +259,7 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
     boolean top = !CsmFenceJoins.stacksWith(world, pos.up(), group);
     IBlockState actual = state.withProperty(TOP, top);
     for (EnumFacing side : SIDES) {
-      if (curtain()) {
+      if (curtain) {
         actual = actual.withProperty(curtainSide(side), CsmFenceJoins.joins(world, pos, side));
       } else {
         actual = actual.withProperty(fenceSide(side),
@@ -291,7 +272,7 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
 
   /** Whether anything runs out {@code side} in this actual state. */
   private boolean joined(IBlockState actual, EnumFacing side) {
-    if (curtain()) {
+    if (curtain) {
       return actual.getValue(curtainSide(side));
     }
     Side s = actual.getValue(fenceSide(side));
@@ -299,7 +280,7 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
   }
 
   private boolean stepped(IBlockState actual, EnumFacing side) {
-    return !curtain() && actual.getValue(fenceSide(side)).step();
+    return !curtain && actual.getValue(fenceSide(side)).step();
   }
 
   /**
@@ -328,7 +309,7 @@ public class BlockCourtFence extends AbstractBlock implements ICsmFence {
       double z0 = dz == 0 ? 0.47 : Math.min(0.5, 0.5 + dz * 0.5);
       double z1 = dz == 0 ? 0.53 : Math.max(0.5, 0.5 + dz * 0.5);
       out.add(new AxisAlignedBB(x0, 0, z0, x1, h, z1));
-      if (!curtain() && world != null && pos != null
+      if (!curtain && world != null && pos != null
           && CsmFenceJoins.stepsDown(world, pos, side, getFenceStackGroup())) {
         out.add(new AxisAlignedBB(x0 + dx * 0.5, 0, z0 + dz * 0.5, x1 + dx * 0.5, top,
             z1 + dz * 0.5));

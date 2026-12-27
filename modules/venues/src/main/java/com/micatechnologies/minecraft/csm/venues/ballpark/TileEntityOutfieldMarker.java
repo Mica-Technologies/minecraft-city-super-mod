@@ -1,14 +1,12 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 
 /**
@@ -18,15 +16,12 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityOutfieldMarker extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   static final int MAX = 5;
 
   private String text = "400";
   private int ink = VenueColours.WHITE;
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
 
   public String getText() {
     return text;
@@ -36,21 +31,7 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
     return ink;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The way the wall faces, and whether it is the 45 degree one. */
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockOutfieldWallMarker) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
-  }
-
   boolean diagonal() {
     if (world != null) {
       IBlockState s = world.getBlockState(pos);
@@ -111,15 +92,12 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
   @Override
   public void applyText(String[] lines, int[] choices) {
     if (IVenueTextHolder.given(lines, 0)) {
-      text = TileEntityScoreboard.clean(lines[0], MAX);
+      text = CsmText.cleanAscii(lines[0], MAX);
     }
     if (IVenueTextHolder.given(choices, 0)) {
       ink = VenueColours.clamp(choices[0]);
     }
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   // --- NBT -----------------------------------------------------------------------------------
@@ -128,13 +106,13 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
   public void readNBT(NBTTagCompound c) {
     String old = text + '\u0000' + ink;
     if (c.hasKey("txt")) {
-      text = TileEntityScoreboard.clean(c.getString("txt"), MAX);
+      text = CsmText.cleanAscii(c.getString("txt"), MAX);
     }
     if (c.hasKey("fc")) {
       ink = VenueColours.clamp(c.getInteger("fc"));
     }
     if (!old.equals(text + '\u0000' + ink)) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -147,12 +125,6 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
   @Override
   public AxisAlignedBB getRenderBoundingBox() {
     return new AxisAlignedBB(pos.add(-2, 0, -2), pos.add(3, 2, 3));
@@ -164,18 +136,7 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityOutfieldMarkerRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityOutfieldMarkerRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityOutfieldMarkerRenderer.release(pos);
   }
 }

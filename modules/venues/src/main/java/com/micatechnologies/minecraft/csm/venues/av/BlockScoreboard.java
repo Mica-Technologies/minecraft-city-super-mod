@@ -1,19 +1,10 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.venues.BlockVenueUnit;
-import com.micatechnologies.minecraft.csm.venues.IVenueUnitListener;
 import com.micatechnologies.minecraft.csm.venues.VenuesGuiProvider;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
 /**
@@ -30,8 +21,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockScoreboard extends BlockVenueUnit implements ICsmTileEntityProvider,
-    IVenueUnitListener {
+public class BlockScoreboard extends AbstractBlockClockBoard {
 
   private final ScoreboardSize size;
 
@@ -42,61 +32,14 @@ public class BlockScoreboard extends BlockVenueUnit implements ICsmTileEntityPro
    * @param size         its size
    */
   public BlockScoreboard(String registryName, ScoreboardSize size) {
-    super(registryName, true, BlockVenueUnit.cellsOf(size.boxes), size.boxes);
+    super(registryName, true, BlockVenueUnit.cellsOf(size.boxes), size.boxes,
+        VenuesGuiProvider.SCOREBOARD_GUI_ID);
     this.size = size;
   }
 
   /** The board's size. */
   public ScoreboardSize getSize() {
     return size;
-  }
-
-  @Override
-  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (hand != EnumHand.MAIN_HAND) {
-      return true;
-    }
-    TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityScoreboard)) {
-      return false;
-    }
-    if (player.isSneaking() && player.getHeldItem(hand).isEmpty()) {
-      if (!world.isRemote) {
-        TileEntityScoreboard board = (TileEntityScoreboard) te;
-        boolean running = board.toggleClock();
-        player.sendStatusMessage(running
-            ? new TextComponentTranslation("csm.venues.scoreboard.running")
-            : new TextComponentTranslation("csm.venues.scoreboard.stopped",
-                TileEntityScoreboard.clockText(board.remaining(world.getTotalWorldTime(), 0))),
-            true);
-      }
-      return true;
-    }
-    if (world.isRemote) {
-      VenuesGuiProvider.open(player, world, pos, VenuesGuiProvider.SCOREBOARD_GUI_ID);
-    }
-    return true;
-  }
-
-  @Override
-  public void onUnitNeighborChanged(World world, BlockPos master, IBlockState state,
-      BlockPos cell) {
-    TileEntity te = world.getTileEntity(master);
-    if (te instanceof TileEntityScoreboard) {
-      TileEntityScoreboard board = (TileEntityScoreboard) te;
-      board.redstone(isUnitPowered(world, master, state, cell, board.isPowered()));
-    }
-  }
-
-  @Override
-  @SuppressWarnings("deprecation")
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    if (!world.isRemote) {
-      onUnitNeighborChanged(world, pos, state, pos);
-    }
   }
 
   @Override

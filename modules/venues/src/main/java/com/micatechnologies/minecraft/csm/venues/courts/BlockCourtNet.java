@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.courts;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
@@ -66,16 +67,16 @@ public class BlockCourtNet extends BlockVenue {
   public static final PropertyBool WOMEN = PropertyBool.create("women");
   public static final PropertyInteger SAG = PropertyInteger.create("sag", 0, 4);
 
-  private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Kind> PENDING = new CsmPending<>();
   /** How far a run is followed each way, and so how far a change can show. */
   public static final int SCAN = 16;
 
   private final Kind kind;
 
   public BlockCourtNet(String registryName, Kind kind) {
-    super(stash(registryName, kind), Material.CLOTH, SoundType.CLOTH, 1.0F);
+    super(PENDING.stash(kind, registryName), Material.CLOTH, SoundType.CLOTH, 1.0F);
     this.kind = kind;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(END_L, false).withProperty(END_R, false);
     if (kind == Kind.VOLLEYBALL) {
@@ -86,15 +87,10 @@ public class BlockCourtNet extends BlockVenue {
     setDefaultState(s);
   }
 
-  private static String stash(String registryName, Kind kind) {
-    PENDING.set(kind);
-    return registryName;
-  }
-
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    if (PENDING.get() == Kind.VOLLEYBALL) {
+    if (PENDING.resolve(null) == Kind.VOLLEYBALL) {
       return new CsmBlockStateContainer(this, FACING, END_L, END_R, ANT_L, ANT_R, WOMEN);
     }
     return new CsmBlockStateContainer(this, FACING, END_L, END_R, SAG);

@@ -1,20 +1,12 @@
 package com.micatechnologies.minecraft.csm.healthcare;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
-import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockFaceShape;
-import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -35,20 +27,14 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockHealthcareLight extends AbstractBlockRotatableNSEW {
+public class BlockHealthcareLight extends AbstractHealthcareWallPiece {
 
-  /** Lighting's four states. */
-  public static final PropertyInteger STATE = PropertyInteger.create("state", 0, 3);
-
+  // Lighting's four states
   public static final int RS_OFF = 0;
   public static final int RS_ON = 1;
   public static final int MAN_OFF = 2;
   public static final int MAN_ON = 3;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-  private final AxisAlignedBB box;
   private final int lightLevel;
 
   /**
@@ -59,53 +45,16 @@ public class BlockHealthcareLight extends AbstractBlockRotatableNSEW {
    * @param lightLevel   the light it gives when lit, 0-15
    */
   public BlockHealthcareLight(String registryName, int[] box, int lightLevel) {
-    super(stash(registryName), HealthcareMaterial.PLASTIC.getSound(), "pickaxe", 0, 1.0F, 2.0F,
-        0.0F, 0, false);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
+    super(registryName, HealthcareMaterial.PLASTIC, box, "pickaxe", 0, 1.0F, 2.0F);
     this.lightLevel = lightLevel;
-    setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
-        .withProperty(STATE, RS_OFF));
-    PENDING.remove();
-  }
-
-  private static net.minecraft.block.material.Material stash(String registryName) {
-    PENDING.set(registryName);
-    return HealthcareMaterial.PLASTIC.getMaterial();
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
-  }
-
-  @Override
-  @Nonnull
-  protected BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, FACING, STATE);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateFromMeta(int meta) {
-    return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta >> 2 & 3))
-        .withProperty(STATE, meta & 3);
-  }
-
-  @Override
-  public int getMetaFromState(IBlockState state) {
-    return state.getValue(FACING).getHorizontalIndex() * 4 + state.getValue(STATE);
   }
 
   @Override
   @Nonnull
   public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
       float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    EnumFacing front = facing.getAxis().isHorizontal()
-        ? facing : placer.getHorizontalFacing().getOpposite();
-    int state = world.isBlockPowered(pos) ? RS_ON : RS_OFF;
-    return getDefaultState().withProperty(FACING, front).withProperty(STATE, state);
+    return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer)
+        .withProperty(STATE, world.isBlockPowered(pos) ? RS_ON : RS_OFF);
   }
 
   /**
@@ -163,47 +112,5 @@ public class BlockHealthcareLight extends AbstractBlockRotatableNSEW {
       world.setBlockState(pos, state.withProperty(STATE, next), 3);
     }
     return true;
-  }
-
-  @Override
-  public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return box;
-  }
-
-  @Nullable
-  @Override
-  public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess source,
-      BlockPos pos) {
-    return NULL_AABB;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public BlockFaceShape getBlockFaceShape(@Nonnull IBlockAccess world, @Nonnull IBlockState state,
-      @Nonnull BlockPos pos, @Nonnull EnumFacing face) {
-    return BlockFaceShape.UNDEFINED;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return true;
-  }
-
-  @Override
-  @Nonnull
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT;
   }
 }

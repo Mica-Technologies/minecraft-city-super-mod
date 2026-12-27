@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.concourse;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
@@ -40,15 +42,15 @@ public class BlockConcessionAppliance extends BlockVenue {
   /** Which machine. */
   public enum Kind {
     /** The hot dog roller grill: a sneeze guard over turning rollers. */
-    HOT_DOG_ROLLER(BlockConcourseRun.box(1, 0, 2.5, 15, 8.5, 13.5), 6),
+    HOT_DOG_ROLLER(box16(1, 0, 2.5, 15, 8.5, 13.5), 6),
     /** The popcorn machine: a glass cabinet with a kettle under a lit roof. */
-    POPCORN(BlockConcourseRun.box(1.5, 0, 2, 14.5, 15.5, 14), 10),
+    POPCORN(box16(1.5, 0, 2, 14.5, 15.5, 14), 10),
     /** The pretzel warmer: a lit glass case with pretzels on two shelves. */
-    PRETZEL_WARMER(BlockConcourseRun.box(2, 0, 3, 14, 13, 13), 8),
+    PRETZEL_WARMER(box16(2, 0, 3, 14, 13, 13), 8),
     /** The nacho station: a chip warmer and a cheese pump dispenser. */
-    NACHO(BlockConcourseRun.box(1, 0, 3, 15, 12.5, 13.5), 6),
+    NACHO(box16(1, 0, 3, 15, 12.5, 13.5), 6),
     /** The soft-serve machine: a countertop twin-twist freezer with three handles. */
-    SOFT_SERVE(BlockConcourseRun.box(2, 0, 2, 14, 15, 14), 4);
+    SOFT_SERVE(box16(2, 0, 2, 14, 15, 14), 4);
 
     final AxisAlignedBB box;
     final int light;

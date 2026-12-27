@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.healthcare.nursecall;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,7 +64,7 @@ public final class NurseCallLinking {
       if (kind != NurseCallNetwork.Kind.PANEL) {
         player.sendStatusMessage(new TextComponentTranslation(
             "csm.healthcare.nursecall.pick_unloaded",
-            NurseCallNetwork.describe(pick.pos)), true);
+            CsmText.coordinates(pick.pos)), true);
         return;
       }
       pick = null;
@@ -80,13 +81,13 @@ public final class NurseCallLinking {
     if (linkHere) {
       if (NurseCallNetwork.get(world).unlink(world, pick.pos, pos)) {
         player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.nursecall.unlinked",
-            NurseCallNetwork.describe(pick.pos)), true);
+            CsmText.coordinates(pick.pos)), true);
         return;
       }
       try {
         NurseCallNetwork.get(world).link(world, pick.pos, pos);
         player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.nursecall.linked",
-            NurseCallNetwork.describe(pick.pos)), true);
+            CsmText.coordinates(pick.pos)), true);
       } catch (IllegalArgumentException e) {
         player.sendStatusMessage(new TextComponentTranslation(
             "csm.healthcare.nursecall.link_failed", e.getMessage()), true);
@@ -105,6 +106,6 @@ public final class NurseCallLinking {
     }
     PICKS.put(player.getUniqueID(), new Pick(world.provider.getDimension(), pos.toImmutable()));
     player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.nursecall.picked",
-        NurseCallNetwork.describe(pos)), true);
+        CsmText.coordinates(pos)), true);
   }
 }

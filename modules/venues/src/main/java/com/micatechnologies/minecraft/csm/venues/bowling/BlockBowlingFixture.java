@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.bowling;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
 import net.minecraft.block.SoundType;
@@ -25,11 +27,11 @@ public class BlockBowlingFixture extends BlockVenue {
   /** Which fixture. */
   public enum Kind {
     /** The scorer's console. */
-    CONSOLE(Material.IRON, SoundType.METAL, box(4, 0, 4, 12, 15, 12)),
+    CONSOLE(Material.IRON, SoundType.METAL, box16(4, 0, 4, 12, 15, 12)),
     /** The shoe cubbies. */
-    CUBBIES(Material.WOOD, SoundType.WOOD, box(0, 0, 5, 16, 16, 16)),
+    CUBBIES(Material.WOOD, SoundType.WOOD, box16(0, 0, 5, 16, 16, 16)),
     /** Shoe spray. */
-    SPRAY(Material.IRON, SoundType.METAL, box(4, 0, 5, 12, 5, 11));
+    SPRAY(Material.IRON, SoundType.METAL, box16(4, 0, 5, 12, 5, 11));
 
     final Material material;
     final SoundType sound;
@@ -53,11 +55,6 @@ public class BlockBowlingFixture extends BlockVenue {
   public BlockBowlingFixture(String registryName, Kind kind) {
     super(registryName, kind.material, kind.sound, 1.0F);
     this.kind = kind;
-  }
-
-  private static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1,
-      double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   @Override

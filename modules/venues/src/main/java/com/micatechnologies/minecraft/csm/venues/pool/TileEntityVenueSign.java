@@ -1,15 +1,12 @@
 package com.micatechnologies.minecraft.csm.venues.pool;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * The words on a {@link BlockVenueSign}: a pool's scoreboard or a golf hole's tee sign, which by
@@ -19,15 +16,12 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityVenueSign extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   private final String[] lines = new String[MAX_LINES];
   private String yardsOf;
   private String[] yards = new String[0];
   private int colour = -1;
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
 
   /** Its block's style, or null when the block is not a sign. */
   BlockVenueSign.Style style() {
@@ -41,16 +35,6 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
     }
     IBlockState s = world.getBlockState(pos);
     return s.getBlock() instanceof BlockVenueSign ? (BlockVenueSign) s.getBlock() : null;
-  }
-
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockVenueSign) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
   }
 
   /** Line {@code i}, or the style's default where it was never set. */
@@ -80,17 +64,6 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
   public int colour() {
     BlockVenueSign.Style st = style();
     return colour >= 0 ? colour : st == null ? VenueColours.NAVY : st.colour;
-  }
-
-  public int getTextVersion() {
-    return textVersion;
-  }
-
-  private void sync() {
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
   }
 
   // --- IVenueTextHolder ----------------------------------------------------------------------
@@ -148,7 +121,7 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
     int n = lineCount();
     for (int i = 0; i < in.length && i < n; i++) {
       if (in[i] != null) {
-        lines[i] = TileEntityScoreboard.clean(in[i], maxLength(i));
+        lines[i] = CsmText.cleanAscii(in[i], maxLength(i));
       }
     }
     if (IVenueTextHolder.given(choices, 0)) {
@@ -163,13 +136,13 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
   public void readNBT(NBTTagCompound c) {
     for (int i = 0; i < MAX_LINES; i++) {
       if (c.hasKey("l" + i)) {
-        lines[i] = TileEntityScoreboard.clean(c.getString("l" + i), 128);
+        lines[i] = CsmText.cleanAscii(c.getString("l" + i), 128);
       }
     }
     if (c.hasKey("col")) {
       colour = VenueColours.clamp(c.getInteger("col"));
     }
-    textVersion++;
+    textChanged();
   }
 
   @Override
@@ -187,39 +160,13 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockVenueSign b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, facing());
-  }
-
   @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(96.0 * 96.0);
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityVenueSignRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityVenueSignRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityVenueSignRenderer.release(pos);
   }
 }

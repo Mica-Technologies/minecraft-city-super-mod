@@ -1,7 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -21,7 +21,7 @@ import net.minecraft.util.math.BlockPos;
  *
  * @since 2026.10
  */
-public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityRibbonText extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   /** Longest text. */
   public static final int MAX_TEXT = 64;
@@ -40,9 +40,6 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
   private int background = VenueColours.BLACK;
   private int speed = 2;
 
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
   private int run = 1;
   private long runCheckedAt = Long.MIN_VALUE;
 
@@ -60,21 +57,6 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
 
   public int getSpeed() {
     return speed;
-  }
-
-  public int getTextVersion() {
-    return textVersion;
-  }
-
-  /** The way the band faces. */
-  public EnumFacing getFacing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockLedRibbonText) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
   }
 
   /**
@@ -162,7 +144,7 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
   @Override
   public void applyText(String[] lines, int[] choices) {
     if (IVenueTextHolder.given(lines, 0)) {
-      text = TileEntityScoreboard.clean(lines[0], MAX_TEXT);
+      text = CsmText.cleanAscii(lines[0], MAX_TEXT);
     }
     if (IVenueTextHolder.given(choices, 0)) {
       foreground = VenueColours.clamp(choices[0]);
@@ -173,9 +155,7 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
     if (IVenueTextHolder.given(choices, 2)) {
       speed = Math.max(0, Math.min(SPEEDS.length - 1, choices[2]));
     }
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   // --- NBT -----------------------------------------------------------------------------------
@@ -184,7 +164,7 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
   public void readNBT(NBTTagCompound c) {
     String old = text + '\u0000' + foreground;
     if (c.hasKey(K_TXT)) {
-      text = TileEntityScoreboard.clean(c.getString(K_TXT), MAX_TEXT);
+      text = CsmText.cleanAscii(c.getString(K_TXT), MAX_TEXT);
     }
     if (c.hasKey(K_FG)) {
       foreground = VenueColours.clamp(c.getInteger(K_FG));
@@ -196,7 +176,7 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
       speed = Math.max(0, Math.min(SPEEDS.length - 1, c.getInteger(K_SPD)));
     }
     if (!old.equals(text + '\u0000' + foreground)) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -231,25 +211,8 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
     return CsmPerformance.capRenderDistanceSq(r * r);
   }
 
-  /** Nothing a baked model draws comes from here. */
   @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityRibbonTextRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityRibbonTextRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityRibbonTextRenderer.release(pos);
   }
 }

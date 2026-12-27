@@ -16,7 +16,7 @@ class VenueTextPacketTest {
     VenueTextPacket back = new VenueTextPacket();
     back.fromBytes(buf);
     assertEquals(0, buf.readableBytes());
-    assertEquals(new BlockPos(-3, 70, 12), back.pos);
+    assertEquals(new BlockPos(-3, 70, 12), back.getPos());
     return back;
   }
 

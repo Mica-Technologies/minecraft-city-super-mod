@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.venues.lines;
 
+import com.micatechnologies.minecraft.csm.venues.RingOrder;
 import com.micatechnologies.minecraft.csm.venues.arena.BlockArenaFloorBase;
 import javax.annotation.Nonnull;
 import net.minecraft.block.state.IBlockState;
@@ -46,6 +47,8 @@ public abstract class BlockLineCell extends BlockArenaFloorBase {
     }
   };
 
+  private static final int[] ORDER = RingOrder.within(LineArtFamily.REACH);
+
   private final LineArtFamily family;
 
   protected BlockLineCell(String registryName, Surface surface, LineArtFamily family,
@@ -62,34 +65,29 @@ public abstract class BlockLineCell extends BlockArenaFloorBase {
   /** The cell's key: from the nearest anchor of its family whose layout reaches it. */
   LineArtKey find(IBlockAccess world, BlockPos pos) {
     BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-    int r = LineArtFamily.REACH;
-    for (int ring = 0; ring <= r; ring++) {
-      for (int dz = -ring; dz <= ring; dz++) {
-        boolean edgeRow = dz == -ring || dz == ring;
-        int step = edgeRow || ring == 0 ? 1 : 2 * ring;
-        for (int dx = -ring; dx <= ring; dx += step) {
-          at.setPos(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
-          IBlockState s = world.getBlockState(at);
-          if (!(s.getBlock() instanceof BlockLineAnchor)
-              || ((BlockLineAnchor) s.getBlock()).family() != family) {
-            continue;
-          }
-          TileEntity te = tileAt(world, at);
-          if (!(te instanceof TileEntityLineAnchor)) {
-            continue;
-          }
-          TileEntityLineAnchor a = (TileEntityLineAnchor) te;
-          int rot = BlockLineAnchor.rotation(s);
-          int[] uv = LineArtKey.toLayout(-dx, -dz, rot);
-          LineArtLayout lay = family.layout(a.getLayout());
-          int i = a.getAx() + uv[0];
-          int j = a.getAz() + uv[1];
-          if (lay.covers(i, j)) {
-            return new LineArtKey(family.id, Math.max(0,
-                Math.min(family.layoutCount() - 1, a.getLayout())), i, j, rot,
-                a.packedColours(lay));
-          }
-        }
+    for (int n = 0; n < ORDER.length; n += 2) {
+      int dx = ORDER[n];
+      int dz = ORDER[n + 1];
+      at.setPos(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
+      IBlockState s = world.getBlockState(at);
+      if (!(s.getBlock() instanceof BlockLineAnchor)
+          || ((BlockLineAnchor) s.getBlock()).family() != family) {
+        continue;
+      }
+      TileEntity te = tileAt(world, at);
+      if (!(te instanceof TileEntityLineAnchor)) {
+        continue;
+      }
+      TileEntityLineAnchor a = (TileEntityLineAnchor) te;
+      int rot = BlockLineAnchor.rotation(s);
+      int[] uv = LineArtKey.toLayout(-dx, -dz, rot);
+      LineArtLayout lay = family.layout(a.getLayout());
+      int i = a.getAx() + uv[0];
+      int j = a.getAz() + uv[1];
+      if (lay.covers(i, j)) {
+        return new LineArtKey(family.id,
+            Math.max(0, Math.min(family.layoutCount() - 1, a.getLayout())), i, j, rot,
+            a.packedColours(lay));
       }
     }
     return null;

@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.concourse;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import com.micatechnologies.minecraft.csm.venues.VenuesSounds;
@@ -39,7 +41,7 @@ public class BlockTicketScanner extends BlockVenue {
   /** The status ring. Stored, bits 2-3. */
   public static final PropertyInteger RESULT = PropertyInteger.create("result", 0, 2);
 
-  private static final AxisAlignedBB BOX = BlockConcourseRun.box(5, 0, 5, 11, 18, 11);
+  private static final AxisAlignedBB BOX = box16(5, 0, 5, 11, 18, 11);
   private static final int SHOW_TICKS = 20;
   private static final int REACH = 2;
 

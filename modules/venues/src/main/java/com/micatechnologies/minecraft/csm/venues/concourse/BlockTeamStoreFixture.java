@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.concourse;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
@@ -37,13 +39,13 @@ public class BlockTeamStoreFixture extends BlockVenue implements ICsmTileEntityP
   /** Which fixture. */
   public enum Kind {
     /** The jersey wall rack: three jerseys face out on a waterfall arm. */
-    JERSEY_RACK(BlockConcourseRun.box(1, 1, 2, 15, 16, 16)),
+    JERSEY_RACK(box16(1, 1, 2, 15, 16, 16)),
     /** The hat wall: nine caps on hooks on a slatwall panel. */
-    HAT_WALL(BlockConcourseRun.box(0, 0, 10, 16, 16, 16)),
+    HAT_WALL(box16(0, 0, 10, 16, 16, 16)),
     /** The apparel table: folded tees in stacks on a nesting table. */
-    APPAREL_TABLE(BlockConcourseRun.box(0, 0, 1, 16, 15, 15)),
+    APPAREL_TABLE(box16(0, 0, 1, 16, 15, 15)),
     /** The jersey mannequin: a mannequin in the team's jersey. */
-    MANNEQUIN(BlockConcourseRun.box(3, 0, 4, 13, 16, 12));
+    MANNEQUIN(box16(3, 0, 4, 13, 16, 12));
 
     final AxisAlignedBB box;
 

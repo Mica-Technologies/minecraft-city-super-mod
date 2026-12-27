@@ -1,14 +1,13 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
 
 /**
  * The centre-hung scoreboard's tile entity, on its master: what the screens show. It does not
@@ -32,7 +31,7 @@ import net.minecraft.util.math.BlockPos;
  *
  * @since 2026.10
  */
-public class TileEntityScoreboard extends AbstractTileEntity {
+public class TileEntityScoreboard extends AbstractClockBoardTile {
 
   /** Longest team name. */
   public static final int MAX_NAME = 12;
@@ -79,12 +78,7 @@ public class TileEntityScoreboard extends AbstractTileEntity {
   private int mode = MODE_AUTO;
   private int homeColour = VenueColours.NAVY;
   private int awayColour = VenueColours.CRIMSON;
-  private boolean powered;
 
-  /** Bumped on the client whenever something the screens' text list draws changes. */
-  private int textVersion;
-  /** The text version the renderer's lists were compiled for (client). */
-  int renderedVersion = -1;
   private EnumFacing facing;
 
   // --- reading -------------------------------------------------------------------------------
@@ -133,11 +127,6 @@ public class TileEntityScoreboard extends AbstractTileEntity {
     return awayColour;
   }
 
-  /** Changes whenever the screens' words or colours do. */
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** Whether the clock was started and has not been stopped (it may have run out). */
   public boolean isClockStarted() {
     return running;
@@ -157,6 +146,11 @@ public class TileEntityScoreboard extends AbstractTileEntity {
     }
     double elapsed = (worldTime - startTime + partial) / 2.0;
     return (int) Math.max(0, Math.ceil(clock - elapsed));
+  }
+
+  @Override
+  public String clockText(long worldTime, float partial) {
+    return clockText(remaining(worldTime, partial));
   }
 
   /** Whether the clock is counting: started and not run out. */
@@ -229,13 +223,13 @@ public class TileEntityScoreboard extends AbstractTileEntity {
   public void apply(String home, String away, int homeScore, int awayScore, int homeShots,
       int awayShots, String period, int clock, int length, int mode, int homeColour,
       int awayColour) {
-    this.home = clean(home, MAX_NAME);
-    this.away = clean(away, MAX_NAME);
+    this.home = CsmText.cleanAscii(home, MAX_NAME);
+    this.away = CsmText.cleanAscii(away, MAX_NAME);
     this.homeScore = count(homeScore);
     this.awayScore = count(awayScore);
     this.homeShots = count(homeShots);
     this.awayShots = count(awayShots);
-    this.period = clean(period, MAX_PERIOD);
+    this.period = CsmText.cleanAscii(period, MAX_PERIOD);
     if (length > 0) {
       this.length = Math.min(MAX_CLOCK, length);
     }
@@ -256,6 +250,7 @@ public class TileEntityScoreboard extends AbstractTileEntity {
    *
    * @return whether it is running now
    */
+  @Override
   public boolean toggleClock() {
     if (world == null) {
       return running;
@@ -279,47 +274,6 @@ public class TileEntityScoreboard extends AbstractTileEntity {
     sync();
   }
 
-  /**
-   * The board's redstone level, over all its cells: a rising edge starts or stops the clock.
-   *
-   * @param on whether any cell is powered
-   */
-  public void redstone(boolean on) {
-    if (on && !powered) {
-      powered = true;
-      toggleClock();
-    } else if (!on && powered) {
-      powered = false;
-      markDirty();
-    }
-  }
-
-  /** Whether any of the board's cells had redstone power when last asked. */
-  public boolean isPowered() {
-    return powered;
-  }
-
-  private void sync() {
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
-  }
-
-  /** Printable ASCII only (the screens' font has nothing else), trimmed and cut to length. */
-  public static String clean(String s, int max) {
-    if (s == null) {
-      return "";
-    }
-    StringBuilder b = new StringBuilder(Math.min(s.length(), max));
-    for (int i = 0; i < s.length() && b.length() < max; i++) {
-      char c = s.charAt(i);
-      if (c >= 32 && c < 127) {
-        b.append(c);
-      }
-    }
-    return b.toString().trim();
-  }
-
   private static int count(int v) {
     return Math.max(0, Math.min(MAX_COUNT, v));
   }
@@ -341,6 +295,7 @@ public class TileEntityScoreboard extends AbstractTileEntity {
    * The way the board's model faces, looked up once (not before the block is there, and
    * forgotten when its state changes in place).
    */
+  @Override
   public EnumFacing getFacing() {
     if (facing == null && world != null) {
       IBlockState s = world.getBlockState(pos);
@@ -363,17 +318,17 @@ public class TileEntityScoreboard extends AbstractTileEntity {
   public void readNBT(NBTTagCompound c) {
     String oldText = textKey();
     if (c.hasKey(K_HOME)) {
-      home = clean(c.getString(K_HOME), MAX_NAME);
+      home = CsmText.cleanAscii(c.getString(K_HOME), MAX_NAME);
     }
     if (c.hasKey(K_AWAY)) {
-      away = clean(c.getString(K_AWAY), MAX_NAME);
+      away = CsmText.cleanAscii(c.getString(K_AWAY), MAX_NAME);
     }
     homeScore = count(c.getInteger(K_HS));
     awayScore = count(c.getInteger(K_AS));
     homeShots = count(c.getInteger(K_HSH));
     awayShots = count(c.getInteger(K_ASH));
     if (c.hasKey(K_PER)) {
-      period = clean(c.getString(K_PER), MAX_PERIOD);
+      period = CsmText.cleanAscii(c.getString(K_PER), MAX_PERIOD);
     }
     if (c.hasKey(K_LEN)) {
       length = Math.max(1, Math.min(MAX_CLOCK, c.getInteger(K_LEN)));
@@ -401,7 +356,7 @@ public class TileEntityScoreboard extends AbstractTileEntity {
     }
     powered = c.getBoolean(K_PW);
     if (!oldText.equals(textKey())) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -449,26 +404,8 @@ public class TileEntityScoreboard extends AbstractTileEntity {
     return CsmPerformance.capRenderDistanceSq(160.0 * 160.0);
   }
 
-  /** Nothing a baked model draws comes from here. */
   @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  /** Releases the screens' lists when the board goes. */
-  @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityScoreboardRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityScoreboardRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityScoreboardRenderer.release(pos);
   }
 }
