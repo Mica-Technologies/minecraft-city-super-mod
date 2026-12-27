@@ -311,6 +311,16 @@ public abstract class ItemFuelledTool extends ItemTreeTool {
     return slotChanged || oldStack.getItem() != newStack.getItem();
   }
 
+  /**
+   * A running engine writes its fuel into the stack every second, which would otherwise start the
+   * block being dug again each time.
+   */
+  @Override
+  public boolean shouldCauseBlockBreakReset(@Nonnull ItemStack oldStack,
+      @Nonnull ItemStack newStack) {
+    return oldStack.getItem() != newStack.getItem();
+  }
+
   // --- tooltip ---
 
   @Override
