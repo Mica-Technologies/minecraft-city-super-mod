@@ -1,6 +1,5 @@
 package com.micatechnologies.minecraft.csm.transit.stop;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
@@ -223,20 +222,10 @@ public class TileEntityBusStopFlagRenderer
       addNumber(fr, route);
       return;
     }
-    int list = NUMBER_LISTS.get(route);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = NUMBER_LISTS.allocate(route);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        addNumber(fr, route);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
-      // The driver refused a list name: draw directly rather than calling list 0.
+    if (!NUMBER_LISTS.call(route)) {
+      int list = NUMBER_LISTS.begin(route);
       addNumber(fr, route);
+      NUMBER_LISTS.end(list);
     }
   }
 

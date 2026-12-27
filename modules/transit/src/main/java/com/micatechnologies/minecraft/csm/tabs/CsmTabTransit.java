@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.tabs;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.BlockFactory;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockSettings;
 import com.micatechnologies.minecraft.csm.codeutils.CsmTab;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockAirfieldLight;
 import com.micatechnologies.minecraft.csm.transit.airport.BlockAirfieldSign;
@@ -53,7 +55,6 @@ import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformNumberSi
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformRun;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformValidator;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockStationNameSign;
-import com.micatechnologies.minecraft.csm.transit.platform.BlockStationTile;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockTactilePaving;
 import com.micatechnologies.minecraft.csm.transit.shelter.BlockBusShelter;
 import com.micatechnologies.minecraft.csm.transit.shelter.BusShelterStyle;
@@ -75,6 +76,9 @@ import com.micatechnologies.minecraft.csm.transit.stop.BlockBusStopPlaque;
 import com.micatechnologies.minecraft.csm.transit.stop.BlockBusStopPoleFlag;
 import com.micatechnologies.minecraft.csm.transit.wayfinding.BlockWayfindingPanel;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
@@ -95,6 +99,11 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
  */
 @CsmTab.Load(order = 27)
 public class CsmTabTransit extends CsmTab {
+
+  /** Solid blocks of glazed wall tile. */
+  private static final CsmBlockSettings STATION_TILE =
+      CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 0, 1.5F, 6.0F)
+          .light(0F, 255).opaqueCube().fullCube().layer(BlockRenderLayer.SOLID);
 
   /**
    * Gets the ID (unique identifier) of the tab.
@@ -259,11 +268,11 @@ public class CsmTabTransit extends CsmTab {
     initTabBlock(new BlockPlatformFixture("platform_gap_sign", new double[]{1, 4, 15, 15, 12, 16}));
     initTabBlock(new BlockStationNameSign("station_name_sign", new double[]{0, 5, 15, 16, 12, 16}));
     initTabBlock(new BlockPlatformFixture("station_network_map", new double[]{0, 1, 14, 16, 15, 16}));
-    initTabBlock(new BlockStationTile("station_tile_white"));
-    initTabBlock(new BlockStationTile("station_tile_band_cityline"));
-    initTabBlock(new BlockStationTile("station_tile_band_riverway"));
-    initTabBlock(new BlockStationTile("station_tile_band_verdant"));
-    initTabBlock(new BlockStationTile("station_tile_band_emberline"));
+    initTabBlock(new BlockFactory("station_tile_white", STATION_TILE));
+    initTabBlock(new BlockFactory("station_tile_band_cityline", STATION_TILE));
+    initTabBlock(new BlockFactory("station_tile_band_riverway", STATION_TILE));
+    initTabBlock(new BlockFactory("station_tile_band_verdant", STATION_TILE));
+    initTabBlock(new BlockFactory("station_tile_band_emberline", STATION_TILE));
     initTabBlock(new BlockPlatformColumn("platform_column_tile", new double[]{2.5, 0, 2.5, 13.5, 16, 13.5}));
     initTabBlock(new BlockPlatformColumn("platform_column_steel", new double[]{4, 0, 4, 12, 16, 12}));
     initTabBlock(new BlockPlatformColumnNumber("platform_column_number", new double[]{2.5, 0, 2.5, 13.5, 16, 13.5}));

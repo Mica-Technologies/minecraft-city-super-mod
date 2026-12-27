@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.transit.platform;
 
+import com.micatechnologies.minecraft.csm.codeutils.ClockTime;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -35,8 +36,6 @@ public class TileEntityPlatformClockRenderer
   private static final double HOUR_HALF_WIDTH = 0.28;
   private static final double MINUTE_HALF_WIDTH = 0.18;
 
-  private static final long TICKS_PER_DAY = 24000L;
-
   @Override
   public void render(TileEntityPlatformClock te, double x, double y, double z,
       float partialTicks, int destroyStage, float alpha) {
@@ -46,11 +45,9 @@ public class TileEntityPlatformClockRenderer
     }
     BlockPlatformClock clock = (BlockPlatformClock) te.getBlockType();
     EnumFacing facing = EnumFacing.byHorizontalIndex(te.getBlockMetadata() & 3);
-    long time = world.getWorldTime() % TICKS_PER_DAY;
-    double hours = ((time / 1000.0) + 6.0) % 12.0;
-    double minutes = (time % 1000) * 60.0 / 1000.0;
-    double hourAngle = Math.toRadians(hours * 30.0);
-    double minuteAngle = Math.toRadians(minutes * 6.0);
+    long time = world.getWorldTime();
+    double hourAngle = ClockTime.hourHandDegrees(time);
+    double minuteAngle = ClockTime.minuteHandDegrees(time);
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(x + 0.5, y, z + 0.5);
@@ -83,18 +80,13 @@ public class TileEntityPlatformClockRenderer
 
   /**
    * One hand, as a quad a little in front of the dial, turned clockwise (seen from the front)
-   * from twelve by {@code angle}.
+   * from twelve by {@code degrees}.
    */
-  private static void hand(BufferBuilder buffer, double angle, double length, double halfWidth,
+  private static void hand(BufferBuilder buffer, double degrees, double length, double halfWidth,
       double lift) {
-    double c = Math.cos(angle);
-    double s = Math.sin(angle);
-    double[][] corners = {{-halfWidth, -HAND_TAIL}, {halfWidth, -HAND_TAIL},
-        {halfWidth * 0.6, length}, {-halfWidth * 0.6, length}};
-    for (double[] p : corners) {
-      double hx = p[0] * c + p[1] * s;
-      double hy = -p[0] * s + p[1] * c;
-      buffer.pos(hx, hy, lift).color(20, 20, 22, 255).endVertex();
+    double[] c = ClockTime.handCorners(degrees, length, HAND_TAIL, halfWidth, 0.6);
+    for (int i = 0; i < c.length; i += 2) {
+      buffer.pos(c[i], c[i + 1], lift).color(20, 20, 22, 255).endVertex();
     }
   }
 }

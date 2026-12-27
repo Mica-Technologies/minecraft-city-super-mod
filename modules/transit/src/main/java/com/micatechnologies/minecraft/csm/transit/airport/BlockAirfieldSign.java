@@ -1,25 +1,20 @@
 package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.transit.platform.IPlatformSignBlock;
 import com.micatechnologies.minecraft.csm.transit.platform.PlatformSigns;
 import com.micatechnologies.minecraft.csm.transit.platform.TileEntityPlatformSign;
 import java.util.Locale;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.block.properties.IProperty;
@@ -39,7 +34,7 @@ import net.minecraft.block.properties.IProperty;
  *
  * @since 2026.9
  */
-public class BlockAirfieldSign extends BlockAirfieldLight implements ICsmTileEntityProvider {
+public class BlockAirfieldSign extends BlockAirfieldLight implements IPlatformSignBlock {
 
   /** Which side of the letter a direction sign's arrow is on. */
   public enum Arrow implements IStringSerializable {
@@ -119,12 +114,11 @@ public class BlockAirfieldSign extends BlockAirfieldLight implements ICsmTileEnt
     if (world.isRemote) {
       return true;
     }
-    TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityPlatformSign) || !player.capabilities.allowEdit) {
+    TileEntityPlatformSign sign = PlatformSigns.signFor(world, pos, player);
+    if (sign == null) {
       return true;
     }
-    TileEntityPlatformSign sign = (TileEntityPlatformSign) te;
-    int v = Math.max(1, Math.min(values(), sign.getValue())) - 1;
+    int v = PlatformSigns.valueOf(sign, values()) - 1;
     int legend = v % count;
     int arrow = v / count;
     if (arrows && player.isSneaking()) {
@@ -132,31 +126,12 @@ public class BlockAirfieldSign extends BlockAirfieldLight implements ICsmTileEnt
     } else {
       legend = (legend + (player.isSneaking() ? count - 1 : 1)) % count;
     }
-    sign.setValue(arrow * count + legend + 1);
-    world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS,
-        0.3F, 0.8F);
     String label = labels[legend];
     if (arrows) {
       label = arrow == 0 ? "\u2190 " + label : label + " \u2192";
     }
-    player.sendStatusMessage(new TextComponentTranslation("csm.transit.airfield_sign", label),
-        true);
+    PlatformSigns.show(sign, player, arrow * count + legend + 1, "csm.transit.airfield_sign",
+        label);
     return true;
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

@@ -12,8 +12,10 @@ import static com.micatechnologies.minecraft.csm.transit.arrival.BoardShape.TOTE
 import com.micatechnologies.minecraft.csm.codeutils.CsmCompileBudget;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
+import com.micatechnologies.minecraft.csm.transit.BoardText;
 import com.micatechnologies.minecraft.csm.transit.stop.BusDepartures;
 import com.micatechnologies.minecraft.csm.transit.stop.TileEntityBusArrivalDisplayRenderer;
 import com.micatechnologies.minecraft.csm.transit.stop.TransitRoute;
@@ -144,12 +146,7 @@ public class TileEntityBusArrivalBoardRenderer
     GlStateManager.rotate(-te.getFacing().getHorizontalAngle(), 0F, 1F, 0F);
     GlStateManager.scale(1 / 16.0, 1 / 16.0, 1 / 16.0);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableTexture2D();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+    long lastLight = CsmLitFace.begin(false);
     int light = te.getLight();
     OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 0xFFFF,
         light >>> 16);
@@ -166,10 +163,7 @@ public class TileEntityBusArrivalBoardRenderer
 
     // the text, lit
     OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
+    CsmLitFace.beginText(fr, 0f);
     int perPage = totem ? PER_PAGE_TOTEM : board.getHeight() >= 2 ? PER_PAGE_LARGE
         : PER_PAGE_SMALL;
     int count = te.getRouteCount();
@@ -197,16 +191,8 @@ public class TileEntityBusArrivalBoardRenderer
       }
       GlStateManager.popMatrix();
     }
-    // The text's colours are per vertex, which leaves GL's current colour where the state
-    // manager's cache does not know it: make the next color() call reach GL.
-    GlStateManager.resetColor();
-
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(lastLight);
     GlStateManager.popMatrix();
   }
 
@@ -301,12 +287,12 @@ public class TileEntityBusArrivalBoardRenderer
       int rgb = head ? header : AMBER;
       float top = i * pitch + (pitch - fr.FONT_HEIGHT * s) / 2;
       if (l.kind == ArrivalBoardText.KIND_CENTRED) {
-        String t = fit(fr, l.left, sw / s);
+        String t = BoardText.fit(fr, l.left, sw / s);
         fr.addString(buf, t, 0, 0, (sw - fr.getStringWidth(t) * s) / 2, top, s, rgb);
         continue;
       }
       float room = sw / s - (l.right.isEmpty() ? 0 : gap + fr.getStringWidth(l.right));
-      fr.addString(buf, fit(fr, l.left, room), 0, 0, 0, top, s, rgb);
+      fr.addString(buf, BoardText.fit(fr, l.left, room), 0, 0, 0, top, s, rgb);
       if (!l.right.isEmpty()) {
         fr.addString(buf, l.right, 0, 0, sw - fr.getStringWidth(l.right) * s, top, s, rgb);
       }
@@ -356,15 +342,6 @@ public class TileEntityBusArrivalBoardRenderer
         top + (h - fr.FONT_HEIGHT * one) / 2, one, rgb);
   }
 
-  /** The text cut short to fit a width in the font's units. Compile time only. */
-  static String fit(CsmFontRenderer fr, String text, float units) {
-    String out = text;
-    while (out.length() > 1 && fr.getStringWidth(out) > units) {
-      out = out.substring(0, out.length() - 1).trim();
-    }
-    return out;
-  }
-
   // --- geometry -------------------------------------------------------------------------------
 
   /**
@@ -388,19 +365,10 @@ public class TileEntityBusArrivalBoardRenderer
       return;
     }
     long key = geometryKey(shape, twoSided, rodPx, postPx, band);
-    int list = GEOMETRY.get(key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = GEOMETRY.allocate(key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        addGeometry(shape, twoSided, rodPx, postPx, band);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!GEOMETRY.call(key)) {
+      int list = GEOMETRY.begin(key);
       addGeometry(shape, twoSided, rodPx, postPx, band);
+      GEOMETRY.end(list);
     }
   }
 

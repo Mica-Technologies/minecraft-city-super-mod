@@ -1,16 +1,14 @@
 package com.micatechnologies.minecraft.csm.transit.airport;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * The split-flap board's editor saving: the board's own rows, its letters' colour, its frame and
@@ -23,9 +21,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.12
  */
-public class SplitFlapBoardPacket implements IMessage {
+public class SplitFlapBoardPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private List<String> rows = new ArrayList<>();
   private boolean yellow;
   private int frame;
@@ -46,7 +43,7 @@ public class SplitFlapBoardPacket implements IMessage {
    */
   public SplitFlapBoardPacket(BlockPos pos, List<String> rows, boolean yellow, int frame,
       int gate) {
-    this.pos = pos;
+    super(pos);
     this.rows = rows;
     this.yellow = yellow;
     this.frame = frame;
@@ -55,7 +52,7 @@ public class SplitFlapBoardPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     yellow = buf.readBoolean();
     frame = buf.readByte();
     gate = buf.readShort();
@@ -75,7 +72,7 @@ public class SplitFlapBoardPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeBoolean(yellow);
     buf.writeByte(frame);
     buf.writeShort(gate);
@@ -89,24 +86,17 @@ public class SplitFlapBoardPacket implements IMessage {
   }
 
   /** Applies a packet on the server's thread, if the player can reach the board. */
-  public static class Handler implements IMessageHandler<SplitFlapBoardPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<SplitFlapBoardPacket, TileEntitySplitFlapBoard> {
 
-    @Override
-    public IMessage onMessage(SplitFlapBoardPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> apply(message, player));
-      return null;
+    public Handler() {
+      super(TileEntitySplitFlapBoard.class);
     }
 
-    private static void apply(SplitFlapBoardPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.pos);
-      if (te instanceof TileEntitySplitFlapBoard) {
-        ((TileEntitySplitFlapBoard) te).set(message.rows, message.yellow, message.frame,
-            message.gate);
-      }
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntitySplitFlapBoard board,
+        SplitFlapBoardPacket message) {
+      board.set(message.rows, message.yellow, message.frame, message.gate);
     }
   }
 }

@@ -1,12 +1,12 @@
 package com.micatechnologies.minecraft.csm.transit.stop;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
+import com.micatechnologies.minecraft.csm.transit.BoardText;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -144,16 +144,8 @@ public class TileEntityBusArrivalDisplayRenderer
     GlStateManager.translate(0, 0, LIFT);
     GlStateManager.scale(scale, -scale, scale);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.enableTexture2D();
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
+    long light = CsmLitFace.begin(true);
+    CsmLitFace.beginText(fr, 0f);
     GlStateManager.color(1.0f, 0.64f, 0.1f, 1.0f);
 
     if (head > 0) {
@@ -176,12 +168,8 @@ public class TileEntityBusArrivalDisplayRenderer
       GlStateManager.popMatrix();
     }
 
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -225,20 +213,10 @@ public class TileEntityBusArrivalDisplayRenderer
       add(fr, kind, value);
       return;
     }
-    int list = lists.get(key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = lists.allocate(key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        add(fr, kind, value);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
-      // The driver refused a list name: draw directly rather than calling list 0.
+    if (!lists.call(key)) {
+      int list = lists.begin(key);
       add(fr, kind, value);
+      lists.end(list);
     }
   }
 
@@ -249,7 +227,7 @@ public class TileEntityBusArrivalDisplayRenderer
     if (kind == 0) {
       text = TransitRoute.label(value);
     } else if (kind == 1) {
-      text = fit(fr, BusDepartures.DESTINATIONS[value], destinationWidth);
+      text = BoardText.fit(fr, BusDepartures.DESTINATIONS[value], destinationWidth);
     } else if (kind == 3) {
       text = "BAY " + value;
     } else {
@@ -261,14 +239,5 @@ public class TileEntityBusArrivalDisplayRenderer
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
     fr.addString(buf, text, x, 0);
     tess.draw();
-  }
-
-  /** The text cut short to fit a width. Compile time only. */
-  private static String fit(CsmFontRenderer fr, String text, float width) {
-    String out = text;
-    while (out.length() > 1 && fr.getStringWidth(out) > width) {
-      out = out.substring(0, out.length() - 1).trim();
-    }
-    return out;
   }
 }

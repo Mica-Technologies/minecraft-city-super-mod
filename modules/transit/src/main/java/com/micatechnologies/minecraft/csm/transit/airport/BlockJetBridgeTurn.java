@@ -2,9 +2,11 @@ package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
-import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,6 +30,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -71,9 +74,9 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
   /** One cell property per cell count, shared, so the container and lookups agree. */
   private static final Map<Integer, PropertyInteger> CELL_PROPERTIES = new HashMap<>();
   /** The shape, past {@code super()}: {@link #createBlockState} runs before the fields exist. */
-  private static final ThreadLocal<JetBridgeTurnShape> PENDING = new ThreadLocal<>();
+  private static final CsmPending<JetBridgeTurnShape> SHAPE = new CsmPending<>();
   /** Set while a turn takes itself down, so a sibling's removal does not start another. */
-  private static final ThreadLocal<Boolean> DEMOLISHING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard DEMOLISHING = new CsmUnitGuard();
 
   private final JetBridgeTurnShape shape;
   private final PropertyInteger cellProperty;
@@ -89,9 +92,10 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
    * @param shape        which turn, and its size
    */
   public BlockJetBridgeTurn(String registryName, JetBridgeTurnShape shape) {
-    super(registryName, stash(shape), false, LIGHT);
-    PENDING.remove();
+    super(registryName, SHAPE.stash(shape, new double[]{0, 0, 0, 16, BlockJetBridge.FLOOR, 16}),
+        false, LIGHT);
     this.shape = shape;
+    SHAPE.clear();
     this.cellProperty = cellProperty(shape.getCellCount());
     int n = shape.getCellCount();
     this.boxes = new AxisAlignedBB[n][];
@@ -101,7 +105,7 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
       boxes[i] = new AxisAlignedBB[b.length];
       AxisAlignedBB floor = null;
       for (int j = 0; j < b.length; j++) {
-        boxes[i][j] = box(b[j]);
+        boxes[i][j] = RotationUtils.box16(b[j]);
         if (b[j][1] == 0) {
           floor = floor == null ? boxes[i][j] : floor.union(boxes[i][j]);
         }
@@ -112,18 +116,8 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
         .withProperty(FRAME, false));
   }
 
-  private static double[] stash(JetBridgeTurnShape shape) {
-    PENDING.set(shape);
-    return new double[]{0, 0, 0, 16, BlockJetBridge.FLOOR, 16};
-  }
-
   private static synchronized PropertyInteger cellProperty(int count) {
     return CELL_PROPERTIES.computeIfAbsent(count, c -> PropertyInteger.create("cell", 0, c - 1));
-  }
-
-  private static AxisAlignedBB box(double[] b) {
-    return new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0, b[4] / 16.0,
-        b[5] / 16.0);
   }
 
   /** Which turn this is. */
@@ -139,7 +133,7 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    JetBridgeTurnShape s = shape != null ? shape : PENDING.get();
+    JetBridgeTurnShape s = SHAPE.resolve(shape);
     return new CsmBlockStateContainer(this, FACING, LEFT, cellProperty(s.getCellCount()), FRAME);
   }
 
@@ -277,18 +271,7 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
     EntityPlayer builder = placer instanceof EntityPlayer ? (EntityPlayer) placer : null;
     BlockPos blocked = blocked(world, pos, state, Collections.singleton(pos), builder);
     if (blocked != null) {
-      DEMOLISHING.set(true);
-      try {
-        world.setBlockToAir(pos);
-      } finally {
-        DEMOLISHING.set(false);
-      }
-      if (builder != null) {
-        if (!builder.capabilities.isCreativeMode) {
-          PlacementRefunds.giveOrDrop(builder, new ItemStack(this));
-        }
-        tellBlocked(builder, blocked);
-      }
+      CsmUnits.takeBack(world, pos, DEMOLISHING, placer, this, blockedMessage(blocked));
       return;
     }
     build(world, pos, state, true);
@@ -311,9 +294,9 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
     return null;
   }
 
-  private static void tellBlocked(EntityPlayer player, BlockPos p) {
-    player.sendStatusMessage(new TextComponentTranslation("csm.transit.jet_bridge_turn.blocked",
-        p.getX(), p.getY(), p.getZ()), true);
+  private static ITextComponent blockedMessage(BlockPos p) {
+    return new TextComponentTranslation("csm.transit.jet_bridge_turn.blocked", p.getX(),
+        p.getY(), p.getZ());
   }
 
   /** Places every cell of the turn at {@code entry} (its entry too, unless already there). */
@@ -335,17 +318,14 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
 
   /** Removes every cell of the turn but the one at {@code except}, without drops. */
   private void demolish(World world, BlockPos entry, IBlockState state, @Nullable BlockPos except) {
-    DEMOLISHING.set(true);
-    try {
+    DEMOLISHING.run(() -> {
       for (int i = 0; i < shape.getCellCount(); i++) {
         BlockPos p = cellPos(entry, state, i);
         if (!p.equals(except) && world.getBlockState(p).getBlock() == this) {
           world.setBlockToAir(p);
         }
       }
-    } finally {
-      DEMOLISHING.set(false);
-    }
+    });
   }
 
   /**
@@ -354,7 +334,7 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
    */
   @Override
   public void breakBlock(World world, BlockPos pos, IBlockState state) {
-    if (!world.isRemote && !DEMOLISHING.get()) {
+    if (!world.isRemote && !DEMOLISHING.isActive()) {
       int index = cellAt(world, pos);
       demolish(world, entryPos(pos, state, index), state, pos);
     }
@@ -377,7 +357,7 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
       }
       BlockPos blocked = blocked(world, entry, flipped, ours, player);
       if (blocked != null) {
-        tellBlocked(player, blocked);
+        player.sendStatusMessage(blockedMessage(blocked), true);
         return true;
       }
       demolish(world, entry, state, null);

@@ -36,31 +36,15 @@ public class BlockCanopyColumn extends AbstractBlock {
   private static final AxisAlignedBB SHAFT =
       new AxisAlignedBB(4.5 / 16, 0, 4.5 / 16, 11.5 / 16, 1, 11.5 / 16);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a column.
    *
    * @param registryName its registry name
    */
   public BlockCanopyColumn(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(BASE, false)
         .withProperty(CAP, false).withProperty(REACH, 0));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

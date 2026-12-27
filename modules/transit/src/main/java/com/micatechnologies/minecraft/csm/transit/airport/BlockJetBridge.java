@@ -127,9 +127,9 @@ public class BlockJetBridge extends BlockPlatformFixture {
       if (large) {
         b = toLarge(b, !(kind == Kind.CAB && i == CAB_BAR));
       }
-      this.boxes[i] = box(b);
+      this.boxes[i] = RotationUtils.box16(b);
     }
-    this.floor = box(large ? toLarge(floorOf(kind), true) : floorOf(kind));
+    this.floor = RotationUtils.box16(large ? toLarge(floorOf(kind), true) : floorOf(kind));
     setDefaultState(getDefaultState().withProperty(AHEAD, false).withProperty(BEHIND, false));
   }
 
@@ -158,11 +158,6 @@ public class BlockJetBridge extends BlockPlatformFixture {
 
   private static double[] floorOf(Kind kind) {
     return kind == Kind.TUNNEL ? TUNNEL_FLOOR : kind == Kind.CAB ? CAB_FLOOR : ROTUNDA_FLOOR;
-  }
-
-  private static AxisAlignedBB box(double[] b) {
-    return new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0, b[4] / 16.0,
-        b[5] / 16.0);
   }
 
   /** What the piece is. */

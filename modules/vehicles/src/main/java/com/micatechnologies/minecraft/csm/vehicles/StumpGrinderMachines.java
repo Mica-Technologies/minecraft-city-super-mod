@@ -1,13 +1,6 @@
 package com.micatechnologies.minecraft.csm.vehicles;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmStumpGrinders;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.WeakHashMap;
-import mcinterface1122.WrapperWorld;
 import minecrafttransportsimulator.baseclasses.ComputedVariable;
 import minecrafttransportsimulator.baseclasses.Point3D;
 import minecrafttransportsimulator.entities.instances.APart;
@@ -17,8 +10,6 @@ import minecrafttransportsimulator.mcinterface.IWrapperPlayer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
  * Grinds stumps under the cutter wheel of the pack's stump grinder ({@code csm_stump_grinder})
@@ -38,7 +29,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  *
  * @since 2026.10
  */
-public class StumpGrinderMachines {
+public class StumpGrinderMachines extends AbstractVehicleTicker<StumpGrinderMachines.Working> {
 
   /** The grinder's system name in the pack. */
   static final String SYSTEM_NAME = "csm_stump_grinder";
@@ -60,68 +51,52 @@ public class StumpGrinderMachines {
   private static final int GRIND_TICKS = 40;
 
   /** Each running grinder: how long GRIND has been on, the stump it is on and for how long. */
-  private static final class Working {
+  static final class Working {
 
     int onTicks;
     BlockPos stump;
     int stumpTicks;
   }
 
-  /**
-   * Per world: every loaded world ticks on its own and prunes only its own grinders, so a second
-   * dimension cannot wipe a grinder's progress in this one.
-   */
-  private final Map<World, Map<UUID, Working>> worlds = new WeakHashMap<>();
+  @Override
+  protected boolean ticksNow(World world) {
+    return world.getTotalWorldTime() % EVERY == 0 && CsmStumpGrinders.available();
+  }
 
-  @SubscribeEvent
-  public void onWorldTick(TickEvent.WorldTickEvent event) {
-    World world = event.world;
-    if (event.phase != TickEvent.Phase.END || world.isRemote
-        || world.getTotalWorldTime() % EVERY != 0 || !CsmStumpGrinders.available()) {
-      return;
+  @Override
+  protected Working tick(World world, EntityVehicleF_Physics vehicle, Working state) {
+    if (!vehicle.isValid || vehicle.definition == null
+        || !CsmVehicles.PACK_ID.equals(vehicle.definition.packID)
+        || !SYSTEM_NAME.equals(vehicle.definition.systemName)) {
+      return null;
     }
-    WrapperWorld wrapper = WrapperWorld.getWrapperFor(world);
-    if (wrapper == null) {
-      return;
+    // GRIND is declared by the grinder's definition, so asking for it creates nothing new
+    ComputedVariable grind = vehicle.getOrCreateVariable(GRIND);
+    if (grind == null || !grind.isActive) {
+      return null;   // switched off, it starts again from the top
     }
-    Map<UUID, Working> working = worlds.computeIfAbsent(world, x -> new HashMap<>());
-    Set<UUID> seen = new HashSet<>();
-    for (EntityVehicleF_Physics vehicle : wrapper.getEntitiesOfType(EntityVehicleF_Physics.class)) {
-      if (!vehicle.isValid || vehicle.definition == null
-          || !CsmVehicles.PACK_ID.equals(vehicle.definition.packID)
-          || !SYSTEM_NAME.equals(vehicle.definition.systemName)) {
-        continue;
-      }
-      // GRIND is declared by the grinder's definition, so asking for it creates nothing new
-      ComputedVariable grind = vehicle.getOrCreateVariable(GRIND);
-      if (grind == null || !grind.isActive) {
-        continue;
-      }
-      seen.add(vehicle.uniqueUUID);
-      Working w = working.computeIfAbsent(vehicle.uniqueUUID, k -> new Working());
-      w.onTicks += EVERY;
-      if (w.onTicks < LOWER_TICKS) {
-        continue;
-      }
-      BlockPos stump = stumpUnderCutter(world, vehicle);
-      if (stump == null || !stump.equals(w.stump)) {
-        w.stump = stump;
-        w.stumpTicks = 0;
-        continue;
-      }
-      w.stumpTicks += EVERY;
-      if (w.stumpTicks < GRIND_TICKS) {
-        continue;
-      }
-      w.stump = null;
+    Working w = state == null ? new Working() : state;
+    w.onTicks += EVERY;
+    if (w.onTicks < LOWER_TICKS) {
+      return w;
+    }
+    BlockPos stump = stumpUnderCutter(world, vehicle);
+    if (stump == null || !stump.equals(w.stump)) {
+      w.stump = stump;
       w.stumpTicks = 0;
-      EntityPlayer driver = driver(world, vehicle);
-      if (driver != null) {
-        CsmStumpGrinders.grind(world, stump, driver);
-      }
+      return w;
     }
-    // A grinder switched off, or gone, starts again from the top.
-    working.keySet().retainAll(seen);
+    w.stumpTicks += EVERY;
+    if (w.stumpTicks < GRIND_TICKS) {
+      return w;
+    }
+    w.stump = null;
+    w.stumpTicks = 0;
+    EntityPlayer driver = driver(world, vehicle);
+    if (driver != null) {
+      CsmStumpGrinders.grind(world, stump, driver);
+    }
+    return w;
   }
 
   /**

@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import java.util.ArrayList;
@@ -77,9 +78,8 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
   private static final AxisAlignedBB OVERHEAD_SELECT = new AxisAlignedBB(0, 0.3125, 0, 1, 1, 1);
   private static final AxisAlignedBB FULL = new AxisAlignedBB(0, 0, 0, 1, 1, 1);
 
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
+  private static final CsmPending<ConveyorType> TYPE = new CsmPending<>();
 
-  private final String registryName;
   private final ConveyorType type;
 
   /**
@@ -89,27 +89,17 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
    * @param type         what it is
    */
   public BlockConveyor(String registryName, ConveyorType type) {
-    super(stash(registryName, type), SoundType.METAL, "pickaxe", 1, 2.0F, 8.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, TYPE.stash(type, Material.IRON), SoundType.METAL, "pickaxe", 1, 2.0F, 8.0F,
+        0F, 0);
     this.type = type;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(STOPPED, false).withProperty(REVERSED, false)
         .withProperty(SIDES, ConveyorSides.NONE));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, ConveyorType type) {
-    PENDING.set(new Object[]{registryName, type});
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : (String) PENDING.get()[0];
+    TYPE.clear();
   }
 
   public ConveyorType getType() {
-    return type != null ? type : (ConveyorType) PENDING.get()[1];
+    return TYPE.resolve(type);
   }
 
   @Override
@@ -350,7 +340,7 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
    * piece keeps its shape.
    */
   private String rampPartnerName() {
-    String n = registryName;
+    String n = getBlockRegistryName();
     boolean second = n.endsWith("_b");
     String base = second ? n.substring(0, n.length() - 2) : n;
     String other = base.contains("incline") ? base.replace("incline", "decline")
@@ -603,7 +593,8 @@ public class BlockConveyor extends AbstractBlock implements ICsmTileEntityProvid
   private Block dropBlock() {
     ConveyorType t = getType();
     if (t.ramp && t.isSecondPiece()) {
-      Block first = CsmRegistry.getBlock(ItemBlockConveyorRamp.firstPieceName(registryName));
+      Block first = CsmRegistry.getBlock(
+          ItemBlockConveyorRamp.firstPieceName(getBlockRegistryName()));
       if (first != null) {
         return first;
       }

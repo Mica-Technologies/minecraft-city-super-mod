@@ -2,12 +2,10 @@ package com.micatechnologies.minecraft.csm.transit.conveyor;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
-import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.SoundCategory;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 
 /**
@@ -197,31 +195,19 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
   @Override
   public void onLoad() {
     super.onLoad();
-    if (world != null && !world.isRemote) {
-      CsmServerThread.runOnLoad(this, () -> {
-        ConveyorLines.addDevice(world, pos);
-        // a stop latched on its line is not saved here: the line says so when it is looked at
-        ConveyorLines.requestNearOnLoad(world, pos);
-      });
-    }
+    ConveyorLines.deviceLoaded(this);
   }
 
   @Override
   public void invalidate() {
     super.invalidate();
-    if (world != null && !world.isRemote) {
-      BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
-    }
+    ConveyorLines.deviceLeft(this);
   }
 
   @Override
   public void onChunkUnload() {
     super.onChunkUnload();
-    if (world != null && !world.isRemote) {
-      BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
-    }
+    ConveyorLines.deviceLeft(this);
   }
 
   @Override

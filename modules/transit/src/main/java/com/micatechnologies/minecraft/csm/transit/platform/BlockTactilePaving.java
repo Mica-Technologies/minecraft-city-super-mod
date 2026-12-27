@@ -40,30 +40,14 @@ public class BlockTactilePaving extends AbstractBlock {
 
   private static final AxisAlignedBB PAVING = new AxisAlignedBB(0, 0, 0, 1, 1 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs tactile paving.
    *
    * @param registryName {@code tactile_<warning|guidance>_<colour>}
    */
   public BlockTactilePaving(String registryName) {
-    super(stash(registryName), SoundType.STONE, "pickaxe", 0, 0.8F, 2F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.ROCK, SoundType.STONE, "pickaxe", 0, 0.8F, 2F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.X));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.ROCK;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

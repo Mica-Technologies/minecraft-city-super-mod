@@ -1,14 +1,8 @@
 package com.micatechnologies.minecraft.csm.vehicles;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.WeakHashMap;
 import mcinterface1122.WrapperPlayer;
 import mcinterface1122.WrapperWorld;
 import minecrafttransportsimulator.baseclasses.BoundingBox;
@@ -26,8 +20,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
  * Lifts an Immersive Vehicles vehicle out of the blocks it has sunk into, on the server.
@@ -60,7 +52,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  *
  * @since 2026.11
  */
-public class VehicleRescue {
+public class VehicleRescue extends AbstractVehicleTicker<VehicleRescue.Watch> {
 
   /** The vehicle variable the unstick key flips. */
   static final String UNSTICK = "csm_unstick";
@@ -100,7 +92,7 @@ public class VehicleRescue {
   /** How far each box's sides and top are shrunk for the key's test; the bottom keeps the auto margin. */
   private static final double KEY_MARGIN = 0.02;
 
-  private static final class Watch {
+  static final class Watch {
 
     double unstick;
     /** The world's time from which the key is answered again. */
@@ -109,53 +101,35 @@ public class VehicleRescue {
     int stuck;
   }
 
-  /** Per world: every loaded world ticks on its own, and each prunes only its own vehicles. */
-  private final Map<World, Map<UUID, Watch>> worlds = new WeakHashMap<>();
-
-  @SubscribeEvent
-  public void onWorldTick(TickEvent.WorldTickEvent event) {
-    World world = event.world;
-    if (event.phase != TickEvent.Phase.END || world.isRemote) {
-      return;
+  @Override
+  protected Watch tick(World world, EntityVehicleF_Physics vehicle, Watch watch) {
+    if (!vehicle.isValid || vehicle.towedByConnection != null
+        && vehicle.towedByConnection.hitchConnection.mounted) {
+      return null;
     }
-    WrapperWorld wrapper = WrapperWorld.getWrapperFor(world);
-    if (wrapper == null) {
-      return;
+    double unstick = vehicle.getOrCreateVariable(UNSTICK).currentValue;
+    if (watch == null) {
+      watch = new Watch();
+      watch.unstick = unstick;
     }
-    Map<UUID, Watch> watches = worlds.computeIfAbsent(world, w -> new HashMap<>());
-    Set<UUID> seen = new HashSet<>();
-    for (EntityVehicleF_Physics vehicle : wrapper.getEntitiesOfType(EntityVehicleF_Physics.class)) {
-      if (!vehicle.isValid || vehicle.towedByConnection != null
-          && vehicle.towedByConnection.hitchConnection.mounted) {
-        continue;
-      }
-      seen.add(vehicle.uniqueUUID);
-      double unstick = vehicle.getOrCreateVariable(UNSTICK).currentValue;
-      Watch watch = watches.get(vehicle.uniqueUUID);
-      if (watch == null) {
-        watch = new Watch();
-        watch.unstick = unstick;
-        watches.put(vehicle.uniqueUUID, watch);
-      }
-      if (unstick != watch.unstick) {
-        watch.unstick = unstick;
-        if (world.getTotalWorldTime() >= watch.keyFrom) {
-          watch.keyFrom = world.getTotalWorldTime() + KEY_COOLDOWN;
-          rescue(world, vehicle, watch, !inBlocks(world, vehicle, 0, KEY_MARGIN));
-          continue;
-        }
-      }
-      if (watch.stuck < 0) {
-        watch.stuck++;
-      } else if ((world.getTotalWorldTime() + vehicle.uniqueUUID.hashCode()) % CHECK_EVERY != 0) {
-        continue;
-      } else if (!inBlocks(world, vehicle, 0, AUTO_MARGIN)) {
-        watch.stuck = 0;
-      } else if ((watch.stuck += CHECK_EVERY) > STUCK_TICKS) {
-        rescue(world, vehicle, watch, false);
+    if (unstick != watch.unstick) {
+      watch.unstick = unstick;
+      if (world.getTotalWorldTime() >= watch.keyFrom) {
+        watch.keyFrom = world.getTotalWorldTime() + KEY_COOLDOWN;
+        rescue(world, vehicle, watch, !inBlocks(world, vehicle, 0, KEY_MARGIN));
+        return watch;
       }
     }
-    watches.keySet().retainAll(seen);
+    if (watch.stuck < 0) {
+      watch.stuck++;
+    } else if ((world.getTotalWorldTime() + vehicle.uniqueUUID.hashCode()) % CHECK_EVERY != 0) {
+      return watch;
+    } else if (!inBlocks(world, vehicle, 0, AUTO_MARGIN)) {
+      watch.stuck = 0;
+    } else if ((watch.stuck += CHECK_EVERY) > STUCK_TICKS) {
+      rescue(world, vehicle, watch, false);
+    }
+    return watch;
   }
 
   /**

@@ -1,13 +1,11 @@
 package com.micatechnologies.minecraft.csm.transit.arrival;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * An arrival board's or info totem's data from its editor ({@link GuiBusStopInfo}), to the
@@ -23,9 +21,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.11
  */
-public class BusStopInfoPacket implements IMessage {
+public class BusStopInfoPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private BusStopInfo info;
 
   public BusStopInfoPacket() {
@@ -39,25 +36,20 @@ public class BusStopInfoPacket implements IMessage {
    * @param info its new data
    */
   public BusStopInfoPacket(BlockPos pos, BusStopInfo info) {
-    this.pos = pos;
+    super(pos);
     this.info = info;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     info = BusStopInfo.readFrom(buf);
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     info.writeTo(buf);
-  }
-
-  /** The board's master. */
-  public BlockPos getPos() {
-    return pos;
   }
 
   /** The data as decoded. */
@@ -66,24 +58,16 @@ public class BusStopInfoPacket implements IMessage {
   }
 
   /** Applies a packet on the server's thread, if the player can reach the board. */
-  public static class Handler implements IMessageHandler<BusStopInfoPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<BusStopInfoPacket, TileEntityBusArrivalBoard> {
 
-    @Override
-    public IMessage onMessage(BusStopInfoPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> apply(message, player));
-      return null;
+    public Handler() {
+      super(TileEntityBusArrivalBoard.class);
     }
 
-    private static void apply(BusStopInfoPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.pos);
-      if (!(te instanceof TileEntityBusArrivalBoard)) {
-        return;
-      }
-      TileEntityBusArrivalBoard board = (TileEntityBusArrivalBoard) te;
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntityBusArrivalBoard board,
+        BusStopInfoPacket message) {
       board.getInfo().copyFrom(message.info);
       board.markChanged();
     }

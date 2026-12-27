@@ -27,26 +27,11 @@ import net.minecraft.world.World;
 public class BlockConveyorStatusPanel extends AbstractBlockRotatableNSEW
     implements ICsmTileEntityProvider {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   private static final AxisAlignedBB BOX = new AxisAlignedBB(1 / 16.0, 0, 10 / 16.0, 15 / 16.0,
       15 / 16.0, 15 / 16.0);
 
-  private final String registryName;
-
   public BlockConveyorStatusPanel(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 1.0F, 4.0F, 0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 1.0F, 4.0F, 0F, 0);
   }
 
   @Override

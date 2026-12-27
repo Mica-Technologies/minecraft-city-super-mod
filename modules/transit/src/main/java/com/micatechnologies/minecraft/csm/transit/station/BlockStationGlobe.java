@@ -52,30 +52,14 @@ public class BlockStationGlobe extends AbstractBlock {
   private static final AxisAlignedBB BOX = new AxisAlignedBB(5.4 / 16.0, 0, 5.4 / 16.0,
       10.6 / 16.0, 31 / 16.0, 10.6 / 16.0);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a globe lamp.
    *
    * @param registryName its registry name
    */
   public BlockStationGlobe(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 14 / 15.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 14 / 15.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(COLOUR, Colour.GREEN));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

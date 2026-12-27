@@ -97,18 +97,13 @@ public class TileEntityBusStopPoleFlag extends AbstractTileEntityWayfindingPanel
     if (agency != null) {
       return agency.getTextColour();
     }
-    int a = getSign().background() & 0xFFFFFF;
-    int b = getSign().legend() & 0xFFFFFF;
-    return luminance(a) >= luminance(b) ? a : b;
+    return BusAgency.brighterOf(getSign().background() & 0xFFFFFF,
+        getSign().legend() & 0xFFFFFF);
   }
 
   @Override
   public int getStopBayNumber() {
     routes();
     return isController() ? bay : 0;
-  }
-
-  private static int luminance(int rgb) {
-    return ((rgb >> 16) & 0xFF) * 299 + ((rgb >> 8) & 0xFF) * 587 + (rgb & 0xFF) * 114;
   }
 }

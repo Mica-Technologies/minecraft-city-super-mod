@@ -4,7 +4,10 @@ import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.codeutils.ICsmUnitMaster;
+import com.micatechnologies.minecraft.csm.codeutils.ItemMultiCellUnit;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +30,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -62,7 +66,7 @@ import net.minecraft.world.World;
  * @since 2026.11
  */
 public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
-    implements ICsmTileEntityProvider {
+    implements ICsmTileEntityProvider, ICsmUnitMaster {
 
   /** The board's GUI: global across the mod (see {@code TransitGuiProvider}). */
   public static final int GUI_ID = 80;
@@ -73,16 +77,13 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
   public static final PropertyEnum<BoardMount> MOUNT = PropertyEnum.create("mount",
       BoardMount.class);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
   /** A board cell's slab, two-sided (in the block's middle) and on a wall (against it). */
-  private static final AxisAlignedBB SLAB = box(0, 0, 6, 16, 16, 10);
-  private static final AxisAlignedBB SLAB_WALL = box(0, 0, 13, 16, 16, 16);
-  private static final AxisAlignedBB POST = box(6, 0, 6, 10, 16, 10);
-  private static final AxisAlignedBB TOTEM_BASE = box(1, 0, 4, 15, 16, 12);
-  private static final AxisAlignedBB TOTEM_BODY = box(2, 0, 5.5, 14, 16, 10.5);
+  private static final AxisAlignedBB SLAB = RotationUtils.box16(0, 0, 6, 16, 16, 10);
+  private static final AxisAlignedBB SLAB_WALL = RotationUtils.box16(0, 0, 13, 16, 16, 16);
+  private static final AxisAlignedBB POST = RotationUtils.box16(6, 0, 6, 10, 16, 10);
+  private static final AxisAlignedBB TOTEM_BASE = RotationUtils.box16(1, 0, 4, 15, 16, 12);
+  private static final AxisAlignedBB TOTEM_BODY = RotationUtils.box16(2, 0, 5.5, 14, 16, 10.5);
 
-  private final String registryName;
   private final int width;
   private final int height;
   private final boolean totem;
@@ -96,29 +97,13 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
    * @param totem        whether it is the info totem
    */
   public BlockBusArrivalBoard(String registryName, int width, int height, boolean totem) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 4 / 15.0F, 0, false);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 4 / 15.0F, 0,
+        false);
     this.width = width;
     this.height = height;
     this.totem = totem;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(MOUNT, totem ? BoardMount.FLOOR : BoardMount.HUNG));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  private static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1,
-      double z1) {
-    return new AxisAlignedBB(x0 / 16, y0 / 16, z0 / 16, x1 / 16, y1 / 16, z1 / 16);
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   /** The board's width, in blocks. */
@@ -253,30 +238,32 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
     return null;
   }
 
-  /**
-   * Fills every free cell of the board with a part.
-   *
-   * @return the parts placed
-   */
-  public int fillParts(World world, BlockPos master, IBlockState state) {
+  @Override
+  public List<BlockPos> unitCells(BlockPos master, IBlockState state) {
+    EnumFacing facing = state.getValue(FACING);
+    List<BlockPos> out = new ArrayList<>();
+    for (int[] c : cells(state.getValue(MOUNT))) {
+      out.add(cellPos(master, facing, c[0], c[1]));
+    }
+    return out;
+  }
+
+  @Override
+  @Nullable
+  public IBlockState unitPart(IBlockState state, int cell) {
     Block part = CsmRegistry.getBlock(BlockBusArrivalBoardPart.REGISTRY_NAME);
     if (part == null) {
-      return 0;
+      return null;
     }
-    EnumFacing facing = state.getValue(FACING);
-    int placed = 0;
-    for (int[] c : cells(state.getValue(MOUNT))) {
-      BlockPos at = cellPos(master, facing, c[0], c[1]);
-      IBlockState here = world.getBlockState(at);
-      if (here.getBlock() instanceof BlockBusArrivalBoardPart
-          || !here.getBlock().isReplaceable(world, at)) {
-        continue;
-      }
-      world.setBlockState(at, part.getDefaultState().withProperty(BlockBusArrivalBoardPart.TOWARD,
-          stepToMaster(facing, c[0], c[1])), 3);
-      placed++;
-    }
-    return placed;
+    int[] c = cells(state.getValue(MOUNT)).get(cell);
+    return part.getDefaultState().withProperty(BlockBusArrivalBoardPart.TOWARD,
+        stepToMaster(state.getValue(FACING), c[0], c[1]));
+  }
+
+  @Override
+  public boolean coversCell(IBlockAccess world, BlockPos master, IBlockState state,
+      BlockPos cell) {
+    return cellOf(master, state, cell) != null;
   }
 
   // --- shape ----------------------------------------------------------------------------------
@@ -300,22 +287,21 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
     return mount == BoardMount.WALL ? SLAB_WALL : SLAB;
   }
 
-  /** A cell's box, turned to the board's facing, relative to the cell. */
-  AxisAlignedBB turnedCellBox(IBlockState masterState, int lx, int dy) {
-    return RotationUtils.rotateBoundingBoxByFacing(
-        cellBox(masterState.getValue(MOUNT), lx, dy), masterState.getValue(FACING));
+  @Override
+  @Nullable
+  public AxisAlignedBB unitCellBox(IBlockAccess world, BlockPos master, IBlockState state,
+      BlockPos cell) {
+    int[] c = cellOf(master, state, cell);
+    return c == null ? null : RotationUtils.rotateBoundingBoxByFacing(
+        cellBox(state.getValue(MOUNT), c[0], c[1]), state.getValue(FACING));
   }
 
   /**
    * The whole board's outline in the world, for the selection box: its rectangle of cells and
    * any posts, at the slab's depth.
-   *
-   * @param master the master's position
-   * @param state  its state
-   *
-   * @return the outline
    */
-  public AxisAlignedBB worldOutline(BlockPos master, IBlockState state) {
+  @Override
+  public AxisAlignedBB unitOutline(IBlockAccess world, BlockPos master, IBlockState state) {
     BoardMount mount = state.getValue(MOUNT);
     AxisAlignedBB slab = cellBox(mount, 0, totem ? 1 : 0);
     double half = width / 2.0;
@@ -334,7 +320,7 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
   @Nonnull
   @SuppressWarnings("deprecation")
   public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
-    return worldOutline(pos, state);
+    return unitOutline(world, pos, state);
   }
 
   // --- placing, breaking, clicking ------------------------------------------------------------
@@ -343,26 +329,13 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
   public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
     super.onBlockAdded(world, pos, state);
     if (!world.isRemote) {
-      fillParts(world, pos, state);
+      CsmUnits.fillParts(world, pos, state);
     }
   }
 
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-    if (!world.isRemote && !BlockBusArrivalBoardPart.DEMOLISHING.get()) {
-      BlockBusArrivalBoardPart.DEMOLISHING.set(true);
-      try {
-        EnumFacing facing = state.getValue(FACING);
-        for (int[] c : cells(state.getValue(MOUNT))) {
-          BlockPos at = cellPos(pos, facing, c[0], c[1]);
-          if (world.getBlockState(at).getBlock() instanceof BlockBusArrivalBoardPart) {
-            world.setBlockToAir(at);
-          }
-        }
-      } finally {
-        BlockBusArrivalBoardPart.DEMOLISHING.set(false);
-      }
-    }
+    CsmUnits.removeParts(world, pos, state);
     super.breakBlock(world, pos, state);
   }
 
@@ -436,45 +409,32 @@ public class BlockBusArrivalBoard extends AbstractBlockRotatableNSEW
    * The board's item: moves the master to where the mount puts it and places the board only if
    * every one of its cells is free.
    */
-  public static class ItemBoard extends ItemBlock {
+  public static class ItemBoard extends ItemMultiCellUnit {
 
     public ItemBoard(BlockBusArrivalBoard block) {
-      super(block);
+      super(block, true);
+    }
+
+    @Override
+    protected ITextComponent blockedMessage(BlockPos cell) {
+      return new TextComponentTranslation("csm.transit.arrival_board.blocked", cell.getX(),
+          cell.getY(), cell.getZ());
     }
 
     @Override
     public boolean placeBlockAt(@Nonnull ItemStack stack, @Nonnull EntityPlayer player,
         World world, @Nonnull BlockPos pos, EnumFacing side, float hitX, float hitY, float hitZ,
         @Nonnull IBlockState newState) {
-      BlockBusArrivalBoard board = (BlockBusArrivalBoard) block;
       BoardMount mount = newState.getValue(MOUNT);
-      EnumFacing facing = newState.getValue(FACING);
       // vanilla hands over the cell beside the face clicked
       BlockPos master = pos;
       if (mount == BoardMount.HUNG) {
-        master = pos.down(board.height - 1);
+        master = pos.down(((BlockBusArrivalBoard) block).height - 1);
       } else if (mount == BoardMount.POST) {
         master = pos.up(POST_RISE);
       }
-      List<BlockPos> need = new ArrayList<>();
-      need.add(master);
-      for (int[] c : board.cells(mount)) {
-        need.add(cellPos(master, facing, c[0], c[1]));
-      }
-      for (BlockPos cell : need) {
-        if (cell.getY() < 0 || cell.getY() >= world.getHeight()
-            || !world.getBlockState(cell).getBlock().isReplaceable(world, cell)
-            || !player.canPlayerEdit(cell, side, stack)
-            || !world.isBlockModifiable(player, cell)) {
-          if (!world.isRemote) {
-            player.sendStatusMessage(new TextComponentTranslation(
-                "csm.transit.arrival_board.blocked", cell.getX(), cell.getY(), cell.getZ()),
-                true);
-          }
-          return false;
-        }
-      }
-      return super.placeBlockAt(stack, player, world, master, side, hitX, hitY, hitZ, newState);
+      return !isRefusedAt(world, player, master, side, stack)
+          && super.placeBlockAt(stack, player, world, master, side, hitX, hitY, hitZ, newState);
     }
   }
 }
