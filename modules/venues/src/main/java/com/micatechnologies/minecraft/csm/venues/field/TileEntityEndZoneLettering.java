@@ -2,9 +2,9 @@ package com.micatechnologies.minecraft.csm.venues.field;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import java.util.Locale;
 import net.minecraft.block.state.IBlockState;
@@ -135,7 +135,7 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
   @Override
   public void applyText(String[] lines, int[] choices) {
     if (IVenueTextHolder.given(lines, 0)) {
-      text = TileEntityScoreboard.clean(lines[0], MAX_TEXT);
+      text = CsmText.cleanAscii(lines[0], MAX_TEXT);
     }
     if (IVenueTextHolder.given(lines, 1)) {
       height = number(lines[1], 1, 9, height);
@@ -159,7 +159,7 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
   @Override
   public void readNBT(NBTTagCompound c) {
     if (c.hasKey("txt")) {
-      text = TileEntityScoreboard.clean(c.getString("txt"), MAX_TEXT);
+      text = CsmText.cleanAscii(c.getString("txt"), MAX_TEXT);
     }
     height = c.hasKey("h") ? Math.max(1, Math.min(9, c.getInteger("h"))) : height;
     width = c.hasKey("w") ? Math.max(4, Math.min(48, c.getInteger("w"))) : width;

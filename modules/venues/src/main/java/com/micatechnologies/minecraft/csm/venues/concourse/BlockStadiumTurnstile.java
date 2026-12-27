@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.concourse;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
@@ -83,9 +85,9 @@ public class BlockStadiumTurnstile extends BlockVenue {
     }
   }
 
-  private static final AxisAlignedBB CABINET = BlockConcourseRun.box(0.5, 0, 1, 5, 16, 15);
-  private static final AxisAlignedBB ARM = BlockConcourseRun.box(5, 0, 7, 16, 24, 9);
-  private static final AxisAlignedBB OUTLINE = BlockConcourseRun.box(0.5, 0, 1, 16, 16, 15);
+  private static final AxisAlignedBB CABINET = box16(0.5, 0, 1, 5, 16, 15);
+  private static final AxisAlignedBB ARM = box16(5, 0, 7, 16, 24, 9);
+  private static final AxisAlignedBB OUTLINE = box16(0.5, 0, 1, 16, 16, 15);
 
   /**
    * Constructs the turnstile.

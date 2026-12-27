@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.healthcare;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
 import com.micatechnologies.minecraft.csm.healthcare.clinical.CeilingHung;
 import com.micatechnologies.minecraft.csm.healthcare.codeblue.BlockCodeBlueAnnunciator;
 import com.micatechnologies.minecraft.csm.healthcare.codeblue.BlockCodeBlueButton;
@@ -134,14 +136,14 @@ public class CommandHealthcare extends CommandBase {
           } catch (IllegalArgumentException e) {
             throw new CommandException("Cannot link: " + e.getMessage() + ".");
           }
-          say(sender, "Linked " + NurseCallNetwork.describe(child) + " to "
-              + NurseCallNetwork.describe(parent) + ".");
+          say(sender, "Linked " + CsmText.coordinates(child) + " to "
+              + CsmText.coordinates(parent) + ".");
         } else {
           say(sender, net.unlink(world, parent, child)
-              ? "Unlinked " + NurseCallNetwork.describe(child) + " from "
-                  + NurseCallNetwork.describe(parent) + "."
-              : NurseCallNetwork.describe(child) + " is not linked to "
-                  + NurseCallNetwork.describe(parent) + ".");
+              ? "Unlinked " + CsmText.coordinates(child) + " from "
+                  + CsmText.coordinates(parent) + "."
+              : CsmText.coordinates(child) + " is not linked to "
+                  + CsmText.coordinates(parent) + ".");
         }
         break;
       }
@@ -176,7 +178,7 @@ public class CommandHealthcare extends CommandBase {
       case "fill": {
         if (!track) {
           throw new CommandException("No cubicle curtain track at "
-              + NurseCallNetwork.describe(pos) + ".");
+              + CsmText.coordinates(pos) + ".");
         }
         Integer drop = null;
         if (args.length > 5 && !"auto".equals(args[5])) {
@@ -198,7 +200,7 @@ public class CommandHealthcare extends CommandBase {
       case "clear":
         if (!track) {
           throw new CommandException("No cubicle curtain track at "
-              + NurseCallNetwork.describe(pos) + ".");
+              + CsmText.coordinates(pos) + ".");
         }
         CubicleCurtains.clearRun(world, pos);
         say(sender, "Took down the curtain under the track run.");
@@ -208,7 +210,7 @@ public class CommandHealthcare extends CommandBase {
       case "pattern": {
         BlockPos at = track ? pos.down() : pos;
         if (!track && !panel || !BlockCurtainPanel.isPanel(world, at)) {
-          throw new CommandException("No cubicle curtain at " + NurseCallNetwork.describe(pos)
+          throw new CommandException("No cubicle curtain at " + CsmText.coordinates(pos)
               + ".");
         }
         if ("pattern".equals(args[1])) {
@@ -236,14 +238,14 @@ public class CommandHealthcare extends CommandBase {
     World world = sender.getEntityWorld();
     BlockPos head = parseBlockPos(sender, args, 2, false);
     if (!CeilingHung.isHead(world.getBlockState(head).getBlock())) {
-      throw new CommandException("No ceiling-hung head at " + NurseCallNetwork.describe(head)
+      throw new CommandException("No ceiling-hung head at " + CsmText.coordinates(head)
           + ".");
     }
     if ("fill".equals(args[1])) {
       int n = CeilingHung.fillColumn(world, head);
       if (n < 0) {
         throw new CommandException("No ceiling within " + CeilingHung.MAX_COLUMN
-            + " blocks above " + NurseCallNetwork.describe(head) + ".");
+            + " blocks above " + CsmText.coordinates(head) + ".");
       }
       say(sender, "Placed " + n + " column cell" + (n == 1 ? "" : "s") + ".");
     } else if ("clear".equals(args[1])) {
@@ -263,9 +265,9 @@ public class CommandHealthcare extends CommandBase {
     IBlockState state = world.getBlockState(pos);
     if (!(state.getBlock() instanceof BlockHealthcareUnit)) {
       throw new CommandException("No multi-block unit master at "
-          + NurseCallNetwork.describe(pos) + ".");
+          + CsmText.coordinates(pos) + ".");
     }
-    int n = ((BlockHealthcareUnit) state.getBlock()).fillParts(world, pos, state);
+    int n = CsmUnits.fillParts(world, pos, state);
     say(sender, "Placed " + n + " part" + (n == 1 ? "" : "s") + ".");
   }
 
@@ -287,12 +289,12 @@ public class CommandHealthcare extends CommandBase {
           } catch (IllegalArgumentException e) {
             throw new CommandException("Cannot link: " + e.getMessage() + ".");
           }
-          say(sender, "Linked the display at " + NurseCallNetwork.describe(display)
-              + " to the queue at " + NurseCallNetwork.describe(controller) + ".");
+          say(sender, "Linked the display at " + CsmText.coordinates(display)
+              + " to the queue at " + CsmText.coordinates(controller) + ".");
         } else {
           say(sender, net.unlink(world, controller, display)
-              ? "Unlinked the display at " + NurseCallNetwork.describe(display) + "."
-              : "The display at " + NurseCallNetwork.describe(display)
+              ? "Unlinked the display at " + CsmText.coordinates(display) + "."
+              : "The display at " + CsmText.coordinates(display)
                   + " is not linked to that queue.");
         }
         break;
@@ -319,19 +321,19 @@ public class CommandHealthcare extends CommandBase {
         BlockPos pos = parseBlockPos(sender, args, 2, false);
         if (QueueNetwork.isDisplay(world, pos)) {
           BlockPos c = net.controllerOf(pos);
-          say(sender, "Now-serving display at " + NurseCallNetwork.describe(pos) + ": "
+          say(sender, "Now-serving display at " + CsmText.coordinates(pos) + ": "
               + (c == null ? "not linked" : "linked to the queue at "
-              + NurseCallNetwork.describe(c) + ", serving " + net.numberOf(c)));
+              + CsmText.coordinates(c) + ", serving " + net.numberOf(c)));
         } else if (QueueNetwork.isController(world, pos)) {
           List<Long> ds = net.displaysOf(pos);
-          say(sender, "Queue at " + NurseCallNetwork.describe(pos) + ": serving "
+          say(sender, "Queue at " + CsmText.coordinates(pos) + ": serving "
               + net.numberOf(pos) + ", " + ds.size() + " display" + (ds.size() == 1 ? "" : "s"));
           for (long d : ds) {
-            say(sender, "  " + NurseCallNetwork.describe(BlockPos.fromLong(d)));
+            say(sender, "  " + CsmText.coordinates(BlockPos.fromLong(d)));
           }
         } else {
           throw new CommandException("No queue kiosk, console or display at "
-              + NurseCallNetwork.describe(pos) + ".");
+              + CsmText.coordinates(pos) + ".");
         }
         break;
       }
@@ -357,22 +359,22 @@ public class CommandHealthcare extends CommandBase {
       if (c != null) {
         return c;
       }
-      throw new CommandException("The display at " + NurseCallNetwork.describe(pos)
+      throw new CommandException("The display at " + CsmText.coordinates(pos)
           + " is not linked to a queue.");
     }
     throw new CommandException("No check-in kiosk, queue console or display at "
-        + NurseCallNetwork.describe(pos) + ".");
+        + CsmText.coordinates(pos) + ".");
   }
 
   private static void status(ICommandSender sender, World world, NurseCallNetwork net,
       BlockPos pos) throws CommandException {
     NurseCallNetwork.Kind kind = NurseCallNetwork.kindOf(world, pos);
     if (kind == null) {
-      throw new CommandException("No nurse call block at " + NurseCallNetwork.describe(pos)
+      throw new CommandException("No nurse call block at " + CsmText.coordinates(pos)
           + ".");
     }
     say(sender, "Nurse call " + kind.name().toLowerCase(Locale.ROOT) + " at "
-        + NurseCallNetwork.describe(pos) + ":");
+        + CsmText.coordinates(pos) + ":");
     if (kind == NurseCallNetwork.Kind.MONITOR) {
       BlockPos panel = net.panelOfMonitor(pos);
       if (panel == null) {
@@ -386,19 +388,19 @@ public class CommandHealthcare extends CommandBase {
           rooms.append(rooms.length() == 0 ? "" : ", ").append(i + 1);
         }
       }
-      say(sender, "  shows the panel at " + NurseCallNetwork.describe(panel)
+      say(sender, "  shows the panel at " + CsmText.coordinates(panel)
           + (rooms.length() == 0 ? ", no calls" : ", calling: room " + rooms));
       return;
     }
     if (kind == NurseCallNetwork.Kind.PANEL) {
       for (long m : net.monitorsOf(pos.toLong())) {
         say(sender, "  shown on the station monitors at "
-            + NurseCallNetwork.describe(BlockPos.fromLong(m)));
+            + CsmText.coordinates(BlockPos.fromLong(m)));
       }
     }
     BlockPos parent = net.parentOf(pos);
     if (parent != null) {
-      say(sender, "  linked to " + NurseCallNetwork.describe(parent));
+      say(sender, "  linked to " + CsmText.coordinates(parent));
     } else if (kind != NurseCallNetwork.Kind.PANEL) {
       say(sender, "  not linked to anything");
     }
@@ -416,7 +418,7 @@ public class CommandHealthcare extends CommandBase {
       boolean calling = kind == NurseCallNetwork.Kind.PANEL ? net.roomCalling(k)
           : net.isCalling(kp);
       say(sender, "  " + (kind == NurseCallNetwork.Kind.PANEL ? "room " + (i + 1) + ": " : "")
-          + NurseCallNetwork.describe(kp) + (calling ? "  CALLING" : "")
+          + CsmText.coordinates(kp) + (calling ? "  CALLING" : "")
           + (world.isBlockLoaded(kp) && NurseCallNetwork.kindOf(world, kp) == null
           ? "  (missing)" : ""));
     }
@@ -440,14 +442,14 @@ public class CommandHealthcare extends CommandBase {
           } catch (IllegalArgumentException e) {
             throw new CommandException("Cannot link: " + e.getMessage() + ".");
           }
-          say(sender, "Linked the code blue button at " + CodeBlueNetwork.describe(button)
-              + " to the annunciator at " + CodeBlueNetwork.describe(annunciator) + ".");
+          say(sender, "Linked the code blue button at " + CsmText.coordinates(button)
+              + " to the annunciator at " + CsmText.coordinates(annunciator) + ".");
         } else {
           say(sender, net.unlink(world, button, annunciator)
-              ? "Unlinked " + CodeBlueNetwork.describe(button) + " from "
-                  + CodeBlueNetwork.describe(annunciator) + "."
-              : CodeBlueNetwork.describe(button) + " does not call "
-                  + CodeBlueNetwork.describe(annunciator) + ".");
+              ? "Unlinked " + CsmText.coordinates(button) + " from "
+                  + CsmText.coordinates(annunciator) + "."
+              : CsmText.coordinates(button) + " does not call "
+                  + CsmText.coordinates(annunciator) + ".");
         }
         break;
       }
@@ -459,25 +461,25 @@ public class CommandHealthcare extends CommandBase {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() instanceof BlockCodeBlueButton) {
           List<BlockPos> to = net.annunciatorsOf(pos);
-          say(sender, "Code blue button at " + CodeBlueNetwork.describe(pos) + ": "
+          say(sender, "Code blue button at " + CsmText.coordinates(pos) + ": "
               + (state.getValue(BlockCodeBlueButton.ACTIVE) ? "ACTIVE" : "ready") + ", calls "
               + to.size() + " annunciator" + (to.size() == 1 ? "" : "s") + ".");
           for (BlockPos a : to) {
-            say(sender, "  annunciator " + CodeBlueNetwork.describe(a));
+            say(sender, "  annunciator " + CsmText.coordinates(a));
           }
         } else if (state.getBlock() instanceof BlockCodeBlueAnnunciator) {
           List<BlockPos> from = net.buttonsOf(pos);
-          say(sender, "Code blue annunciator at " + CodeBlueNetwork.describe(pos) + ": "
+          say(sender, "Code blue annunciator at " + CsmText.coordinates(pos) + ": "
               + (state.getValue(BlockCodeBlueAnnunciator.ACTIVE) ? "SOUNDING" : "quiet")
               + (world.isBlockPowered(pos) ? " (powered)" : "") + ", answers " + from.size()
               + " button" + (from.size() == 1 ? "" : "s") + ".");
           for (BlockPos b : from) {
-            say(sender, "  button " + CodeBlueNetwork.describe(b)
+            say(sender, "  button " + CsmText.coordinates(b)
                 + (net.isActive(b) ? " ACTIVE" : ""));
           }
         } else {
           throw new CommandException("No code blue button or annunciator at "
-              + CodeBlueNetwork.describe(pos) + ".");
+              + CsmText.coordinates(pos) + ".");
         }
         break;
       }
@@ -487,7 +489,7 @@ public class CommandHealthcare extends CommandBase {
         }
         BlockPos pos = parseBlockPos(sender, args, 2, false);
         net.reset(world, pos);
-        say(sender, "Reset the code blue at " + CodeBlueNetwork.describe(pos) + ".");
+        say(sender, "Reset the code blue at " + CsmText.coordinates(pos) + ".");
         break;
       }
       case "prune": {

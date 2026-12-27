@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.seating;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -24,7 +26,7 @@ import net.minecraft.world.World;
  */
 public class BlockStadiumCompanionSeat extends BlockVenue {
 
-  private static final AxisAlignedBB BOX = BlockStadiumSeat.box(2, 0, 2, 14, 15.5, 14.5);
+  private static final AxisAlignedBB BOX = box16(2, 0, 2, 14, 15.5, 14.5);
   private static final double SEAT_TOP = 9.0 / 16.0;
 
   /**

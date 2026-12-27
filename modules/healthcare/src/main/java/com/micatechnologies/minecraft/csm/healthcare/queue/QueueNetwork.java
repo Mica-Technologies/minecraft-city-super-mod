@@ -1,11 +1,11 @@
 package com.micatechnologies.minecraft.csm.healthcare.queue;
 
-import com.micatechnologies.minecraft.csm.healthcare.nursecall.NurseCallNetwork;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
+import com.micatechnologies.minecraft.csm.healthcare.LinkMap;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,11 +13,9 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -42,10 +40,8 @@ public class QueueNetwork extends WorldSavedData {
 
   /** controller -> the number it is serving (0: none yet) */
   private final Map<Long, Integer> numbers = new HashMap<>();
-  /** controller -> its displays, in link order */
-  private final Map<Long, List<Long>> displays = new LinkedHashMap<>();
-  /** display -> its controller */
-  private final Map<Long, Long> controllers = new HashMap<>();
+  /** controller -> its displays */
+  private final LinkMap displays = new LinkMap();
 
   public QueueNetwork(String name) {
     super(name);
@@ -63,13 +59,8 @@ public class QueueNetwork extends WorldSavedData {
    * @return its queues, made empty if it has none yet
    */
   public static QueueNetwork get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    QueueNetwork net = (QueueNetwork) storage.getOrLoadData(QueueNetwork.class, NAME);
-    if (net == null) {
-      net = new QueueNetwork(NAME);
-      storage.setData(NAME, net);
-    }
-    return net;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), QueueNetwork.class, NAME,
+        QueueNetwork::new);
   }
 
   /** Whether the block at {@code pos} is a queue controller. */
@@ -97,17 +88,15 @@ public class QueueNetwork extends WorldSavedData {
   public void link(World world, BlockPos controller, BlockPos display) {
     if (!isController(world, controller)) {
       throw new IllegalArgumentException("there is no check-in kiosk or queue console at "
-          + NurseCallNetwork.describe(controller));
+          + CsmText.coordinates(controller));
     }
     if (!isDisplay(world, display)) {
       throw new IllegalArgumentException("there is no now-serving display at "
-          + NurseCallNetwork.describe(display));
+          + CsmText.coordinates(display));
     }
     long c = controller.toLong();
     long d = display.toLong();
-    detach(d);
-    controllers.put(d, c);
-    displays.computeIfAbsent(c, k -> new ArrayList<>()).add(d);
+    displays.link(c, d);
     numbers.putIfAbsent(c, 0);
     markDirty();
     show(world, display, numberOf(controller));
@@ -120,37 +109,18 @@ public class QueueNetwork extends WorldSavedData {
    */
   public boolean unlink(World world, BlockPos controller, BlockPos display) {
     long d = display.toLong();
-    if (!Long.valueOf(controller.toLong()).equals(controllers.get(d))) {
+    if (!displays.isLinked(controller.toLong(), d)) {
       return false;
     }
-    detach(d);
+    displays.unlink(d);
     markDirty();
     return true;
-  }
-
-  private void detach(long display) {
-    Long c = controllers.remove(display);
-    if (c != null) {
-      List<Long> list = displays.get(c);
-      if (list != null) {
-        list.remove(Long.valueOf(display));
-        if (list.isEmpty()) {
-          displays.remove(c);
-        }
-      }
-    }
   }
 
   /** Forgets a controller that is gone: its number, and its displays' links. */
   public void forgetController(long controller) {
     boolean changed = numbers.remove(controller) != null;
-    List<Long> list = displays.remove(controller);
-    if (list != null) {
-      for (long d : list) {
-        controllers.remove(d);
-      }
-      changed = true;
-    }
+    changed |= displays.unlinkChildren(controller);
     if (changed) {
       markDirty();
     }
@@ -158,8 +128,8 @@ public class QueueNetwork extends WorldSavedData {
 
   /** Forgets a display that is gone. */
   public void forgetDisplay(long display) {
-    if (controllers.containsKey(display)) {
-      detach(display);
+    if (displays.isChild(display)) {
+      displays.unlink(display);
       markDirty();
     }
   }
@@ -172,7 +142,7 @@ public class QueueNetwork extends WorldSavedData {
   public int prune(World world) {
     int dropped = 0;
     Set<Long> all = new HashSet<>(numbers.keySet());
-    all.addAll(displays.keySet());
+    displays.addParents(all);
     for (long c : all) {
       BlockPos pos = BlockPos.fromLong(c);
       if (world.isBlockLoaded(pos) && !isController(world, pos)) {
@@ -180,7 +150,9 @@ public class QueueNetwork extends WorldSavedData {
         dropped++;
       }
     }
-    for (long d : new ArrayList<>(controllers.keySet())) {
+    List<Long> shown = new ArrayList<>();
+    displays.addChildren(shown);
+    for (long d : shown) {
       BlockPos pos = BlockPos.fromLong(d);
       if (world.isBlockLoaded(pos) && !isDisplay(world, pos)) {
         forgetDisplay(d);
@@ -192,14 +164,13 @@ public class QueueNetwork extends WorldSavedData {
 
   /** The displays linked to a controller, in link order. */
   public List<Long> displaysOf(BlockPos controller) {
-    List<Long> list = displays.get(controller.toLong());
-    return list == null ? Collections.emptyList() : list;
+    return displays.childrenOf(controller.toLong());
   }
 
   /** The controller a display is linked to, or null. */
   @Nullable
   public BlockPos controllerOf(BlockPos display) {
-    Long c = controllers.get(display.toLong());
+    Long c = displays.parentOf(display.toLong());
     return c == null ? null : BlockPos.fromLong(c);
   }
 
@@ -248,22 +219,12 @@ public class QueueNetwork extends WorldSavedData {
   public void readFromNBT(@Nonnull NBTTagCompound nbt) {
     numbers.clear();
     displays.clear();
-    controllers.clear();
     NBTTagList queues = nbt.getTagList("queues", 10);
     for (int i = 0; i < queues.tagCount(); i++) {
       NBTTagCompound q = queues.getCompoundTagAt(i);
       long c = q.getLong("c");
       numbers.put(c, q.getInteger("n"));
-      NBTTagList ds = q.getTagList("d", 4);
-      List<Long> list = new ArrayList<>();
-      for (int j = 0; j < ds.tagCount(); j++) {
-        long d = ((NBTTagLong) ds.get(j)).getLong();
-        list.add(d);
-        controllers.put(d, c);
-      }
-      if (!list.isEmpty()) {
-        displays.put(c, list);
-      }
+      displays.read(c, q.getTagList("d", 4));
     }
   }
 
@@ -272,16 +233,12 @@ public class QueueNetwork extends WorldSavedData {
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound nbt) {
     NBTTagList queues = new NBTTagList();
     Set<Long> all = new HashSet<>(numbers.keySet());
-    all.addAll(displays.keySet());
+    displays.addParents(all);
     for (long c : all) {
       NBTTagCompound q = new NBTTagCompound();
       q.setLong("c", c);
       q.setInteger("n", numbers.getOrDefault(c, 0));
-      NBTTagList ds = new NBTTagList();
-      for (long d : displays.getOrDefault(c, Collections.emptyList())) {
-        ds.appendTag(new NBTTagLong(d));
-      }
-      q.setTag("d", ds);
+      q.setTag("d", LinkMap.writeLongs(displays.childrenOf(c)));
       queues.appendTag(q);
     }
     nbt.setTag("queues", queues);

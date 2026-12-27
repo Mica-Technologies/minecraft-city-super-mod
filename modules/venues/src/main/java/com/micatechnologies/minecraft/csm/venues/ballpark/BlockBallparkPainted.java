@@ -1,14 +1,8 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.venues.arena.BlockArenaFloorBase;
-import javax.annotation.Nonnull;
-import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockStateContainer;
+import com.micatechnologies.minecraft.csm.venues.arena.BlockPaintedFloor;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 
 /**
  * A ballpark field cell that shows its piece of a picture laid out round an anchor
@@ -29,12 +23,8 @@ import net.minecraft.world.IBlockAccess;
  *
  * @since 2026.10
  */
-public class BlockBallparkPainted extends BlockArenaFloorBase {
+public class BlockBallparkPainted extends BlockPaintedFloor {
 
-  /** The quarter turns of the anchor's facing from north. Actual. */
-  public static final PropertyInteger ROT = PropertyInteger.create("rot", 0, 3);
-
-  private PropertyInteger cell;
   private final BallparkFamily family;
 
   /**
@@ -55,75 +45,22 @@ public class BlockBallparkPainted extends BlockArenaFloorBase {
    * @param surface      what it is made of
    */
   protected BlockBallparkPainted(String registryName, BallparkFamily family, Surface surface) {
-    super(registryName, surface, family);
+    super(registryName, surface, family.cells, family.radius);
     this.family = family;
-    setDefaultState(blockState.getBaseState().withProperty(cell, 0).withProperty(ROT, 0));
   }
 
   @Override
-  @Nonnull
-  protected BlockStateContainer createBlockState() {
-    BallparkFamily f = (BallparkFamily) pendingArg();
-    cell = PropertyInteger.create("cell", 0, f.cells - 1);
-    return new CsmBlockStateContainer(this, cell, ROT);
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState getStateFromMeta(int meta) {
-    return getDefaultState();
-  }
-
-  @Override
-  public int getMetaFromState(IBlockState state) {
-    return 0;
-  }
-
-  /**
-   * The picture this cell shows: {cell, rot}, or {-1, rot} where no anchor draws anything
-   * (rot that of the nearest anchor, 0 with none).
-   */
-  protected int[] find(IBlockAccess world, BlockPos pos) {
-    int r = family.radius;
-    int rot = -1;
-    BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-    for (int ring = 1; ring <= r; ring++) {
-      for (int dz = -ring; dz <= ring; dz++) {
-        boolean edgeRow = dz == -ring || dz == ring;
-        for (int dx = -ring; dx <= ring; dx += edgeRow ? 1 : 2 * ring) {
-          at.setPos(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
-          IBlockState s = world.getBlockState(at);
-          if (!(s.getBlock() instanceof IBallparkAnchor)
-              || ((IBallparkAnchor) s.getBlock()).family() != family) {
-            continue;
-          }
-          IBallparkAnchor anchor = (IBallparkAnchor) s.getBlock();
-          EnumFacing f = anchor.pictureFacing(s);
-          EnumFacing right = f.rotateY();
-          // this block's offset from the anchor, in the anchor's frame
-          int j = -dx * f.getXOffset() - dz * f.getZOffset();
-          int i = -dx * right.getXOffset() - dz * right.getZOffset();
-          int q = (f.getHorizontalIndex() + 2) & 3;
-          if (rot < 0) {
-            rot = q;
-          }
-          int c = family.cellAt(anchor.kindIndex(s), i, j, anchor.third());
-          if (c >= 0) {
-            return new int[]{c, q};
-          }
-        }
-      }
+  protected EnumFacing anchorFacing(IBlockState state) {
+    if (!(state.getBlock() instanceof IBallparkAnchor)) {
+      return null;
     }
-    return new int[]{-1, Math.max(rot, 0)};
+    IBallparkAnchor anchor = (IBallparkAnchor) state.getBlock();
+    return anchor.family() == family ? anchor.pictureFacing(state) : null;
   }
 
   @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world,
-      BlockPos pos) {
-    int[] found = find(world, pos);
-    return state.withProperty(cell, Math.max(0, found[0])).withProperty(ROT, found[1]);
+  protected int pictureAt(IBlockState state, int i, int j) {
+    IBallparkAnchor anchor = (IBallparkAnchor) state.getBlock();
+    return family.cellAt(anchor.kindIndex(state), i, j, anchor.third());
   }
 }

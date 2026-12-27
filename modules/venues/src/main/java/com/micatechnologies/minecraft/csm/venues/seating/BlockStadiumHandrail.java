@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.seating;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
@@ -41,8 +43,8 @@ public class BlockStadiumHandrail extends BlockVenue {
   public static final PropertyEnum<StadiumSlope> PIECE = PropertyEnum.create("piece",
       StadiumSlope.class);
 
-  private static final AxisAlignedBB SELECT = BlockStadiumSeat.box(6, 0, 0, 10, 16, 16);
-  private static final AxisAlignedBB RAIL = BlockStadiumSeat.box(7, 0, 0, 9, 16, 16);
+  private static final AxisAlignedBB SELECT = box16(6, 0, 0, 10, 16, 16);
+  private static final AxisAlignedBB RAIL = box16(7, 0, 0, 9, 16, 16);
 
   /**
    * Constructs the handrail.

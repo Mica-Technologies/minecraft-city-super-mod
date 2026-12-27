@@ -1,15 +1,12 @@
 package com.micatechnologies.minecraft.csm.venues.bowling;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * A pair of lanes' scoring monitors: up to three bowlers a lane, each a line in score sheet
@@ -28,7 +25,7 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityBowlingMonitor extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   /** Bowlers a lane. */
   public static final int PER_LANE = 3;
@@ -40,9 +37,6 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
   private int upLeft;
   private int upRight;
 
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
   /** The bowlers worked out, for the renderer (client), with the version they were made for. */
   private BowlingScore[] scores;
   private int scoredVersion = -1;
@@ -63,31 +57,17 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
     return side == 0 ? upLeft : upRight;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The six bowlers, worked out: 0-2 the left lane's, 3-5 the right's. */
   public BowlingScore[] scores() {
-    if (scores == null || scoredVersion != textVersion) {
+    if (scores == null || scoredVersion != getTextVersion()) {
       BowlingScore[] out = new BowlingScore[bowlers.length];
       for (int i = 0; i < out.length; i++) {
         out[i] = BowlingScore.parse(bowlers[i]);
       }
       scores = out;
-      scoredVersion = textVersion;
+      scoredVersion = getTextVersion();
     }
     return scores;
-  }
-
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockBowlingMonitor) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
   }
 
   BlockBowlingMonitor block() {
@@ -153,7 +133,7 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
         continue;
       }
       if (i < 6) {
-        bowlers[i] = TileEntityScoreboard.clean(lines[i], LINE_MAX);
+        bowlers[i] = CsmText.cleanAscii(lines[i], LINE_MAX);
       } else {
         lane = parseLane(lines[i], lane);
       }
@@ -167,10 +147,7 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
     if (IVenueTextHolder.given(choices, 2)) {
       upRight = clampUp(choices[2]);
     }
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   private static int clampUp(int v) {
@@ -197,7 +174,7 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
     String old = key();
     for (int i = 0; i < bowlers.length; i++) {
       if (c.hasKey("b" + i)) {
-        bowlers[i] = TileEntityScoreboard.clean(c.getString("b" + i), LINE_MAX);
+        bowlers[i] = CsmText.cleanAscii(c.getString("b" + i), LINE_MAX);
       }
     }
     if (c.hasKey("ln")) {
@@ -213,7 +190,7 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
       upRight = clampUp(c.getInteger("ub"));
     }
     if (!old.equals(key())) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -236,39 +213,13 @@ public class TileEntityBowlingMonitor extends AbstractTileEntity implements IVen
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockBowlingMonitor b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, facing());
-  }
-
   @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(96.0 * 96.0);
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityBowlingMonitorRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityBowlingMonitorRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityBowlingMonitorRenderer.release(pos);
   }
 }

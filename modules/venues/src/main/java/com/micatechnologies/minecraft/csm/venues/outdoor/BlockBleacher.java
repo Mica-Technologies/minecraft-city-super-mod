@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.outdoor;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.EntityCsmSeat;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
@@ -65,12 +67,12 @@ public class BlockBleacher extends BlockVenue {
   /** How far forward of the cell's middle the plank's middle is, in blocks. */
   static final double PLANK_FORWARD = -4.25 / 16.0;
 
-  private static final AxisAlignedBB DECK = box(0, 0, 0, 16, 16, 16);
-  private static final AxisAlignedBB PLANK = box(0, 16, 9, 16, 24, 15.5);
-  private static final AxisAlignedBB STEP = box(0, 16, 8, 16, 24, 16);
-  private static final AxisAlignedBB RAIL_L = box(0, 16, 0, 1.5, 31, 16);
-  private static final AxisAlignedBB RAIL_R = box(14.5, 16, 0, 16, 31, 16);
-  private static final AxisAlignedBB RAIL_BACK = box(0, 16, 14.5, 16, 31.5, 16);
+  private static final AxisAlignedBB DECK = box16(0, 0, 0, 16, 16, 16);
+  private static final AxisAlignedBB PLANK = box16(0, 16, 9, 16, 24, 15.5);
+  private static final AxisAlignedBB STEP = box16(0, 16, 8, 16, 24, 16);
+  private static final AxisAlignedBB RAIL_L = box16(0, 16, 0, 1.5, 31, 16);
+  private static final AxisAlignedBB RAIL_R = box16(14.5, 16, 0, 16, 31, 16);
+  private static final AxisAlignedBB RAIL_BACK = box16(0, 16, 14.5, 16, 31.5, 16);
 
   private final boolean aisle;
 
@@ -86,10 +88,6 @@ public class BlockBleacher extends BlockVenue {
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(SEAT, !aisle).withProperty(END_L, true).withProperty(END_R, true)
         .withProperty(BACK, true));
-  }
-
-  static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1, double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   /** Whether this is the aisle cell. */

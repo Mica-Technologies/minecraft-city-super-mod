@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.bowling;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunCorners;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunShape;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
@@ -47,7 +48,7 @@ public class BlockBowlingSettee extends BlockVenue {
   /** A straight's shape (actual state); the corner piece has none. */
   public static final PropertyEnum<CsmRunShape> SHAPE = CsmRunCorners.SHAPE;
 
-  private static final ThreadLocal<Boolean> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Boolean> PENDING = new CsmPending<>();
   private static final double SEAT_TOP = 7.5 / 16.0;
   private static final AxisAlignedBB STRAIGHT = new AxisAlignedBB(0, 0, 3 / 16.0, 1, 16 / 16.0,
       1);
@@ -62,21 +63,16 @@ public class BlockBowlingSettee extends BlockVenue {
    * @param corner       the corner rather than a straight
    */
   public BlockBowlingSettee(String registryName, boolean corner) {
-    super(stash(registryName, corner), Material.CLOTH, SoundType.CLOTH, 1.0F);
+    super(PENDING.stash(corner, registryName), Material.CLOTH, SoundType.CLOTH, 1.0F);
     this.corner = corner;
-    PENDING.remove();
+    PENDING.clear();
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
-  }
-
-  private static String stash(String registryName, boolean corner) {
-    PENDING.set(corner);
-    return registryName;
   }
 
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    if (Boolean.TRUE.equals(PENDING.get())) {
+    if (Boolean.TRUE.equals(PENDING.resolve(null))) {
       return new CsmBlockStateContainer(this, FACING);
     }
     return new CsmBlockStateContainer(this, FACING, SHAPE);

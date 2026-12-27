@@ -1,6 +1,9 @@
 package com.micatechnologies.minecraft.csm.venues.seating;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import java.util.ArrayList;
@@ -64,12 +67,12 @@ public class BlockStadiumGlassGuard extends BlockVenue {
   /** The high piece of a 1 in 2 slope. Stored, bit 3; 1 in 2 only. */
   public static final PropertyBool HIGH = PropertyBool.create("high");
 
-  private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Kind> PENDING = new CsmPending<>();
 
-  private static final AxisAlignedBB LEVEL_SELECT = BlockStadiumSeat.box(0, 0, 0, 16, 16.5, 3);
+  private static final AxisAlignedBB LEVEL_SELECT = box16(0, 0, 0, 16, 16.5, 3);
   private static final AxisAlignedBB LEVEL_BOX = new AxisAlignedBB(0, 0, 0, 1, 1.5, 3 / 16.0);
-  private static final AxisAlignedBB LEFT_SELECT = BlockStadiumSeat.box(0, 0, 0, 3, 16, 16);
-  private static final AxisAlignedBB RIGHT_SELECT = BlockStadiumSeat.box(13, 0, 0, 16, 16, 16);
+  private static final AxisAlignedBB LEFT_SELECT = box16(0, 0, 0, 3, 16, 16);
+  private static final AxisAlignedBB RIGHT_SELECT = box16(13, 0, 0, 16, 16, 16);
   private static final AxisAlignedBB LEFT_BOX = new AxisAlignedBB(0, 0, 0, 3 / 16.0, 1.5, 1);
   private static final AxisAlignedBB RIGHT_BOX = new AxisAlignedBB(13 / 16.0, 0, 0, 1, 1.5, 1);
 
@@ -82,9 +85,9 @@ public class BlockStadiumGlassGuard extends BlockVenue {
    * @param kind         the slope it runs on
    */
   public BlockStadiumGlassGuard(String registryName, Kind kind) {
-    super(registryName, stashKind(kind), SoundType.GLASS, 1.0F);
+    super(registryName, PENDING.stash(kind, Material.GLASS), SoundType.GLASS, 1.0F);
     this.kind = kind;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState base = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH);
     if (kind() != Kind.LEVEL) {
       base = base.withProperty(RIGHT, false);
@@ -95,13 +98,8 @@ public class BlockStadiumGlassGuard extends BlockVenue {
     setDefaultState(base);
   }
 
-  private static Material stashKind(Kind kind) {
-    PENDING.set(kind);
-    return Material.GLASS;
-  }
-
   private Kind kind() {
-    return kind != null ? kind : PENDING.get();
+    return PENDING.resolve(kind);
   }
 
   @Override

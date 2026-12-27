@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.seating;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -36,9 +37,9 @@ public class BlockStadiumStepLight extends BlockVenue {
   /** Mounted high, on a full-block riser. Stored, bit 2. */
   public static final PropertyBool HIGH = PropertyBool.create("high");
 
-  private static final AxisAlignedBB LOW_BOX = BlockStadiumSeat.box(4.5, 2.5, 14.5, 11.5, 6.5,
+  private static final AxisAlignedBB LOW_BOX = RotationUtils.box16(4.5, 2.5, 14.5, 11.5, 6.5,
       16);
-  private static final AxisAlignedBB HIGH_BOX = BlockStadiumSeat.box(4.5, 10.5, 14.5, 11.5,
+  private static final AxisAlignedBB HIGH_BOX = RotationUtils.box16(4.5, 10.5, 14.5, 11.5,
       14.5, 16);
 
   /**

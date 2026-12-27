@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.healthcare.clinical;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -38,7 +39,7 @@ public final class CeilingHung {
   public static final int MAX_COLUMN = 8;
 
   /** Set while this class takes a piece down, so the cells it removes do not recurse. */
-  private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard REMOVING = new CsmUnitGuard();
 
   private CeilingHung() {
   }
@@ -121,34 +122,31 @@ public final class CeilingHung {
    * @param head  whether that cell is the head (which the caller is breaking itself)
    */
   public static void takeDown(World world, BlockPos pos, boolean head) {
-    if (world.isRemote || REMOVING.get()) {
+    if (world.isRemote || REMOVING.isActive()) {
       return;
     }
-    REMOVING.set(true);
-    try {
+    REMOVING.run(() -> {
       // (the cell being broken is already air when its breakBlock runs)
-      BlockPos at = pos.up();
-      for (int i = 0; i <= MAX_COLUMN; i++, at = at.up()) {
-        if (!(world.getBlockState(at).getBlock() instanceof BlockCeilingColumn)) {
-          break;
-        }
-        world.setBlockToAir(at);
-      }
+      clearRun(world, pos, EnumFacing.UP);
       if (!head) {
-        at = pos.down();
-        for (int i = 0; i <= MAX_COLUMN; i++, at = at.down()) {
-          if (!(world.getBlockState(at).getBlock() instanceof BlockCeilingColumn)) {
-            break;
-          }
-          world.setBlockToAir(at);
-        }
+        BlockPos at = clearRun(world, pos, EnumFacing.DOWN);
         if (isHead(world.getBlockState(at).getBlock())) {
           world.destroyBlock(at, true);
         }
       }
-    } finally {
-      REMOVING.set(false);
+    });
+  }
+
+  /** Removes the column cells next to a cell, one way; gives the cell after the last of them. */
+  private static BlockPos clearRun(World world, BlockPos from, EnumFacing way) {
+    BlockPos at = from.offset(way);
+    for (int i = 0; i <= MAX_COLUMN; i++, at = at.offset(way)) {
+      if (!(world.getBlockState(at).getBlock() instanceof BlockCeilingColumn)) {
+        break;
+      }
+      world.setBlockToAir(at);
     }
+    return at;
   }
 
   /**
@@ -160,18 +158,15 @@ public final class CeilingHung {
    * @return the cells removed
    */
   public static int clearColumn(World world, BlockPos head) {
-    REMOVING.set(true);
-    try {
-      int n = 0;
+    int[] removed = {0};
+    REMOVING.run(() -> {
       for (BlockPos p = head.up(); world.getBlockState(p).getBlock()
           instanceof BlockCeilingColumn; p = p.up()) {
         world.setBlockToAir(p);
-        n++;
+        removed[0]++;
       }
-      return n;
-    } finally {
-      REMOVING.set(false);
-    }
+    });
+    return removed[0];
   }
 
   /**

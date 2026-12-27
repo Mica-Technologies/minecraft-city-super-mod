@@ -1,14 +1,16 @@
 package com.micatechnologies.minecraft.csm.venues.pool;
 
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.quad;
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.text;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import java.util.Locale;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -64,57 +66,21 @@ public class TileEntityVenueSignRenderer extends TileEntitySpecialRenderer<TileE
     }
     boolean pool = style == BlockVenueSign.Style.POOL_BOARD;
     float[] face = pool ? BOARD_FACE : HOLE_FACE;
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-(te.facing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
-    GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.translate(face[1] / 16.0, face[3] / 16.0, (face[4] - LIFT) / 16.0);
-    GlStateManager.rotate(180F, 0F, 1F, 0F);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    if (pool) {
-      OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    }
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.disableTexture2D();
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), face[1], face[3], face[4] - LIFT);
+    long light = CsmLitFace.begin(pool);
     panels(te, pool, face[1] - face[0], face[3] - face[2]);
-    GlStateManager.enableTexture2D();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, TEXT_Z);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr, pool, face[1] - face[0]);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    CsmLitFace.beginText(fr, TEXT_Z);
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr, pool, face[1] - face[0]);
+      LISTS.end(list);
     }
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -124,9 +90,7 @@ public class TileEntityVenueSignRenderer extends TileEntitySpecialRenderer<TileE
   }
 
   private static void panels(TileEntityVenueSign te, boolean pool, float w, float h) {
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+    BufferBuilder buf = CsmLitFace.beginQuads();
     if (pool) {
       quad(buf, 0f, 0f, w, h, PANEL);
       quad(buf, 0f, 0f, w, 5.4f, VenueColours.rgb(te.colour()));
@@ -140,22 +104,12 @@ public class TileEntityVenueSignRenderer extends TileEntitySpecialRenderer<TileE
         quad(buf, u - 0.8f, 10.0f, u + 0.8f, 11.2f, TEES[k]);
       }
     }
-    tess.draw();
+    CsmLitFace.endQuads();
   }
 
   /** A tee's column on the golf sign. */
   private static float teeU(int k, int n, float w) {
     return w * (k + 0.5f) / n;
-  }
-
-  private static void quad(BufferBuilder buf, float u0, float v0, float u1, float v1, int rgb) {
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
-    buf.pos(u0, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v0, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u0, v0, 0).color(r, g, b, 255).endVertex();
   }
 
   static String[] words(String s) {
@@ -207,10 +161,5 @@ public class TileEntityVenueSignRenderer extends TileEntitySpecialRenderer<TileE
 
   private static String up(String s) {
     return s == null ? "" : s.toUpperCase(Locale.ROOT);
-  }
-
-  private static void text(BufferBuilder buf, CsmFontRenderer fr, String s, float u, float v,
-      float height, float maxW, int rgb, int align) {
-    TileEntityScoreboardRenderer.line(buf, fr, s, u, v, height, maxW, rgb, align);
   }
 }

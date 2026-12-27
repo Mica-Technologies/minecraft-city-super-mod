@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.healthcare.codeblue;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcare;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareStateChanges;
@@ -66,7 +67,7 @@ public class BlockCodeBlueButton extends BlockHealthcare
       setActive(world, pos, state, true);
       CodeBlueNetwork.get(world).setActive(world, pos, true);
       player.sendStatusMessage(new TextComponentTranslation("csm.healthcare.codeblue.activated",
-          CodeBlueNetwork.describe(pos)), true);
+          CsmText.coordinates(pos)), true);
     }
     return true;
   }

@@ -1,13 +1,15 @@
 package com.micatechnologies.minecraft.csm.venues.courts;
 
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.quad;
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.text;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -57,59 +59,25 @@ public class TileEntityCourtBoardRenderer extends TileEntitySpecialRenderer<Tile
     }
     boolean laps = te.lapCounter();
     float[] face = laps ? LAP_FACE : SB_FACE;
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-(te.facing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
-    GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.translate(face[1] / 16.0, face[3] / 16.0, (face[4] - LIFT) / 16.0);
-    GlStateManager.rotate(180F, 0F, 1F, 0F);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.disableTexture2D();
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), face[1], face[3], face[4] - LIFT);
+    long light = CsmLitFace.begin(true);
     if (laps) {
       lapPanels();
     } else {
       panels(te);
     }
-    GlStateManager.enableTexture2D();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, TEXT_Z);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr, laps);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    CsmLitFace.beginText(fr, TEXT_Z);
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr, laps);
+      LISTS.end(list);
     }
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -121,9 +89,7 @@ public class TileEntityCourtBoardRenderer extends TileEntitySpecialRenderer<Tile
   private static final float PTS_U = 44.5f;
 
   private static void panels(TileEntityCourtBoard te) {
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+    BufferBuilder buf = CsmLitFace.beginQuads();
     int shown = te.setsShown();
     for (int p = 1; p <= 2; p++) {
       float v = p == 1 ? 6f : 14.5f;
@@ -134,26 +100,14 @@ public class TileEntityCourtBoardRenderer extends TileEntitySpecialRenderer<Tile
       }
       quad(buf, PTS_U - 2.8f, v, PTS_U + 2.8f, v + 7f, PANEL);
     }
-    tess.draw();
+    CsmLitFace.endQuads();
   }
 
   private static void lapPanels() {
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+    BufferBuilder buf = CsmLitFace.beginQuads();
     quad(buf, 1f, 3f, 6.8f, 9.6f, PANEL);
     quad(buf, 7.2f, 3f, 13f, 9.6f, PANEL);
-    tess.draw();
-  }
-
-  private static void quad(BufferBuilder buf, float u0, float v0, float u1, float v1, int rgb) {
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
-    buf.pos(u0, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v1, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v0, 0).color(r, g, b, 255).endVertex();
-    buf.pos(u0, v0, 0).color(r, g, b, 255).endVertex();
+    CsmLitFace.endQuads();
   }
 
   private static void glyphs(TileEntityCourtBoard te, CsmFontRenderer fr, boolean laps) {
@@ -189,10 +143,5 @@ public class TileEntityCourtBoardRenderer extends TileEntitySpecialRenderer<Tile
       }
     }
     tess.draw();
-  }
-
-  private static void text(BufferBuilder buf, CsmFontRenderer fr, String s, float u, float v,
-      float height, float maxW, int rgb, int align) {
-    TileEntityScoreboardRenderer.line(buf, fr, s, u, v, height, maxW, rgb, align);
   }
 }

@@ -1,13 +1,15 @@
 package com.micatechnologies.minecraft.csm.venues.bowling;
 
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.quad;
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.text;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -42,6 +44,8 @@ public class TileEntityBowlingMonitorRenderer
   private static final float SCREEN_H = 22f;
   private static final float LIFT = 0.08f;
   private static final float TEXT_Z = 0.03f;
+  /** A step towards the reader, so quads that overlap never fight. */
+  private static final float LAYER = 0.01f;
 
   private static final float HEAD_H = 3.0f;
   private static final float ROW_V = 3.8f;
@@ -77,56 +81,22 @@ public class TileEntityBowlingMonitorRenderer
         || te.block() == null) {
       return;
     }
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     BowlingScore[] scores = te.scores();
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-(te.facing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
-    GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.translate(FACE[1] / 16.0, FACE[3] / 16.0, (FACE[4] - LIFT) / 16.0);
-    GlStateManager.rotate(180F, 0F, 1F, 0F);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.disableTexture2D();
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), FACE[1], FACE[3], FACE[4] - LIFT);
+    long light = CsmLitFace.begin(true);
     panels(te, scores);
-    GlStateManager.enableTexture2D();
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, TEXT_Z);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, scores, fr);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    CsmLitFace.beginText(fr, TEXT_Z);
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, scores, fr);
+      LISTS.end(list);
     }
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -140,15 +110,13 @@ public class TileEntityBowlingMonitorRenderer
   }
 
   private static void panels(TileEntityBowlingMonitor te, BowlingScore[] scores) {
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+    BufferBuilder buf = CsmLitFace.beginQuads();
     int theme = VenueColours.rgb(te.getColour());
     int bg = darken(theme, 0.22f);
     for (int s = 0; s < 2; s++) {
       float u0 = SCREEN_U[s];
-      quad(buf, u0 + 0.5f, 0.5f, u0 + SCREEN_W - 0.5f, SCREEN_H - 0.5f, bg, 0);
-      quad(buf, u0 + 0.5f, 0.5f, u0 + SCREEN_W - 0.5f, HEAD_H, theme, 1);
+      quad(buf, u0 + 0.5f, 0.5f, u0 + SCREEN_W - 0.5f, SCREEN_H - 0.5f, bg);
+      quad(buf, u0 + 0.5f, 0.5f, u0 + SCREEN_W - 0.5f, HEAD_H, theme, LAYER);
       int up = te.up(s);
       for (int r = 0; r < TileEntityBowlingMonitor.PER_LANE; r++) {
         BowlingScore b = scores[s * TileEntityBowlingMonitor.PER_LANE + r];
@@ -157,25 +125,25 @@ public class TileEntityBowlingMonitorRenderer
         }
         boolean isUp = up == r + 1;
         float v = ROW_V + r * ROW_PITCH;
-        quad(buf, u0 + NAME_U, v, u0 + NAME_U + NAME_W, v + ROW_H, isUp ? AMBER : NAME_BG, 1);
+        quad(buf, u0 + NAME_U, v, u0 + NAME_U + NAME_W, v + ROW_H, isUp ? AMBER : NAME_BG, LAYER);
         int current = isUp ? b.currentFrame() : -1;
         for (int f = 0; f < 10; f++) {
           float fu = u0 + frameU(f);
           float fw = frameW(f);
-          quad(buf, fu, v, fu + fw, v + ROW_H, f == current ? CELL_UP : CELL, 1);
+          quad(buf, fu, v, fu + fw, v + ROW_H, f == current ? CELL_UP : CELL, LAYER);
           if (f < 9) {
-            quad(buf, fu + fw / 2f, v + 0.15f, fu + fw - 0.15f, v + MARK_H, BOX, 2);
+            quad(buf, fu + fw / 2f, v + 0.15f, fu + fw - 0.15f, v + MARK_H, BOX, 2 * LAYER);
           } else {
             for (int k = 1; k < 3; k++) {
               float bu = fu + k * fw / 3f;
-              quad(buf, bu + 0.05f, v + 0.15f, bu + fw / 3f - 0.1f, v + MARK_H, BOX, 2);
+              quad(buf, bu + 0.05f, v + 0.15f, bu + fw / 3f - 0.1f, v + MARK_H, BOX, 2 * LAYER);
             }
           }
         }
-        quad(buf, u0 + TOTAL_U, v, u0 + TOTAL_U + TOTAL_W, v + ROW_H, TOTAL_BG, 1);
+        quad(buf, u0 + TOTAL_U, v, u0 + TOTAL_U + TOTAL_W, v + ROW_H, TOTAL_BG, LAYER);
       }
     }
-    tess.draw();
+    CsmLitFace.endQuads();
   }
 
   private static void glyphs(TileEntityBowlingMonitor te, BowlingScore[] scores,
@@ -251,23 +219,5 @@ public class TileEntityBowlingMonitorRenderer
     int g = Math.min(255, ((rgb >> 8) & 0xFF) + 90);
     int b = Math.min(255, (rgb & 0xFF) + 90);
     return (r << 16) | (g << 8) | b;
-  }
-
-  /** A coloured rectangle, {@code layer} steps towards the reader so overlaps never fight. */
-  private static void quad(BufferBuilder buf, float u0, float v0, float u1, float v1, int rgb,
-      int layer) {
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
-    float z = layer * 0.01f;
-    buf.pos(u0, v1, z).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v1, z).color(r, g, b, 255).endVertex();
-    buf.pos(u1, v0, z).color(r, g, b, 255).endVertex();
-    buf.pos(u0, v0, z).color(r, g, b, 255).endVertex();
-  }
-
-  private static void text(BufferBuilder buf, CsmFontRenderer fr, String s, float u, float v,
-      float height, float maxW, int rgb, int align) {
-    TileEntityScoreboardRenderer.line(buf, fr, s, u, v, height, maxW, rgb, align);
   }
 }

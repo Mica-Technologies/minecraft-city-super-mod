@@ -1,15 +1,12 @@
 package com.micatechnologies.minecraft.csm.venues.courts;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * The tile entity of a courtside scoreboard ({@code court_scoreboard}) or a track's lap counter
@@ -27,7 +24,7 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityCourtBoard extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   static final int NAME_MAX = 12;
   static final int SETS = 5;
@@ -43,10 +40,6 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
   private int c2 = VenueColours.CRIMSON;
   private int laps = 25;
 
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
-
   /** The lap counter rather than the scoreboard. */
   public boolean lapCounter() {
     BlockCourtBoard b = block();
@@ -59,16 +52,6 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
     }
     IBlockState s = world.getBlockState(pos);
     return s.getBlock() instanceof BlockCourtBoard ? (BlockCourtBoard) s.getBlock() : null;
-  }
-
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockCourtBoard) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
   }
 
   public String name(int p) {
@@ -107,10 +90,6 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
     return laps;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** Turns the counter down a lap (to 0); returns the laps left. Server side. */
   public int lapDown() {
     laps = Math.max(0, laps - 1);
@@ -118,18 +97,11 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
     return laps;
   }
 
-  private void sync() {
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
-  }
-
   /** Reads games by set: {@code -} or a word that is not a number leaves its set empty. */
   static void games(String s, int[] into) {
     java.util.Arrays.fill(into, -1);
     int i = 0;
-    for (String t : TileEntityScoreboard.clean(s, 32).trim().split("\\s+")) {
+    for (String t : CsmText.cleanAscii(s, 32).trim().split("\\s+")) {
       if (t.isEmpty() || i >= SETS) {
         continue;
       }
@@ -249,10 +221,10 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
       }
       switch (i) {
         case 0:
-          p1 = TileEntityScoreboard.clean(s, NAME_MAX);
+          p1 = CsmText.cleanAscii(s, NAME_MAX);
           break;
         case 1:
-          p2 = TileEntityScoreboard.clean(s, NAME_MAX);
+          p2 = CsmText.cleanAscii(s, NAME_MAX);
           break;
         case 2:
           games(s, g1);
@@ -261,10 +233,10 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
           games(s, g2);
           break;
         case 4:
-          pt1 = TileEntityScoreboard.clean(s, 3);
+          pt1 = CsmText.cleanAscii(s, 3);
           break;
         default:
-          pt2 = TileEntityScoreboard.clean(s, 3);
+          pt2 = CsmText.cleanAscii(s, 3);
           break;
       }
     }
@@ -285,10 +257,10 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
   @Override
   public void readNBT(NBTTagCompound c) {
     if (c.hasKey("p1")) {
-      p1 = TileEntityScoreboard.clean(c.getString("p1"), NAME_MAX);
+      p1 = CsmText.cleanAscii(c.getString("p1"), NAME_MAX);
     }
     if (c.hasKey("p2")) {
-      p2 = TileEntityScoreboard.clean(c.getString("p2"), NAME_MAX);
+      p2 = CsmText.cleanAscii(c.getString("p2"), NAME_MAX);
     }
     if (c.hasKey("g1")) {
       games(c.getString("g1"), g1);
@@ -297,16 +269,16 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
       games(c.getString("g2"), g2);
     }
     if (c.hasKey("pt1")) {
-      pt1 = TileEntityScoreboard.clean(c.getString("pt1"), 3);
+      pt1 = CsmText.cleanAscii(c.getString("pt1"), 3);
     }
     if (c.hasKey("pt2")) {
-      pt2 = TileEntityScoreboard.clean(c.getString("pt2"), 3);
+      pt2 = CsmText.cleanAscii(c.getString("pt2"), 3);
     }
     serve = c.hasKey("srv") ? Math.max(0, Math.min(2, c.getInteger("srv"))) : serve;
     c1 = c.hasKey("c1") ? VenueColours.clamp(c.getInteger("c1")) : c1;
     c2 = c.hasKey("c2") ? VenueColours.clamp(c.getInteger("c2")) : c2;
     laps = c.hasKey("laps") ? Math.max(0, Math.min(99, c.getInteger("laps"))) : laps;
-    textVersion++;
+    textChanged();
   }
 
   @Override
@@ -326,39 +298,13 @@ public class TileEntityCourtBoard extends AbstractTileEntity implements IVenueTe
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockCourtBoard b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, facing());
-  }
-
   @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(128.0 * 128.0);
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityCourtBoardRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityCourtBoardRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityCourtBoardRenderer.release(pos);
   }
 }

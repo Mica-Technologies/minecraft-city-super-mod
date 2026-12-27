@@ -1,10 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.field;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.venues.arena.BlockArenaFloorBase;
+import com.micatechnologies.minecraft.csm.venues.arena.BlockPaintedFloor;
 import javax.annotation.Nonnull;
-import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -27,12 +24,8 @@ import net.minecraft.world.IBlockAccess;
  *
  * @since 2026.10
  */
-public class BlockFieldPainted extends BlockArenaFloorBase implements IFieldCell {
+public class BlockFieldPainted extends BlockPaintedFloor implements IFieldCell {
 
-  /** The quarter turns of the picture from north. Actual. */
-  public static final PropertyInteger ROT = PropertyInteger.create("rot", 0, 3);
-
-  private PropertyInteger cell;
   private final FieldFamily family;
 
   /**
@@ -42,29 +35,8 @@ public class BlockFieldPainted extends BlockArenaFloorBase implements IFieldCell
    * @param family       the pictures it shows
    */
   public BlockFieldPainted(String registryName, FieldFamily family) {
-    super(registryName, Surface.TURF, family);
+    super(registryName, Surface.TURF, family.cells, family.radius);
     this.family = family;
-    setDefaultState(blockState.getBaseState().withProperty(cell, 0).withProperty(ROT, 0));
-  }
-
-  @Override
-  @Nonnull
-  protected BlockStateContainer createBlockState() {
-    FieldFamily f = (FieldFamily) pendingArg();
-    cell = PropertyInteger.create("cell", 0, f.cells - 1);
-    return new CsmBlockStateContainer(this, cell, ROT);
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState getStateFromMeta(int meta) {
-    return getDefaultState();
-  }
-
-  @Override
-  public int getMetaFromState(IBlockState state) {
-    return 0;
   }
 
   @Override
@@ -72,43 +44,29 @@ public class BlockFieldPainted extends BlockArenaFloorBase implements IFieldCell
     return actualState.getBlock() == this ? actualState.getValue(ROT) : 0;
   }
 
-  /** The picture this cell shows: {cell, rot}; {0, 0} where no anchor draws it. */
-  int[] find(IBlockAccess world, BlockPos pos) {
-    int r = family.radius;
-    BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-    for (int ring = 1; ring <= r; ring++) {
-      for (int dz = -ring; dz <= ring; dz++) {
-        boolean edgeRow = dz == -ring || dz == ring;
-        for (int dx = -ring; dx <= ring; dx += edgeRow ? 1 : 2 * ring) {
-          at.setPos(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
-          IBlockState s = world.getBlockState(at);
-          if (!(s.getBlock() instanceof BlockFieldAnchor)
-              || ((BlockFieldAnchor) s.getBlock()).family() != family) {
-            continue;
-          }
-          BlockFieldAnchor anchor = (BlockFieldAnchor) s.getBlock();
-          EnumFacing f = anchor.forward(s);
-          EnumFacing right = f.rotateY();
-          int j = -dx * f.getXOffset() - dz * f.getZOffset();
-          int i = -dx * right.getXOffset() - dz * right.getZOffset();
-          int v = family.at(anchor.kindIndex(s), i, j);
-          if (v >= 0) {
-            int q = (f.getHorizontalIndex() + 2) & 3;
-            return new int[]{v >> 1, (q + 2 * (v & 1)) & 3};
-          }
-        }
-      }
+  @Override
+  protected EnumFacing anchorFacing(IBlockState state) {
+    if (!(state.getBlock() instanceof BlockFieldAnchor)) {
+      return null;
     }
-    return new int[]{0, 0};
+    BlockFieldAnchor anchor = (BlockFieldAnchor) state.getBlock();
+    return anchor.family() == family ? anchor.forward(state) : null;
   }
 
+  @Override
+  protected int pictureAt(IBlockState state, int i, int j) {
+    return family.at(((BlockFieldAnchor) state.getBlock()).kindIndex(state), i, j);
+  }
+
+  /** The table's value is the picture and, in its low bit, a further half turn. */
   @Override
   @Nonnull
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world,
       BlockPos pos) {
     int[] found = find(world, pos);
-    return state.withProperty(cell, Math.min(found[0], family.cells - 1))
-        .withProperty(ROT, found[1]);
+    int v = found[0];
+    return v < 0 ? painted(state, 0, 0)
+        : painted(state, Math.min(v >> 1, family.cells - 1), (found[1] + 2 * (v & 1)) & 3);
   }
 }

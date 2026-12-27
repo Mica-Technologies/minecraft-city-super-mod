@@ -1,28 +1,19 @@
 package com.micatechnologies.minecraft.csm.healthcare.systems;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
-import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.healthcare.AbstractHealthcareWallPiece;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareMaterial;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareSounds;
 import java.util.Random;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
-import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockFaceShape;
-import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 /**
@@ -41,20 +32,13 @@ import net.minecraft.world.World;
  *
  * @since 2026.10
  */
-public class BlockMedicalGasAlarm extends AbstractBlockRotatableNSEW {
+public class BlockMedicalGasAlarm extends AbstractHealthcareWallPiece {
 
-  /** Bit 0 alarm, bit 1 buzzer silenced. */
-  public static final PropertyInteger STATE = PropertyInteger.create("state", 0, 3);
-
+  // The state's bits: in alarm, and the buzzer silenced
   public static final int ALARM = 1;
   public static final int SILENCED = 2;
   /** From one buzz to the next, in ticks (the buzz is 2 s). */
   public static final int BUZZ_TICKS = 50;
-
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-  private final AxisAlignedBB box;
 
   /**
    * Constructs the panel.
@@ -63,52 +47,7 @@ public class BlockMedicalGasAlarm extends AbstractBlockRotatableNSEW {
    * @param box          its box facing north (on a wall at +Z), in sixteenths
    */
   public BlockMedicalGasAlarm(String registryName, int[] box) {
-    super(stash(registryName), HealthcareMaterial.PLASTIC.getSound(), "pickaxe", 0, 1.5F, 3.0F,
-        0.0F, 0, false);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-    setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
-        .withProperty(STATE, 0));
-    PENDING.remove();
-  }
-
-  private static net.minecraft.block.material.Material stash(String registryName) {
-    PENDING.set(registryName);
-    return HealthcareMaterial.PLASTIC.getMaterial();
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
-  }
-
-  @Override
-  @Nonnull
-  protected BlockStateContainer createBlockState() {
-    return new CsmBlockStateContainer(this, FACING, STATE);
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public IBlockState getStateFromMeta(int meta) {
-    return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta >> 2 & 3))
-        .withProperty(STATE, meta & 3);
-  }
-
-  @Override
-  public int getMetaFromState(IBlockState state) {
-    return state.getValue(FACING).getHorizontalIndex() * 4 + state.getValue(STATE);
-  }
-
-  @Override
-  @Nonnull
-  public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
-      float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    EnumFacing front = facing.getAxis().isHorizontal()
-        ? facing : placer.getHorizontalFacing().getOpposite();
-    return getDefaultState().withProperty(FACING, front);
+    super(registryName, HealthcareMaterial.PLASTIC, box, "pickaxe", 0, 1.5F, 3.0F);
   }
 
   // --- the alarm -----------------------------------------------------------------------------
@@ -182,49 +121,5 @@ public class BlockMedicalGasAlarm extends AbstractBlockRotatableNSEW {
       }
     }
     return true;
-  }
-
-  // --- shape ---------------------------------------------------------------------------------
-
-  @Override
-  public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return box;
-  }
-
-  @Nullable
-  @Override
-  public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess source,
-      BlockPos pos) {
-    return NULL_AABB;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public BlockFaceShape getBlockFaceShape(@Nonnull IBlockAccess world, @Nonnull IBlockState state,
-      @Nonnull BlockPos pos, @Nonnull EnumFacing face) {
-    return BlockFaceShape.UNDEFINED;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return true;
-  }
-
-  @Override
-  @Nonnull
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT;
   }
 }

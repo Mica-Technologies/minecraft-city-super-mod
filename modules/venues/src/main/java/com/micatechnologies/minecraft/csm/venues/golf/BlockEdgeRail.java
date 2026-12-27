@@ -43,8 +43,6 @@ public class BlockEdgeRail extends AbstractBlock {
   private static final EnumFacing[] FACES = {EnumFacing.NORTH, EnumFacing.EAST,
       EnumFacing.SOUTH, EnumFacing.WEST};
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-  private final String registryName;
   private final AxisAlignedBB[] rails;
   private final double height;
 
@@ -59,28 +57,16 @@ public class BlockEdgeRail extends AbstractBlock {
    */
   public BlockEdgeRail(String registryName, Material material, SoundType sound, double thickPx,
       double heightPx) {
-    super(stash(registryName, material), sound, material == Material.WOOD ? "axe" : "pickaxe", 0,
-        1.0F, 2.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, material, sound, material == Material.WOOD ? "axe" : "pickaxe", 0, 1.0F,
+        2.0F, 0.0F, 0);
     double t = thickPx / 16.0;
     double h = heightPx / 16.0;
     this.height = h;
     this.rails = new AxisAlignedBB[]{
         new AxisAlignedBB(0, 0, 0, 1, h, t), new AxisAlignedBB(1 - t, 0, 0, 1, h, 1),
         new AxisAlignedBB(0, 0, 1 - t, 1, h, 1), new AxisAlignedBB(0, 0, 0, t, h, 1)};
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(NORTH, true).withProperty(EAST, false)
         .withProperty(SOUTH, false).withProperty(WEST, false));
-  }
-
-  private static Material stash(String registryName, Material material) {
-    PENDING.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

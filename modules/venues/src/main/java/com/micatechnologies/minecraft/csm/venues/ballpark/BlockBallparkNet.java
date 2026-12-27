@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
 import net.minecraft.block.SoundType;
@@ -44,7 +45,7 @@ public class BlockBallparkNet extends BlockVenue {
   /** No panel to the right (straight). Actual. */
   public static final PropertyBool END_R = PropertyBool.create("end_r");
 
-  private static final ThreadLocal<Boolean> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Boolean> PENDING = new CsmPending<>();
   private static final AxisAlignedBB STRAIGHT = new AxisAlignedBB(0, 0, 7.5 / 16.0, 1, 1,
       8.5 / 16.0);
   private static final AxisAlignedBB DIAGONAL = new AxisAlignedBB(0.25, 0, 0.25, 0.75, 1, 0.75);
@@ -58,9 +59,9 @@ public class BlockBallparkNet extends BlockVenue {
    * @param diagonal     across its cell corner to corner rather than down the middle
    */
   public BlockBallparkNet(String registryName, boolean diagonal) {
-    super(stash(registryName, diagonal), Material.CLOTH, SoundType.CLOTH, 0.8F);
+    super(PENDING.stash(diagonal, registryName), Material.CLOTH, SoundType.CLOTH, 0.8F);
     this.diagonal = diagonal;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(POLE, false).withProperty(TOP, true);
     if (!diagonal) {
@@ -69,15 +70,10 @@ public class BlockBallparkNet extends BlockVenue {
     setDefaultState(s);
   }
 
-  private static String stash(String registryName, boolean diagonal) {
-    PENDING.set(diagonal);
-    return registryName;
-  }
-
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    if (Boolean.TRUE.equals(PENDING.get())) {
+    if (Boolean.TRUE.equals(PENDING.resolve(null))) {
       return new CsmBlockStateContainer(this, FACING, POLE, TOP);
     }
     return new CsmBlockStateContainer(this, FACING, POLE, TOP, END_L, END_R);

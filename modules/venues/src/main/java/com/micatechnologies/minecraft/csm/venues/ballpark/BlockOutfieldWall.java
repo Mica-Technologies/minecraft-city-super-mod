@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.ballpark;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import javax.annotation.Nonnull;
 import net.minecraft.block.SoundType;
@@ -35,7 +36,7 @@ public class BlockOutfieldWall extends BlockVenue {
   public static final PropertyBool DIAGONAL = PropertyBool.create("diagonal");
 
   /** 0 straight, 1 diagonal, 2 the marker (either, by metadata). */
-  private static final ThreadLocal<Integer> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Integer> PENDING = new CsmPending<>();
 
   /** 0 straight, 1 diagonal, 2 the marker. */
   protected final int mode;
@@ -57,9 +58,9 @@ public class BlockOutfieldWall extends BlockVenue {
    * @param mode         0 straight, 1 diagonal, 2 the marker
    */
   protected BlockOutfieldWall(String registryName, int mode) {
-    super(stash(registryName, mode), Material.ROCK, SoundType.STONE, 2.0F);
+    super(PENDING.stash(mode, registryName), Material.ROCK, SoundType.STONE, 2.0F);
     this.mode = mode;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(TOP, true);
     if (mode == 2) {
@@ -68,15 +69,10 @@ public class BlockOutfieldWall extends BlockVenue {
     setDefaultState(s);
   }
 
-  private static String stash(String registryName, int mode) {
-    PENDING.set(mode);
-    return registryName;
-  }
-
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    Integer m = PENDING.get();
+    Integer m = PENDING.resolve(null);
     if (m != null && m == 2) {
       return new CsmBlockStateContainer(this, FACING, DIAGONAL, TOP);
     }

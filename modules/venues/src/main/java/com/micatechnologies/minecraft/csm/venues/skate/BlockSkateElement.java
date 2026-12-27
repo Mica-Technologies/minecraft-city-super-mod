@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.skate;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import java.util.List;
@@ -37,7 +38,7 @@ import net.minecraft.world.World;
  */
 public class BlockSkateElement extends BlockVenue {
 
-  private static final ThreadLocal<Integer> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Integer> PENDING = new CsmPending<>();
 
   private PropertyInteger piece;
   private final AxisAlignedBB[][] boxes;
@@ -51,8 +52,8 @@ public class BlockSkateElement extends BlockVenue {
    *                     sextuples
    */
   public BlockSkateElement(String registryName, int[][] boxes) {
-    super(stash(registryName, boxes.length), Material.ROCK, SoundType.STONE, 2.0F);
-    PENDING.remove();
+    super(PENDING.stash(boxes.length, registryName), Material.ROCK, SoundType.STONE, 2.0F);
+    PENDING.clear();
     this.boxes = new AxisAlignedBB[boxes.length][];
     this.outline = new AxisAlignedBB[boxes.length];
     for (int p = 0; p < boxes.length; p++) {
@@ -61,9 +62,8 @@ public class BlockSkateElement extends BlockVenue {
       AxisAlignedBB u = null;
       for (int i = 0; i < n; i++) {
         int o = i * 6;
-        AxisAlignedBB b = new AxisAlignedBB(boxes[p][o] / 16.0, boxes[p][o + 1] / 16.0,
-            boxes[p][o + 2] / 16.0, boxes[p][o + 3] / 16.0, boxes[p][o + 4] / 16.0,
-            boxes[p][o + 5] / 16.0);
+        AxisAlignedBB b = RotationUtils.box16(boxes[p][o], boxes[p][o + 1],
+            boxes[p][o + 2], boxes[p][o + 3], boxes[p][o + 4], boxes[p][o + 5]);
         this.boxes[p][i] = b;
         u = u == null ? b : u.union(b);
       }
@@ -76,15 +76,10 @@ public class BlockSkateElement extends BlockVenue {
     setDefaultState(s);
   }
 
-  private static String stash(String registryName, int pieces) {
-    PENDING.set(pieces);
-    return registryName;
-  }
-
   @Override
   @Nonnull
   protected BlockStateContainer createBlockState() {
-    Integer n = PENDING.get();
+    Integer n = PENDING.resolve(null);
     if (n != null && n > 1) {
       piece = PropertyInteger.create("piece", 0, n - 1);
       return new CsmBlockStateContainer(this, FACING, piece);

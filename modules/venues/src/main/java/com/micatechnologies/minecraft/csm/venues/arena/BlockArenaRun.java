@@ -1,6 +1,9 @@
 package com.micatechnologies.minecraft.csm.venues.arena;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunCorners;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRunShape;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
@@ -55,37 +58,37 @@ public class BlockArenaRun extends BlockVenue {
   /** Which piece. */
   public enum Kind {
     /** The player bench: a seat, no back. */
-    PLAYER_BENCH(BlockVenueBox.of(0, 0, 3, 16, 9, 13), 9.0 / 16.0, true),
+    PLAYER_BENCH(box16(0, 0, 3, 16, 9, 13), 9.0 / 16.0, true),
     /** The penalty box bench: a seat and back. */
-    PENALTY_BENCH(BlockVenueBox.of(0, 0, 3, 16, 17.5, 15.5), 9.0 / 16.0, true),
+    PENALTY_BENCH(box16(0, 0, 3, 16, 17.5, 15.5), 9.0 / 16.0, true),
     /** The scorer's table. */
-    SCORERS_TABLE(BlockVenueBox.of(0, 0, 0.5, 16, 14, 15), -1, true),
+    SCORERS_TABLE(box16(0, 0, 0.5, 16, 14, 15), -1, true),
     /** A ballpark's dugout bench: aluminium slats on a green frame, with a back. */
-    DUGOUT_BENCH(BlockVenueBox.of(0, 0, 3, 16, 18, 15.5), 9.25 / 16.0, true),
+    DUGOUT_BENCH(box16(0, 0, 3, 16, 18, 15.5), 9.25 / 16.0, true),
     /** The dugout's front rail: a padded top rail on posts, to lean on. */
-    DUGOUT_RAIL(BlockVenueBox.of(0, 0, 6, 16, 18, 10), -1, true),
+    DUGOUT_RAIL(box16(0, 0, 6, 16, 18, 10), -1, true),
     /** The dugout's canopy: a roof deck at the top of its cell with a padded front fascia. */
-    DUGOUT_CANOPY(BlockVenueBox.of(0, 11, 0, 16, 16, 16), -1, true),
+    DUGOUT_CANOPY(box16(0, 11, 0, 16, 16, 16), -1, true),
     /** A football sideline's team bench: aluminium planks and a backrest. */
-    TEAM_BENCH(BlockVenueBox.of(0, 0, 4, 16, 17, 14.75), 8.5 / 16.0, true),
+    TEAM_BENCH(box16(0, 0, 4, 16, 17, 14.75), 8.5 / 16.0, true),
     /** A soccer substitutes' shelter: seats against a back panel under a clear roof, two blocks
      * tall (the roof has no collision). */
-    SUB_SHELTER(BlockVenueBox.of(0, 0, 6, 16, 16, 16), 9.0 / 16.0, true),
+    SUB_SHELTER(box16(0, 0, 6, 16, 16, 16), 9.0 / 16.0, true),
     /** A bowling centre's house ball rack: three sloped shelves of balls. */
-    BALL_RACK(BlockVenueBox.of(0, 0, 2, 16, 16, 14), -1, false),
+    BALL_RACK(box16(0, 0, 2, 16, 16, 14), -1, false),
     /** A bowling centre's shoe counter, its top at a metre. */
-    SHOE_COUNTER(BlockVenueBox.of(0, 0, 0, 16, 16, 16), -1, true),
+    SHOE_COUNTER(box16(0, 0, 0, 16, 16, 16), -1, true),
     /** A court's players' bench: slats and a backrest on a green frame. */
-    COURT_BENCH(BlockVenueBox.of(0, 0, 4, 16, 16, 14.5), 8.0 / 16.0, true),
+    COURT_BENCH(box16(0, 0, 4, 16, 16, 14.5), 8.0 / 16.0, true),
     /** A pool's backstroke flags: pennants on a line 1.8 m over the water, a pole at each end
      * reaching down to the deck below. */
-    BACKSTROKE_FLAGS(BlockVenueBox.of(0, 8, 7, 16, 14, 9), -1, false),
+    BACKSTROKE_FLAGS(box16(0, 8, 7, 16, 14, 9), -1, false),
     /** A golf course's bench: slats on cast ends. */
-    GOLF_BENCH(BlockVenueBox.of(0, 0, 3, 16, 15, 14), 7.5 / 16.0, false),
+    GOLF_BENCH(box16(0, 0, 3, 16, 15, 14), 7.5 / 16.0, false),
     /** A skate park's grind rail: a round rail on posts, its ends flared to the ground. */
-    GRIND_RAIL(BlockVenueBox.of(0, 0, 7, 16, 5.5, 9), -1, false),
+    GRIND_RAIL(box16(0, 0, 7, 16, 5.5, 9), -1, false),
     /** A skate park's ledge: a concrete block with a steel angle on its top front edge. */
-    SKATE_LEDGE(BlockVenueBox.of(0, 0, 0, 16, 7, 9), -1, false);
+    SKATE_LEDGE(box16(0, 0, 0, 16, 7, 9), -1, false);
 
     final AxisAlignedBB box;
     final double seatTop;
@@ -109,7 +112,7 @@ public class BlockArenaRun extends BlockVenue {
 
   /** The piece, for {@link #createBlockState}, which the base constructor calls before fields
    * are set. */
-  private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
+  private static final CsmPending<Kind> PENDING = new CsmPending<>();
 
   private final Kind kind;
 
@@ -120,9 +123,10 @@ public class BlockArenaRun extends BlockVenue {
    * @param kind         which piece
    */
   public BlockArenaRun(String registryName, Kind kind) {
-    super(registryName, stash(kind), wooden(kind) ? SoundType.WOOD : SoundType.METAL, 1.5F);
+    super(registryName, PENDING.stash(kind, wooden(kind) ? Material.WOOD : Material.IRON),
+        wooden(kind) ? SoundType.WOOD : SoundType.METAL, 1.5F);
     this.kind = kind;
-    PENDING.remove();
+    PENDING.clear();
     IBlockState s = blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH);
     if (!kind.turns) {
       s = s.withProperty(END_L, true).withProperty(END_R, true);
@@ -130,17 +134,12 @@ public class BlockArenaRun extends BlockVenue {
     setDefaultState(s);
   }
 
-  private static Material stash(Kind kind) {
-    PENDING.set(kind);
-    return wooden(kind) ? Material.WOOD : Material.IRON;
-  }
-
   private static boolean wooden(Kind kind) {
     return kind == Kind.SCORERS_TABLE || kind == Kind.SHOE_COUNTER || kind == Kind.GOLF_BENCH;
   }
 
   private Kind kind() {
-    return kind != null ? kind : PENDING.get();
+    return PENDING.resolve(kind);
   }
 
   @Override
@@ -211,16 +210,5 @@ public class BlockArenaRun extends BlockVenue {
       StadiumSeating.sit(world, pos, state.getValue(FACING), kind.seatTop, 0.0, player);
     }
     return true;
-  }
-
-  /** Box helpers in pixels. */
-  static final class BlockVenueBox {
-
-    private BlockVenueBox() {
-    }
-
-    static AxisAlignedBB of(double x0, double y0, double z0, double x1, double y1, double z1) {
-      return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
-    }
   }
 }

@@ -1,8 +1,8 @@
 package com.micatechnologies.minecraft.csm.venues.field;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -63,11 +63,11 @@ public class TileEntityEndZoneLetteringRenderer
       float o = h * 0.045f;
       for (int i = 0; i < 8; i++) {
         double a = Math.PI / 4 * i;
-        TileEntityScoreboardRenderer.line(buf, fr, text, (float) (Math.cos(a) * o),
+        CsmLitFace.text(buf, fr, text, (float) (Math.cos(a) * o),
             top + (float) (Math.sin(a) * o), h, maxW, oc, 0);
       }
     }
-    TileEntityScoreboardRenderer.line(buf, fr, text, 0f, top, h, maxW,
+    CsmLitFace.text(buf, fr, text, 0f, top, h, maxW,
         VenueColours.rgb(te.getColour()), 0);
     tess.draw();
     GlStateManager.depthMask(true);

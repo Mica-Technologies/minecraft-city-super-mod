@@ -2,8 +2,8 @@ package com.micatechnologies.minecraft.csm.venues.ballpark;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboardRenderer;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -50,21 +50,16 @@ public class TileEntityOutfieldMarkerRenderer
         || te.getText().isEmpty()) {
       return;
     }
-    if (te.renderedVersion != te.getTextVersion()) {
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
     GlStateManager.pushMatrix();
     GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-(te.facing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
+    GlStateManager.rotate(-(te.getFacing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
     GlStateManager.translate(-0.5, 0, -0.5);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
+    long light = CsmLitFace.begin(false);
+    CsmLitFace.beginText(fr, 0f);
     if (te.diagonal()) {
       // the face runs from the north-west corner to the south-east one, looking north-east
       float d = LIFT / (float) Math.sqrt(2.0);
@@ -75,26 +70,13 @@ public class TileEntityOutfieldMarkerRenderer
       GlStateManager.rotate(180F, 0F, 1F, 0F);
     }
     GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-    int list = LISTS.get(te.getPos(), 0L);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(te.getPos(), 0L);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        glyphs(te, fr);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!LISTS.call(te.getPos(), 0L)) {
+      int list = LISTS.begin(te.getPos(), 0L);
       glyphs(te, fr);
+      LISTS.end(list);
     }
-    GlStateManager.resetColor();
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.depthMask(true);
-    GlStateManager.disableBlend();
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -102,7 +84,7 @@ public class TileEntityOutfieldMarkerRenderer
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-    TileEntityScoreboardRenderer.line(buf, fr, te.getText().toUpperCase(java.util.Locale.ROOT),
+    CsmLitFace.text(buf, fr, te.getText().toUpperCase(java.util.Locale.ROOT),
         0f, -HEIGHT / 2f, HEIGHT, MAX_W, VenueColours.rgb(te.getInk()), 0);
     tess.draw();
   }

@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.seating;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
@@ -71,11 +73,11 @@ public class BlockStadiumSeat extends BlockVenue implements IStadiumSeat {
 
   private static final AxisAlignedBB SELECT = new AxisAlignedBB(0, 0, 1 / 16.0, 1, 1, 1);
   private static final AxisAlignedBB[] FLOOR_DOWN = {
-      box(1.5, 6, 3, 14.5, 8.5, 11), box(1.5, 8.5, 11, 14.5, 16, 15)};
-  private static final AxisAlignedBB[] FLOOR_UP = {box(1.5, 6, 8.5, 14.5, 16, 15)};
+      box16(1.5, 6, 3, 14.5, 8.5, 11), box16(1.5, 8.5, 11, 14.5, 16, 15)};
+  private static final AxisAlignedBB[] FLOOR_UP = {box16(1.5, 6, 8.5, 14.5, 16, 15)};
   private static final AxisAlignedBB[] RISER_DOWN = {
-      box(1.5, 6, 5.5, 14.5, 8.5, 13.5), box(1.5, 8.5, 13.5, 14.5, 16, 15.5)};
-  private static final AxisAlignedBB[] RISER_UP = {box(1.5, 6, 11.5, 14.5, 16, 15.5)};
+      box16(1.5, 6, 5.5, 14.5, 8.5, 13.5), box16(1.5, 8.5, 13.5, 14.5, 16, 15.5)};
+  private static final AxisAlignedBB[] RISER_UP = {box16(1.5, 6, 11.5, 14.5, 16, 15.5)};
 
   private final int colour;
 
@@ -91,10 +93,6 @@ public class BlockStadiumSeat extends BlockVenue implements IStadiumSeat {
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(UP, false).withProperty(RISER, false).withProperty(END_L, true)
         .withProperty(END_R, true));
-  }
-
-  static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1, double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   /** The shell's colour. */

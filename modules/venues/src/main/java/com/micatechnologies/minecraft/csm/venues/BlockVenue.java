@@ -25,11 +25,6 @@ import net.minecraft.world.IBlockAccess;
  */
 public abstract class BlockVenue extends AbstractBlockRotatableNSEW {
 
-  /** The registry name, for the base constructor, which asks for it before fields are set. */
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a piece.
    *
@@ -39,20 +34,7 @@ public abstract class BlockVenue extends AbstractBlockRotatableNSEW {
    * @param hardness     its hardness
    */
   protected BlockVenue(String registryName, Material material, SoundType sound, float hardness) {
-    super(stash(registryName, material), sound, "pickaxe", 0, hardness, hardness * 2.0F, 0.0F, 0,
-        false);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName, Material material) {
-    PENDING.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, material, sound, "pickaxe", 0, hardness, hardness * 2.0F, 0.0F, 0, false);
   }
 
   @Override

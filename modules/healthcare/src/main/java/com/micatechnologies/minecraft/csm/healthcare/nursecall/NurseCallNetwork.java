@@ -2,13 +2,14 @@ package com.micatechnologies.minecraft.csm.healthcare.nursecall;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.codeutils.SerializationUtils;
 import com.micatechnologies.minecraft.csm.healthcare.BlockHealthcareLight;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareLinkCatchUp;
+import com.micatechnologies.minecraft.csm.healthcare.LinkMap;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,13 +19,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -59,16 +57,12 @@ public class NurseCallNetwork extends WorldSavedData {
     PANEL, DOME, DEVICE, MONITOR
   }
 
-  /** child -> parent */
-  private final Map<Long, Long> parents = new HashMap<>();
-  /** parent -> children, in link order */
-  private final Map<Long, List<Long>> children = new LinkedHashMap<>();
+  /** panel -> its rooms, dome light -> its devices */
+  private final LinkMap links = new LinkMap();
   /** devices calling */
   private final Set<Long> calling = new HashSet<>();
-  /** station monitor -> the panel it shows */
-  private final Map<Long, Long> monitorPanel = new HashMap<>();
-  /** panel -> the station monitors showing it, in link order */
-  private final Map<Long, List<Long>> monitors = new LinkedHashMap<>();
+  /** panel -> the station monitors showing it */
+  private final LinkMap monitors = new LinkMap();
   /** the linked blocks by the chunks they depend on, or null to be worked out again */
   private Map<Long, List<BlockPos>> byChunk;
 
@@ -88,13 +82,8 @@ public class NurseCallNetwork extends WorldSavedData {
    * @return its network, made empty if it has none yet
    */
   public static NurseCallNetwork get(World world) {
-    MapStorage storage = world.getPerWorldStorage();
-    NurseCallNetwork net = (NurseCallNetwork) storage.getOrLoadData(NurseCallNetwork.class, NAME);
-    if (net == null) {
-      net = new NurseCallNetwork(NAME);
-      storage.setData(NAME, net);
-    }
-    return net;
+    return SerializationUtils.getSavedData(world.getPerWorldStorage(), NurseCallNetwork.class, NAME,
+        NurseCallNetwork::new);
   }
 
   /**
@@ -140,11 +129,11 @@ public class NurseCallNetwork extends WorldSavedData {
     Kind ck = kindOf(world, child);
     if (pk == null || pk == Kind.DEVICE) {
       throw new IllegalArgumentException("there is no nurse call master panel or dome light at "
-          + describe(parent));
+          + CsmText.coordinates(parent));
     }
     if (ck == null || ck == Kind.PANEL) {
       throw new IllegalArgumentException("there is no nurse call device, dome light or nurses'"
-          + " station monitor at " + describe(child));
+          + " station monitor at " + CsmText.coordinates(child));
     }
     if (ck == Kind.MONITOR) {
       if (pk != Kind.PANEL) {
@@ -152,10 +141,8 @@ public class NurseCallNetwork extends WorldSavedData {
       }
       long p = parent.toLong();
       long c = child.toLong();
-      if (!Long.valueOf(p).equals(monitorPanel.get(c))) {
-        detachMonitor(c);
-        monitorPanel.put(c, p);
-        monitors.computeIfAbsent(p, k -> new ArrayList<>()).add(c);
+      if (!monitors.isLinked(p, c)) {
+        monitors.link(p, c);
         markDirty();
       }
       refresh(world, child);
@@ -167,17 +154,15 @@ public class NurseCallNetwork extends WorldSavedData {
     }
     long p = parent.toLong();
     long c = child.toLong();
-    if (Long.valueOf(p).equals(parents.get(c))) {
+    if (links.isLinked(p, c)) {
       return;
     }
     if (pk == Kind.PANEL && childrenOf(p).size() >= BlockNurseCallMasterPanel.ROOMS) {
-      throw new IllegalArgumentException("the panel at " + describe(parent) + " already shows "
-          + BlockNurseCallMasterPanel.ROOMS + " rooms; use another panel");
+      throw new IllegalArgumentException("the panel at " + CsmText.coordinates(parent)
+          + " already shows " + BlockNurseCallMasterPanel.ROOMS + " rooms; use another panel");
     }
-    Long old = parents.get(c);
-    detach(c);
-    parents.put(c, p);
-    children.computeIfAbsent(p, k -> new ArrayList<>()).add(c);
+    Long old = links.parentOf(c);
+    links.link(p, c);
     markDirty();
     if (old != null) {
       refresh(world, BlockPos.fromLong(old));
@@ -198,45 +183,19 @@ public class NurseCallNetwork extends WorldSavedData {
   public boolean unlink(World world, BlockPos parent, BlockPos child) {
     long p = parent.toLong();
     long c = child.toLong();
-    if (Long.valueOf(p).equals(monitorPanel.get(c))) {
-      detachMonitor(c);
+    if (monitors.isLinked(p, c)) {
+      monitors.unlink(c);
       markDirty();
       refresh(world, child);
       return true;
     }
-    if (!Long.valueOf(p).equals(parents.get(c))) {
+    if (!links.isLinked(p, c)) {
       return false;
     }
-    detach(c);
+    links.unlink(c);
     markDirty();
     refresh(world, parent);
     return true;
-  }
-
-  private void detachMonitor(long monitor) {
-    Long p = monitorPanel.remove(monitor);
-    if (p != null) {
-      List<Long> list = monitors.get(p);
-      if (list != null) {
-        list.remove(Long.valueOf(monitor));
-        if (list.isEmpty()) {
-          monitors.remove(p);
-        }
-      }
-    }
-  }
-
-  private void detach(long child) {
-    Long p = parents.remove(child);
-    if (p != null) {
-      List<Long> kids = children.get(p);
-      if (kids != null) {
-        kids.remove(Long.valueOf(child));
-        if (kids.isEmpty()) {
-          children.remove(p);
-        }
-      }
-    }
   }
 
   /**
@@ -248,10 +207,9 @@ public class NurseCallNetwork extends WorldSavedData {
    * @return how many positions were dropped
    */
   public int prune(World world) {
-    Set<Long> all = new HashSet<>(parents.keySet());
-    all.addAll(children.keySet());
-    all.addAll(monitorPanel.keySet());
-    all.addAll(monitors.keySet());
+    Set<Long> all = new HashSet<>();
+    links.addPositions(all);
+    monitors.addPositions(all);
     int dropped = 0;
     for (long l : all) {
       BlockPos pos = BlockPos.fromLong(l);
@@ -259,10 +217,10 @@ public class NurseCallNetwork extends WorldSavedData {
         continue;
       }
       Kind k = kindOf(world, pos);
-      boolean asChild = parents.containsKey(l);
-      boolean asParent = children.containsKey(l);
-      boolean shown = monitors.containsKey(l);
-      boolean asMonitor = monitorPanel.containsKey(l);
+      boolean asChild = links.isChild(l);
+      boolean asParent = links.isParent(l);
+      boolean shown = monitors.isParent(l);
+      boolean asMonitor = monitors.isChild(l);
       boolean ok = k != null && (!asChild || k != Kind.PANEL && k != Kind.MONITOR)
           && (!asParent || k == Kind.PANEL || k == Kind.DOME) && (!shown || k == Kind.PANEL)
           && (!asMonitor || k == Kind.MONITOR);
@@ -321,8 +279,8 @@ public class NurseCallNetwork extends WorldSavedData {
    * @return whether there were any
    */
   public boolean drop(long l) {
-    boolean known = parents.containsKey(l) || children.containsKey(l)
-        || monitorPanel.containsKey(l) || monitors.containsKey(l) || calling.contains(l);
+    boolean known = links.isChild(l) || links.isParent(l) || monitors.isChild(l)
+        || monitors.isParent(l) || calling.contains(l);
     if (known) {
       forget(l);
       markDirty();
@@ -331,27 +289,16 @@ public class NurseCallNetwork extends WorldSavedData {
   }
 
   private void forget(long l) {
-    detachMonitor(l);
-    List<Long> shown = monitors.remove(l);
-    if (shown != null) {
-      for (long m : shown) {
-        monitorPanel.remove(m);
-      }
-    }
-    detach(l);
-    List<Long> kids = children.remove(l);
-    if (kids != null) {
-      for (long k : kids) {
-        parents.remove(k);
-      }
-    }
+    monitors.unlink(l);
+    monitors.unlinkChildren(l);
+    links.unlink(l);
+    links.unlinkChildren(l);
     calling.remove(l);
   }
 
   /** The children of a parent, in link order (rooms of a panel, devices of a dome light). */
   public List<Long> childrenOf(long parent) {
-    List<Long> kids = children.get(parent);
-    return kids == null ? Collections.emptyList() : kids;
+    return links.childrenOf(parent);
   }
 
   /**
@@ -363,7 +310,7 @@ public class NurseCallNetwork extends WorldSavedData {
    */
   @Nullable
   public BlockPos panelOfMonitor(BlockPos monitor) {
-    Long p = monitorPanel.get(monitor.toLong());
+    Long p = monitors.parentOf(monitor.toLong());
     return p == null ? null : BlockPos.fromLong(p);
   }
 
@@ -375,8 +322,7 @@ public class NurseCallNetwork extends WorldSavedData {
    * @return its monitors
    */
   public List<Long> monitorsOf(long panel) {
-    List<Long> list = monitors.get(panel);
-    return list == null ? Collections.emptyList() : list;
+    return monitors.childrenOf(panel);
   }
 
   /**
@@ -401,7 +347,7 @@ public class NurseCallNetwork extends WorldSavedData {
   /** The parent of a child, or null. */
   @Nullable
   public BlockPos parentOf(BlockPos child) {
-    Long p = parents.get(child.toLong());
+    Long p = links.parentOf(child.toLong());
     return p == null ? null : BlockPos.fromLong(p);
   }
 
@@ -452,7 +398,7 @@ public class NurseCallNetwork extends WorldSavedData {
       return;
     }
     markDirty();
-    Long p = parents.get(d);
+    Long p = links.parentOf(d);
     if (p != null) {
       refresh(world, BlockPos.fromLong(p));
     }
@@ -497,10 +443,9 @@ public class NurseCallNetwork extends WorldSavedData {
    */
   public void catchUp(World world, long chunk) {
     if (byChunk == null) {
-      Set<Long> all = new HashSet<>(parents.keySet());
-      all.addAll(children.keySet());
-      all.addAll(monitorPanel.keySet());
-      all.addAll(monitors.keySet());
+      Set<Long> all = new HashSet<>();
+      links.addPositions(all);
+      monitors.addPositions(all);
       byChunk = HealthcareLinkCatchUp.byChunk(all);
     }
     for (BlockPos pos : byChunk.getOrDefault(chunk, Collections.emptyList())) {
@@ -554,12 +499,12 @@ public class NurseCallNetwork extends WorldSavedData {
           world.setBlockState(pos, s.withProperty(BlockHealthcareLight.STATE, want), 3);
         }
       }
-      Long p = parents.get(pos.toLong());
+      Long p = links.parentOf(pos.toLong());
       if (p != null) {
         refresh(world, BlockPos.fromLong(p));
       }
     } else if (b instanceof BlockNurseStationMonitors) {
-      Long p = monitorPanel.get(pos.toLong());
+      Long p = monitors.parentOf(pos.toLong());
       int mask = p == null ? 0 : panelMask(p);
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntityNurseStationMonitor
@@ -593,91 +538,21 @@ public class NurseCallNetwork extends WorldSavedData {
 
   @Override
   public void readFromNBT(@Nonnull NBTTagCompound nbt) {
-    parents.clear();
-    children.clear();
+    links.clear();
     calling.clear();
-    byChunk = null;
-    NBTTagList links = nbt.getTagList("links", 10);
-    for (int i = 0; i < links.tagCount(); i++) {
-      NBTTagCompound l = links.getCompoundTagAt(i);
-      long p = l.getLong("p");
-      NBTTagList kids = l.getTagList("c", 4);
-      List<Long> list = new ArrayList<>();
-      for (int j = 0; j < kids.tagCount(); j++) {
-        long c = ((NBTTagLong) kids.get(j)).getLong();
-        list.add(c);
-        parents.put(c, p);
-      }
-      if (!list.isEmpty()) {
-        children.put(p, list);
-      }
-    }
-    NBTTagList calls = nbt.getTagList("calling", 4);
-    for (int i = 0; i < calls.tagCount(); i++) {
-      calling.add(((NBTTagLong) calls.get(i)).getLong());
-    }
-    monitorPanel.clear();
     monitors.clear();
-    NBTTagList shown = nbt.getTagList("monitors", 10);
-    for (int i = 0; i < shown.tagCount(); i++) {
-      NBTTagCompound l = shown.getCompoundTagAt(i);
-      long p = l.getLong("p");
-      NBTTagList list = l.getTagList("m", 4);
-      List<Long> ms = new ArrayList<>();
-      for (int j = 0; j < list.tagCount(); j++) {
-        long m = ((NBTTagLong) list.get(j)).getLong();
-        ms.add(m);
-        monitorPanel.put(m, p);
-      }
-      if (!ms.isEmpty()) {
-        monitors.put(p, ms);
-      }
-    }
+    byChunk = null;
+    links.readAll(nbt.getTagList("links", 10), "c");
+    LinkMap.readLongs(nbt.getTagList("calling", 4), calling);
+    monitors.readAll(nbt.getTagList("monitors", 10), "m");
   }
 
   @Override
   @Nonnull
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound nbt) {
-    NBTTagList links = new NBTTagList();
-    for (Map.Entry<Long, List<Long>> e : children.entrySet()) {
-      NBTTagCompound l = new NBTTagCompound();
-      l.setLong("p", e.getKey());
-      NBTTagList kids = new NBTTagList();
-      for (long c : e.getValue()) {
-        kids.appendTag(new NBTTagLong(c));
-      }
-      l.setTag("c", kids);
-      links.appendTag(l);
-    }
-    nbt.setTag("links", links);
-    NBTTagList calls = new NBTTagList();
-    for (long c : calling) {
-      calls.appendTag(new NBTTagLong(c));
-    }
-    nbt.setTag("calling", calls);
-    NBTTagList shown = new NBTTagList();
-    for (Map.Entry<Long, List<Long>> e : monitors.entrySet()) {
-      NBTTagCompound l = new NBTTagCompound();
-      l.setLong("p", e.getKey());
-      NBTTagList list = new NBTTagList();
-      for (long m : e.getValue()) {
-        list.appendTag(new NBTTagLong(m));
-      }
-      l.setTag("m", list);
-      shown.appendTag(l);
-    }
-    nbt.setTag("monitors", shown);
+    nbt.setTag("links", links.writeAll("c"));
+    nbt.setTag("calling", LinkMap.writeLongs(calling));
+    nbt.setTag("monitors", monitors.writeAll("m"));
     return nbt;
-  }
-
-  /**
-   * A position as {@code x y z}.
-   *
-   * @param pos the position
-   *
-   * @return its text
-   */
-  public static String describe(BlockPos pos) {
-    return pos.getX() + " " + pos.getY() + " " + pos.getZ();
   }
 }

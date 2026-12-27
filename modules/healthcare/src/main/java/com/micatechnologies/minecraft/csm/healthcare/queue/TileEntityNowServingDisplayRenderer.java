@@ -2,15 +2,13 @@ package com.micatechnologies.minecraft.csm.healthcare.queue;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.healthcare.HealthcareScreenSprites;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraftforge.fml.relauncher.Side;
@@ -71,70 +69,33 @@ public class TileEntityNowServingDisplayRenderer
     }
     CsmFontRenderer fr = CsmFontRenderer.highwayGothic();
 
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    GlStateManager.rotate(-te.getFacing().getHorizontalAngle(), 0F, 1F, 0F);
-    GlStateManager.translate((8 - SCREEN_LEFT_X) / 16.0, SCREEN_TOP_Y / 16.0,
-        (8 - SCREEN_Z) / 16.0);
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), SCREEN_LEFT_X, SCREEN_TOP_Y, SCREEN_Z);
+    long light = CsmLitFace.begin(true);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableTexture2D();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+    // The screen's texture, a hair in front of the baked one, looked up once a stitch
+    CsmLitFace.atlasSprite(HealthcareScreenSprites.nowServing(), WIDTH, HEIGHT,
+        16.0 * HEIGHT / WIDTH, SCREEN_LIFT);
 
-    screen();
+    CsmLitFace.beginText(fr, SCREEN_LIFT + TEXT_LIFT);
 
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, SCREEN_LIFT + TEXT_LIFT);
-
-    colour(HEAD_COLOUR);
+    CsmLitFace.colour(HEAD_COLOUR);
     at((HEADER - HEAD_TEXT_H) / 2, HEAD_TEXT_H, fr);
     draw(fr, KIND_HEAD, 0);
     GlStateManager.popMatrix();
-    colour(NUMBER_COLOUR);
+    CsmLitFace.colour(NUMBER_COLOUR);
     at(NUMBER_TOP, NUMBER_TEXT_H, fr);
     draw(fr, KIND_NUMBER, te.getNumber());
     GlStateManager.popMatrix();
     if (te.getDesk() > 0) {
-      colour(DESK_COLOUR);
+      CsmLitFace.colour(DESK_COLOUR);
       at(DESK_TOP, DESK_TEXT_H, fr);
       draw(fr, KIND_DESK, te.getDesk());
       GlStateManager.popMatrix();
     }
 
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
-  }
-
-  /** The screen's texture, one quad a hair in front of the baked one, fullbright. */
-  private void screen() {
-    bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-    // Looked up once a stitch, not by name every frame.
-    TextureAtlasSprite sprite = HealthcareScreenSprites.nowServing();
-    float u0 = sprite.getMinU();
-    float u1 = sprite.getMaxU();
-    float v0 = sprite.getMinV();
-    float v1 = sprite.getInterpolatedV(16.0 * HEIGHT / WIDTH);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-    buf.pos(0, HEIGHT, SCREEN_LIFT).tex(u0, v1).endVertex();
-    buf.pos(WIDTH, HEIGHT, SCREEN_LIFT).tex(u1, v1).endVertex();
-    buf.pos(WIDTH, 0, SCREEN_LIFT).tex(u1, v0).endVertex();
-    buf.pos(0, 0, SCREEN_LIFT).tex(u0, v0).endVertex();
-    tess.draw();
   }
 
   /** Moves to a line's top and scales the font to its height; the caller pops. */
@@ -145,31 +106,14 @@ public class TileEntityNowServingDisplayRenderer
     GlStateManager.scale(scale, scale, 1);
   }
 
-  private static void colour(int rgb) {
-    GlStateManager.color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f,
-        (rgb & 0xFF) / 255f, 1.0f);
-  }
-
   /** Replays a text's list, compiling it the first time. */
   private static void draw(CsmFontRenderer fr, int kind, int value) {
-    if (CsmRenderToggles.sharedBakesPerFrame) {
-      add(fr, kind, value);
-      return;
-    }
     long key = ((long) kind << 32) | (value & 0xFFFFFFFFL);
-    int list = LISTS.get(key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = LISTS.allocate(key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        add(fr, kind, value);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    boolean bake = !CsmRenderToggles.sharedBakesPerFrame;
+    if (!bake || !LISTS.call(key)) {
+      int list = bake ? LISTS.begin(key) : CsmDisplayListCache.NO_LIST;
       add(fr, kind, value);
+      LISTS.end(list);
     }
   }
 

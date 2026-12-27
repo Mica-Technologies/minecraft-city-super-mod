@@ -1,15 +1,13 @@
 package com.micatechnologies.minecraft.csm.venues.field;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
-import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractClockBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
 import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * A football or soccer scoreboard's tile entity: the teams, the score, the period and a clock,
@@ -36,7 +34,7 @@ import net.minecraft.util.math.AxisAlignedBB;
  *
  * @since 2026.10
  */
-public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityFieldScoreboard extends AbstractClockBoardTile implements IVenueTextHolder {
 
   static final int NAME_MAX = 10;
   private static final int CLOCK_MAX = 59_999;
@@ -58,11 +56,6 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
   private int added;
   private int homeColour = VenueColours.NAVY;
   private int awayColour = VenueColours.CRIMSON;
-  private boolean powered;
-
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
 
   // --- reading -------------------------------------------------------------------------------
 
@@ -95,6 +88,7 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
   }
 
   /** The clock now as the board shows it. */
+  @Override
   public String clockText(long worldTime, float partial) {
     return BlockFieldScoreboard.clock(clockNow(worldTime, partial), soccer());
   }
@@ -144,10 +138,6 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
     return homeTeam ? homeColour : awayColour;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The board's block, or null before it is there. */
   BlockFieldScoreboard block() {
     if (world == null) {
@@ -158,19 +148,10 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
         : null;
   }
 
-  EnumFacing facing() {
-    if (world != null) {
-      IBlockState s = world.getBlockState(pos);
-      if (s.getBlock() instanceof BlockFieldScoreboard) {
-        return s.getValue(BlockVenue.FACING);
-      }
-    }
-    return EnumFacing.NORTH;
-  }
-
   // --- the clock (server) --------------------------------------------------------------------
 
   /** Starts a stopped clock or stops a running one; returns whether it runs now. */
+  @Override
   public boolean toggleClock() {
     if (world == null) {
       return running;
@@ -188,54 +169,10 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
     return running;
   }
 
-  /** The board's redstone level, over all its cells: a rising edge starts or stops the clock. */
-  public void redstone(boolean on) {
-    if (on && !powered) {
-      powered = true;
-      toggleClock();
-    } else if (!on && powered) {
-      powered = false;
-      markDirty();
-    }
-  }
-
-  /** Whether any of the board's cells had redstone power when last asked. */
-  public boolean isPowered() {
-    return powered;
-  }
-
-  private void sync() {
-    textVersion++;
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
-  }
-
   // --- cleaning ------------------------------------------------------------------------------
 
-  private static int[] numbers(String s, int n) {
-    int[] out = new int[n];
-    java.util.Arrays.fill(out, -1);
-    int i = 0;
-    for (String t : TileEntityScoreboard.clean(s, 64).split("[^0-9]+")) {
-      if (t.isEmpty() || i >= n) {
-        continue;
-      }
-      try {
-        out[i++] = Integer.parseInt(t.length() > 3 ? t.substring(0, 3) : t);
-      } catch (NumberFormatException ignored) {
-        // not a number
-      }
-    }
-    return out;
-  }
-
-  private static int clamp(int v, int max, int old) {
-    return v < 0 ? old : Math.min(max, v);
-  }
-
   private void setDownLine(String s) {
-    String[] t = TileEntityScoreboard.clean(s, 24).trim().split("\\s+", 3);
+    String[] t = CsmText.cleanAscii(s, 24).trim().split("\\s+", 3);
     if (t.length > 0 && !t[0].isEmpty()) {
       try {
         down = Math.max(0, Math.min(4, Integer.parseInt(t[0])));
@@ -243,8 +180,8 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
         // keep the down
       }
     }
-    distance = t.length > 1 ? TileEntityScoreboard.clean(t[1], 5) : "";
-    ballOn = t.length > 2 ? TileEntityScoreboard.clean(t[2], 6) : "";
+    distance = t.length > 1 ? CsmText.cleanAscii(t[1], 5) : "";
+    ballOn = t.length > 2 ? CsmText.cleanAscii(t[2], 6) : "";
   }
 
   // --- IVenueTextHolder ----------------------------------------------------------------------
@@ -332,10 +269,10 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
       }
       switch (i) {
         case 0:
-          home = TileEntityScoreboard.clean(s, NAME_MAX);
+          home = CsmText.cleanAscii(s, NAME_MAX);
           break;
         case 1:
-          away = TileEntityScoreboard.clean(s, NAME_MAX);
+          away = CsmText.cleanAscii(s, NAME_MAX);
           break;
         case 2: {
           int[] n = numbers(s, 2);
@@ -344,7 +281,7 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
           break;
         }
         case 3:
-          period = TileEntityScoreboard.clean(s, 3);
+          period = CsmText.cleanAscii(s, 3);
           break;
         case 4:
           // a running clock is not set from the editor, or opening it would set the clock back
@@ -389,15 +326,15 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
   @Override
   public void readNBT(NBTTagCompound c) {
     if (c.hasKey("home")) {
-      home = TileEntityScoreboard.clean(c.getString("home"), NAME_MAX);
+      home = CsmText.cleanAscii(c.getString("home"), NAME_MAX);
     }
     if (c.hasKey("away")) {
-      away = TileEntityScoreboard.clean(c.getString("away"), NAME_MAX);
+      away = CsmText.cleanAscii(c.getString("away"), NAME_MAX);
     }
     homeScore = c.hasKey("hs") ? clamp(c.getInteger("hs"), 999, 0) : homeScore;
     awayScore = c.hasKey("as") ? clamp(c.getInteger("as"), 999, 0) : awayScore;
     if (c.hasKey("per")) {
-      period = TileEntityScoreboard.clean(c.getString("per"), 3);
+      period = CsmText.cleanAscii(c.getString("per"), 3);
     }
     clock = c.hasKey("clk") ? Math.max(0, Math.min(CLOCK_MAX, c.getInteger("clk"))) : clock;
     boolean wasRunning = running;
@@ -409,10 +346,10 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
     }
     down = c.hasKey("dn") ? Math.max(0, Math.min(4, c.getInteger("dn"))) : down;
     if (c.hasKey("dist")) {
-      distance = TileEntityScoreboard.clean(c.getString("dist"), 5);
+      distance = CsmText.cleanAscii(c.getString("dist"), 5);
     }
     if (c.hasKey("ball")) {
-      ballOn = TileEntityScoreboard.clean(c.getString("ball"), 6);
+      ballOn = CsmText.cleanAscii(c.getString("ball"), 6);
     }
     homeTimeouts = c.hasKey("hto") ? clamp(c.getInteger("hto"), 3, 0) : homeTimeouts;
     awayTimeouts = c.hasKey("ato") ? clamp(c.getInteger("ato"), 3, 0) : awayTimeouts;
@@ -421,7 +358,7 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
     homeColour = c.hasKey("hc") ? VenueColours.clamp(c.getInteger("hc")) : homeColour;
     awayColour = c.hasKey("ac") ? VenueColours.clamp(c.getInteger("ac")) : awayColour;
     powered = c.getBoolean("pw");
-    textVersion++;
+    textChanged();
   }
 
   @Override
@@ -455,39 +392,13 @@ public class TileEntityFieldScoreboard extends AbstractTileEntity implements IVe
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** Nothing a baked model draws comes from here. */
-  @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public AxisAlignedBB getRenderBoundingBox() {
-    BlockFieldScoreboard b = block();
-    if (b == null) {
-      return new AxisAlignedBB(pos);
-    }
-    return b.worldOutline(pos, facing());
-  }
-
   @Override
   public double getMaxRenderDistanceSquared() {
     return CsmPerformance.capRenderDistanceSq(192.0 * 192.0);
   }
 
   @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityFieldScoreboardRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityFieldScoreboardRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityFieldScoreboardRenderer.release(pos);
   }
 }

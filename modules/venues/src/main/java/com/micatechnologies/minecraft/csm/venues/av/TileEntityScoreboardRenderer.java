@@ -1,16 +1,17 @@
 package com.micatechnologies.minecraft.csm.venues.av;
 
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.quad;
+import static com.micatechnologies.minecraft.csm.codeutils.CsmLitFace.text;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -39,12 +40,6 @@ import org.lwjgl.opengl.GL11;
 @SideOnly(Side.CLIENT)
 public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<TileEntityScoreboard> {
 
-  /** The idle video: 32 frames of 128 x 64 on a 512 sheet, four across. */
-  public static final ResourceLocation VIDEO = new ResourceLocation("csm",
-      "textures/blocks/venues/av/scoreboard_video.png");
-  private static final int VIDEO_FRAMES = 32;
-  private static final long VIDEO_FRAME_MS = 250;
-
   private static final CsmDisplayListCache LONG = new CsmDisplayListCache(
       "venue_scoreboard_long");
   private static final CsmDisplayListCache SHORT = new CsmDisplayListCache(
@@ -59,7 +54,6 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
 
   /** In front of the baked screen, blocks; then the layers in front of each other, pixels. */
   private static final float FACE_LIFT = 0.03f;
-  private static final float VIDEO_Z = 0.05f;
   private static final float TEXT_Z = 0.15f;
 
   /** The share of a screen the video takes in the video layout; the strip has the rest. */
@@ -97,25 +91,18 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
     ScoreboardSize size = te.getSize();
     long now = te.getWorld().getTotalWorldTime();
     boolean score = te.showsScore(now);
-    String clock = TileEntityScoreboard.clockText(te.remaining(now, partialTicks));
-    if (te.renderedVersion != te.getTextVersion()) {
+    String clock = te.clockText(now, partialTicks);
+    if (te.takeTextChange()) {
       release(te.getPos());
-      te.renderedVersion = te.getTextVersion();
     }
-    long ms = CsmRenderUtils.gameMillis(te.getWorld(), partialTicks);
-    int frame = (int) ((ms / VIDEO_FRAME_MS) % VIDEO_FRAMES);
+    int frame = VenueVideo.frame(te.getWorld(), partialTicks);
     CsmFontRenderer fr = CsmFontRenderer.electronicSign();
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(x + 0.5, y, z + 0.5);
     GlStateManager.rotate(-(te.getFacing().getHorizontalAngle() + 180.0F), 0F, 1F, 0F);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.color(1f, 1f, 1f, 1f);
+    long light = CsmLitFace.begin(true);
 
     for (int face = 0; face < 4; face++) {
       boolean longFace = face % 2 == 0;
@@ -135,30 +122,20 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
       GlStateManager.resetColor();
       GlStateManager.color(1f, 1f, 1f, 1f);
       if (!score) {
-        video(frame, w, h);
+        VenueVideo.draw(frame, w, VIDEO_SHARE * h);
       }
-      GlStateManager.enableBlend();
-      GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-      GlStateManager.depthMask(false);
-      fr.bindAtlas();
-      GlStateManager.translate(0, 0, TEXT_Z);
+      CsmLitFace.beginText(fr, TEXT_Z);
       staticText(te, fr, score, longFace, w, h);
       cachedClock(te, fr, clock, score, longFace, w, h);
-      GlStateManager.resetColor();
-      GlStateManager.color(1f, 1f, 1f, 1f);
-      GlStateManager.depthMask(true);
-      GlStateManager.disableBlend();
+      CsmLitFace.endText();
       GlStateManager.popMatrix();
     }
 
-    GlStateManager.color(1f, 1f, 1f, 1f);
-    GlStateManager.enableCull();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
-  // --- panels and video ----------------------------------------------------------------------
+  // --- panels ----------------------------------------------------------------------
 
   /**
    * The panels from this face kind's list (beside its static text, released with it when the
@@ -172,19 +149,10 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
     }
     CsmDisplayListCache cache = longFace ? LONG : SHORT;
     long key = score ? PANELS_SCORE : PANELS_VIDEO;
-    int list = cache.get(te.getPos(), key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = cache.allocate(te.getPos(), key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        panels(te, score, w, h);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!cache.call(te.getPos(), key)) {
+      int list = cache.begin(te.getPos(), key);
       panels(te, score, w, h);
+      cache.end(list);
     }
   }
 
@@ -195,26 +163,17 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
   private static void cachedClock(TileEntityScoreboard te, CsmFontRenderer fr, String clock,
       boolean score, boolean longFace, float w, float h) {
     long key = clockKey(clock, score);
-    if (key < 0 || CsmRenderToggles.venueScoreboardPerFrame) {
-      clockText(fr, clock, score, w, h);
-      return;
-    }
+    boolean bake = key >= 0 && !CsmRenderToggles.venueScoreboardPerFrame;
     CsmDisplayListCache cache = longFace ? CLOCK_LONG : CLOCK_SHORT;
-    int list = cache.get(te.getPos(), key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      // One reading at a time: the last one is never shown again.
-      cache.invalidate(te.getPos());
-      list = cache.allocate(te.getPos(), key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        clockText(fr, clock, score, w, h);
-        GL11.glEndList();
+    if (!bake || !cache.call(te.getPos(), key)) {
+      int list = CsmDisplayListCache.NO_LIST;
+      if (bake) {
+        // One reading at a time: the last one is never shown again.
+        cache.invalidate(te.getPos());
+        list = cache.begin(te.getPos(), key);
       }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
       clockText(fr, clock, score, w, h);
+      cache.end(list);
     }
   }
 
@@ -261,45 +220,6 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
     tess.draw();
   }
 
-  private static void quad(BufferBuilder buf, float x0, float y0, float x1, float y1, int rgb,
-      float z) {
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
-    buf.pos(x0, y1, z).color(r, g, b, 255).endVertex();
-    buf.pos(x1, y1, z).color(r, g, b, 255).endVertex();
-    buf.pos(x1, y0, z).color(r, g, b, 255).endVertex();
-    buf.pos(x0, y0, z).color(r, g, b, 255).endVertex();
-  }
-
-  /** The video's frame over the top of the screen, cropped to its shape from the middle. */
-  private void video(int frame, float w, float h) {
-    bindTexture(VIDEO);
-    float vh = VIDEO_SHARE * h;
-    float aspect = w / vh;
-    float u0 = (frame % 4) * 0.25f;
-    float v0 = (frame / 4) * 0.125f;
-    float du = 0.25f;
-    float dv = 0.125f;
-    if (aspect < 2f) {
-      float keep = du * aspect / 2f;
-      u0 += (du - keep) / 2f;
-      du = keep;
-    } else {
-      float keep = dv * 2f / aspect;
-      v0 += (dv - keep) / 2f;
-      dv = keep;
-    }
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-    buf.pos(0, vh, VIDEO_Z).tex(u0, v0 + dv).endVertex();
-    buf.pos(w, vh, VIDEO_Z).tex(u0 + du, v0 + dv).endVertex();
-    buf.pos(w, 0, VIDEO_Z).tex(u0 + du, v0).endVertex();
-    buf.pos(0, 0, VIDEO_Z).tex(u0, v0).endVertex();
-    tess.draw();
-  }
-
   // --- text ----------------------------------------------------------------------------------
 
   /** The static text's list for this face's kind, compiled when missing. */
@@ -307,19 +227,10 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
       boolean longFace, float w, float h) {
     CsmDisplayListCache cache = longFace ? LONG : SHORT;
     long key = score ? 1L : 0L;
-    int list = cache.get(te.getPos(), key);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = cache.allocate(te.getPos(), key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        drawStatic(te, fr, score, w, h);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
+    if (!cache.call(te.getPos(), key)) {
+      int list = cache.begin(te.getPos(), key);
       drawStatic(te, fr, score, w, h);
+      cache.end(list);
     }
   }
 
@@ -334,16 +245,16 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
       float hx = 0.17f * w;
       float ax = 0.83f * w;
       float colW = 0.26f * w;
-      line(buf, fr, upper(te.getHome()), hx, 0.08f * h, 0.12f * h, colW, homeInk, 0);
-      line(buf, fr, upper(te.getAway()), ax, 0.08f * h, 0.12f * h, colW, awayInk, 0);
-      line(buf, fr, Integer.toString(te.getHomeScore()), hx, 0.28f * h, 0.36f * h, colW, AMBER,
+      text(buf, fr, upper(te.getHome()), hx, 0.08f * h, 0.12f * h, colW, homeInk, 0);
+      text(buf, fr, upper(te.getAway()), ax, 0.08f * h, 0.12f * h, colW, awayInk, 0);
+      text(buf, fr, Integer.toString(te.getHomeScore()), hx, 0.28f * h, 0.36f * h, colW, AMBER,
           0);
-      line(buf, fr, Integer.toString(te.getAwayScore()), ax, 0.28f * h, 0.36f * h, colW, AMBER,
+      text(buf, fr, Integer.toString(te.getAwayScore()), ax, 0.28f * h, 0.36f * h, colW, AMBER,
           0);
-      line(buf, fr, "SHOTS " + te.getHomeShots(), hx, 0.76f * h, 0.1f * h, colW, PALE, 0);
-      line(buf, fr, "SHOTS " + te.getAwayShots(), ax, 0.76f * h, 0.1f * h, colW, PALE, 0);
-      line(buf, fr, "PERIOD", 0.5f * w, 0.5f * h, 0.08f * h, 0.28f * w, PALE, 0);
-      line(buf, fr, upper(te.getPeriod()), 0.5f * w, 0.61f * h, 0.24f * h, 0.28f * w, AMBER,
+      text(buf, fr, "SHOTS " + te.getHomeShots(), hx, 0.76f * h, 0.1f * h, colW, PALE, 0);
+      text(buf, fr, "SHOTS " + te.getAwayShots(), ax, 0.76f * h, 0.1f * h, colW, PALE, 0);
+      text(buf, fr, "PERIOD", 0.5f * w, 0.5f * h, 0.08f * h, 0.28f * w, PALE, 0);
+      text(buf, fr, upper(te.getPeriod()), 0.5f * w, 0.61f * h, 0.24f * h, 0.28f * w, AMBER,
           0);
     } else {
       float s = VIDEO_SHARE * h;
@@ -351,11 +262,11 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
       float th = 0.56f * bh;
       float ty = s + (bh - th) / 2f;
       float sq = 0.012f * w + 0.6f * bh;
-      line(buf, fr, upper(te.getHome()) + " " + te.getHomeScore(), sq + 0.02f * w, ty, th,
+      text(buf, fr, upper(te.getHome()) + " " + te.getHomeScore(), sq + 0.02f * w, ty, th,
           0.36f * w - sq, WHITE, -1);
-      line(buf, fr, te.getAwayScore() + " " + upper(te.getAway()), w - sq - 0.02f * w, ty, th,
+      text(buf, fr, te.getAwayScore() + " " + upper(te.getAway()), w - sq - 0.02f * w, ty, th,
           0.36f * w - sq, WHITE, 1);
-      line(buf, fr, "PER " + upper(te.getPeriod()), 0.43f * w, ty, th, 0.11f * w, PALE, 0);
+      text(buf, fr, "PER " + upper(te.getPeriod()), 0.43f * w, ty, th, 0.11f * w, PALE, 0);
     }
     tess.draw();
   }
@@ -367,37 +278,17 @@ public class TileEntityScoreboardRenderer extends TileEntitySpecialRenderer<Tile
     BufferBuilder buf = tess.getBuffer();
     buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
     if (score) {
-      line(buf, fr, clock, 0.5f * w, 0.08f * h, 0.3f * h, 0.28f * w, YELLOW, 0);
+      text(buf, fr, clock, 0.5f * w, 0.08f * h, 0.3f * h, 0.28f * w, YELLOW, 0);
     } else {
       float s = VIDEO_SHARE * h;
       float bh = h - s;
       float th = 0.56f * bh;
-      line(buf, fr, clock, 0.57f * w, s + (bh - th) / 2f, th, 0.13f * w, YELLOW, 0);
+      text(buf, fr, clock, 0.57f * w, s + (bh - th) / 2f, th, 0.13f * w, YELLOW, 0);
     }
     tess.draw();
   }
 
   private static String upper(String s) {
     return s.toUpperCase(java.util.Locale.ROOT);
-  }
-
-  /**
-   * One line of text, its glyphs placed and coloured: {@code height} pixels tall, shrunk to fit
-   * {@code maxW}, centred on {@code x} (align 0), starting at it (-1) or ending at it (1).
-   */
-  public static void line(BufferBuilder buf, CsmFontRenderer fr, String text, float x,
-      float top, float height, float maxW, int rgb, int align) {
-    if (text == null || text.isEmpty()) {
-      return;
-    }
-    float scale = height / fr.FONT_HEIGHT;
-    int width = fr.getStringWidth(text);
-    if (width * scale > maxW && width > 0) {
-      scale = maxW / width;
-    }
-    float drawn = width * scale;
-    float left = align == 0 ? x - drawn / 2f : align < 0 ? x : x - drawn;
-    float y = top + (height - fr.FONT_HEIGHT * scale) / 2f;
-    fr.addString(buf, text, 0, 0, left, y, scale, rgb);
   }
 }

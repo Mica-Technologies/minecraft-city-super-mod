@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.venues.outdoor;
 
+import static com.micatechnologies.minecraft.csm.codeutils.RotationUtils.box16;
+
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenueUnit;
@@ -46,8 +48,8 @@ public class BlockPressBox extends BlockVenueUnit {
   /** The wall stops on the right. Actual. */
   public static final PropertyBool END_R = PropertyBool.create("end_r");
 
-  private static final AxisAlignedBB FRONT = box(0, 0, 0, 16, 16, 3);
-  private static final AxisAlignedBB SIDE = box(0, 0, 0, 3, 16, 16);
+  private static final AxisAlignedBB FRONT = box16(0, 0, 0, 16, 16, 3);
+  private static final AxisAlignedBB SIDE = box16(0, 0, 0, 3, 16, 16);
 
   /**
    * Constructs the module.
@@ -61,10 +63,6 @@ public class BlockPressBox extends BlockVenueUnit {
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(WALL, false).withProperty(CORNER, false).withProperty(END_L, true)
         .withProperty(END_R, true));
-  }
-
-  static AxisAlignedBB box(double x0, double y0, double z0, double x1, double y1, double z1) {
-    return new AxisAlignedBB(x0 / 16.0, y0 / 16.0, z0 / 16.0, x1 / 16.0, y1 / 16.0, z1 / 16.0);
   }
 
   @Override

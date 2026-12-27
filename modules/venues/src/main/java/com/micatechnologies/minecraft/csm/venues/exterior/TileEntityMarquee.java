@@ -1,10 +1,10 @@
 package com.micatechnologies.minecraft.csm.venues.exterior;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
+import com.micatechnologies.minecraft.csm.venues.av.AbstractVenueBoardTile;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
-import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -29,7 +29,7 @@ import net.minecraft.util.math.BlockPos;
  *
  * @since 2026.10
  */
-public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextHolder {
+public class TileEntityMarquee extends AbstractVenueBoardTile implements IVenueTextHolder {
 
   /** The widest board, blocks. */
   public static final int MAX_W = 48;
@@ -55,9 +55,6 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
   private int foreground = VenueColours.GOLD;
   private int background = VenueColours.BLACK;
 
-  private int textVersion;
-  /** The text version the renderer's list was compiled for (client). */
-  int renderedVersion = -1;
   private int width = 1;
   private int height = 1;
   private long sizedAt = Long.MIN_VALUE;
@@ -78,10 +75,6 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
     return background;
   }
 
-  public int getTextVersion() {
-    return textVersion;
-  }
-
   /** The controller's state, or null before it is there. */
   IBlockState state() {
     if (world == null) {
@@ -89,12 +82,6 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
     }
     IBlockState s = world.getBlockState(pos);
     return s.getBlock() instanceof BlockMarqueeBoard ? s : null;
-  }
-
-  /** The way the board faces. */
-  public EnumFacing getFacing() {
-    IBlockState s = state();
-    return s != null ? s.getValue(BlockVenue.FACING) : EnumFacing.NORTH;
   }
 
   /** Whether the board has a screen on its back too. */
@@ -200,7 +187,7 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
   public void applyText(String[] in, int[] choices) {
     for (int i = 0; i < 3; i++) {
       if (IVenueTextHolder.given(in, i)) {
-        lines[i] = TileEntityScoreboard.clean(in[i], MAX[i]);
+        lines[i] = CsmText.cleanAscii(in[i], MAX[i]);
       }
     }
     if (IVenueTextHolder.given(choices, 0)) {
@@ -212,9 +199,7 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
     if (IVenueTextHolder.given(choices, 2)) {
       background = VenueColours.clamp(choices[2]);
     }
-    if (world != null) {
-      markDirtySync(world, pos, true);
-    }
+    sync();
   }
 
   // --- NBT -----------------------------------------------------------------------------------
@@ -224,7 +209,7 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
     String old = key();
     for (int i = 0; i < 3; i++) {
       if (c.hasKey(K_LINE[i])) {
-        lines[i] = TileEntityScoreboard.clean(c.getString(K_LINE[i]), MAX[i]);
+        lines[i] = CsmText.cleanAscii(c.getString(K_LINE[i]), MAX[i]);
       }
     }
     if (c.hasKey(K_MODE)) {
@@ -237,7 +222,7 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
       background = VenueColours.clamp(c.getInteger(K_BG));
     }
     if (!old.equals(key())) {
-      textVersion++;
+      textChanged();
     }
   }
 
@@ -280,25 +265,8 @@ public class TileEntityMarquee extends AbstractTileEntity implements IVenueTextH
     return CsmPerformance.capRenderDistanceSq(r * r);
   }
 
-  /** Nothing a baked model draws comes from here. */
   @Override
-  protected long getBakedModelKey() {
-    return 0L;
-  }
-
-  @Override
-  public void invalidate() {
-    super.invalidate();
-    if (world != null && world.isRemote) {
-      TileEntityMarqueeRenderer.release(pos);
-    }
-  }
-
-  @Override
-  public void onChunkUnload() {
-    super.onChunkUnload();
-    if (world != null && world.isRemote) {
-      TileEntityMarqueeRenderer.release(pos);
-    }
+  protected void releaseLists() {
+    TileEntityMarqueeRenderer.release(pos);
   }
 }
