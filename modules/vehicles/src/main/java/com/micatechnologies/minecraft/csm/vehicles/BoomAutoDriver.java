@@ -1,12 +1,6 @@
 package com.micatechnologies.minecraft.csm.vehicles;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.WeakHashMap;
-import mcinterface1122.WrapperWorld;
 import minecrafttransportsimulator.baseclasses.ComputedVariable;
 import minecrafttransportsimulator.entities.instances.APart;
 import minecrafttransportsimulator.entities.instances.EntityVehicleF_Physics;
@@ -15,8 +9,6 @@ import minecrafttransportsimulator.items.components.AItemPack;
 import minecrafttransportsimulator.jsondefs.JSONPartDefinition;
 import minecrafttransportsimulator.packloading.PackParser;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
  * The one-touch BOOM switch of CSM's boom trucks, on the server.
@@ -45,7 +37,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  *
  * @since 2026.11
  */
-public class BoomAutoDriver {
+public class BoomAutoDriver extends AbstractVehicleTicker<BoomAutoDriver.Drive> {
 
   /** How close counts as there, and how far a variable must move to count as steered. */
   private static final double EPS = 1e-3;
@@ -53,7 +45,7 @@ public class BoomAutoDriver {
   /** The sitting seat the buckets had before they became a place to stand. */
   private static final String OLD_BUCKET_SEAT = "csm_vehicle_seat";
 
-  private static final class Drive {
+  static final class Drive {
 
     double boom;
     /** +1 deploying, -1 stowing, 0 idle. */
@@ -62,50 +54,32 @@ public class BoomAutoDriver {
     final double[] set = new double[3];
   }
 
-  /** Per world: every loaded world ticks on its own, and each prunes only its own trucks. */
-  private final Map<World, Map<UUID, Drive>> worlds = new WeakHashMap<>();
-
-  @SubscribeEvent
-  public void onWorldTick(TickEvent.WorldTickEvent event) {
-    World world = event.world;
-    if (event.phase != TickEvent.Phase.END || world.isRemote) {
-      return;
+  @Override
+  protected Drive tick(World world, EntityVehicleF_Physics vehicle, Drive drive) {
+    Map<String, Double> constants = BoomAxes.constants(vehicle);
+    if (constants == null) {
+      return null;
     }
-    WrapperWorld wrapper = WrapperWorld.getWrapperFor(world);
-    if (wrapper == null) {
-      return;
+    refitBucket(vehicle);
+    ComputedVariable boom = vehicle.getOrCreateVariable(BoomAxes.BOOM);
+    ComputedVariable[] axes = {vehicle.getOrCreateVariable(BoomAxes.LIFT),
+        vehicle.getOrCreateVariable(BoomAxes.second(constants)),
+        vehicle.getOrCreateVariable(BoomAxes.SWING)};
+    if (drive == null) {
+      drive = new Drive();
+      drive.boom = boom.currentValue;
+      return drive;
     }
-    Map<UUID, Drive> drives = worlds.computeIfAbsent(world, w -> new HashMap<>());
-    Set<UUID> seen = new HashSet<>();
-    for (EntityVehicleF_Physics vehicle : wrapper.getEntitiesOfType(EntityVehicleF_Physics.class)) {
-      Map<String, Double> constants = BoomAxes.constants(vehicle);
-      if (constants == null) {
-        continue;
-      }
-      seen.add(vehicle.uniqueUUID);
-      refitBucket(vehicle);
-      ComputedVariable boom = vehicle.getOrCreateVariable(BoomAxes.BOOM);
-      ComputedVariable[] axes = {vehicle.getOrCreateVariable(BoomAxes.LIFT),
-          vehicle.getOrCreateVariable(BoomAxes.second(constants)),
-          vehicle.getOrCreateVariable(BoomAxes.SWING)};
-      Drive drive = drives.get(vehicle.uniqueUUID);
-      if (drive == null) {
-        drive = new Drive();
-        drive.boom = boom.currentValue;
-        drives.put(vehicle.uniqueUUID, drive);
-        continue;
-      }
-      if (Math.abs(boom.currentValue - drive.boom) > EPS) {
-        start(drive, boom, axes);
-      } else if (drive.target != 0 && steered(drive, axes)) {
-        drive.target = 0;
-        setBoom(drive, boom, 0);
-      }
-      if (drive.target != 0) {
-        step(drive, axes, constants);
-      }
+    if (Math.abs(boom.currentValue - drive.boom) > EPS) {
+      start(drive, boom, axes);
+    } else if (drive.target != 0 && steered(drive, axes)) {
+      drive.target = 0;
+      setBoom(drive, boom, 0);
     }
-    drives.keySet().retainAll(seen);
+    if (drive.target != 0) {
+      step(drive, axes, constants);
+    }
+    return drive;
   }
 
   /**

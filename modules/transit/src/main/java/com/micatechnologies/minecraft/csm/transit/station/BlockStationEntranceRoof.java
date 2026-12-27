@@ -2,7 +2,7 @@ package com.micatechnologies.minecraft.csm.transit.station;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.transit.platform.IPlatformSignBlock;
 import com.micatechnologies.minecraft.csm.transit.platform.PlatformSigns;
 import com.micatechnologies.minecraft.csm.transit.platform.TileEntityPlatformSign;
 import javax.annotation.Nonnull;
@@ -15,12 +15,12 @@ import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -38,7 +38,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.9
  */
-public class BlockStationEntranceRoof extends AbstractBlock implements ICsmTileEntityProvider {
+public class BlockStationEntranceRoof extends AbstractBlock implements IPlatformSignBlock {
 
   /** How many values the board steps through: none, then each legend. */
   public static final int COUNT = 1 + StationLegends.LEGENDS.length;
@@ -51,32 +51,16 @@ public class BlockStationEntranceRoof extends AbstractBlock implements ICsmTileE
 
   private static final AxisAlignedBB DECK = new AxisAlignedBB(0, 0, 0, 1, 4 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a roof.
    *
    * @param registryName its registry name, ending in its agency
    */
   public BlockStationEntranceRoof(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 11 / 15.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 11 / 15.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
         .withProperty(LEGEND, 1));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -120,7 +104,9 @@ public class BlockStationEntranceRoof extends AbstractBlock implements ICsmTileE
       return false;
     }
     if (!world.isRemote) {
-      StationLegends.step(world, pos, player, COUNT, true);
+      PlatformSigns.step(world, pos, player, COUNT, "csm.transit.entrance.legend",
+          n -> n == 1 ? new TextComponentTranslation("csm.transit.entrance.none")
+              : StationLegends.LEGENDS[n - 2]);
     }
     return true;
   }
@@ -158,21 +144,5 @@ public class BlockStationEntranceRoof extends AbstractBlock implements ICsmTileE
   @Nonnull
   public BlockRenderLayer getBlockRenderLayer() {
     return BlockRenderLayer.CUTOUT;
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

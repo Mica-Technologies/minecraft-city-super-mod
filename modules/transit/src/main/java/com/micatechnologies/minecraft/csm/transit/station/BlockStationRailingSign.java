@@ -1,16 +1,14 @@
 package com.micatechnologies.minecraft.csm.transit.station;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import com.micatechnologies.minecraft.csm.transit.platform.IPlatformSignBlock;
 import com.micatechnologies.minecraft.csm.transit.platform.PlatformSigns;
 import com.micatechnologies.minecraft.csm.transit.platform.TileEntityPlatformSign;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -27,7 +25,7 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public class BlockStationRailingSign extends BlockStationRailing implements
-    ICsmTileEntityProvider {
+    IPlatformSignBlock {
 
   /** What the plate reads, counting from 1. */
   public static final PropertyInteger LEGEND = PropertyInteger.create("legend", 1,
@@ -65,24 +63,9 @@ public class BlockStationRailingSign extends BlockStationRailing implements
       return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
     }
     if (!world.isRemote) {
-      StationLegends.step(world, pos, player, StationLegends.LEGENDS.length, false);
+      PlatformSigns.step(world, pos, player, StationLegends.LEGENDS.length,
+          "csm.transit.entrance.legend", n -> StationLegends.LEGENDS[n - 1]);
     }
     return true;
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

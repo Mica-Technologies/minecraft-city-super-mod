@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
@@ -8,12 +10,8 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Client to server: a diverter's or screening machine's filter and divert side, from its GUI.
@@ -27,7 +25,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.12
  */
-public class ConveyorFilterPacket implements IMessage {
+public class ConveyorFilterPacket extends CsmBlockPacket {
 
   /** One entry as sent: mode, item id, metadata. */
   public static final class Sent {
@@ -43,7 +41,6 @@ public class ConveyorFilterPacket implements IMessage {
     }
   }
 
-  private BlockPos pos;
   private boolean right;
   private List<Sent> entries = new ArrayList<>();
 
@@ -52,14 +49,14 @@ public class ConveyorFilterPacket implements IMessage {
   }
 
   public ConveyorFilterPacket(BlockPos pos, boolean right, List<Sent> entries) {
-    this.pos = pos;
+    super(pos);
     this.right = right;
     this.entries = entries;
   }
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     right = buf.readBoolean();
     int n = CsmPacketUtils.readBoundedCount(buf, ConveyorFilter.MAX_ENTRIES, 1 + 4 + 2);
     entries = new ArrayList<>(n);
@@ -73,38 +70,29 @@ public class ConveyorFilterPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeBoolean(right);
     int n = Math.min(entries.size(), ConveyorFilter.MAX_ENTRIES);
     buf.writeInt(n);
     for (int i = 0; i < n; i++) {
       Sent e = entries.get(i);
       buf.writeByte(e.mode);
-      byte[] id = e.itemId.getBytes(StandardCharsets.UTF_8);
-      buf.writeInt(id.length);
-      buf.writeBytes(id);
+      CsmPacketUtils.writeBytes(buf, e.itemId.getBytes(StandardCharsets.UTF_8));
       buf.writeShort(e.meta);
     }
   }
 
   /** Checks and applies the filter on the server's thread. */
-  public static class Handler implements IMessageHandler<ConveyorFilterPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<ConveyorFilterPacket, TileEntityConveyorRouter> {
 
-    @Override
-    public IMessage onMessage(ConveyorFilterPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> apply(message, player));
-      return null;
+    public Handler() {
+      super(TileEntityConveyorRouter.class);
     }
 
-    private static void apply(ConveyorFilterPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.pos);
-      if (!(te instanceof TileEntityConveyorRouter)) {
-        return;
-      }
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntityConveyorRouter router,
+        ConveyorFilterPacket message) {
       List<ConveyorFilter.Entry> entries = new ArrayList<>();
       for (Sent s : message.entries) {
         ConveyorFilter.Mode mode = ConveyorFilter.Mode.of(s.mode);
@@ -123,7 +111,7 @@ public class ConveyorFilterPacket implements IMessage {
         entries.add(new ConveyorFilter.Entry(mode,
             new ConveyorItemKey(key.itemId, s.meta, key.oreNames)));
       }
-      ((TileEntityConveyorRouter) te).setFilter(entries, message.right);
+      router.setFilter(entries, message.right);
     }
   }
 }

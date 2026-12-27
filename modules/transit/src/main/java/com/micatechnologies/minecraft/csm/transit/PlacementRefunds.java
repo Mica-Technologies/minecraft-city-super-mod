@@ -106,7 +106,7 @@ public final class PlacementRefunds {
    * @param player the player
    * @param stack  the stack
    */
-  public static void giveOrDrop(EntityPlayer player, ItemStack stack) {
+  private static void giveOrDrop(EntityPlayer player, ItemStack stack) {
     if (!player.inventory.addItemStackToInventory(stack)) {
       player.dropItem(stack, false);
     }

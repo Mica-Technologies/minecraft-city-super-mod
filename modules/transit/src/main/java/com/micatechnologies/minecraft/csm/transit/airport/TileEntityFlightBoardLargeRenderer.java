@@ -16,8 +16,10 @@ import static com.micatechnologies.minecraft.csm.transit.airport.TileEntityFligh
 import com.micatechnologies.minecraft.csm.codeutils.CsmCompileBudget;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
+import com.micatechnologies.minecraft.csm.transit.BoardText;
 import com.micatechnologies.minecraft.csm.transit.panel.PanelLayout;
 import com.micatechnologies.minecraft.csm.transit.panel.PanelRods;
 import net.minecraft.client.Minecraft;
@@ -178,12 +180,7 @@ public class TileEntityFlightBoardLargeRenderer
     GlStateManager.rotate(-panel.getFacing().getHorizontalAngle(), 0F, 1F, 0F);
     GlStateManager.translate(-0.5, 0, 0);
 
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableTexture2D();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+    long light = CsmLitFace.begin(false);
     bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
 
     PanelRods.draw(te.getWorld(), te.getPos(), panel, ROD_Z);
@@ -202,15 +199,12 @@ public class TileEntityFlightBoardLargeRenderer
     } else {
       long screenKey = layoutKey(width, height, arrivals ? 1 : 0, 0);
       float[] uv = te.clientScreenUv;
-      int list = BOARDS.get(te.getPos(), SCREEN_KEY);
-      if (list == CsmDisplayListCache.NO_LIST || te.clientScreenLayout != screenKey
-          || uv[0] != sprite.getMinU() || uv[1] != sprite.getMinV()
-          || uv[2] != sprite.getMaxU() || uv[3] != sprite.getMaxV()) {
-        list = BOARDS.allocate(te.getPos(), SCREEN_KEY);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          screen(sprite, width, height);
-          GL11.glEndList();
+      boolean stale = te.clientScreenLayout != screenKey || uv[0] != sprite.getMinU()
+          || uv[1] != sprite.getMinV() || uv[2] != sprite.getMaxU() || uv[3] != sprite.getMaxV();
+      if (stale || !BOARDS.call(te.getPos(), SCREEN_KEY)) {
+        int list = BOARDS.begin(te.getPos(), SCREEN_KEY);
+        screen(sprite, width, height);
+        if (BOARDS.end(list)) {
           te.clientScreenLayout = screenKey;
           uv[0] = sprite.getMinU();
           uv[1] = sprite.getMinV();
@@ -218,42 +212,20 @@ public class TileEntityFlightBoardLargeRenderer
           uv[3] = sprite.getMaxV();
         }
       }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        screen(sprite, width, height);
-      }
     }
 
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, SCREEN_LIFT + TEXT_LIFT);
+    CsmLitFace.beginText(fr, SCREEN_LIFT + TEXT_LIFT);
 
     // The heads, the page and the rows: one flat list per board, compiled again only when a
     // row, a remark or the page changes, and then only when this frame's compile budget allows.
     if (CsmRenderToggles.sharedBakesPerFrame) {
       text(fr, shown, arrivals, width, height, page, pages);
-    } else {
-      int list = BOARDS.get(te.getPos(), TEXT_KEY);
-      boolean stale = te.clientCompiledVersion != shown.getVersion();
-      if (list == CsmDisplayListCache.NO_LIST || stale && CsmCompileBudget.mayRecompile()) {
-        list = BOARDS.allocate(te.getPos(), TEXT_KEY);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          long started = CsmCompileBudget.begin();
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          text(fr, shown, arrivals, width, height, page, pages);
-          GL11.glEndList();
-          CsmCompileBudget.end(started);
-          te.clientCompiledVersion = shown.getVersion();
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        text(fr, shown, arrivals, width, height, page, pages);
+    } else if (!BOARDS.callOrDefer(te.getPos(), TEXT_KEY,
+        te.clientCompiledVersion != shown.getVersion())) {
+      int list = BOARDS.beginTimed(te.getPos(), TEXT_KEY);
+      text(fr, shown, arrivals, width, height, page, pages);
+      if (BOARDS.end(list)) {
+        te.clientCompiledVersion = shown.getVersion();
       }
     }
 
@@ -265,16 +237,8 @@ public class TileEntityFlightBoardLargeRenderer
     GlStateManager.scale(clockScale, clockScale, 1);
     clock(fr, minuteOfDay);
     GlStateManager.popMatrix();
-    // The lists' colours are per vertex, which leaves GL's current colour where the state
-    // manager's cache does not know it: make the next color() call reach GL.
-    GlStateManager.resetColor();
-
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
@@ -354,7 +318,7 @@ public class TileEntityFlightBoardLargeRenderer
           xTime, rowY, rowScale, ROW_COLOUR);
       fr.addString(buf, FlightSchedule.flight(daily, arrivals), flightRow, 0, xTime, rowY,
           rowScale, ROW_COLOUR);
-      fr.addString(buf, TileEntityFlightBoardRenderer.fit(fr,
+      fr.addString(buf, BoardText.fit(fr,
           FlightSchedule.city(daily, arrivals), cityUnits), 0, 0, xCity, rowY, rowScale,
           ROW_COLOUR);
       fr.addString(buf, FlightSchedule.gateName(FlightSchedule.gateValue(slot, arrivals)), 0, 0,
@@ -458,20 +422,10 @@ public class TileEntityFlightBoardLargeRenderer
       addClock(fr, minuteOfDay);
       return;
     }
-    int list = CLOCK_LISTS.get(minuteOfDay);
-    if (list == CsmDisplayListCache.NO_LIST) {
-      list = CLOCK_LISTS.allocate(minuteOfDay);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        addClock(fr, minuteOfDay);
-        GL11.glEndList();
-      }
-    }
-    if (list != CsmDisplayListCache.NO_LIST) {
-      GL11.glCallList(list);
-    } else {
-      // The driver refused a list name: draw directly rather than calling list 0.
+    if (!CLOCK_LISTS.call(minuteOfDay)) {
+      int list = CLOCK_LISTS.begin(minuteOfDay);
       addClock(fr, minuteOfDay);
+      CLOCK_LISTS.end(list);
     }
   }
 

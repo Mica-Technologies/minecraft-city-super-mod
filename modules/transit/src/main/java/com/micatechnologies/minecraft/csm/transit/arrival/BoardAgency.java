@@ -113,12 +113,6 @@ public enum BoardAgency {
     if (this == METRO) {
       return METRO_LEGEND;
     }
-    int a = info.getCustomGround();
-    int b = info.getCustomLegend();
-    return luminance(a) >= luminance(b) ? a : b;
-  }
-
-  private static int luminance(int rgb) {
-    return ((rgb >> 16) & 0xFF) * 299 + ((rgb >> 8) & 0xFF) * 587 + (rgb & 0xFF) * 114;
+    return BusAgency.brighterOf(info.getCustomGround(), info.getCustomLegend());
   }
 }

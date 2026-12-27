@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.fare;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
@@ -37,8 +38,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class FareVendingPurchaseHandler
     implements IMessageHandler<FareVendingPurchasePacket, IMessage> {
 
-  /** Maximum squared distance the player may be from the vending machine when purchasing. */
-  private static final double MAX_INTERACT_DIST_SQ = 36.0; // 6 blocks
+  /** The farthest the player may be from the vending machine when purchasing, in blocks. */
+  private static final double MAX_INTERACT_DISTANCE = 6.0;
 
   /** The card terminal's approval beep, shipped by the Furniture &amp; Novelties module. */
   private static final ResourceLocation APPROVED_BEEP = new ResourceLocation("csm",
@@ -52,15 +53,15 @@ public class FareVendingPurchaseHandler
   }
 
   private static void handle(FareVendingPurchasePacket message, EntityPlayerMP player) {
-    FareVendingPurchase purchase = FareVendingPurchase.fromOrdinal(message.getPurchaseOrdinal());
+    FareVendingPurchase purchase = message.getAction(FareVendingPurchase.values());
     if (purchase == null) {
       return;
     }
     World world = player.world;
-    if (player.getDistanceSq(message.getVendingPos()) > MAX_INTERACT_DIST_SQ) {
+    if (!CsmPacketUtils.isPlayerWithin(player, message.getPos(), MAX_INTERACT_DISTANCE)) {
       return;
     }
-    if (!(world.getBlockState(message.getVendingPos()).getBlock()
+    if (!(world.getBlockState(message.getPos()).getBlock()
         instanceof BlockFareVendingMachine)) {
       return;
     }
@@ -133,9 +134,9 @@ public class FareVendingPurchaseHandler
       chime = SoundEvents.BLOCK_NOTE_PLING;
     }
     world.playSound(null,
-        message.getVendingPos().getX() + 0.5,
-        message.getVendingPos().getY() + 1.0,
-        message.getVendingPos().getZ() + 0.5,
+        message.getPos().getX() + 0.5,
+        message.getPos().getY() + 1.0,
+        message.getPos().getZ() + 0.5,
         chime, SoundCategory.BLOCKS, 0.7F, 1.0F);
 
     // Refresh the inventory on the client so emerald counts update visibly.

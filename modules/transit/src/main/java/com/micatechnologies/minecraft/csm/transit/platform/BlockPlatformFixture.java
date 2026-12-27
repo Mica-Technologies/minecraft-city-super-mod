@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.transit.platform;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmGlassFronted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -28,9 +29,6 @@ import net.minecraft.world.IBlockAccess;
 public class BlockPlatformFixture extends AbstractBlockRotatableNSEW
     implements ICsmTrafficPoleBystander, ICsmGlassFronted {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
   private final boolean translucent;
 
@@ -65,22 +63,9 @@ public class BlockPlatformFixture extends AbstractBlockRotatableNSEW
    */
   public BlockPlatformFixture(String registryName, double[] box, boolean translucent,
       int light) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, light / 15.0F, 0);
-    this.registryName = registryName;
-    this.box = new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, light / 15.0F, 0);
+    this.box = RotationUtils.box16(box);
     this.translucent = translucent;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -125,5 +110,12 @@ public class BlockPlatformFixture extends AbstractBlockRotatableNSEW
   @Override
   public boolean isGlassFronted() {
     return translucent;
+  }
+
+  /** Whether the block behind one at {@code pos} facing {@code facing} has a wall to hang on. */
+  protected static boolean isOnWall(IBlockAccess world, BlockPos pos, EnumFacing facing) {
+    BlockPos behind = pos.offset(facing.getOpposite());
+    return world.getBlockState(behind).getBlockFaceShape(world, behind, facing)
+        == BlockFaceShape.SOLID;
   }
 }

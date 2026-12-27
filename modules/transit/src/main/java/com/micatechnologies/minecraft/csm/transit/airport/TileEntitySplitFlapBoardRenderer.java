@@ -206,20 +206,12 @@ public class TileEntitySplitFlapBoardRenderer
           | (strip ? 1L << 20 : 0L)
           | (long) Float.floatToIntBits(flap.getMinU() + 3f * flap.getMinV()
           + 7f * metal.getMinU() + 13f * metal.getMinV()) << 24;
-      int list = BOARDS.get(te.getPos(), FLAPS_KEY);
-      if (list == CsmDisplayListCache.NO_LIST || te.clientShapeKey != shape) {
-        list = BOARDS.allocate(te.getPos(), FLAPS_KEY);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
-          GL11.glEndList();
+      if (te.clientShapeKey != shape || !BOARDS.call(te.getPos(), FLAPS_KEY)) {
+        int list = BOARDS.begin(te.getPos(), FLAPS_KEY);
+        flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
+        if (BOARDS.end(list)) {
           te.clientShapeKey = shape;
         }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        flaps(flap, metal, width, tall, cols, rows, x0, y0, frame);
       }
     }
     GlStateManager.resetColor();
@@ -235,25 +227,11 @@ public class TileEntitySplitFlapBoardRenderer
     int rgb = te.isYellow() ? YELLOW : WHITE;
     if (CsmRenderToggles.sharedBakesPerFrame) {
       letters(fr, te, turning, ticks, x0, y0, rgb);
-    } else {
-      int list = BOARDS.get(te.getPos(), TEXT_KEY);
-      boolean stale = te.clientCompiledKey != textKey;
-      if (list == CsmDisplayListCache.NO_LIST || stale && CsmCompileBudget.mayRecompile()) {
-        list = BOARDS.allocate(te.getPos(), TEXT_KEY);
-        if (list != CsmDisplayListCache.NO_LIST) {
-          long started = CsmCompileBudget.begin();
-          GL11.glNewList(list, GL11.GL_COMPILE);
-          letters(fr, te, turning, ticks, x0, y0, rgb);
-          GL11.glEndList();
-          CsmCompileBudget.end(started);
-          te.clientCompiledKey = textKey;
-        }
-      }
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(list);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        letters(fr, te, turning, ticks, x0, y0, rgb);
+    } else if (!BOARDS.callOrDefer(te.getPos(), TEXT_KEY, te.clientCompiledKey != textKey)) {
+      int list = BOARDS.beginTimed(te.getPos(), TEXT_KEY);
+      letters(fr, te, turning, ticks, x0, y0, rgb);
+      if (BOARDS.end(list)) {
+        te.clientCompiledKey = textKey;
       }
     }
     // The lists' colours are per vertex, which leaves GL's current colour where the state

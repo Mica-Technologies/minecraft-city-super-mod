@@ -1,28 +1,14 @@
 package com.micatechnologies.minecraft.csm.transit.canopy;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.light.CsmLightupAir;
-import com.micatechnologies.minecraft.csm.codeutils.light.ICsmLightupAirSource;
-import java.util.Random;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import net.minecraft.block.Block;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.properties.PropertyInteger;
-import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -49,11 +35,8 @@ import net.minecraft.world.World;
  *
  * @since 2026.11
  */
-public class BlockCanopyLightStrip extends AbstractBlock
-    implements ICsmLightupAirSource, ICanopyLight {
+public class BlockCanopyLightStrip extends AbstractBlockCanopyLight {
 
-  public static final PropertyBool LIT = BlockCanopyDownlight.LIT;
-  public static final PropertyBool POWERED = BlockCanopyDownlight.POWERED;
   /** The way the strip runs: stored, but under a shaped tile the tile decides (actual). */
   public static final PropertyEnum<EnumFacing.Axis> AXIS = BlockCanopyDeck.AXIS;
   /** The reach and slope it is raised and turned to under a sloped tile (actual). */
@@ -70,32 +53,16 @@ public class BlockCanopyLightStrip extends AbstractBlock
   private static final AxisAlignedBB ALONG_Z =
       new AxisAlignedBB(5.5 / 16, 14 / 16.0, 0, 10.5 / 16, 1, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs the light strip.
    *
    * @param registryName its registry name
    */
   public BlockCanopyLightStrip(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 1.5F, 6.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName);
     setDefaultState(blockState.getBaseState().withProperty(LIT, true)
         .withProperty(POWERED, false).withProperty(AXIS, EnumFacing.Axis.X)
         .withProperty(SEAT, 0).withProperty(NEG, false).withProperty(POS, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override
@@ -160,100 +127,10 @@ public class BlockCanopyLightStrip extends AbstractBlock
     return getDefaultState().withProperty(AXIS, placer.getHorizontalFacing().getAxis());
   }
 
+  /** Every other block of a line does. */
   @Override
-  @SuppressWarnings("deprecation")
-  public int getLightValue(@Nonnull IBlockState state) {
-    return state.getValue(LIT) ? 15 : 0;
-  }
-
-  @Override
-  public int getLightValue(@Nonnull IBlockState state, IBlockAccess world,
-      @Nonnull BlockPos pos) {
-    return getLightValue(state);
-  }
-
-  @Override
-  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
-      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-    if (hand != EnumHand.MAIN_HAND || player.isSneaking()
-        || !player.getHeldItem(hand).isEmpty()) {
-      return false;
-    }
-    if (!world.isRemote) {
-      boolean lit = !state.getValue(LIT);
-      CanopyLights.switchCanopy(world, pos, lit);
-      world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS,
-          0.3F, lit ? 0.6F : 0.5F);
-    }
-    return true;
-  }
-
-  @Override
-  @SuppressWarnings("deprecation")
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, block, fromPos);
-    if (world.isRemote) {
-      return;
-    }
-    boolean powered = CanopyLights.powered(world, pos);
-    if (powered != state.getValue(POWERED)) {
-      world.setBlockState(pos, state.withProperty(POWERED, powered), 2);
-      CanopyLights.switchCanopy(world, pos, powered);
-    }
-  }
-
-  /** Sets this strip on or off, with its light-up air. */
-  @Override
-  public boolean setCanopyLight(World world, BlockPos at, IBlockState state, boolean lit) {
-    if (state.getBlock() == this && state.getValue(LIT) != lit) {
-      world.setBlockState(at, state.withProperty(LIT, lit), 3);
-      if (projects(at)) {
-        CsmLightupAir.projectColumn(lit, world, at, 0, 0);
-      }
-      return true;
-    }
-    return false;
-  }
-
-  // --- light-up air ---------------------------------------------------------------------------
-
-  /** Whether the strip block at {@code pos} projects light-up air: every other block of a line. */
-  static boolean projects(BlockPos pos) {
+  protected boolean projectsAir(BlockPos pos) {
     return ((pos.getX() + pos.getZ()) & 1) == 0;
-  }
-
-  /** A strip arriving lit places its light-up air a tick later, once the floor is there. */
-  @Override
-  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-    super.onBlockAdded(world, pos, state);
-    if (!world.isRemote && state.getValue(LIT) && projects(pos)) {
-      world.scheduleUpdate(pos, this, 2);
-    }
-  }
-
-  @Override
-  public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
-    if (!world.isRemote && state.getValue(LIT) && projects(pos)) {
-      CsmLightupAir.projectColumn(true, world, pos, 0, 0);
-    }
-  }
-
-  @Override
-  public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos,
-      @Nonnull IBlockState state) {
-    if (state.getValue(LIT) && projects(pos)) {
-      CsmLightupAir.projectColumn(false, world, pos, 0, 0);
-    }
-    super.breakBlock(world, pos, state);
-  }
-
-  @Override
-  public boolean claimsLightupAir(World world, BlockPos pos, IBlockState state, BlockPos air) {
-    return state.getValue(LIT) && projects(pos) && air.getX() == pos.getX()
-        && air.getZ() == pos.getZ()
-        && air.equals(CsmLightupAir.firstBelow(world, pos.getX(), pos.getY() - 1, pos.getZ(),
-        CsmLightupAir.COLUMN_DEPTH));
   }
 
   @Override
@@ -261,43 +138,5 @@ public class BlockCanopyLightStrip extends AbstractBlock
     IBlockState here = source.getBlockState(pos);
     IBlockState s = here.getBlock() == this ? here : state;
     return runAxis(source, pos, s) == EnumFacing.Axis.X ? ALONG_X : ALONG_Z;
-  }
-
-  @Override
-  @Nullable
-  @SuppressWarnings("deprecation")
-  public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world,
-      BlockPos pos) {
-    return NULL_AABB;
-  }
-
-  @Override
-  @Nonnull
-  @SuppressWarnings("deprecation")
-  public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos,
-      EnumFacing face) {
-    return BlockFaceShape.UNDEFINED;
-  }
-
-  @Override
-  public boolean getBlockIsOpaqueCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockIsFullCube(IBlockState state) {
-    return false;
-  }
-
-  @Override
-  public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
-      @Nullable EnumFacing facing) {
-    return false;
-  }
-
-  @Override
-  @Nonnull
-  public BlockRenderLayer getBlockRenderLayer() {
-    return BlockRenderLayer.CUTOUT;
   }
 }

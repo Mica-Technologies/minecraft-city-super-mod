@@ -121,11 +121,9 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
   /** The light a lit roof light gives. */
   private static final int LIGHT = 10;
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
   /** Set while a shelter moves its own sections, so a section removed does not take its column. */
   private static final ThreadLocal<Boolean> RESHAPING = ThreadLocal.withInitial(() -> false);
 
-  private final String registryName;
   private final BusShelterStyle style;
 
   /**
@@ -135,23 +133,11 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
    * @param style        its style
    */
   public BlockBusShelter(String registryName, BusShelterStyle style) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
     this.style = style;
     setDefaultState(getDefaultState().withProperty(SECTION, BusShelterSection.BOTTOM)
         .withProperty(LIT, false).withProperty(POWERED, false).withProperty(LEFT, false)
         .withProperty(RIGHT, false).withProperty(AHEAD, false).withProperty(BEHIND, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   /** The shelter's style. */

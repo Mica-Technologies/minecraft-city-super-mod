@@ -58,32 +58,16 @@ public class BlockBaggageCarousel extends AbstractBlock implements ICsmTrafficPo
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 0, 0, 1,
       ConveyorCell.CAROUSEL_TOP, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a carousel piece.
    *
    * @param registryName its registry name
    */
   public BlockBaggageCarousel(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
         .withProperty(STOPPED, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

@@ -228,11 +228,6 @@ public class BlockJetBridgeSlope extends BlockPlatformFixture {
     return out;
   }
 
-  private static AxisAlignedBB box(double[] b) {
-    return new AxisAlignedBB(b[0] / 16.0, b[1] / 16.0, b[2] / 16.0, b[3] / 16.0, b[4] / 16.0,
-        b[5] / 16.0);
-  }
-
   /** What the player aims at: the floor, so the corridor's inside can still be clicked. */
   @Override
   public AxisAlignedBB getBlockBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
@@ -242,7 +237,7 @@ public class BlockJetBridgeSlope extends BlockPlatformFixture {
     Grade grade = state.getValue(GRADE);
     int step = step(source, pos, state);
     int drop = 16 / grade.pieces;
-    return box(new double[]{x0, -(step + 1) * drop, 0, x1, FLOOR - step * drop, 16});
+    return RotationUtils.box16(x0, -(step + 1) * drop, 0, x1, FLOOR - step * drop, 16);
   }
 
   @Override
@@ -254,7 +249,7 @@ public class BlockJetBridgeSlope extends BlockPlatformFixture {
     EnumFacing turn = downhill(state);
     for (double[] b : boxes(state.getValue(GRADE), step(world, pos, state))) {
       addCollisionBoxToList(pos, entityBox, collidingBoxes,
-          RotationUtils.rotateBoundingBoxByFacing(box(b), turn));
+          RotationUtils.rotateBoundingBoxByFacing(RotationUtils.box16(b), turn));
     }
   }
 

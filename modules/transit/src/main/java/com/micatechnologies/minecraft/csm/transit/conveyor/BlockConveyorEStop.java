@@ -37,28 +37,13 @@ public class BlockConveyorEStop extends AbstractBlockRotatableNSEW
 
   public static final PropertyBool LATCHED = PropertyBool.create("latched");
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final boolean cord;
 
   public BlockConveyorEStop(String registryName, boolean cord) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 1.0F, 4.0F, 0F, 0, false);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 1.0F, 4.0F, 0F, 0, false);
     this.cord = cord;
     setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH)
         .withProperty(LATCHED, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

@@ -1,7 +1,9 @@
 package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnitGuard;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnits;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
 import java.util.List;
@@ -87,7 +89,7 @@ public class BlockBodyScanner extends BlockPlatformFixture {
   private static final AxisAlignedBB WALL_RIGHT = new AxisAlignedBB(13 / 16.0, 0, 0, 1, 2, 1);
 
   /** Set while a scanner takes itself down or changes its lamp, so no cell starts another. */
-  private static final ThreadLocal<Boolean> BUSY = ThreadLocal.withInitial(() -> false);
+  private static final CsmUnitGuard BUSY = new CsmUnitGuard();
 
   /** The three scanners, by {@link #scan}; each puts itself here when it is built. */
   private static final BlockBodyScanner[] BY_SCAN = new BlockBodyScanner[3];
@@ -180,20 +182,8 @@ public class BlockBodyScanner extends BlockPlatformFixture {
       }
     }
     if (blocked != null) {
-      BUSY.set(true);
-      try {
-        world.setBlockToAir(pos);
-      } finally {
-        BUSY.set(false);
-      }
-      if (builder != null) {
-        if (!builder.capabilities.isCreativeMode) {
-          PlacementRefunds.giveOrDrop(builder, new ItemStack(this));
-        }
-        builder.sendStatusMessage(new TextComponentTranslation(
-            "csm.transit.body_scanner.blocked", blocked.getX(), blocked.getY(),
-            blocked.getZ()), true);
-      }
+      CsmUnits.takeBack(world, pos, BUSY, placer, this, new TextComponentTranslation(
+          "csm.transit.body_scanner.blocked", blocked.getX(), blocked.getY(), blocked.getZ()));
       return;
     }
     for (int cell = 1; cell < 4; cell++) {
@@ -204,9 +194,8 @@ public class BlockBodyScanner extends BlockPlatformFixture {
   /** Breaking any cell takes the whole scanner; only the cell broken drops the item. */
   @Override
   public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
-    if (!BUSY.get()) {
-      BUSY.set(true);
-      try {
+    if (!BUSY.isActive()) {
+      BUSY.run(() -> {
         EnumFacing facing = state.getValue(FACING);
         BlockPos origin = originOf(pos, state);
         for (int cell = 0; cell < 4; cell++) {
@@ -217,9 +206,7 @@ public class BlockBodyScanner extends BlockPlatformFixture {
             world.setBlockToAir(p);
           }
         }
-      } finally {
-        BUSY.set(false);
-      }
+      });
     }
     super.breakBlock(world, pos, state);
   }
@@ -242,28 +229,14 @@ public class BlockBodyScanner extends BlockPlatformFixture {
 
   // --- the walls ----------------------------------------------------------------------------
 
-  /** A box given facing north, turned to a facing about the block's middle. */
-  private static AxisAlignedBB turn(AxisAlignedBB b, EnumFacing facing) {
-    switch (facing) {
-      case EAST:
-        return new AxisAlignedBB(1 - b.maxZ, b.minY, b.minX, 1 - b.minZ, b.maxY, b.maxX);
-      case SOUTH:
-        return new AxisAlignedBB(1 - b.maxX, b.minY, 1 - b.maxZ, 1 - b.minX, b.maxY,
-            1 - b.minZ);
-      case WEST:
-        return new AxisAlignedBB(b.minZ, b.minY, 1 - b.maxX, b.maxZ, b.maxY, 1 - b.minX);
-      default:
-        return b;
-    }
-  }
-
   @Override
   @SuppressWarnings("deprecation")
   public void addCollisionBoxToList(@Nonnull IBlockState state, @Nonnull World world,
       @Nonnull BlockPos pos, @Nonnull AxisAlignedBB entityBox,
       @Nonnull List<AxisAlignedBB> collidingBoxes, @Nullable Entity entity, boolean actual) {
     AxisAlignedBB wall = (state.getValue(CELL) & 1) == 0 ? WALL_LEFT : WALL_RIGHT;
-    addCollisionBoxToList(pos, entityBox, collidingBoxes, turn(wall, state.getValue(FACING)));
+    addCollisionBoxToList(pos, entityBox, collidingBoxes,
+        RotationUtils.rotateBoundingBoxByFacing(wall, state.getValue(FACING)));
   }
 
   @Override
@@ -300,8 +273,7 @@ public class BlockBodyScanner extends BlockPlatformFixture {
     if (target == null) {
       return;
     }
-    BUSY.set(true);
-    try {
+    BUSY.run(() -> {
       for (int cell = 0; cell < 4; cell++) {
         BlockPos p = cellPos(origin, facing, cell);
         IBlockState there = world.getBlockState(p);
@@ -311,9 +283,7 @@ public class BlockBodyScanner extends BlockPlatformFixture {
               .withProperty(CELL, cell), 3);
         }
       }
-    } finally {
-      BUSY.set(false);
-    }
+    });
     if (to != 0) {
       world.scheduleUpdate(origin, target, HOLD_TICKS);
     }

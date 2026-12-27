@@ -1,13 +1,10 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
-import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacket;
+import com.micatechnologies.minecraft.csm.codeutils.CsmBlockPacketHandler;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Client to server: a warning device's settings from its GUI. Fixed size; on the server's thread
@@ -17,9 +14,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * @since 2026.12
  */
-public class ConveyorWarningPacket implements IMessage {
+public class ConveyorWarningPacket extends CsmBlockPacket {
 
-  private BlockPos pos;
   private int mode;
   private boolean sound;
   private int seconds;
@@ -30,7 +26,7 @@ public class ConveyorWarningPacket implements IMessage {
 
   public ConveyorWarningPacket(BlockPos pos, TileEntityConveyorWarning.Mode mode, boolean sound,
       int seconds) {
-    this.pos = pos;
+    super(pos);
     this.mode = mode.ordinal();
     this.sound = sound;
     this.seconds = seconds;
@@ -38,7 +34,7 @@ public class ConveyorWarningPacket implements IMessage {
 
   @Override
   public void fromBytes(ByteBuf buf) {
-    pos = BlockPos.fromLong(buf.readLong());
+    super.fromBytes(buf);
     mode = buf.readByte();
     sound = buf.readBoolean();
     seconds = buf.readByte();
@@ -46,33 +42,26 @@ public class ConveyorWarningPacket implements IMessage {
 
   @Override
   public void toBytes(ByteBuf buf) {
-    buf.writeLong(pos.toLong());
+    super.toBytes(buf);
     buf.writeByte(mode);
     buf.writeBoolean(sound);
     buf.writeByte(seconds);
   }
 
   /** Applies the settings on the server's thread, if they and the player check out. */
-  public static class Handler implements IMessageHandler<ConveyorWarningPacket, IMessage> {
+  public static class Handler
+      extends CsmBlockPacketHandler<ConveyorWarningPacket, TileEntityConveyorWarning> {
 
-    @Override
-    public IMessage onMessage(ConveyorWarningPacket message, MessageContext ctx) {
-      EntityPlayerMP player = ctx.getServerHandler().player;
-      player.server.addScheduledTask(() -> apply(message, player));
-      return null;
+    public Handler() {
+      super(TileEntityConveyorWarning.class);
     }
 
-    private static void apply(ConveyorWarningPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
-        return;
-      }
+    @Override
+    protected void apply(EntityPlayerMP player, TileEntityConveyorWarning device,
+        ConveyorWarningPacket message) {
       TileEntityConveyorWarning.Mode mode = TileEntityConveyorWarning.Mode.of(message.mode);
-      if (mode == null) {
-        return;
-      }
-      TileEntity te = player.world.getTileEntity(message.pos);
-      if (te instanceof TileEntityConveyorWarning) {
-        ((TileEntityConveyorWarning) te).configure(mode, message.sound, message.seconds);
+      if (mode != null) {
+        device.configure(mode, message.sound, message.seconds);
       }
     }
   }

@@ -9,7 +9,6 @@ import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -68,12 +67,9 @@ public class BlockFlightBoard extends BlockPlatformFixture implements ICsmTileEn
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world,
       BlockPos pos) {
-    EnumFacing facing = state.getValue(FACING);
-    BlockPos behind = pos.offset(facing.getOpposite());
-    boolean wall = world.getBlockState(behind).getBlockFaceShape(world, behind, facing)
-        == net.minecraft.block.state.BlockFaceShape.SOLID;
     boolean boardAbove = world.getBlockState(pos.up()).getBlock() instanceof BlockFlightBoard;
-    return state.withProperty(HUNG, !wall && !boardAbove);
+    return state.withProperty(HUNG,
+        !isOnWall(world, pos, state.getValue(FACING)) && !boardAbove);
   }
 
   @Override

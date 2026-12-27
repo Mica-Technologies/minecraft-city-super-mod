@@ -159,7 +159,7 @@ public class TileEntityBusArrivalBoard extends AbstractTileEntity {
       }
       postPx = BoardShape.BOTTOM_GAP_PX + 16 * gap;
     }
-    renderBox = board.worldOutline(pos, state).grow(0.25)
+    renderBox = board.unitOutline(world, pos, state).grow(0.25)
         .expand(0, rodPx / 16.0, 0).expand(0, -postPx / 16.0, 0);
     resolveStop();
   }

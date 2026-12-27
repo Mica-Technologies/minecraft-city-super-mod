@@ -107,4 +107,13 @@ public enum BusAgency {
     }
     return CITYLINE;
   }
+
+  /** The brighter of two colours: a custom agency's, as text lit on a dark screen. */
+  public static int brighterOf(int a, int b) {
+    return luminance(a) >= luminance(b) ? a : b;
+  }
+
+  private static int luminance(int rgb) {
+    return ((rgb >> 16) & 0xFF) * 299 + ((rgb >> 8) & 0xFF) * 587 + (rgb & 0xFF) * 114;
+  }
 }

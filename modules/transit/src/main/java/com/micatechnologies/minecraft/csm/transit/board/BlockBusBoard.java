@@ -11,7 +11,6 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyBool;
-import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -89,12 +88,9 @@ public class BlockBusBoard extends BlockPlatformFixture implements ICsmTileEntit
   @SuppressWarnings("deprecation")
   public IBlockState getActualState(@Nonnull IBlockState state, IBlockAccess world,
       BlockPos pos) {
-    EnumFacing facing = state.getValue(FACING);
-    BlockPos behind = pos.offset(facing.getOpposite());
-    boolean wall = world.getBlockState(behind).getBlockFaceShape(world, behind, facing)
-        == BlockFaceShape.SOLID;
     boolean above = world.getBlockState(pos.up()).getBlock() == this;
-    return state.withProperty(HUNG, !wall && !above);
+    return state.withProperty(HUNG,
+        !isOnWall(world, pos, state.getValue(FACING)) && !above);
   }
 
   @Override

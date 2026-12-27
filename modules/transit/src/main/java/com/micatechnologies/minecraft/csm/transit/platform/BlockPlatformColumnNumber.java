@@ -1,13 +1,10 @@
 package com.micatechnologies.minecraft.csm.transit.platform;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -23,7 +20,7 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public class BlockPlatformColumnNumber extends BlockPlatformColumn
-    implements ICsmTileEntityProvider {
+    implements IPlatformSignBlock {
 
   /**
    * Constructs a number band column.
@@ -56,24 +53,8 @@ public class BlockPlatformColumnNumber extends BlockPlatformColumn
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
     if (hand == EnumHand.MAIN_HAND && !world.isRemote) {
       PlatformSigns.step(world, pos, player, BlockPlatformNumberSign.NUMBERS,
-          "csm.transit.platform.number", null);
+          "csm.transit.platform.number", String::valueOf);
     }
     return true;
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

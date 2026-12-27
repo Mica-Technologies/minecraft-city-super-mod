@@ -1,25 +1,20 @@
 package com.micatechnologies.minecraft.csm.transit.airport;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
+import com.micatechnologies.minecraft.csm.transit.platform.IPlatformSignBlock;
 import com.micatechnologies.minecraft.csm.transit.platform.PlatformSigns;
 import com.micatechnologies.minecraft.csm.transit.platform.TileEntityPlatformSign;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.IStringSerializable;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -33,7 +28,7 @@ import net.minecraft.world.World;
  *
  * @since 2026.9
  */
-public class BlockGateSign extends BlockPlatformFixture implements ICsmTileEntityProvider {
+public class BlockGateSign extends BlockPlatformFixture implements IPlatformSignBlock {
 
   /** The gate's letter. */
   public enum Letter implements IStringSerializable {
@@ -85,12 +80,11 @@ public class BlockGateSign extends BlockPlatformFixture implements ICsmTileEntit
     if (hand != EnumHand.MAIN_HAND || world.isRemote) {
       return true;
     }
-    TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityPlatformSign) || !player.capabilities.allowEdit) {
+    TileEntityPlatformSign sign = PlatformSigns.signFor(world, pos, player);
+    if (sign == null) {
       return true;
     }
-    TileEntityPlatformSign sign = (TileEntityPlatformSign) te;
-    int v = Math.max(1, Math.min(GATES, sign.getValue())) - 1;
+    int v = PlatformSigns.valueOf(sign, GATES) - 1;
     int letter = v / FlightSchedule.GATE_NUMBERS;
     int number = v % FlightSchedule.GATE_NUMBERS;
     if (player.isSneaking()) {
@@ -99,11 +93,7 @@ public class BlockGateSign extends BlockPlatformFixture implements ICsmTileEntit
       number = (number + 1) % FlightSchedule.GATE_NUMBERS;
     }
     int next = letter * FlightSchedule.GATE_NUMBERS + number + 1;
-    sign.setValue(next);
-    world.playSound(null, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS,
-        0.3F, 0.8F);
-    player.sendStatusMessage(new TextComponentTranslation(getMessageKey(),
-        FlightSchedule.gateName(next)), true);
+    PlatformSigns.show(sign, player, next, getMessageKey(), FlightSchedule.gateName(next));
     return true;
   }
 
@@ -114,21 +104,5 @@ public class BlockGateSign extends BlockPlatformFixture implements ICsmTileEntit
    */
   protected String getMessageKey() {
     return "csm.transit.gate";
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

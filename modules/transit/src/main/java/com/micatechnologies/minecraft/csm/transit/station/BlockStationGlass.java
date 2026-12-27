@@ -48,32 +48,16 @@ public class BlockStationGlass extends AbstractBlock implements ICsmGlassFronted
   private static final AxisAlignedBB ARM_WEST = new AxisAlignedBB(0, 0, LO, HI, 1, HI);
   private static final AxisAlignedBB ARM_EAST = new AxisAlignedBB(LO, 0, LO, 1, 1, HI);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a glass wall.
    *
    * @param registryName its registry name
    */
   public BlockStationGlass(String registryName) {
-    super(stash(registryName), SoundType.GLASS, "pickaxe", 0, 1.5F, 6.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.GLASS, SoundType.GLASS, "pickaxe", 0, 1.5F, 6.0F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false)
         .withProperty(UP, false).withProperty(DOWN, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.GLASS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

@@ -44,32 +44,16 @@ public class BlockPlatformCanopy extends AbstractBlock {
 
   private static final AxisAlignedBB DECK = new AxisAlignedBB(0, 0, 0, 1, 3.2 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a canopy.
    *
    * @param registryName its registry name
    */
   public BlockPlatformCanopy(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 11 / 15.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 11 / 15.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.X)
         .withProperty(NORTH, false).withProperty(EAST, false).withProperty(SOUTH, false)
         .withProperty(WEST, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

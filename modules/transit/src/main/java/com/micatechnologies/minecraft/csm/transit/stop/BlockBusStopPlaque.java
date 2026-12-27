@@ -25,29 +25,13 @@ public class BlockBusStopPlaque extends AbstractBlockRoadSurfaceRotatableNSEW {
   private static final AxisAlignedBB BOX = new AxisAlignedBB(4 / 16.0, 0, 4 / 16.0, 12 / 16.0,
       0.4 / 16.0, 12 / 16.0);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a plaque.
    *
    * @param registryName its registry name
    */
   public BlockBusStopPlaque(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0.0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.0F, 6.0F, 0.0F, 0);
   }
 
   @Override

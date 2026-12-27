@@ -1,19 +1,20 @@
 package com.micatechnologies.minecraft.csm.transit.board;
 
+import static com.micatechnologies.minecraft.csm.transit.BoardText.fit;
+import static com.micatechnologies.minecraft.csm.transit.BoardText.u;
+
+import com.micatechnologies.minecraft.csm.codeutils.CsmLitFace;
 import com.micatechnologies.minecraft.csm.transit.stop.TransitRoute;
 import com.micatechnologies.minecraft.csm.codeutils.CsmCompileBudget;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmFontRenderer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
-import com.micatechnologies.minecraft.csm.transit.stop.BusAgency;
 import com.micatechnologies.minecraft.csm.transit.stop.BusDepartures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.BlockPos;
@@ -142,89 +143,36 @@ public class TileEntityBusDepartureBoardRenderer
     int cycle = (int) ((time / CYCLE_TICKS) % cycles);
     int first = cycle * capacity + te.getPage() * ROWS;
 
-    GlStateManager.pushMatrix();
-    GlStateManager.translate(x + 0.5, y, z + 0.5);
-    // Turned so the model's front (north) faces +z, as the flight board's renderer does: the
-    // model's point (mx, my, mz) is (8 - mx, my, 8 - mz) / 16 here, and the reader's right is +x.
-    GlStateManager.rotate(-te.getFacing().getHorizontalAngle(), 0F, 1F, 0F);
-    GlStateManager.translate((8 - SCREEN_LEFT_X) / 16.0, SCREEN_TOP_Y / 16.0,
-        (8 - SCREEN_Z) / 16.0);
-    // sixteenths, y down the screen from its top-left corner
-    GlStateManager.scale(1 / 16.0, -1 / 16.0, 1 / 16.0);
-
-    float lastX = OpenGlHelper.lastBrightnessX;
-    float lastY = OpenGlHelper.lastBrightnessY;
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
-    GlStateManager.disableLighting();
-    GlStateManager.disableCull();
-    GlStateManager.enableTexture2D();
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+    CsmLitFace.enterScreen(x, y, z, te.getFacing(), SCREEN_LEFT_X, SCREEN_TOP_Y, SCREEN_Z);
+    long light = CsmLitFace.begin(true);
 
     screen();
 
-    GlStateManager.enableBlend();
-    GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-    GlStateManager.depthMask(false);
-    fr.bindAtlas();
-    GlStateManager.translate(0, 0, SCREEN_LIFT + TEXT_LIFT);
+    CsmLitFace.beginText(fr, SCREEN_LIFT + TEXT_LIFT);
 
     int length = shown(station, list, filter, te.getPage(), first, cycle, cycles, SHOWN);
+    // One flat list per board, compiled again when what it shows changes (once a game minute
+    // at most, as the minutes count down), and then only when this frame's budget allows.
     if (CsmRenderToggles.sharedBakesPerFrame) {
       text(fr, SHOWN);
-    } else {
-      // One flat list per board, compiled again when what it shows changes (once a game minute
-      // at most, as the minutes count down), and then only when this frame's budget allows.
-      int boardList = BOARDS.get(te.getPos(), 0L);
-      boolean stale = !same(te, SHOWN, length);
-      if (boardList == CsmDisplayListCache.NO_LIST || stale && CsmCompileBudget.mayRecompile()) {
-        boardList = BOARDS.allocate(te.getPos(), 0L);
-        if (boardList != CsmDisplayListCache.NO_LIST) {
-          long started = CsmCompileBudget.begin();
-          GL11.glNewList(boardList, GL11.GL_COMPILE);
-          text(fr, SHOWN);
-          GL11.glEndList();
-          CsmCompileBudget.end(started);
-          System.arraycopy(SHOWN, 0, te.clientShown, 0, length);
-          te.clientShownLength = length;
-        }
-      }
-      if (boardList != CsmDisplayListCache.NO_LIST) {
-        GL11.glCallList(boardList);
-      } else {
-        // The driver refused a list name: draw directly rather than calling list 0.
-        text(fr, SHOWN);
+    } else if (!BOARDS.callOrDefer(te.getPos(), 0L, !same(te, SHOWN, length))) {
+      int boardList = BOARDS.beginTimed(te.getPos(), 0L);
+      text(fr, SHOWN);
+      if (BOARDS.end(boardList)) {
+        System.arraycopy(SHOWN, 0, te.clientShown, 0, length);
+        te.clientShownLength = length;
       }
     }
-    // The text's colours are per vertex, which leaves GL's current colour where the state
-    // manager's cache does not know it: make the next color() call reach GL.
-    GlStateManager.resetColor();
-
-    GlStateManager.depthMask(true);
-    GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-    GlStateManager.enableCull();
-    GlStateManager.disableBlend();
-    GlStateManager.enableLighting();
-    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastX, lastY);
+    CsmLitFace.endText();
+    CsmLitFace.end(light);
     GlStateManager.popMatrix();
   }
 
   /** The screen's texture, one quad a hair in front of the baked one. */
   private void screen() {
-    bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
     TextureAtlasSprite sprite = Minecraft.getMinecraft().getTextureMapBlocks()
         .getAtlasSprite("csm:blocks/transit/boards/bus_board_screen");
-    float u0 = sprite.getMinU();
-    float u1 = sprite.getMaxU();
-    float v0 = sprite.getMinV();
-    float v1 = sprite.getInterpolatedV(16.0 * WINDOW_V);
-    Tessellator tess = Tessellator.getInstance();
-    BufferBuilder buf = tess.getBuffer();
-    buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-    buf.pos(0, HEIGHT, SCREEN_LIFT).tex(u0, v1).endVertex();
-    buf.pos(WIDTH, HEIGHT, SCREEN_LIFT).tex(u1, v1).endVertex();
-    buf.pos(WIDTH, 0, SCREEN_LIFT).tex(u1, v0).endVertex();
-    buf.pos(0, 0, SCREEN_LIFT).tex(u0, v0).endVertex();
-    tess.draw();
+    CsmLitFace.atlasSprite(sprite, WIDTH, HEIGHT, 16.0 * WINDOW_V, SCREEN_LIFT);
   }
 
   /**
@@ -346,19 +294,5 @@ public class TileEntityBusDepartureBoardRenderer
     headScale = h;
     titleScale = TITLE_TEXT_H / fr.FONT_HEIGHT;
     rowScale = s;
-  }
-
-  /** Sixteenths as whole font units at a scale. */
-  private static int u(float sixteenths, float scale) {
-    return Math.round(sixteenths / scale);
-  }
-
-  /** The text cut short to fit a width in font units. Compile time only. */
-  private static String fit(CsmFontRenderer fr, String text, float width) {
-    String out = text;
-    while (out.length() > 1 && fr.getStringWidth(out) > width) {
-      out = out.substring(0, out.length() - 1).trim();
-    }
-    return out;
   }
 }

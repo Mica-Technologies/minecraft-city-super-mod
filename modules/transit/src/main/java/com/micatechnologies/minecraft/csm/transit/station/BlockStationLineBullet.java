@@ -1,17 +1,14 @@
 package com.micatechnologies.minecraft.csm.transit.station;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
-import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
+import com.micatechnologies.minecraft.csm.transit.platform.IPlatformSignBlock;
 import com.micatechnologies.minecraft.csm.transit.platform.PlatformSigns;
-import com.micatechnologies.minecraft.csm.transit.platform.TileEntityPlatformSign;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -28,7 +25,7 @@ import net.minecraft.world.World;
  * @since 2026.9
  */
 public class BlockStationLineBullet extends BlockPlatformFixture implements
-    ICsmTileEntityProvider {
+    IPlatformSignBlock {
 
   /** What each line's bullet reads, in the order a click steps through them. */
   public static final String[] LINES = {"1", "2", "4", "5", "7", "8", "E", "F", "A", "C", "K",
@@ -66,24 +63,9 @@ public class BlockStationLineBullet extends BlockPlatformFixture implements
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
     if (hand == EnumHand.MAIN_HAND && !world.isRemote) {
-      PlatformSigns.step(world, pos, player, LINES.length, "csm.transit.line", LINES);
+      PlatformSigns.step(world, pos, player, LINES.length, "csm.transit.line",
+          n -> LINES[n - 1]);
     }
     return true;
-  }
-
-  @Override
-  public Class<? extends TileEntity> getTileEntityClass() {
-    return TileEntityPlatformSign.class;
-  }
-
-  @Override
-  public String getTileEntityName() {
-    return PlatformSigns.TILE_ENTITY_NAME;
-  }
-
-  @Nullable
-  @Override
-  public TileEntity createNewTileEntity(@Nonnull World world, int meta) {
-    return new TileEntityPlatformSign();
   }
 }

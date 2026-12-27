@@ -1,7 +1,6 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
-import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -85,30 +84,19 @@ public class TileEntityConveyorStatusPanel extends AbstractTickableTileEntity {
   @Override
   public void onLoad() {
     super.onLoad();
-    if (world != null && !world.isRemote) {
-      CsmServerThread.runOnLoad(this, () -> {
-        ConveyorLines.addDevice(world, pos);
-        ConveyorLines.requestNearOnLoad(world, pos);
-      });
-    }
+    ConveyorLines.deviceLoaded(this);
   }
 
   @Override
   public void invalidate() {
     super.invalidate();
-    if (world != null && !world.isRemote) {
-      BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
-    }
+    ConveyorLines.deviceLeft(this);
   }
 
   @Override
   public void onChunkUnload() {
     super.onChunkUnload();
-    if (world != null && !world.isRemote) {
-      BlockPos at = pos;
-      CsmServerThread.runOnUnloadByPos(this, () -> ConveyorLines.removeDevice(world, at, this));
-    }
+    ConveyorLines.deviceLeft(this);
   }
 
   @Override

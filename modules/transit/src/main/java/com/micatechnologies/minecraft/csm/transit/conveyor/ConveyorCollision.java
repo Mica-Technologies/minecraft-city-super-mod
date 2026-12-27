@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -87,14 +88,16 @@ public final class ConveyorCollision {
         double h = Math.min(type.rampBase() + type.rampRise() * a0,
             type.rampBase() + type.rampRise() * a1) - STEP_CLEARANCE;
         if (h > 0.01) {
-          out.add(rotate(new AxisAlignedBB(0, 0, 1 - a1, 1, h, 1 - a0), facing));
+          out.add(RotationUtils.rotateBoundingBoxByFacing(
+              new AxisAlignedBB(0, 0, 1 - a1, 1, h, 1 - a0), facing));
         }
       }
       return out;
     }
     if (type.isLift()) {
       // the belt's panel, down the left side; the way through is open
-      out.add(rotate(new AxisAlignedBB(0, 0, 0, 0.1875, 1, 1), facing));
+      out.add(RotationUtils.rotateBoundingBoxByFacing(
+          new AxisAlignedBB(0, 0, 0, 0.1875, 1, 1), facing));
       return out;
     }
     out.add(FLAT);
@@ -102,19 +105,5 @@ public final class ConveyorCollision {
       out.add(new AxisAlignedBB(0, SCANNER_FROM, 0, 1, SCANNER_TO, 1));
     }
     return out;
-  }
-
-  /** A box drawn facing north, turned to {@code facing}. */
-  static AxisAlignedBB rotate(AxisAlignedBB b, EnumFacing facing) {
-    switch (facing) {
-      case EAST:
-        return new AxisAlignedBB(1 - b.maxZ, b.minY, b.minX, 1 - b.minZ, b.maxY, b.maxX);
-      case SOUTH:
-        return new AxisAlignedBB(1 - b.maxX, b.minY, 1 - b.maxZ, 1 - b.minX, b.maxY, 1 - b.minZ);
-      case WEST:
-        return new AxisAlignedBB(b.minZ, b.minY, 1 - b.maxX, b.maxZ, b.maxY, 1 - b.minX);
-      default:
-        return b;
-    }
   }
 }

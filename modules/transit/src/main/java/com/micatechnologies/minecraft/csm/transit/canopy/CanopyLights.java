@@ -75,7 +75,7 @@ public final class CanopyLights {
       BlockPos at = open.poll();
       BlockPos under = at.down();
       if (!under.equals(light)
-          && world.getBlockState(under).getBlock() instanceof ICanopyLight) {
+          && world.getBlockState(under).getBlock() instanceof AbstractBlockCanopyLight) {
         LightSwitchRipple.queue(world, under, lit, CanopyLights::set);
       }
       for (EnumFacing side : EnumFacing.HORIZONTALS) {
@@ -96,8 +96,8 @@ public final class CanopyLights {
 
   private static boolean set(World world, BlockPos at, boolean lit) {
     IBlockState s = world.getBlockState(at);
-    return s.getBlock() instanceof ICanopyLight
-        && ((ICanopyLight) s.getBlock()).setCanopyLight(world, at, s, lit);
+    return s.getBlock() instanceof AbstractBlockCanopyLight
+        && ((AbstractBlockCanopyLight) s.getBlock()).setCanopyLight(world, at, s, lit);
   }
 
   /**

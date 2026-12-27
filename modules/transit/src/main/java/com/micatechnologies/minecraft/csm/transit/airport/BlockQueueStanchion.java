@@ -51,31 +51,15 @@ public class BlockQueueStanchion extends AbstractBlock implements ICsmTrafficPol
   private static final AxisAlignedBB ARM_EAST = new AxisAlignedBB(8 / 16.0, 0, 7.6 / 16.0, 1,
       TOP, 8.4 / 16.0);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   /**
    * Constructs a stanchion.
    *
    * @param registryName its registry name
    */
   public BlockQueueStanchion(String registryName) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 0, 1.5F, 6.0F, 0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 0, 1.5F, 6.0F, 0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(NORTH, false)
         .withProperty(EAST, false).withProperty(SOUTH, false).withProperty(WEST, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

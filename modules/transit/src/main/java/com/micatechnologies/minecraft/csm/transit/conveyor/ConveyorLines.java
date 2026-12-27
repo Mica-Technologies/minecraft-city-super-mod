@@ -150,13 +150,34 @@ public final class ConveyorLines {
     }
   }
 
-  static void addDevice(World world, BlockPos pos) {
+  /** Registers a warning device or status panel; call from its {@code onLoad}. */
+  static void deviceLoaded(TileEntity device) {
+    World world = device.getWorld();
+    if (world != null && !world.isRemote) {
+      CsmServerThread.runOnLoad(device, () -> {
+        addDevice(world, device.getPos());
+        // a stop latched on its line is not saved with it: the line says so when it is looked at
+        requestNearOnLoad(world, device.getPos());
+      });
+    }
+  }
+
+  /** Lets a device go; call from its {@code invalidate} and {@code onChunkUnload}. */
+  static void deviceLeft(TileEntity device) {
+    World world = device.getWorld();
+    if (world != null && !world.isRemote) {
+      BlockPos at = device.getPos();
+      CsmServerThread.runOnUnloadByPos(device, () -> removeDevice(world, at, device));
+    }
+  }
+
+  private static void addDevice(World world, BlockPos pos) {
     if (!world.isRemote) {
       of(world).devices.add(pos.toImmutable());
     }
   }
 
-  static void removeDevice(World world, BlockPos pos, TileEntity leaving) {
+  private static void removeDevice(World world, BlockPos pos, TileEntity leaving) {
     if (!world.isRemote && !isReplaced(world, pos, leaving)) {
       WorldLines lines = WORLDS.get(world);
       if (lines != null) {

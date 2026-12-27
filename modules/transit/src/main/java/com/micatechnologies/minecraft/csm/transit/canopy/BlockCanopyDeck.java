@@ -54,9 +54,6 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
   /** What a player stands on or bumps: the deck's slab at the foot of the block. */
   private static final AxisAlignedBB DECK = new AxisAlignedBB(0, 0, 0, 1, 3 / 16.0, 1);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final CanopyStyle style;
 
   /**
@@ -66,23 +63,11 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
    * @param style        its style
    */
   public BlockCanopyDeck(String registryName, CanopyStyle style) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.IRON, SoundType.METAL, "pickaxe", 1, 2.5F, 8.0F, 0.0F, 0);
     this.style = style;
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.X)
         .withProperty(PHASE, 0).withProperty(NORTH, false).withProperty(EAST, false)
         .withProperty(SOUTH, false).withProperty(WEST, false));
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   public CanopyStyle getStyle() {
@@ -178,7 +163,7 @@ public class BlockCanopyDeck extends AbstractBlock implements ICsmGlassFronted {
     super.neighborChanged(state, world, pos, block, fromPos);
     BlockPos below = pos.down();
     if (!world.isRemote && !below.equals(fromPos)
-        && world.getBlockState(below).getBlock() instanceof ICanopyLight) {
+        && world.getBlockState(below).getBlock() instanceof AbstractBlockCanopyLight) {
       world.neighborChanged(below, this, pos);
     }
   }

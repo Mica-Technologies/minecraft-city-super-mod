@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.station;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockFence;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPending;
 import com.micatechnologies.minecraft.csm.transit.fare.BlockFareGate;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -28,7 +29,7 @@ import net.minecraft.world.IBlockAccess;
  */
 public class BlockStationRailing extends AbstractBlockFence {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
+  private static final CsmPending<String> NAME = new CsmPending<>();
 
   private final String registryName;
   private final boolean fareLine;
@@ -40,20 +41,16 @@ public class BlockStationRailing extends AbstractBlockFence {
    * @param fareLine     whether it is the fare line's, which also joins the fare gates
    */
   public BlockStationRailing(String registryName, boolean fareLine) {
-    super(stash(registryName), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F, 0.0F, 0);
+    super(NAME.stash(registryName, Material.IRON), SoundType.METAL, "pickaxe", 1, 3.0F, 10.0F,
+        0.0F, 0);
     this.registryName = registryName;
     this.fareLine = fareLine;
-    PENDING.remove();
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.IRON;
+    NAME.clear();
   }
 
   @Override
   public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    return NAME.resolve(registryName);
   }
 
   @Override
