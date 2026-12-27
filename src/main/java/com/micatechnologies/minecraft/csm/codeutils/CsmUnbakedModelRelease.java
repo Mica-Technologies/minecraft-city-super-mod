@@ -1,21 +1,16 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import com.micatechnologies.minecraft.csm.Csm;
-import com.micatechnologies.minecraft.csm.CsmConstants;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.renderer.block.model.BlockPart;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelBlock;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelBakeEvent;
-import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
@@ -23,7 +18,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Once baking is done, lets go of the element copies Forge made to retexture CSM's models.
@@ -61,13 +55,8 @@ import org.apache.commons.lang3.tuple.Pair;
 @SideOnly(Side.CLIENT)
 public final class CsmUnbakedModelRelease {
 
-  private static final String WRAPPER =
-      "net.minecraftforge.client.model.ModelLoader$VanillaModelWrapper";
-
   /** Set to {@code true} to keep the unbaked models, for {@code /csm memstats variants}. */
   public static final String KEEP_PROPERTY = "csm.keepUnbakedModels";
-
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
 
   /**
    * Runs the release on the model cache the bake just used.
@@ -78,12 +67,9 @@ public final class CsmUnbakedModelRelease {
   public void onModelBake(ModelBakeEvent event) {
     long start = System.nanoTime();
     try {
-      Class<?> wrapperClass = Class.forName(WRAPPER);
-      Field modelField = wrapperClass.getDeclaredField("model");
-      modelField.setAccessible(true);
-      Field cacheField = ModelLoaderRegistry.class.getDeclaredField("cache");
-      cacheField.setAccessible(true);
-      Map<?, ?> cache = (Map<?, ?>) cacheField.get(null);
+      Class<?> wrapperClass = CsmModelWalk.wrapperClass();
+      Field modelField = CsmModelWalk.open(wrapperClass, "model");
+      Map<?, ?> cache = CsmModelWalk.modelCache();
 
       // Everything a model file in the cache uses stays: its wrapper, its model, its elements.
       ReferenceOpenHashSet<Object> keep = new ReferenceOpenHashSet<>();
@@ -99,15 +85,7 @@ public final class CsmUnbakedModelRelease {
       }
 
       // The per-variant models under csm: locations, and every wrapper copy inside them.
-      ReferenceOpenHashSet<Object> seen = new ReferenceOpenHashSet<>();
-      List<Object> copies = new ArrayList<>();
-      for (Map.Entry<?, ?> e : cache.entrySet()) {
-        Object key = e.getKey();
-        if (key instanceof ResourceLocation
-            && CsmConstants.MOD_NAMESPACE.equals(((ResourceLocation) key).getNamespace())) {
-          walk(e.getValue(), wrapperClass, seen, copies, 0);
-        }
-      }
+      List<Object> copies = CsmModelWalk.csmWrappers(cache, wrapperClass);
 
       long models = 0;
       long elements = 0;
@@ -140,8 +118,6 @@ public final class CsmUnbakedModelRelease {
       // A Forge whose internals differ: keep the copies, which only costs memory.
       Csm.getLogger().warn("Could not release retextured model copies; models are unaffected",
           t);
-    } finally {
-      fieldCache.clear();
     }
     if (!Boolean.getBoolean(KEEP_PROPERTY)) {
       releaseUnbaked(event);
@@ -171,16 +147,15 @@ public final class CsmUnbakedModelRelease {
   private void releaseUnbaked(ModelBakeEvent event) {
     long start = System.nanoTime();
     try {
-      Field cacheField = ModelLoaderRegistry.class.getDeclaredField("cache");
-      cacheField.setAccessible(true);
-      int cacheRemoved = removeCsmKeys(((Map<?, ?>) cacheField.get(null)).keySet());
+      int cacheRemoved = removeCsmKeys(CsmModelWalk.modelCache().keySet());
 
       ModelLoader loader = event.getModelLoader();
-      Map<?, ?> stateModels = (Map<?, ?>) field(ModelLoader.class, "stateModels").get(loader);
+      Map<?, ?> stateModels =
+          (Map<?, ?>) CsmModelWalk.open(ModelLoader.class, "stateModels").get(loader);
       Map<?, ?> multipartDefinitions =
-          (Map<?, ?>) field(ModelLoader.class, "multipartDefinitions").get(loader);
+          (Map<?, ?>) CsmModelWalk.open(ModelLoader.class, "multipartDefinitions").get(loader);
       Map<?, ?> multipartModels =
-          (Map<?, ?>) field(ModelLoader.class, "multipartModels").get(loader);
+          (Map<?, ?>) CsmModelWalk.open(ModelLoader.class, "multipartModels").get(loader);
       Map<?, ?> blockDefinitions = (Map<?, ?>) ObfuscationReflectionHelper
           .findField(ModelBakery.class, "field_177614_t").get(loader);
 
@@ -189,7 +164,7 @@ public final class CsmUnbakedModelRelease {
       // hash code walks every variant in it.
       ReferenceOpenHashSet<Object> csmDefinitions = new ReferenceOpenHashSet<>();
       for (Map.Entry<?, ?> e : multipartDefinitions.entrySet()) {
-        if (isCsm(e.getKey())) {
+        if (CsmModelWalk.isCsm(e.getKey())) {
           csmDefinitions.add(e.getValue());
         }
       }
@@ -209,90 +184,9 @@ public final class CsmUnbakedModelRelease {
     }
   }
 
-  private static boolean isCsm(Object key) {
-    return key instanceof ResourceLocation
-        && CsmConstants.MOD_NAMESPACE.equals(((ResourceLocation) key).getNamespace());
-  }
-
   private static int removeCsmKeys(Collection<?> keys) {
     int before = keys.size();
-    keys.removeIf(CsmUnbakedModelRelease::isCsm);
+    keys.removeIf(CsmModelWalk::isCsm);
     return before - keys.size();
-  }
-
-  private static Field field(Class<?> type, String name) throws NoSuchFieldException {
-    Field f = type.getDeclaredField(name);
-    f.setAccessible(true);
-    return f;
-  }
-
-  private void walk(Object node, Class<?> wrapperClass, ReferenceOpenHashSet<Object> seen,
-      List<Object> copies, int depth) {
-    if (node == null || depth > 12) {
-      return;
-    }
-    if (node instanceof Collection) {
-      for (Object o : (Collection<?>) node) {
-        walk(o, wrapperClass, seen, copies, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Map) {
-      for (Object o : ((Map<?, ?>) node).values()) {
-        walk(o, wrapperClass, seen, copies, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Pair) {
-      walk(((Pair<?, ?>) node).getLeft(), wrapperClass, seen, copies, depth + 1);
-      walk(((Pair<?, ?>) node).getRight(), wrapperClass, seen, copies, depth + 1);
-      return;
-    }
-    if (!(node instanceof IModel) || !seen.add(node)) {
-      return;
-    }
-    if (wrapperClass.isInstance(node)) {
-      copies.add(node);
-      return;
-    }
-    // Forge's container models (weighted variants, multi-part, multipart): the models inside.
-    if (!node.getClass().getName().startsWith("net.minecraftforge.client.model.")) {
-      return;
-    }
-    for (Field f : fieldsOf(node.getClass())) {
-      try {
-        walk(f.get(node), wrapperClass, seen, copies, depth + 1);
-      } catch (Throwable ignored) {
-        // Unreadable field: nothing to release there.
-      }
-    }
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        Class<?> t = f.getType();
-        if (Modifier.isStatic(f.getModifiers()) || t.isPrimitive()) {
-          continue;
-        }
-        if (IModel.class.isAssignableFrom(t) || Collection.class.isAssignableFrom(t)
-            || Map.class.isAssignableFrom(t) || Pair.class.isAssignableFrom(t)
-            || t == Object.class) {
-          try {
-            f.setAccessible(true);
-            fields.add(f);
-          } catch (Throwable ignored) {
-            // Skip a field the JVM will not open.
-          }
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 }

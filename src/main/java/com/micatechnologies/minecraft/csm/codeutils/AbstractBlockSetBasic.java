@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -44,8 +45,37 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
       float resistance,
       float lightLevel,
       int lightOpacity) {
-    super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
-        lightOpacity);
+    this(null, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   *
+   * @since 2026.12
+   */
+  public AbstractBlockSetBasic(@Nullable String registryName,
+      Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity) {
+    super(registryName, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
     // The variants get the arguments themselves, not the fields read back: Block stores its
     // resistance and light level already converted, and would convert them a second time.
     this.fence = new BlockSetVariantFence(soundType, harvestToolClass, harvestLevel, hardness,

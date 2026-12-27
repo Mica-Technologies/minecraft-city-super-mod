@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.codeutils.wayfinding;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import java.util.Arrays;
 import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
@@ -529,17 +530,7 @@ public final class WayfindingSign {
    * @return the cleaned text, never null
    */
   public static String clamp(String text) {
-    if (text == null) {
-      return "";
-    }
-    StringBuilder out = new StringBuilder(Math.min(text.length(), MAX_LINE_LENGTH));
-    for (int i = 0; i < text.length() && out.length() < MAX_LINE_LENGTH; i++) {
-      char c = text.charAt(i);
-      if (c >= 32 && c < 127) {
-        out.append(c);
-      }
-    }
-    return out.toString().trim();
+    return CsmText.cleanAscii(text, MAX_LINE_LENGTH);
   }
 
   /**

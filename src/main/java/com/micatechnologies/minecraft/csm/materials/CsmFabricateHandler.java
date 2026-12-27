@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.materials;
 
 import com.micatechnologies.minecraft.csm.CsmRegistry;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -40,8 +41,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  */
 public class CsmFabricateHandler implements IMessageHandler<CsmFabricatePacket, IMessage> {
 
-  /** Maximum squared distance the player may be from the Fabricator when fabricating. */
-  private static final double MAX_INTERACT_DIST_SQ = 36.0; // 6 blocks
+  /** The furthest the player may be from the Fabricator when fabricating, in blocks. */
+  private static final double MAX_DISTANCE = 6.0;
 
   /** Largest batch that may be fabricated in a single request. */
   private static final int MAX_QUANTITY = 64;
@@ -62,7 +63,7 @@ public class CsmFabricateHandler implements IMessageHandler<CsmFabricatePacket, 
     int quantity = Math.max(1, Math.min(MAX_QUANTITY, message.getQuantity()));
 
     World world = player.world;
-    if (player.getDistanceSq(pos) > MAX_INTERACT_DIST_SQ) {
+    if (!CsmPacketUtils.isPlayerWithin(player, pos, MAX_DISTANCE)) {
       return;
     }
     if (!(world.getBlockState(pos).getBlock() instanceof BlockCsmFabricator)) {

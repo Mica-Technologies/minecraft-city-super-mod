@@ -1,12 +1,8 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import com.micatechnologies.minecraft.csm.Csm;
-import com.micatechnologies.minecraft.csm.CsmConstants;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,15 +11,11 @@ import net.minecraft.client.renderer.block.model.BlockPart;
 import net.minecraft.client.renderer.block.model.BlockPartFace;
 import net.minecraft.client.renderer.block.model.ModelBlock;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.TextureStitchEvent;
-import net.minecraftforge.client.model.IModel;
-import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Before the models are baked, makes the element copies Forge made to retexture CSM's variants
@@ -63,11 +55,6 @@ public final class CsmRetexturedPartSharing {
   /** Set to {@code true} to leave every retextured copy its own elements. */
   public static final String OFF_PROPERTY = "csm.noElementSharing";
 
-  private static final String WRAPPER =
-      "net.minecraftforge.client.model.ModelLoader$VanillaModelWrapper";
-
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
-
   /**
    * Shares equal element copies, once the models are loaded and before the atlas is stitched.
    *
@@ -81,12 +68,9 @@ public final class CsmRetexturedPartSharing {
     }
     long start = System.nanoTime();
     try {
-      Class<?> wrapperClass = Class.forName(WRAPPER);
-      Field modelField = wrapperClass.getDeclaredField("model");
-      modelField.setAccessible(true);
-      Field cacheField = ModelLoaderRegistry.class.getDeclaredField("cache");
-      cacheField.setAccessible(true);
-      Map<?, ?> cache = (Map<?, ?>) cacheField.get(null);
+      Class<?> wrapperClass = CsmModelWalk.wrapperClass();
+      Field modelField = CsmModelWalk.open(wrapperClass, "model");
+      Map<?, ?> cache = CsmModelWalk.modelCache();
 
       // Model files: never changed. Everything reachable only inside a variant is a copy.
       // (A flag or uvlock variant of a file is a new wrapper round the file's own element list,
@@ -103,15 +87,7 @@ public final class CsmRetexturedPartSharing {
         }
       }
       int protectedLists = lists.size();
-      ReferenceOpenHashSet<Object> seen = new ReferenceOpenHashSet<>();
-      List<Object> copies = new ArrayList<>();
-      for (Map.Entry<?, ?> e : cache.entrySet()) {
-        Object key = e.getKey();
-        if (key instanceof ResourceLocation
-            && CsmConstants.MOD_NAMESPACE.equals(((ResourceLocation) key).getNamespace())) {
-          walk(e.getValue(), wrapperClass, seen, copies, 0);
-        }
-      }
+      List<Object> copies = CsmModelWalk.csmWrappers(cache, wrapperClass);
       if (copies.isEmpty()) {
         return;
       }
@@ -152,8 +128,6 @@ public final class CsmRetexturedPartSharing {
     } catch (Throwable t) {
       // A Forge whose internals differ: every copy keeps its own elements, which only costs memory.
       Csm.getLogger().warn("Could not share retextured element copies; models are unaffected", t);
-    } finally {
-      fieldCache.clear();
     }
   }
 
@@ -205,75 +179,5 @@ public final class CsmRetexturedPartSharing {
       }
       return true;
     }
-  }
-
-  private void walk(Object node, Class<?> wrapperClass, ReferenceOpenHashSet<Object> seen,
-      List<Object> copies, int depth) {
-    if (node == null || depth > 12) {
-      return;
-    }
-    if (node instanceof Collection) {
-      for (Object o : (Collection<?>) node) {
-        walk(o, wrapperClass, seen, copies, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Map) {
-      for (Object o : ((Map<?, ?>) node).values()) {
-        walk(o, wrapperClass, seen, copies, depth + 1);
-      }
-      return;
-    }
-    if (node instanceof Pair) {
-      walk(((Pair<?, ?>) node).getLeft(), wrapperClass, seen, copies, depth + 1);
-      walk(((Pair<?, ?>) node).getRight(), wrapperClass, seen, copies, depth + 1);
-      return;
-    }
-    if (!(node instanceof IModel) || !seen.add(node)) {
-      return;
-    }
-    if (wrapperClass.isInstance(node)) {
-      copies.add(node);
-      return;
-    }
-    // Forge's container models (weighted variants, multi-part, multipart): the models inside.
-    if (!node.getClass().getName().startsWith("net.minecraftforge.client.model.")) {
-      return;
-    }
-    for (Field f : fieldsOf(node.getClass())) {
-      try {
-        walk(f.get(node), wrapperClass, seen, copies, depth + 1);
-      } catch (Throwable ignored) {
-        // Unreadable field: its copies keep their own elements.
-      }
-    }
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        Class<?> t = f.getType();
-        if (Modifier.isStatic(f.getModifiers()) || t.isPrimitive()) {
-          continue;
-        }
-        if (IModel.class.isAssignableFrom(t) || Collection.class.isAssignableFrom(t)
-            || Map.class.isAssignableFrom(t) || Pair.class.isAssignableFrom(t)
-            || t == Object.class) {
-          try {
-            f.setAccessible(true);
-            fields.add(f);
-          } catch (Throwable ignored) {
-            // Skip a field the JVM will not open.
-          }
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 }

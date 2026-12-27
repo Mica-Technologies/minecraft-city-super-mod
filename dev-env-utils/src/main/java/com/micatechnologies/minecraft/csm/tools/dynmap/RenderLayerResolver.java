@@ -33,9 +33,10 @@ import java.util.stream.Stream;
  * <p>Two source locations are scanned:
  * <ul>
  *   <li>The block's own Java file (most blocks) — its {@code getBlockRenderLayer()} return.</li>
- *   <li>For blocks instantiated via {@code BlockRotatableNSEWUDFactory} in tab files (no
- *       per-block Java file), the layer is the 14th constructor argument; we extract it by
- *       matching {@code new BlockRotatableNSEWUDFactory("registry_name", ..., BlockRenderLayer.X, ...)}.</li>
+ *   <li>For blocks a tab file makes from one of the factories (no per-block Java file), the
+ *       layer named in the constructor call: an argument, or {@code .layer(BlockRenderLayer.X)}
+ *       of its {@code CsmBlockSettings}. Settings held in a constant of the tab are looked up
+ *       there; settings that name no layer are {@code CUTOUT_MIPPED}.</li>
  * </ul>
  */
 public final class RenderLayerResolver {
@@ -44,10 +45,17 @@ public final class RenderLayerResolver {
             "public\\s+BlockRenderLayer\\s+getBlockRenderLayer\\s*\\(\\s*\\)\\s*\\{\\s*"
                     + "return\\s+(BlockRenderLayer\\.[A-Z_]+|null)\\s*;");
 
-    /** Captures e.g. {@code new BlockRotatableNSEWUDFactory("foo_bar", ...)} up to the closing paren. */
+    /** Captures e.g. {@code new BlockFactory("foo_bar", ...)} up to the closing paren. */
     private static final Pattern FACTORY_CALL = Pattern.compile(
-            "new\\s+BlockRotatableNSEWUDFactory\\s*\\(\\s*\"([a-z0-9_]+)\"([^;]*?)\\)\\s*\\)?\\s*;",
+            "new\\s+Block\\w+(?:\\.\\w+)?\\s*\\(\\s*\"([a-z0-9_]+)\"([^;]*?)\\)\\s*\\)?\\s*;",
             Pattern.DOTALL);
+
+    /** Captures a constant's name and what it is made from. */
+    private static final Pattern SETTINGS_CONSTANT = Pattern.compile(
+            "\\bCsmBlockSettings\\s+(\\w+)\\s*=\\s*([^;]+);");
+
+    /** A constant's name at the start of an expression. */
+    private static final Pattern LEADING_CONSTANT = Pattern.compile("^[\\s,]*([A-Z][A-Z0-9_]*)\\b");
 
     private static final Pattern LAYER_TOKEN = Pattern.compile(
             "BlockRenderLayer\\.([A-Z_]+)");
@@ -192,16 +200,37 @@ public final class RenderLayerResolver {
         for (File f : files) {
             try {
                 String content = Files.readString(f.toPath());
+                Map<String, String> constants = new HashMap<>();
+                Matcher constant = SETTINGS_CONSTANT.matcher(content);
+                while (constant.find()) {
+                    constants.put(constant.group(1), constant.group(2));
+                }
                 Matcher m = FACTORY_CALL.matcher(content);
                 while (m.find()) {
                     String name = m.group(1);
-                    String args = m.group(2);
-                    Matcher lm = LAYER_TOKEN.matcher(args);
-                    if (lm.find()) {
-                        factoryLayers.put(name, lm.group(1));
+                    String layer = layerIn(m.group(2), constants);
+                    if (layer != null) {
+                        factoryLayers.put(name, layer);
                     }
                 }
             } catch (IOException ignore) {}
         }
+    }
+
+    /** The layer an expression names, in itself or in the constants it is made from. */
+    private static String layerIn(String expression, Map<String, String> constants) {
+        String current = expression;
+        for (int hops = 0; hops < 8 && current != null; hops++) {
+            Matcher layer = LAYER_TOKEN.matcher(current);
+            if (layer.find()) {
+                return layer.group(1);
+            }
+            if (current.contains("CsmBlockSettings.of")) {
+                return "CUTOUT_MIPPED";
+            }
+            Matcher constant = LEADING_CONSTANT.matcher(current);
+            current = constant.find() ? constants.get(constant.group(1)) : null;
+        }
+        return null;
     }
 }

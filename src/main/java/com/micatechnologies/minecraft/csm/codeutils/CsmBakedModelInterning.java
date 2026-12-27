@@ -76,7 +76,8 @@ import org.apache.commons.lang3.tuple.Pair;
 @SideOnly(Side.CLIENT)
 public final class CsmBakedModelInterning {
 
-  private final Map<Class<?>, List<Field>> fieldCache = new HashMap<>();
+  private final CsmModelWalk fields = new CsmModelWalk(
+      f -> f.getType() != String.class && !f.getType().isArray() && mayHold(f.getType()));
   private final Map<Class<?>, Boolean> walkableClasses = new HashMap<>();
   private Map<Bits, TRSRTransformation> transforms;
   private Map<List<Object>, ImmutableMap<?, ?>> maps;
@@ -174,7 +175,7 @@ public final class CsmBakedModelInterning {
       cameras = null;
       seenValues = null;
       visited = null;
-      fieldCache.clear();
+      fields.clear();
       walkableClasses.clear();
     }
   }
@@ -209,7 +210,7 @@ public final class CsmBakedModelInterning {
       }
       return;
     }
-    for (Field f : fieldsOf(node.getClass())) {
+    for (Field f : fields.fieldsOf(node.getClass())) {
       Object value = f.get(node);
       Object first = intern(value, depth);
       if (first != value && f.getType().isInstance(first)) {
@@ -437,31 +438,6 @@ public final class CsmBakedModelInterning {
     first = first == null ? c : first;
     seenValues.put(c, first);
     return first;
-  }
-
-  private List<Field> fieldsOf(Class<?> type) {
-    List<Field> fields = fieldCache.get(type);
-    if (fields != null) {
-      return fields;
-    }
-    fields = new ArrayList<>();
-    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-      for (Field f : c.getDeclaredFields()) {
-        Class<?> t = f.getType();
-        if (Modifier.isStatic(f.getModifiers()) || t.isPrimitive() || t == String.class
-            || t.isArray() || !mayHold(t)) {
-          continue;
-        }
-        try {
-          f.setAccessible(true);
-          fields.add(f);
-        } catch (Throwable ignored) {
-          // A field the JVM will not open holds nothing this pass needs.
-        }
-      }
-    }
-    fieldCache.put(type, fields);
-    return fields;
   }
 
   /** Whether a field of this declared type can hold anything the walk interns or enters. */

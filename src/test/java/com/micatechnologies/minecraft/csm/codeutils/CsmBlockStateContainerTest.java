@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableTable;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockCustomDoor;
-import com.micatechnologies.minecraft.csm.buildingmaterials.BlockPCC;
 import com.micatechnologies.minecraft.csm.constructionsite.BlockScaffoldFrame;
 import com.micatechnologies.minecraft.csm.lifesafety.exitsign.BlockExitSignTraditionalRounded;
 import com.micatechnologies.minecraft.csm.lifesafety.fireprotection.BlockStandpipeWallPipe;
@@ -20,7 +19,7 @@ import com.micatechnologies.minecraft.csm.parks.trees.TreeLogWidth;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeWood;
 import com.micatechnologies.minecraft.csm.trafficaccessories.AngledMastArmProfile;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleConcrete;
-import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngleBlack;
+import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleHorizontalAngle;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmAngled;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockTrafficPoleMastArmCurve;
 import com.micatechnologies.minecraft.csm.trafficaccessories.MastArmCurveProfile;
@@ -35,6 +34,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.block.Block;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
@@ -114,9 +114,11 @@ class CsmBlockStateContainerTest {
     add(out, "trafficpolemastarmangled1x8silver", () -> new BlockTrafficPoleMastArmAngled(
         "trafficpolemastarmangled1x8silver", AngledMastArmProfile.S1X8));
     add(out, "scaffold_frame", BlockScaffoldFrame::new);
-    add(out, "pcc (NSEWUD)", BlockPCC::new);
+    add(out, "pcc (NSEWUD)", () -> new BlockRotatableNSEWUDFactory("pcc",
+        CsmBlockSettings.of(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F)));
     add(out, "trafficpolehorizontalangleblack (diagonal)",
-        BlockTrafficPoleHorizontalAngleBlack::new);
+        () -> new BlockTrafficPoleHorizontalAngle("trafficpolehorizontalangleblack",
+            AbstractBlockTrafficPole.TRAFFIC_POLE_COLOR.BLACK));
     add(out, "custom door (extended)", BlockCustomDoor::new);
     add(out, "tree log (extended)",
         () -> new BlockTreeLog("tree_log_elm_thin", TreeWood.ELM, TreeLogWidth.THIN));

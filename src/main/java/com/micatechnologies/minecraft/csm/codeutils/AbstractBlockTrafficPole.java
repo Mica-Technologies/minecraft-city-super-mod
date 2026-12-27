@@ -182,7 +182,20 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
    * @since 2026.9.4
    */
   protected AbstractBlockTrafficPole(Material material) {
-    super(material, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
+    this(null, material);
+  }
+
+  /**
+   * Constructs an instance of a class that is used for more than one block.
+   *
+   * @param registryName the registry name, or {@code null} if the class overrides
+   *                     {@link #getBlockRegistryName()}
+   * @param material     the material of the block
+   *
+   * @since 2026.12
+   */
+  protected AbstractBlockTrafficPole(@Nullable String registryName, Material material) {
+    super(registryName, material, SoundType.STONE, "pickaxe", 1, 2F, 10F, 0F, 0);
   }
 
   /**
@@ -368,6 +381,62 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
     System.arraycopy(blockSpecificIgnore, 0, combined, IGNORE_BLOCK.length,
         blockSpecificIgnore.length);
     return combined;
+  }
+
+  /**
+   * The box of a tube lying along Z in the middle of its cell, which is how a pole's model lies.
+   *
+   * @param radius the tube's radius in sixteenths of a block
+   *
+   * @return the box
+   */
+  protected static AxisAlignedBB centredBox(double radius) {
+    double lo = (8.0 - radius) / 16.0;
+    double hi = (8.0 + radius) / 16.0;
+    return new AxisAlignedBB(lo, lo, 0.0, hi, hi, 1.0);
+  }
+
+  /**
+   * Whether a pole that stops against a block stops in the open: at air, water, snow layers,
+   * plants and the other things nothing would be bolted to. A block that is only
+   * {@link ICsmTrafficPoleIgnored} is not one of them: a signal head on the pole's top is solid
+   * hardware the tube runs straight into. A {@link ICsmTrafficPoleBystander} (a tree, a bench, a
+   * crate) is.
+   *
+   * @param worldIn the world
+   * @param pos     the position beyond the pole's end
+   * @param block   the block there
+   *
+   * @return {@code true} if the end is in the open
+   */
+  protected static boolean isOpenEnd(IBlockAccess worldIn, BlockPos pos, Block block) {
+    if (worldIn.isAirBlock(pos) || block.isReplaceable(worldIn, pos)
+        || block instanceof ICsmTrafficPoleBystander) {
+      return true;
+    }
+    Class<?> blockClass = block.getClass();
+    for (Class<?> ignored : IGNORE_BLOCK) {
+      if (ignored != ICsmTrafficPoleIgnored.class && ignored.isAssignableFrom(blockClass)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether an end of a pole is the foot of an upright one, on something that is not pole
+   * hardware itself: another pole, or a CSM block that draws its own mount, meets it flush.
+   *
+   * @param facing the pole's facing
+   * @param end    the direction the end points in
+   * @param block  the block beyond it
+   *
+   * @return {@code true} if the end stands on the ground
+   */
+  protected static boolean standsOnGround(EnumFacing facing, EnumFacing end, Block block) {
+    return end == EnumFacing.DOWN && facing.getAxis() == EnumFacing.Axis.Y
+        && !(block instanceof AbstractBlockTrafficPole)
+        && !(block instanceof ICsmTrafficPoleIgnored);
   }
 
   /**

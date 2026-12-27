@@ -2,10 +2,7 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.List;
 import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
 
 /**
  * Utility class for rendering cubes and other shapes in TESR-based rendering. Supports solid color
@@ -13,507 +10,8 @@ import org.lwjgl.opengl.GL11;
  */
 public class RenderHelper {
 
-  // New: Add a triangle fan to the buffer (for circles, efficient curves)
-  public static void addTriangleFanToBuffer(BufferBuilder buffer, float centerX, float centerY, float centerZ,
-      List<float[]> perimeterPoints, float red, float green, float blue, float alpha) {
-    // Center vertex
-    buffer.pos(centerX, centerY, centerZ).color(red, green, blue, alpha).endVertex();
-
-    // Perimeter vertices
-    for (float[] point : perimeterPoints) {
-      buffer.pos(point[0], point[1], point[2]).color(red, green, blue, alpha).endVertex();
-    }
-
-    // Close the fan by repeating the first perimeter point
-    if (!perimeterPoints.isEmpty()) {
-      float[] first = perimeterPoints.get(0);
-      buffer.pos(first[0], first[1], first[2]).color(red, green, blue, alpha).endVertex();
-    }
-  }
-
-  public static void drawCuboidColoredbySize(double x, double y, double z, double width,
-      double height, double depth, float red, float green, float blue, float alpha) {
-    drawCuboidColored(x, y, z, x + width, y + height, z + depth, red, green, blue, alpha);
-  }
-
-  public static void drawCuboidColored(double x1, double y1, double z1, double x2, double y2,
-      double z2, float red, float green, float blue, float alpha) {
-    // Get tessellator and buffer
-    Tessellator tessellator = Tessellator.getInstance();
-    BufferBuilder buffer = tessellator.getBuffer();
-
-    // Start a single buffer for the cuboid
-    buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-    addCuboidVerticesToBuffer(buffer, x1, y1, z1, x2, y2, z2, red, green, blue, alpha);
-    tessellator.draw();
-  }
-
-  // New method: Add cuboid vertices to an existing buffer (for batching)
-  private static void addCuboidVerticesToBuffer(BufferBuilder buffer, double x1, double y1, double z1,
-      double x2, double y2, double z2, float red, float green, float blue, float alpha) {
-    // Front
-    buffer.pos(x1, y1, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y1, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y2, z2).color(red, green, blue, alpha).endVertex();
-
-    // Back
-    buffer.pos(x2, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(red, green, blue, alpha).endVertex();
-
-    // Left
-    buffer.pos(x1, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y1, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y2, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(red, green, blue, alpha).endVertex();
-
-    // Right
-    buffer.pos(x2, y1, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(red, green, blue, alpha).endVertex();
-
-    // Top
-    buffer.pos(x1, y2, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(red, green, blue, alpha).endVertex();
-
-    // Bottom
-    buffer.pos(x1, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y1, z1).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x2, y1, z2).color(red, green, blue, alpha).endVertex();
-    buffer.pos(x1, y1, z2).color(red, green, blue, alpha).endVertex();
-  }
-
-  // Updated: Now adds to a buffer instead of drawing per box
-  public static void addBoxesToBuffer(List<Box> boxes, BufferBuilder buffer, float red, float green, float blue, float alpha,
-      float xOffset, float yOffset, float zOffset) {
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      addCuboidVerticesToBuffer(buffer, x1, y1, z1, x2, y2, z2, red, green, blue, alpha);
-    }
-  }
-
-  /**
-   * Adds boxes to the buffer with a downward tilt applied. Vertices are shifted downward
-   * proportionally to their distance from the pivot Z (where the visor meets the body).
-   * This creates a realistic visor angle so bulbs are visible from below.
-   *
-   * @param pivotZ     the Z coordinate where the visor attaches to the body (no shift here)
-   * @param tiltAngleDeg downward tilt in degrees (positive = front edge tilts down)
-   */
-  public static void addTiltedBoxesToBuffer(List<Box> boxes, BufferBuilder buffer,
-      float red, float green, float blue, float alpha,
-      float xOffset, float yOffset, float zOffset,
-      float pivotZ, float tiltAngleDeg) {
-    float tiltSlope = (float) Math.tan(Math.toRadians(tiltAngleDeg));
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-
-      // Y shift per vertex based on distance from pivot (positive distance = forward = shift down)
-      float yShift1 = -(pivotZ - z1) * tiltSlope;
-      float yShift2 = -(pivotZ - z2) * tiltSlope;
-
-      // Front face (z2 side) — both y corners get yShift2
-      buffer.pos(x1, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-
-      // Back face (z1 side)
-      buffer.pos(x2, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-
-      // Left face (x1 side) — z1 edge uses yShift1, z2 edge uses yShift2
-      buffer.pos(x1, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-
-      // Right face (x2 side)
-      buffer.pos(x2, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-
-      // Top face — front edge (z2) shifted, back edge (z1) shifted differently
-      buffer.pos(x1, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-
-      // Bottom face
-      buffer.pos(x1, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift1, z1).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift2, z2).color(red, green, blue, alpha).endVertex();
-    }
-  }
-
-  /**
-   * Adds boxes to the buffer with dual coloring: outside faces use the outer color, inside faces
-   * (those facing toward the visor center) use the inner color. Front/back faces (Z axis) always
-   * use the outer color since they are the visible rim and attachment edges.
-   *
-   * @param centerX X coordinate of the visor center (used to determine inside vs outside)
-   * @param centerY Y coordinate of the visor center (used to determine inside vs outside)
-   */
-  public static void addBoxesToBufferDualColor(List<Box> boxes, BufferBuilder buffer,
-      float outerR, float outerG, float outerB,
-      float innerR, float innerG, float innerB,
-      float alpha, float xOffset, float yOffset, float zOffset,
-      float centerX, float centerY) {
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-
-      float effOuterR = box.innerOnly ? innerR : outerR;
-      float effOuterG = box.innerOnly ? innerG : outerG;
-      float effOuterB = box.innerOnly ? innerB : outerB;
-      addCuboidVerticesDualColor(buffer, x1, y1, z1, x2, y2, z2,
-          effOuterR, effOuterG, effOuterB, innerR, innerG, innerB, alpha,
-          midX, midY, centerX + xOffset, centerY + yOffset);
-    }
-  }
-
-  /**
-   * Adds tilted boxes to the buffer with dual coloring. Same inside/outside logic as
-   * {@link #addBoxesToBufferDualColor} but with the visor downward tilt applied.
-   *
-   * @param extraTiltAdjust additional degrees added to each box's extraTiltDegrees, used
-   *                        for per-section compensation (lower sections need more tilt)
-   */
-  public static void addTiltedBoxesToBufferDualColor(List<Box> boxes, BufferBuilder buffer,
-      float outerR, float outerG, float outerB,
-      float innerR, float innerG, float innerB,
-      float alpha, float xOffset, float yOffset, float zOffset,
-      float pivotZ, float tiltAngleDeg,
-      float centerX, float centerY, float extraTiltAdjust) {
-    float tiltSlope = (float) Math.tan(Math.toRadians(tiltAngleDeg));
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-
-      float yShift1 = -(pivotZ - z1) * tiltSlope;
-      float yShift2 = -(pivotZ - z2) * tiltSlope;
-
-      // Apply per-box extra tilt (e.g., horizontal louver slats tilted more than the visor),
-      // plus per-section compensation so each section of a multi-section signal has an
-      // appropriate viewing angle cutoff.
-      float totalExtraTilt = box.extraTiltDegrees + extraTiltAdjust;
-      if (totalExtraTilt != 0f) {
-        float extraSlope = (float) Math.tan(Math.toRadians(totalExtraTilt));
-        yShift1 += -(pivotZ - z1) * extraSlope;
-        yShift2 += -(pivotZ - z2) * extraSlope;
-      }
-
-      // For innerOnly boxes (louver slats), use inner color on all faces
-      float effOuterR = box.innerOnly ? innerR : outerR;
-      float effOuterG = box.innerOnly ? innerG : outerG;
-      float effOuterB = box.innerOnly ? innerB : outerB;
-
-      // Determine inside/outside per face based on box center vs visor center.
-      // Left/right faces always use dual coloring.
-      // Top/bottom faces only use dual coloring when the box is clearly in the
-      // top or bottom arc of the visor curve (1.5+ units from center Y). Near the
-      // center, the visor's stepped-box geometry has partial-depth gaps where
-      // inner-colored top/bottom faces would peek through the exterior.
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-      boolean leftInside = midX > cx;
-      boolean rightInside = midX < cx;
-      float tbMargin = 0.5f;
-      boolean bottomInside = midY > cy + tbMargin;
-      boolean topInside = midY < cy - tbMargin;
-
-      float lr, lg, lb, rr, rg, rb, br, bg, bb, tr, tg, tb;
-      lr = leftInside ? innerR : effOuterR; lg = leftInside ? innerG : effOuterG; lb = leftInside ? innerB : effOuterB;
-      rr = rightInside ? innerR : effOuterR; rg = rightInside ? innerG : effOuterG; rb = rightInside ? innerB : effOuterB;
-      br = bottomInside ? innerR : effOuterR; bg = bottomInside ? innerG : effOuterG; bb = bottomInside ? innerB : effOuterB;
-      tr = topInside ? innerR : effOuterR; tg = topInside ? innerG : effOuterG; tb = topInside ? innerB : effOuterB;
-
-      // Front face (z2) — outer color (visible rim)
-      buffer.pos(x1, y1 + yShift2, z2).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift2, z2).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift2, z2).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-
-      // Back face (z1) — outer color (attachment edge)
-      buffer.pos(x2, y1 + yShift1, z1).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift1, z1).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(effOuterR, effOuterG, effOuterB, alpha).endVertex();
-
-      // Left face (x1)
-      buffer.pos(x1, y1 + yShift1, z1).color(lr, lg, lb, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift2, z2).color(lr, lg, lb, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift2, z2).color(lr, lg, lb, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(lr, lg, lb, alpha).endVertex();
-
-      // Right face (x2)
-      buffer.pos(x2, y1 + yShift2, z2).color(rr, rg, rb, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift1, z1).color(rr, rg, rb, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(rr, rg, rb, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(rr, rg, rb, alpha).endVertex();
-
-      // Top face (y2)
-      buffer.pos(x1, y2 + yShift2, z2).color(tr, tg, tb, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift2, z2).color(tr, tg, tb, alpha).endVertex();
-      buffer.pos(x2, y2 + yShift1, z1).color(tr, tg, tb, alpha).endVertex();
-      buffer.pos(x1, y2 + yShift1, z1).color(tr, tg, tb, alpha).endVertex();
-
-      // Bottom face (y1)
-      buffer.pos(x1, y1 + yShift1, z1).color(br, bg, bb, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift1, z1).color(br, bg, bb, alpha).endVertex();
-      buffer.pos(x2, y1 + yShift2, z2).color(br, bg, bb, alpha).endVertex();
-      buffer.pos(x1, y1 + yShift2, z2).color(br, bg, bb, alpha).endVertex();
-    }
-  }
-
-  /**
-   * Adds cuboid vertices with dual coloring based on face orientation relative to visor center.
-   */
-  private static void addCuboidVerticesDualColor(BufferBuilder buffer,
-      double x1, double y1, double z1, double x2, double y2, double z2,
-      float outerR, float outerG, float outerB,
-      float innerR, float innerG, float innerB, float alpha,
-      float midX, float midY, float centerX, float centerY) {
-    boolean leftInside = midX > centerX;
-    boolean rightInside = midX < centerX;
-    boolean bottomInside = midY > centerY;
-    boolean topInside = midY < centerY;
-
-    float lr, lg, lb, rr, rg, rb, br, bg, bb, tr, tg, tb;
-    lr = leftInside ? innerR : outerR; lg = leftInside ? innerG : outerG; lb = leftInside ? innerB : outerB;
-    rr = rightInside ? innerR : outerR; rg = rightInside ? innerG : outerG; rb = rightInside ? innerB : outerB;
-    br = bottomInside ? innerR : outerR; bg = bottomInside ? innerG : outerG; bb = bottomInside ? innerB : outerB;
-    tr = topInside ? innerR : outerR; tg = topInside ? innerG : outerG; tb = topInside ? innerB : outerB;
-
-    // Front — outer
-    buffer.pos(x1, y1, z2).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x2, y1, z2).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x1, y2, z2).color(outerR, outerG, outerB, alpha).endVertex();
-
-    // Back — outer
-    buffer.pos(x2, y1, z1).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x1, y1, z1).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(outerR, outerG, outerB, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(outerR, outerG, outerB, alpha).endVertex();
-
-    // Left
-    buffer.pos(x1, y1, z1).color(lr, lg, lb, alpha).endVertex();
-    buffer.pos(x1, y1, z2).color(lr, lg, lb, alpha).endVertex();
-    buffer.pos(x1, y2, z2).color(lr, lg, lb, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(lr, lg, lb, alpha).endVertex();
-
-    // Right
-    buffer.pos(x2, y1, z2).color(rr, rg, rb, alpha).endVertex();
-    buffer.pos(x2, y1, z1).color(rr, rg, rb, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(rr, rg, rb, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(rr, rg, rb, alpha).endVertex();
-
-    // Top
-    buffer.pos(x1, y2, z2).color(tr, tg, tb, alpha).endVertex();
-    buffer.pos(x2, y2, z2).color(tr, tg, tb, alpha).endVertex();
-    buffer.pos(x2, y2, z1).color(tr, tg, tb, alpha).endVertex();
-    buffer.pos(x1, y2, z1).color(tr, tg, tb, alpha).endVertex();
-
-    // Bottom
-    buffer.pos(x1, y1, z1).color(br, bg, bb, alpha).endVertex();
-    buffer.pos(x2, y1, z1).color(br, bg, bb, alpha).endVertex();
-    buffer.pos(x2, y1, z2).color(br, bg, bb, alpha).endVertex();
-    buffer.pos(x1, y1, z2).color(br, bg, bb, alpha).endVertex();
-  }
-
-  /**
-   * Emits ONLY the inner-colored faces of each box (the side faces that face the visor center,
-   * plus all faces of {@code innerOnly} boxes). Used to overlay lit visor interiors at fullbright
-   * over the world-lightmap pass that drew them dim. Vertex positions and per-face inside/outside
-   * decisions exactly match {@link #addBoxesToBufferDualColor} so the second pass overdraws the
-   * first cleanly with depth function GL_LEQUAL.
-   */
-  public static void addBoxesInnerFacesToBuffer(List<Box> boxes, BufferBuilder buffer,
-      float innerR, float innerG, float innerB,
-      float alpha, float xOffset, float yOffset, float zOffset,
-      float centerX, float centerY) {
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-
-      if (box.innerOnly) {
-        // Front
-        buffer.pos(x1, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        // Back
-        buffer.pos(x2, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Left
-        buffer.pos(x1, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Right
-        buffer.pos(x2, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        // Top
-        buffer.pos(x1, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Bottom
-        buffer.pos(x1, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        continue;
-      }
-
-      if (midX > cx) {
-        // Left face faces the center
-        buffer.pos(x1, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midX < cx) {
-        // Right face faces the center
-        buffer.pos(x2, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midY < cy) {
-        // Top face faces the center
-        buffer.pos(x1, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2, z1).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midY > cy) {
-        // Bottom face faces the center
-        buffer.pos(x1, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1, z2).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-    }
-  }
-
-  /**
-   * Tilted variant of {@link #addBoxesInnerFacesToBuffer}. Vertex positions and inside/outside
-   * decisions (including the {@code tbMargin} top/bottom guard) match
-   * {@link #addTiltedBoxesToBufferDualColor} exactly so the fullbright overlay overdraws cleanly.
-   */
-  public static void addTiltedBoxesInnerFacesToBuffer(List<Box> boxes, BufferBuilder buffer,
-      float innerR, float innerG, float innerB,
-      float alpha, float xOffset, float yOffset, float zOffset,
-      float pivotZ, float tiltAngleDeg,
-      float centerX, float centerY, float extraTiltAdjust) {
-    float tiltSlope = (float) Math.tan(Math.toRadians(tiltAngleDeg));
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-
-      float yShift1 = -(pivotZ - z1) * tiltSlope;
-      float yShift2 = -(pivotZ - z2) * tiltSlope;
-      float totalExtraTilt = box.extraTiltDegrees + extraTiltAdjust;
-      if (totalExtraTilt != 0f) {
-        float extraSlope = (float) Math.tan(Math.toRadians(totalExtraTilt));
-        yShift1 += -(pivotZ - z1) * extraSlope;
-        yShift2 += -(pivotZ - z2) * extraSlope;
-      }
-
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-      float tbMargin = 0.5f;
-
-      if (box.innerOnly) {
-        // Front (z2)
-        buffer.pos(x1, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        // Back (z1)
-        buffer.pos(x2, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Left (x1)
-        buffer.pos(x1, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Right (x2)
-        buffer.pos(x2, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        // Top (y2)
-        buffer.pos(x1, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        // Bottom (y1)
-        buffer.pos(x1, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        continue;
-      }
-
-      if (midX > cx) {
-        buffer.pos(x1, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midX < cx) {
-        buffer.pos(x2, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midY < cy - tbMargin) {
-        buffer.pos(x1, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y2 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-      if (midY > cy + tbMargin) {
-        buffer.pos(x1, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift1, z1).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x2, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-        buffer.pos(x1, y1 + yShift2, z2).color(innerR, innerG, innerB, alpha).endVertex();
-      }
-    }
-  }
-
   // ============================================================================================
-  // Shader-compatible variants: emit DefaultVertexFormats.BLOCK vertices
+  // Shader compatible: these emit DefaultVertexFormats.BLOCK vertices
   // (POSITION + COLOR + TEX + LMAP) so OptiFine shader gbuffers programs receive a known
   // vertex layout. Caller must:
   //   1. begin() the buffer with DefaultVertexFormats.BLOCK
@@ -591,44 +89,51 @@ public class RenderHelper {
     for (Box box : boxes) {
       float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
       float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      addCuboidVerticesToBufferLit(buffer, x1, y1, z1, x2, y2, z2,
-          red, green, blue, alpha, skyLight, blockLight);
+      addBoxLit(buffer, x1, y1, z1, x2, y2, z2, red, green, blue, alpha, skyLight, blockLight);
     }
   }
 
-  private static void addCuboidVerticesToBufferLit(BufferBuilder buffer,
-      double x1, double y1, double z1, double x2, double y2, double z2,
-      float r, float g, float b, float a, int sky, int block) {
-    // Front
-    litVertex(buffer, x1, y1, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y1, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y2, z2, r, g, b, a, sky, block);
-    // Back
-    litVertex(buffer, x2, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y2, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z1, r, g, b, a, sky, block);
-    // Left
-    litVertex(buffer, x1, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y1, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y2, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y2, z1, r, g, b, a, sky, block);
-    // Right
-    litVertex(buffer, x2, y1, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z2, r, g, b, a, sky, block);
-    // Top
-    litVertex(buffer, x1, y2, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y2, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y2, z1, r, g, b, a, sky, block);
-    // Bottom
-    litVertex(buffer, x1, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y1, z1, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y1, z2, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y1, z2, r, g, b, a, sky, block);
+  /**
+   * Adds one box's six faces, all in one colour, for a caller that has no {@link Box} list: the
+   * faces {@link #addBoxesToBufferLit} adds, unshaded.
+   */
+  public static void addBoxLit(BufferBuilder buffer, float x1, float y1, float z1, float x2,
+      float y2, float z2, float r, float g, float b, float a, int sky, int block) {
+    zFace(buffer, x1, x2, y1, y2, z2, 0f, r, g, b, a, sky, block);
+    zFace(buffer, x2, x1, y1, y2, z1, 0f, r, g, b, a, sky, block);
+    xFace(buffer, x1, y1, y2, z1, 0f, z2, 0f, r, g, b, a, sky, block);
+    xFace(buffer, x2, y1, y2, z2, 0f, z1, 0f, r, g, b, a, sky, block);
+    yFace(buffer, x1, x2, y2, z2, 0f, z1, 0f, r, g, b, a, sky, block);
+    yFace(buffer, x1, x2, y1, z1, 0f, z2, 0f, r, g, b, a, sky, block);
+  }
+
+  /** A front or back face, from {@code xa} to {@code xb} as seen by whoever it faces. */
+  private static void zFace(BufferBuilder buffer, float xa, float xb, float y1, float y2, float z,
+      float shift, float r, float g, float b, float a, int sky, int block) {
+    litVertex(buffer, xa, y1 + shift, z, r, g, b, a, sky, block);
+    litVertex(buffer, xb, y1 + shift, z, r, g, b, a, sky, block);
+    litVertex(buffer, xb, y2 + shift, z, r, g, b, a, sky, block);
+    litVertex(buffer, xa, y2 + shift, z, r, g, b, a, sky, block);
+  }
+
+  /** A left or right face, from {@code za} to {@code zb}, each end with its own vertical shift. */
+  private static void xFace(BufferBuilder buffer, float x, float y1, float y2, float za,
+      float shiftA, float zb, float shiftB, float r, float g, float b, float a, int sky,
+      int block) {
+    litVertex(buffer, x, y1 + shiftA, za, r, g, b, a, sky, block);
+    litVertex(buffer, x, y1 + shiftB, zb, r, g, b, a, sky, block);
+    litVertex(buffer, x, y2 + shiftB, zb, r, g, b, a, sky, block);
+    litVertex(buffer, x, y2 + shiftA, za, r, g, b, a, sky, block);
+  }
+
+  /** A top or bottom face, from {@code za} to {@code zb}, each end with its own vertical shift. */
+  private static void yFace(BufferBuilder buffer, float x1, float x2, float y, float za,
+      float shiftA, float zb, float shiftB, float r, float g, float b, float a, int sky,
+      int block) {
+    litVertex(buffer, x1, y + shiftA, za, r, g, b, a, sky, block);
+    litVertex(buffer, x2, y + shiftA, za, r, g, b, a, sky, block);
+    litVertex(buffer, x2, y + shiftB, zb, r, g, b, a, sky, block);
+    litVertex(buffer, x1, y + shiftB, zb, r, g, b, a, sky, block);
   }
 
   private static void litVertex(BufferBuilder buffer, double x, double y, double z,
@@ -636,67 +141,34 @@ public class RenderHelper {
     buffer.pos(x, y, z).color(r, g, b, a).tex(WHITE_UV, WHITE_UV).lightmap(sky, block).endVertex();
   }
 
+  /**
+   * Adds boxes with dual colouring: outside faces use the outer colour, inside faces (those facing
+   * toward the visor centre) use the inner colour. Front/back faces (Z axis) use the outer colour,
+   * since they are the visible rim and attachment edges. An {@code innerOnly} box (a louver slat)
+   * is the inner colour all over.
+   *
+   * @param centerX X coordinate of the visor center (used to determine inside vs outside)
+   * @param centerY Y coordinate of the visor center (used to determine inside vs outside)
+   */
   public static void addBoxesToBufferDualColorLit(List<Box> boxes, BufferBuilder buffer,
       float outerR, float outerG, float outerB,
       float innerR, float innerG, float innerB,
       float alpha, float xOffset, float yOffset, float zOffset,
       float centerX, float centerY,
       int skyLight, int blockLight) {
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-
-      float effOuterR = box.innerOnly ? innerR : outerR;
-      float effOuterG = box.innerOnly ? innerG : outerG;
-      float effOuterB = box.innerOnly ? innerB : outerB;
-
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-      boolean leftInside = midX > cx;
-      boolean rightInside = midX < cx;
-      boolean bottomInside = midY > cy;
-      boolean topInside = midY < cy;
-
-      float lr = leftInside ? innerR : effOuterR, lg = leftInside ? innerG : effOuterG, lb = leftInside ? innerB : effOuterB;
-      float rr = rightInside ? innerR : effOuterR, rg = rightInside ? innerG : effOuterG, rb = rightInside ? innerB : effOuterB;
-      float br = bottomInside ? innerR : effOuterR, bg = bottomInside ? innerG : effOuterG, bb = bottomInside ? innerB : effOuterB;
-      float tr = topInside ? innerR : effOuterR, tg = topInside ? innerG : effOuterG, tb = topInside ? innerB : effOuterB;
-
-      // Front (z2) — outer
-      litVertex(buffer, x1, y1, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      // Back (z1) — outer
-      litVertex(buffer, x2, y1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      // Left (x1)
-      litVertex(buffer, x1, y1, z1, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1, z2, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2, z2, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2, z1, lr, lg, lb, alpha, skyLight, blockLight);
-      // Right (x2)
-      litVertex(buffer, x2, y1, z2, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1, z1, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z1, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z2, rr, rg, rb, alpha, skyLight, blockLight);
-      // Top (y2)
-      litVertex(buffer, x1, y2, z2, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z2, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2, z1, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2, z1, tr, tg, tb, alpha, skyLight, blockLight);
-      // Bottom (y1)
-      litVertex(buffer, x1, y1, z1, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1, z1, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1, z2, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1, z2, br, bg, bb, alpha, skyLight, blockLight);
-    }
+    addVisorBoxes(boxes, buffer, false, outerR, outerG, outerB, innerR, innerG, innerB, alpha,
+        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight);
   }
 
+  /**
+   * As {@link #addBoxesToBufferDualColorLit}, with a downward tilt: vertices are shifted downward
+   * in proportion to their distance from the pivot Z (where the visor meets the body).
+   *
+   * @param pivotZ          the Z coordinate where the visor attaches to the body (no shift here)
+   * @param tiltAngleDeg    downward tilt in degrees (positive = front edge tilts down)
+   * @param extraTiltAdjust additional degrees added to each box's extraTiltDegrees, used
+   *                        for per-section compensation (lower sections need more tilt)
+   */
   public static void addTiltedBoxesToBufferDualColorLit(List<Box> boxes, BufferBuilder buffer,
       float outerR, float outerG, float outerB,
       float innerR, float innerG, float innerB,
@@ -704,219 +176,114 @@ public class RenderHelper {
       float pivotZ, float tiltAngleDeg,
       float centerX, float centerY, float extraTiltAdjust,
       int skyLight, int blockLight) {
-    float tiltSlope = (float) Math.tan(Math.toRadians(tiltAngleDeg));
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-
-      float yShift1 = -(pivotZ - z1) * tiltSlope;
-      float yShift2 = -(pivotZ - z2) * tiltSlope;
-
-      float totalExtraTilt = box.extraTiltDegrees + extraTiltAdjust;
-      if (totalExtraTilt != 0f) {
-        float extraSlope = (float) Math.tan(Math.toRadians(totalExtraTilt));
-        yShift1 += -(pivotZ - z1) * extraSlope;
-        yShift2 += -(pivotZ - z2) * extraSlope;
-      }
-
-      float effOuterR = box.innerOnly ? innerR : outerR;
-      float effOuterG = box.innerOnly ? innerG : outerG;
-      float effOuterB = box.innerOnly ? innerB : outerB;
-
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-      boolean leftInside = midX > cx;
-      boolean rightInside = midX < cx;
-      float tbMargin = 0.5f;
-      boolean bottomInside = midY > cy + tbMargin;
-      boolean topInside = midY < cy - tbMargin;
-
-      float lr = leftInside ? innerR : effOuterR, lg = leftInside ? innerG : effOuterG, lb = leftInside ? innerB : effOuterB;
-      float rr = rightInside ? innerR : effOuterR, rg = rightInside ? innerG : effOuterG, rb = rightInside ? innerB : effOuterB;
-      float br = bottomInside ? innerR : effOuterR, bg = bottomInside ? innerG : effOuterG, bb = bottomInside ? innerB : effOuterB;
-      float tr = topInside ? innerR : effOuterR, tg = topInside ? innerG : effOuterG, tb = topInside ? innerB : effOuterB;
-
-      // Front (z2) — outer
-      litVertex(buffer, x1, y1 + yShift2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1 + yShift2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2 + yShift2, z2, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      // Back (z1) — outer
-      litVertex(buffer, x2, y1 + yShift1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1 + yShift1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2 + yShift1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift1, z1, effOuterR, effOuterG, effOuterB, alpha, skyLight, blockLight);
-      // Left (x1)
-      litVertex(buffer, x1, y1 + yShift1, z1, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1 + yShift2, z2, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2 + yShift2, z2, lr, lg, lb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2 + yShift1, z1, lr, lg, lb, alpha, skyLight, blockLight);
-      // Right (x2)
-      litVertex(buffer, x2, y1 + yShift2, z2, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1 + yShift1, z1, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift1, z1, rr, rg, rb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift2, z2, rr, rg, rb, alpha, skyLight, blockLight);
-      // Top (y2)
-      litVertex(buffer, x1, y2 + yShift2, z2, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift2, z2, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y2 + yShift1, z1, tr, tg, tb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y2 + yShift1, z1, tr, tg, tb, alpha, skyLight, blockLight);
-      // Bottom (y1)
-      litVertex(buffer, x1, y1 + yShift1, z1, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1 + yShift1, z1, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x2, y1 + yShift2, z2, br, bg, bb, alpha, skyLight, blockLight);
-      litVertex(buffer, x1, y1 + yShift2, z2, br, bg, bb, alpha, skyLight, blockLight);
-    }
+    addVisorBoxes(boxes, buffer, false, outerR, outerG, outerB, innerR, innerG, innerB, alpha,
+        xOffset, yOffset, zOffset, true, pivotZ, tiltAngleDeg, centerX, centerY, extraTiltAdjust,
+        skyLight, blockLight);
   }
 
+  /**
+   * Emits ONLY the inner-colored faces of each box (the side faces that face the visor center,
+   * plus all faces of {@code innerOnly} boxes). Used to overlay lit visor interiors at fullbright
+   * over the world-lightmap pass that drew them dim. The faces are the very ones
+   * {@link #addBoxesToBufferDualColorLit} adds, so the second pass overdraws the first cleanly
+   * with depth function GL_LEQUAL.
+   */
   public static void addBoxesInnerFacesToBufferLit(List<Box> boxes, BufferBuilder buffer,
       float innerR, float innerG, float innerB,
       float alpha, float xOffset, float yOffset, float zOffset,
       float centerX, float centerY,
       int skyLight, int blockLight) {
-    for (Box box : boxes) {
-      float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
-      float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
-      float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
-      float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-
-      if (box.innerOnly) {
-        // All faces inner-colored
-        litVertex(buffer, x1, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        continue;
-      }
-
-      if (midX > cx) {
-        litVertex(buffer, x1, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-      }
-      if (midX < cx) {
-        litVertex(buffer, x2, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-      }
-      if (midY < cy) {
-        litVertex(buffer, x1, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-      }
-      if (midY > cy) {
-        litVertex(buffer, x1, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-      }
-    }
+    addVisorBoxes(boxes, buffer, true, innerR, innerG, innerB, innerR, innerG, innerB, alpha,
+        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight);
   }
 
+  /**
+   * Tilted variant of {@link #addBoxesInnerFacesToBufferLit}: the inner faces
+   * {@link #addTiltedBoxesToBufferDualColorLit} adds.
+   */
   public static void addTiltedBoxesInnerFacesToBufferLit(List<Box> boxes, BufferBuilder buffer,
       float innerR, float innerG, float innerB,
       float alpha, float xOffset, float yOffset, float zOffset,
       float pivotZ, float tiltAngleDeg,
       float centerX, float centerY, float extraTiltAdjust,
       int skyLight, int blockLight) {
-    float tiltSlope = (float) Math.tan(Math.toRadians(tiltAngleDeg));
+    addVisorBoxes(boxes, buffer, true, innerR, innerG, innerB, innerR, innerG, innerB, alpha,
+        xOffset, yOffset, zOffset, true, pivotZ, tiltAngleDeg, centerX, centerY, extraTiltAdjust,
+        skyLight, blockLight);
+  }
+
+  /** How far off the visor's centre line a tilted box is before its top or bottom faces inward. */
+  private static final float TILTED_MARGIN = 0.5f;
+
+  /**
+   * The four visor methods' one body, so that the inner-face pass always lands exactly on the
+   * full one.
+   *
+   * @param innerFacesOnly whether to leave out every face that is not inner coloured
+   * @param tilted         whether to tilt; without it the boxes' own extra tilt is ignored too
+   */
+  private static void addVisorBoxes(List<Box> boxes, BufferBuilder buffer, boolean innerFacesOnly,
+      float outerR, float outerG, float outerB,
+      float innerR, float innerG, float innerB,
+      float alpha, float xOffset, float yOffset, float zOffset,
+      boolean tilted, float pivotZ, float tiltAngleDeg,
+      float centerX, float centerY, float extraTiltAdjust,
+      int sky, int block) {
+    float tiltSlope = tilted ? (float) Math.tan(Math.toRadians(tiltAngleDeg)) : 0f;
+    // Tilted, the top/bottom faces are only inner coloured when the box is clearly in the top or
+    // bottom arc of the visor curve. Near the center, the visor's stepped-box geometry has
+    // partial-depth gaps where inner-colored top/bottom faces would peek through the exterior.
+    float margin = tilted ? TILTED_MARGIN : 0f;
+    float cx = centerX + xOffset;
+    float cy = centerY + yOffset;
     for (Box box : boxes) {
       float x1 = box.from[0] + xOffset, y1 = box.from[1] + yOffset, z1 = box.from[2] + zOffset;
       float x2 = box.to[0] + xOffset, y2 = box.to[1] + yOffset, z2 = box.to[2] + zOffset;
       float midX = (box.from[0] + box.to[0]) / 2f + xOffset;
       float midY = (box.from[1] + box.to[1]) / 2f + yOffset;
 
-      float yShift1 = -(pivotZ - z1) * tiltSlope;
-      float yShift2 = -(pivotZ - z2) * tiltSlope;
-      float totalExtraTilt = box.extraTiltDegrees + extraTiltAdjust;
-      if (totalExtraTilt != 0f) {
-        float extraSlope = (float) Math.tan(Math.toRadians(totalExtraTilt));
-        yShift1 += -(pivotZ - z1) * extraSlope;
-        yShift2 += -(pivotZ - z2) * extraSlope;
+      // Y shift per z, by the distance from the pivot
+      float shift1 = 0f;
+      float shift2 = 0f;
+      if (tilted) {
+        shift1 = -(pivotZ - z1) * tiltSlope;
+        shift2 = -(pivotZ - z2) * tiltSlope;
+        // Per-box extra tilt (e.g. horizontal louver slats tilted more than the visor), plus the
+        // caller's, so each section of a multi-section signal has its own viewing cutoff.
+        float extraTilt = box.extraTiltDegrees + extraTiltAdjust;
+        if (extraTilt != 0f) {
+          float extraSlope = (float) Math.tan(Math.toRadians(extraTilt));
+          shift1 += -(pivotZ - z1) * extraSlope;
+          shift2 += -(pivotZ - z2) * extraSlope;
+        }
       }
 
-      float cx = centerX + xOffset;
-      float cy = centerY + yOffset;
-      float tbMargin = 0.5f;
+      boolean all = box.innerOnly;
+      boolean left = all || midX > cx;
+      boolean right = all || midX < cx;
+      boolean top = all || midY < cy - margin;
+      boolean bottom = all || midY > cy + margin;
 
-      if (box.innerOnly) {
-        litVertex(buffer, x1, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        continue;
+      if (all || !innerFacesOnly) {
+        float r = all ? innerR : outerR, g = all ? innerG : outerG, b = all ? innerB : outerB;
+        zFace(buffer, x1, x2, y1, y2, z2, shift2, r, g, b, alpha, sky, block);
+        zFace(buffer, x2, x1, y1, y2, z1, shift1, r, g, b, alpha, sky, block);
       }
-
-      if (midX > cx) {
-        litVertex(buffer, x1, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
+      if (left || !innerFacesOnly) {
+        xFace(buffer, x1, y1, y2, z1, shift1, z2, shift2, left ? innerR : outerR,
+            left ? innerG : outerG, left ? innerB : outerB, alpha, sky, block);
       }
-      if (midX < cx) {
-        litVertex(buffer, x2, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
+      if (right || !innerFacesOnly) {
+        xFace(buffer, x2, y1, y2, z2, shift2, z1, shift1, right ? innerR : outerR,
+            right ? innerG : outerG, right ? innerB : outerB, alpha, sky, block);
       }
-      if (midY < cy - tbMargin) {
-        litVertex(buffer, x1, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y2 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
+      if (top || !innerFacesOnly) {
+        yFace(buffer, x1, x2, y2, z2, shift2, z1, shift1, top ? innerR : outerR,
+            top ? innerG : outerG, top ? innerB : outerB, alpha, sky, block);
       }
-      if (midY > cy + tbMargin) {
-        litVertex(buffer, x1, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift1, z1, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x2, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
-        litVertex(buffer, x1, y1 + yShift2, z2, innerR, innerG, innerB, alpha, skyLight, blockLight);
+      if (bottom || !innerFacesOnly) {
+        yFace(buffer, x1, x2, y1, z1, shift1, z2, shift2, bottom ? innerR : outerR,
+            bottom ? innerG : outerG, bottom ? innerB : outerB, alpha, sky, block);
       }
     }
   }

@@ -19,9 +19,9 @@ import net.minecraft.world.World;
  * Throwing {@link IndexOutOfBoundsException} from {@code fromBytes} is the correct failure
  * mode — netty/FML treats the packet as malformed and disconnects the sender.</p>
  *
- * <p>Validation helpers ({@link #canPlayerReach}, {@link #mayEdit}, {@link #isOperatorOrCreative}) implement the
- * standard server-side checks every client-to-server block-targeting packet handler must run
- * before mutating world state. See the security review in
+ * <p>Validation helpers ({@link #canPlayerReach}, {@link #isPlayerWithin}, {@link #mayEdit},
+ * {@link #isOperatorOrCreative}) implement the standard server-side checks every client-to-server
+ * block-targeting packet handler must run before mutating world state. See the security review in
  * {@code assets/docs/agent_progress/PERFORMANCE_IMPROVEMENT_PLAN.md} (§16).</p>
  *
  * @author Mica Technologies
@@ -88,9 +88,32 @@ public final class CsmPacketUtils {
    * @param maxBytes the limit the reader uses, in bytes
    */
   public static void writeBoundedString(ByteBuf buf, @Nullable String value, int maxBytes) {
-    byte[] bytes = truncateUtf8(value, maxBytes).getBytes(StandardCharsets.UTF_8);
+    writeBytes(buf, truncateUtf8(value, maxBytes).getBytes(StandardCharsets.UTF_8));
+  }
+
+  /**
+   * Writes bytes the way {@link #readBoundedBytes} reads them: an int count, then the bytes. The
+   * caller keeps them within the reader's limit; over it, the other end drops the connection.
+   *
+   * @param buf   the buffer to write to
+   * @param bytes the bytes
+   */
+  public static void writeBytes(ByteBuf buf, byte[] bytes) {
     buf.writeInt(bytes.length);
     buf.writeBytes(bytes);
+  }
+
+  /**
+   * The constant a packet's ordinal stands for.
+   *
+   * @param values  the enum's {@code values()}
+   * @param ordinal the ordinal as received
+   *
+   * @return the constant, or {@code null} if there is none of that ordinal
+   */
+  @Nullable
+  public static <E extends Enum<E>> E enumAt(E[] values, int ordinal) {
+    return ordinal >= 0 && ordinal < values.length ? values[ordinal] : null;
   }
 
   /**
@@ -177,6 +200,21 @@ public final class CsmPacketUtils {
     }
     return player.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
         <= MAX_REACH_DISTANCE_SQ;
+  }
+
+  /**
+   * Checks whether the player is within a distance of their own of a block whose chunk is loaded,
+   * for a machine that has to be stood at. The distance is to the block's lowest corner, as
+   * {@code Entity.getDistanceSq(BlockPos)} has it, not to its middle.
+   *
+   * @param player the sending player
+   * @param pos    the targeted block position
+   * @param blocks the greatest distance, in blocks
+   *
+   * @return true if the player is that near
+   */
+  public static boolean isPlayerWithin(EntityPlayerMP player, BlockPos pos, double blocks) {
+    return player.world.isBlockLoaded(pos) && player.getDistanceSq(pos) <= blocks * blocks;
   }
 
   /**

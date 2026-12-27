@@ -4,9 +4,8 @@ import net.minecraft.util.IStringSerializable;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Enum representing sixteen compass directions for use as a block state property. Each direction
- * carries an index, a serializable name, and a Y-axis rotation angle. Used by
- * {@link AbstractBlockRotatableHZSixteen} to support fine-grained horizontal rotation of blocks.
+ * Enum representing sixteen compass directions. Each direction carries an index, a serializable
+ * name, and a Y-axis rotation angle. Used for the way a tilted signal head faces.
  *
  * @author Mica Technologies
  */

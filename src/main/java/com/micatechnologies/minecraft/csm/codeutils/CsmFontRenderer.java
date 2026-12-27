@@ -455,33 +455,7 @@ public final class CsmFontRenderer {
    * @param y    top edge
    */
   public void addString(BufferBuilder buf, String text, int x, int y) {
-    if (text == null || text.isEmpty()) return;
-
-    float curX = x;
-    for (int i = 0; i < text.length(); i++) {
-      int c = glyph(text.charAt(i));
-      if (c < 0) {
-        curX += advance(c);
-        continue;
-      }
-
-      int col = c % 16;
-      int row = c / 16;
-
-      float u1 = (float) (col * cellW + 1) / atlasW;
-      float v1 = (float) (row * cellH + 1) / atlasH;
-      float u2 = u1 + atlasCharWidths[c] / atlasW;
-      float v2 = (float) ((row + 1) * cellH) / atlasH;
-
-      float dw = displayWidths[c];
-
-      buf.pos(curX, y, 0).tex(u1, v1).endVertex();
-      buf.pos(curX + dw, y, 0).tex(u2, v1).endVertex();
-      buf.pos(curX + dw, y + FONT_HEIGHT, 0).tex(u2, v2).endVertex();
-      buf.pos(curX, y + FONT_HEIGHT, 0).tex(u1, v2).endVertex();
-
-      curX += dw;
-    }
+    addGlyphs(buf, text, x, y, 0f, 0f, 1f, false, 0);
   }
 
   /**
@@ -503,11 +477,13 @@ public final class CsmFontRenderer {
    */
   public void addString(BufferBuilder buf, String text, int x, int y, float ox, float oy,
       float scale, int rgb) {
+    addGlyphs(buf, text, x, y, ox, oy, scale, true, rgb);
+  }
+
+  private void addGlyphs(BufferBuilder buf, String text, int x, int y, float ox, float oy,
+      float scale, boolean coloured, int rgb) {
     if (text == null || text.isEmpty()) return;
 
-    int r = (rgb >> 16) & 0xFF;
-    int g = (rgb >> 8) & 0xFF;
-    int b = rgb & 0xFF;
     float top = oy + y * scale;
     float bottom = oy + (y + FONT_HEIGHT) * scale;
     float curX = x;
@@ -530,12 +506,21 @@ public final class CsmFontRenderer {
       float left = ox + curX * scale;
       float right = ox + (curX + dw) * scale;
 
-      buf.pos(left, top, 0).tex(u1, v1).color(r, g, b, 255).endVertex();
-      buf.pos(right, top, 0).tex(u2, v1).color(r, g, b, 255).endVertex();
-      buf.pos(right, bottom, 0).tex(u2, v2).color(r, g, b, 255).endVertex();
-      buf.pos(left, bottom, 0).tex(u1, v2).color(r, g, b, 255).endVertex();
+      vertex(buf, left, top, u1, v1, coloured, rgb);
+      vertex(buf, right, top, u2, v1, coloured, rgb);
+      vertex(buf, right, bottom, u2, v2, coloured, rgb);
+      vertex(buf, left, bottom, u1, v2, coloured, rgb);
 
       curX += dw;
     }
+  }
+
+  private static void vertex(BufferBuilder buf, float x, float y, float u, float v,
+      boolean coloured, int rgb) {
+    buf.pos(x, y, 0).tex(u, v);
+    if (coloured) {
+      buf.color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255);
+    }
+    buf.endVertex();
   }
 }

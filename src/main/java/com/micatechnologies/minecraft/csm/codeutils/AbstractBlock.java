@@ -38,6 +38,12 @@ import org.jetbrains.annotations.NotNull;
 @MethodsReturnNonnullByDefault
 public abstract class AbstractBlock extends Block implements IHasModel, ICsmBlock {
 
+  private static final CsmPending<String> NAME = new CsmPending<>();
+
+  /** The name given to the constructor; {@code null} for a class that names itself. */
+  @Nullable
+  private final String givenName;
+
   /**
    * Constructs an {@link AbstractBlock} instance.
    *
@@ -46,12 +52,24 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
    * @since 1.0
    */
   public AbstractBlock(Material material) {
-    super(material);
-    setTranslationKey(getBlockRegistryName());
-    setRegistryName(CsmConstants.MOD_NAMESPACE, getBlockRegistryName());
-    CsmRegistry.registerBlock(this);
-    CsmRegistry.registerItem(
-        createItemBlock().setRegistryName(Objects.requireNonNull(this.getRegistryName())));
+    this(null, material);
+  }
+
+  /**
+   * Constructs an {@link AbstractBlock} instance whose class is used for more than one block.
+   *
+   * @param registryName The registry name, or {@code null} if the class overrides
+   *                     {@link #getBlockRegistryName()}.
+   * @param material     The material of the block.
+   *
+   * @since 2026.12
+   */
+  public AbstractBlock(@Nullable String registryName, Material material) {
+    super(NAME.stash(registryName, material));
+    this.givenName = registryName;
+    NAME.clear();
+    nameBlock();
+    registerBlock();
   }
 
   /**
@@ -76,18 +94,73 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
       float resistance,
       float lightLevel,
       int lightOpacity) {
-    super(material);
-    setTranslationKey(getBlockRegistryName());
-    setRegistryName(CsmConstants.MOD_NAMESPACE, getBlockRegistryName());
+    this(null, material, soundType, harvestToolClass, harvestLevel, hardness, resistance,
+        lightLevel, lightOpacity);
+  }
+
+  /**
+   * Constructs an {@link AbstractBlock} instance whose class is used for more than one block.
+   *
+   * @param registryName     The registry name, or {@code null} if the class overrides
+   *                         {@link #getBlockRegistryName()}.
+   * @param material         The material of the block.
+   * @param soundType        The sound type of the block.
+   * @param harvestToolClass The harvest tool class of the block.
+   * @param harvestLevel     The harvest level of the block.
+   * @param hardness         The block's hardness.
+   * @param resistance       The block's resistance to explosions.
+   * @param lightLevel       The block's light level.
+   * @param lightOpacity     The block's light opacity.
+   *
+   * @since 2026.12
+   */
+  public AbstractBlock(@Nullable String registryName,
+      Material material,
+      SoundType soundType,
+      String harvestToolClass,
+      int harvestLevel,
+      float hardness,
+      float resistance,
+      float lightLevel,
+      int lightOpacity) {
+    super(NAME.stash(registryName, material));
+    this.givenName = registryName;
+    NAME.clear();
+    nameBlock();
     setSoundType(soundType);
     setHarvestLevel(harvestToolClass, harvestLevel);
     setHardness(hardness);
     setResistance(resistance);
     setLightLevel(lightLevel);
     setLightOpacity(lightOpacity);
+    registerBlock();
+  }
+
+  private void nameBlock() {
+    setTranslationKey(getBlockRegistryName());
+    setRegistryName(CsmConstants.MOD_NAMESPACE, getBlockRegistryName());
+  }
+
+  private void registerBlock() {
     CsmRegistry.registerBlock(this);
     CsmRegistry.registerItem(
         createItemBlock().setRegistryName(Objects.requireNonNull(this.getRegistryName())));
+  }
+
+  /**
+   * The name given to the constructor. It answers from inside {@code Block}'s constructor on, so
+   * {@code createBlockState()} may use it. A class that is only ever one block overrides this
+   * with its name instead.
+   */
+  @Override
+  public String getBlockRegistryName() {
+    String name = NAME.resolve(givenName);
+    if (name == null) {
+      throw new IllegalStateException(getClass().getName()
+          + " needs a registry name: pass one to the constructor or override"
+          + " getBlockRegistryName()");
+    }
+    return name;
   }
 
   /**
@@ -180,6 +253,41 @@ public abstract class AbstractBlock extends Block implements IHasModel, ICsmBloc
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
     AxisAlignedBB blockBoundingBox = getBlockBoundingBox(state, source, pos);
     return blockBoundingBox == null ? SQUARE_BOUNDING_BOX : blockBoundingBox;
+  }
+
+  /**
+   * Whether {@link #getBlockBoundingBox} reads properties that only the actual state has. The box
+   * is asked for on every collision, ray trace and path check, so a block whose actual state looks
+   * at its neighbours and whose box does not use it returns {@code false}.
+   *
+   * @return {@code true} to work the actual state out before asking for the box
+   */
+  protected boolean boundingBoxNeedsActualState() {
+    return true;
+  }
+
+  /**
+   * The state to work a rotated box out from. Vanilla also asks a block that has just been replaced
+   * (its path listener wants the old state's collision box after the swap), when the world here
+   * already holds another block: reading that block's state would read our properties off a state
+   * that has none of them, so this falls back to the state the block was given.
+   */
+  final IBlockState getStateForBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+    IBlockState here = source.getBlockState(pos);
+    return here.getBlock() != this ? state
+        : boundingBoxNeedsActualState() ? here.getActualState(source, pos) : here;
+  }
+
+  /**
+   * {@link #getBlockBoundingBox} turned to a facing property, or a whole cube if the state has no
+   * such property.
+   */
+  final AxisAlignedBB getBoxTurnedTo(IProperty<EnumFacing> facing, IBlockState state,
+      IBlockAccess source, BlockPos pos) {
+    IBlockState actual = getStateForBox(state, source, pos);
+    return actual.getPropertyKeys().contains(facing)
+        ? RotationUtils.rotateBoundingBoxByFacing(getBlockBoundingBox(actual, source, pos),
+        actual.getValue(facing)) : SQUARE_BOUNDING_BOX;
   }
 
   /**

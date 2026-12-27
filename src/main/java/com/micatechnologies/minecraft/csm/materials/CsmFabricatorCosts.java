@@ -842,27 +842,6 @@ public final class CsmFabricatorCosts {
         || CsmBlockDisplayNames.hasWord(registryName, "slat")) {
       return cost(FabricatorIngredient.any(MC_PLANKS, 1));
     }
-    // Flooring, by what it is made of: carpet tile is wool, vinyl tile paper and a dye,
-    // ceramic tile fired clay, hardwood planks, polished concrete Concrete Mix, and rubber
-    // the nearest vanilla thing to rubber.
-    if (CsmBlockDisplayNames.hasWord(registryName, "carpet")) {
-      return cost(FabricatorIngredient.any(MC_WOOL, 1));
-    }
-    if (CsmBlockDisplayNames.hasWord(registryName, "vinyl")) {
-      return cost(FabricatorIngredient.any(MC_PAPER, 1), FabricatorIngredient.any(MC_DYE, 1));
-    }
-    if (CsmBlockDisplayNames.hasWord(registryName, "ceramic")) {
-      return cost(FabricatorIngredient.any(MC_CLAY_BALL, 2));
-    }
-    if (CsmBlockDisplayNames.hasWord(registryName, "hardwood")) {
-      return cost(FabricatorIngredient.any(MC_PLANKS, 2));
-    }
-    if (CsmBlockDisplayNames.hasWord(registryName, "polished")) {
-      return cost(FabricatorIngredient.part(CsmParts.CONCRETE_MIX, 1));
-    }
-    if (CsmBlockDisplayNames.hasWord(registryName, "rubber")) {
-      return cost(FabricatorIngredient.any(MC_SLIME_BALL, 1));
-    }
     return cost(FabricatorIngredient.part(CsmParts.CONCRETE_MIX, 1),
         FabricatorIngredient.any(MC_CLAY_BALL, 1));
   }
