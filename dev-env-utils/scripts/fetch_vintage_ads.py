@@ -151,7 +151,7 @@ def fetch(ad_id, title):
     request = urllib.request.Request(info.get("thumburl") or info["url"], headers=UA)
     data = urllib.request.urlopen(request, timeout=120).read()
     open(img_path, "wb").write(data)
-    json.dump(meta, open(meta_path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    json.dump(meta, open(meta_path, "w", encoding="utf-8", newline="\n"), indent=1, ensure_ascii=False)
     return Image.open(io.BytesIO(data)).convert("RGB"), meta
 
 

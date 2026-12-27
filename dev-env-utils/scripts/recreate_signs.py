@@ -25,7 +25,7 @@ def col(w, d):
     return C.get((w or '').strip().lower(), d)
 
 cls = {os.path.splitext(r['file'])[0]: r['shape']
-       for r in json.load(open(os.path.join(SCRIPT_DIR, 'sign_classification.json')))['results']}
+       for r in json.load(open(os.path.join(SCRIPT_DIR, 'sign_classification.json'), encoding='utf-8'))['results']}
 cls['positively_no_smoking_sign'] = 'plaque'; cls['base_station_radio_sign'] = 'plaque'
 RSHAPE = {'diamond':'diamond','square':'square','landscape_rect':'rect','portrait_rect':'rect',
           'plaque':'plaque','strip':'plaque','octagon':'square'}
@@ -69,7 +69,7 @@ EXTRA_TEXT = {  # signs graded 'good' after earlier recreation; keep them in syn
 }
 
 def text_only():
-    tri = json.load(open(os.path.join(SCRIPT_DIR, 'sign_triage.json')))['results']
+    tri = json.load(open(os.path.join(SCRIPT_DIR, 'sign_triage.json'), encoding='utf-8'))['results']
     done = 0
     for r in tri:
         if not (r['quality'] == 'recreate' and r['type'] == 'text_only' and r['lines']): continue

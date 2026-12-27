@@ -645,7 +645,7 @@ def same_image(a, b):
 # ------------------------------------------------------------------------------------------
 def dump(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n") as fh:
+    with open(path, "w", newline="\n", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2)
         fh.write("\n")
 
@@ -711,7 +711,7 @@ def generate(model_dir, blockstate_dir, scratch_dir, texture_path):
             lang.append("tile.%s.name=%s (Octagon Concrete)" % (oct_id, label))
 
     os.makedirs(scratch_dir, exist_ok=True)
-    with open(os.path.join(scratch_dir, "lang_fragment.txt"), "w", newline="\n") as fh:
+    with open(os.path.join(scratch_dir, "lang_fragment.txt"), "w", newline="\n", encoding="utf-8") as fh:
         fh.write("\n".join(lang) + "\n")
     return models, blockstates
 

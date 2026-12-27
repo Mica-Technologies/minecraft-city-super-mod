@@ -58,7 +58,7 @@ def update_standard_blockstate(filepath):
     The 'horizontal' property block comes AFTER 'tilt' so its model overrides tilt's
     model when horizontal=true. This means tilt only visually applies in vertical mode.
     """
-    with open(filepath, "r") as f:
+    with open(filepath, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     default_model = data.get("defaults", {}).get("model", "")
@@ -122,7 +122,7 @@ def update_standard_blockstate(filepath):
         else:
             new_data["variants"]["tilt"][tilt] = {}
 
-    with open(filepath, "w", newline="\n") as f:
+    with open(filepath, "w", newline="\n", encoding="utf-8") as f:
         json.dump(new_data, f, indent=2)
         f.write("\n")
     return True
@@ -130,7 +130,7 @@ def update_standard_blockstate(filepath):
 
 def update_fitted_blockstate(filepath):
     """Update a doghouse/hawk blockstate: add horizontal to all combined keys."""
-    with open(filepath, "r") as f:
+    with open(filepath, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     old_variants = data.get("variants", {})
@@ -165,7 +165,7 @@ def update_fitted_blockstate(filepath):
 
     data["variants"] = new_variants
 
-    with open(filepath, "w", newline="\n") as f:
+    with open(filepath, "w", newline="\n", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
     return True
@@ -192,7 +192,7 @@ def main():
     # Horizontal-dedicated: keep forge format, ensure horizontal property
     for fp in _glob_all("tlhborder*.json"):
         base = os.path.basename(fp)
-        with open(fp) as f:
+        with open(fp, encoding="utf-8") as f:
             data = json.load(f)
         variants = data.get("variants", {})
         if "horizontal" not in variants:
@@ -204,7 +204,7 @@ def main():
             if "horizontal" not in new_variants:
                 new_variants["horizontal"] = {"false": {}, "true": {}}
             data["variants"] = new_variants
-            with open(fp, "w", newline="\n") as f:
+            with open(fp, "w", newline="\n", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
                 f.write("\n")
         print(f"  OK (horizontal): {base}")

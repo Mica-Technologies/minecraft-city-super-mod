@@ -11,6 +11,13 @@ public class CsmToolUtility
 {
 
     /**
+     * The exit status when a tool could not start or did not finish.
+     *
+     * @since 1.1
+     */
+    public static final int EXIT_TOOL_FAILED = 2;
+
+    /**
      * The log message to print when the tool arguments count is invalid.
      *
      * @since 1.0
@@ -28,8 +35,8 @@ public class CsmToolUtility
 
     /**
      * Executes the specified {@link CsmToolRunnable} as a tool, checking that the required arguments are included and
-     * valid.The tool executes wrapped in a try-catch block. If an exception occurs while executing the specified
-     * {@link CsmToolRunnable}, an error message is printed to the console.
+     * valid. If the arguments are invalid or the tool throws, the reason is printed and the program exits with status
+     * {@value #EXIT_TOOL_FAILED}, so a caller such as a CI job never takes a run that checked nothing for a pass.
      *
      * @param toolName the name of the tool being run (for logging purposes)
      * @param toolArgs the tool arguments
@@ -47,6 +54,7 @@ public class CsmToolUtility
         }
         else {
             System.err.println( "Unable to start " + toolName + " due to invalid tool arguments." );
+            System.exit( EXIT_TOOL_FAILED );
         }
     }
 
@@ -98,8 +106,8 @@ public class CsmToolUtility
     }
 
     /**
-     * Executes the specified {@link CsmToolRunnable} wrapped in a try-catch block. If an exception occurs while
-     * executing the specified {@link CsmToolRunnable}, an error message is printed to the console.
+     * Executes the specified {@link CsmToolRunnable}. If it throws, the stack trace is printed and the program exits
+     * with status {@value #EXIT_TOOL_FAILED}.
      *
      * @param execName      the name of the executable being run (for logging purposes)
      * @param execPathParam the path parameter to pass to the executable being run
@@ -112,9 +120,10 @@ public class CsmToolUtility
         try {
             exec.run( execPathParam );
         }
-        catch ( Exception e ) {
+        catch ( Throwable e ) {
             System.err.println( "An Error Occurred While Running " + execName + "!" );
             e.printStackTrace();
+            System.exit( EXIT_TOOL_FAILED );
         }
         System.out.println( "Finished Running " + execName + "." );
     }

@@ -116,13 +116,13 @@ def main():
             shutil.copyfile(src, dst)
         # blockstate
         bs = build_blockstate(template, model, setback, b2b, tex_ref)
-        with open(os.path.join(BLOCKSTATES, reg + ".json"), "w", encoding="utf-8") as out:
+        with open(os.path.join(BLOCKSTATES, reg + ".json"), "w", encoding="utf-8", newline="\n") as out:
             json.dump(bs, out, indent=2)
         lang_lines.append(f"tile.{reg}.name={hn}")
         tab_lines.append(f'    initTabBlock(new BlockTrafficSign("{reg}"));')
 
     # append lang
-    with open(LANG, "a", encoding="utf-8") as lf:
+    with open(LANG, "a", encoding="utf-8", newline="\n") as lf:
         lf.write("\n# --- staged traffic signs batch ---\n" + "\n".join(sorted(lang_lines)) + "\n")
     # insert tab registrations before the closing brace of initTabElements
     src = open(TAB, encoding="utf-8").read()
@@ -130,7 +130,7 @@ def main():
     idx = src.rfind(marker)
     eol = src.index("\n", idx)
     src = src[:eol+1] + "\n".join(tab_lines) + "\n" + src[eol+1:]
-    open(TAB, "w", encoding="utf-8").write(src)
+    open(TAB, "w", encoding="utf-8", newline="\n").write(src)
     print(f"WROTE {len(signs)} signs (textures, blockstates, {len(lang_lines)} lang, {len(tab_lines)} tab regs)")
 
 if __name__ == "__main__":

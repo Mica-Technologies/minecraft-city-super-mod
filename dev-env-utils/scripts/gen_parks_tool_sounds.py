@@ -25,6 +25,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import csm_layout as layout  # noqa: E402
 import gen_furniture_sounds as fs  # noqa: E402
 import gen_life_safety_sounds as ls  # noqa: E402
 
@@ -204,6 +205,8 @@ def ensure_sounds_json(names):
 
 
 def main(argv):
+    if '--check' in argv:
+        sys.exit(layout.check_generated_sounds(list(SOUNDS)))
     names = argv or list(SOUNDS)
     for n in names:
         if n not in SOUNDS:

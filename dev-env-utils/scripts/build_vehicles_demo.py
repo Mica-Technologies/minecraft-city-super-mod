@@ -368,7 +368,7 @@ PARTS = ['csm_lightbar_led_redblue', 'csm_lightbar_led_red', 'csm_lightbar_led_r
 
 def extent(model):
     """The vehicle model's (rear, front) along its forward axis, from its OBJ."""
-    zs = [float(l.split()[3]) for l in open(os.path.join(OBJ_DIR, model + '.obj'))
+    zs = [float(l.split()[3]) for l in open(os.path.join(OBJ_DIR, model + '.obj'), encoding='utf-8')
           if l.startswith('v ')]
     return min(zs), max(zs)
 
@@ -509,7 +509,7 @@ def door_clicks(item):
                      CAP_SLOT))
     out, seen = [], set()
     for path, off in defs:
-        for group in json.load(open(path)).get('collisionGroups', []):
+        for group in json.load(open(path, encoding='utf-8')).get('collisionGroups', []):
             boxes = [b for b in group.get('collisions', [])
                      if b.get('variableName') or (b.get('action') or {}).get('variable')]
             if not boxes or 'click' not in group.get('collisionTypes', []):

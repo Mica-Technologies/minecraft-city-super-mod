@@ -29,32 +29,6 @@
     "trafficaccessories/AbstractBlockSignalBackplate.java",
     "trafficaccessories/AbstractBlockSignalBackplateFitted.java"
   ],
-  "eligibleExtendsBlocks": [
-    "AbstractBlock",
-    "AbstractBlockRotatableNSEW",
-    "AbstractBlockRotatableNSEWUD",
-    "AbstractPoweredBlockRotatableNSEWUD",
-    "AbstractBrightLight",
-    "AbstractBlockSetBasic",
-    "AbstractBlockFireAlarmSounderVoiceEvac",
-    "AbstractBlockFireAlarmSounder",
-    "AbstractBlockFireAlarmDetector",
-    "AbstractBlockFireAlarmActivator",
-    "AbstractBlockControllableCrosswalkAccessory",
-    "AbstractBlockControllableSignal",
-    "AbstractBlockTrafficSignalRequester",
-    "AbstractBlockTrafficSignalSensor",
-    "AbstractBlockTrafficSignalTickableRequester",
-    "AbstractBlockTrafficSignalAPS",
-    "AbstractBlockSign",
-    "AbstractBlockControllableSignalHead",
-    "AbstractBlockSignalBackplate",
-    "AbstractBlockSignalBackplateFitted",
-    "AbstractBlockRotatableHZSixteen"
-  ],
-  "eligibleExtendsItems": [
-    "AbstractItem"
-  ],
   "eligibleExtendsTab": [
     "CsmTab"
   ]

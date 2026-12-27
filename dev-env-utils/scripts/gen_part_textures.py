@@ -416,13 +416,13 @@ def main():
         img.save(os.path.join(TEX_DIR, name + ".png"))
 
         model = {"parent": "item/generated", "textures": {"layer0": "csm:items/" + name}}
-        with open(os.path.join(MODEL_DIR, name + ".json"), "w", encoding="utf-8") as handle:
+        with open(os.path.join(MODEL_DIR, name + ".json"), "w", encoding="utf-8", newline="\n") as handle:
             json.dump(model, handle, indent=2)
             handle.write("\n")
 
         recipe = json.loads(json.dumps(recipe))  # deep copy so re-runs stay clean
         recipe["result"]["item"] = "csm:" + name
-        with open(os.path.join(RECIPE_DIR, name + ".json"), "w", encoding="utf-8") as handle:
+        with open(os.path.join(RECIPE_DIR, name + ".json"), "w", encoding="utf-8", newline="\n") as handle:
             json.dump(recipe, handle, indent=2)
             handle.write("\n")
 

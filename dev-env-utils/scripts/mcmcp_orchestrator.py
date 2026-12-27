@@ -16,6 +16,7 @@ OrchestratorError. Override the shim path with the MCMCP_ORCHESTRATOR environmen
 """
 import json
 import os
+import queue
 import subprocess
 import threading
 
@@ -37,6 +38,8 @@ class Orchestrator:
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                      bufsize=0)
         self._id = 0
+        self._replies = queue.Queue()
+        threading.Thread(target=self._read_replies, daemon=True).start()
         self._request('initialize', {
             'protocolVersion': '2025-06-18', 'capabilities': {},
             'clientInfo': {'name': 'csm-build-script', 'version': '1'}})
@@ -46,20 +49,23 @@ class Orchestrator:
         self.proc.stdin.write((json.dumps(msg) + '\n').encode('utf-8'))
         self.proc.stdin.flush()
 
+    def _read_replies(self):
+        # The one reader of the pipe: a read abandoned by a timeout would otherwise still take
+        # the next reply, which nothing would then get.
+        for line in self.proc.stdout:
+            self._replies.put(line)
+        self._replies.put(None)
+
     def _readline(self):
-        box = {}
-
-        def read():
-            box['line'] = self.proc.stdout.readline()
-
-        t = threading.Thread(target=read, daemon=True)
-        t.start()
-        t.join(self.timeout)
-        if t.is_alive():
-            raise OrchestratorError('no reply from the orchestrator in %ds' % self.timeout)
-        if not box['line']:
+        try:
+            line = self._replies.get(timeout=self.timeout)
+        except queue.Empty:
+            raise OrchestratorError(
+                'no reply from the orchestrator in %ds' % self.timeout) from None
+        if line is None:
+            self._replies.put(None)
             raise OrchestratorError('the orchestrator shim exited')
-        return box['line']
+        return line
 
     def _request(self, method, params):
         self._id += 1

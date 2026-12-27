@@ -216,12 +216,12 @@ def main():
                 skipped += 1
                 continue
 
-            with open(vert_path, "r") as f:
+            with open(vert_path, "r", encoding="utf-8") as f:
                 model_data = json.load(f)
 
             horiz_model = transform_model(model_data, mirror_y)
 
-            with open(horiz_path, "w", newline="\n") as f:
+            with open(horiz_path, "w", newline="\n", encoding="utf-8") as f:
                 json.dump(horiz_model, f, indent="\t")
                 f.write("\n")
 

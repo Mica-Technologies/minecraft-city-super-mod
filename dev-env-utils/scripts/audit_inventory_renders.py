@@ -634,7 +634,7 @@ def main():
         probe.end()
 
     if args.json:
-        json.dump(items, open(args.json, "w"), indent=1)
+        json.dump(items, open(args.json, "w", encoding="utf-8", newline="\n"), indent=1)
         print("wrote %s" % args.json)
 
     blank = [r for r in items if r["measured"] is None]

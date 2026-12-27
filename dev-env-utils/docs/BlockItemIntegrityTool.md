@@ -21,7 +21,7 @@ For each block class found in any source tree (Core plus every module):
    - Recursively traces `parent` references to validate the full model chain
    - Validates texture references within models
 5. **Textures** — Checks that all textures referenced by models exist as `.png` files
-6. **Lang entries** — Verifies `tile.<registry_name>.name=...` exists in `en_us.lang`
+6. **Lang entries** — Verifies the exact key `tile.<registry_name>.name` exists in every locale
 7. **BlockSet variants** — For `AbstractBlockSetBasic` subclasses, additionally checks fence,
    stairs, and slab variant resources
 
@@ -44,15 +44,17 @@ A module's hidden tab (`getTabId()` returns `null`) has no name to check and is 
 recognised by that null id, not by file name, so a new module's hidden tab needs no config entry.
 
 ### Sound Verification
-1. **Sound ID extraction** — Parses the per-module sound enums (`RoadsSounds`, `LifeSafetySounds`, `FurnishingsSounds`, `TechnologySounds`, `HvacSounds`) via regex, finding each in whichever source tree ships it
-2. **sounds.json validation** — Every module that registers a sound ships its own
-   `sounds.json` and the game merges them, so the tool reads all of them as one document.
-   For each sound:
-   - `"category"` field exists
-   - `"sounds"` array exists and is non-empty
-   - Each sound entry has `"stream"` and `"name"` fields
-   - `"name"` has `csm:` prefix
-   - Physical `.ogg` file exists at the referenced path
+
+Every module that registers a sound ships its own `sounds.json` and the game merges them, so the
+tool reads all of them, whatever module they are in. For each sound:
+
+- `"category"` field exists
+- `"sounds"` array exists and is non-empty
+- Each sound entry has `"stream"` and `"name"` fields
+- `"name"` has `csm:` prefix
+- Physical `.ogg` file exists at the referenced path
+
+That the sound enums and the `sounds.json` files name the same events is `CsmSoundsTest`'s check.
 
 ### Unused Resource Detection
 After all verification passes, reports files that were never referenced:
@@ -162,7 +164,8 @@ Main Thread
     └── Walks resource directories, reports unreferenced files
 ```
 
-Uses `AtomicInteger` counters for thread-safe error/warning reporting.
+Uses `AtomicInteger` counters for thread-safe error/warning reporting. A thread that stops on an
+exception fails the run.
 
 ## Known Limitations
 
@@ -270,8 +273,9 @@ resolution, inventory variants, `#material` textures, model path extensions, and
 
 See `assets/docs/agent_progress/UNFINISHED_ITEMS.md` Phase F. Circular model parent chains are now
 reported as errors (a chain is linear, so meeting a model twice on one is a loop the game cannot
-bake either; they used to be skipped silently). It exits 1 when it finds an error and 0 otherwise,
-whatever it reports as unused, and runs on every pull request as the "Block/Item Integrity" job in
+bake either; they used to be skipped silently). It exits 1 when it finds an error, 2 when it could
+not do its job (bad arguments, an exception, or fewer registered blocks than half the blockstate
+files on disk) and 0 otherwise, whatever it reports as unused, and runs on every pull request as the "Block/Item Integrity" job in
 `.github/workflows/test-mod-build-pr.yml`.
 
 ## Usage

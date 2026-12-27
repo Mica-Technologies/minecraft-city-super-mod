@@ -12,6 +12,9 @@
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Left out unless the wiki profile, below, brings what they need -->
+        <wiki.generator.exclude>**/WikiGeneratorTool.java</wiki.generator.exclude>
+        <wiki.renderer.exclude>**/MinecraftModelRenderer.java</wiki.renderer.exclude>
     </properties>
 
     <dependencies>
@@ -35,14 +38,6 @@
             <version>2.10.1</version>
         </dependency>
 
-        <!-- Block model renderer for wiki image generation -->
-        <dependency>
-            <groupId>com.loohp</groupId>
-            <artifactId>BlockModelRenderer</artifactId>
-            <version>1.1.4.0</version>
-            <scope>compile</scope>
-        </dependency>
-
         <!-- SVG rendering for guide sign atlas generation -->
         <dependency>
             <groupId>org.apache.xmlgraphics</groupId>
@@ -57,15 +52,45 @@
 
     </dependencies>
 
-    <repositories>
-        <repository>
-            <id>loohp-repo</id>
-            <url>https://repo.loohpjames.com/repository</url>
-        </repository>
-    </repositories>
+    <!-- The shelved wiki generator, built only with -Pwiki: its renderer comes from one person's
+         repository, and every other tool, the CI integrity check with them, must not stop
+         building when that is down, nor run what it serves. -->
+    <profiles>
+        <profile>
+            <id>wiki</id>
+            <properties>
+                <wiki.generator.exclude>none</wiki.generator.exclude>
+                <wiki.renderer.exclude>none</wiki.renderer.exclude>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>com.loohp</groupId>
+                    <artifactId>BlockModelRenderer</artifactId>
+                    <version>1.1.4.0</version>
+                </dependency>
+            </dependencies>
+            <repositories>
+                <repository>
+                    <id>loohp-repo</id>
+                    <url>https://repo.loohpjames.com/repository</url>
+                </repository>
+            </repositories>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <excludes>
+                        <exclude>${wiki.generator.exclude}</exclude>
+                        <exclude>${wiki.renderer.exclude}</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
             <!-- Declared so `mvn exec:java` (the CI integrity check, the IntelliJ run
                  configurations) resolves the exec: prefix from this pom. Undeclared, Maven looks
                  the prefix up in Maven Central's plugin-group metadata on every run, and a CI run

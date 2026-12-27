@@ -265,6 +265,32 @@ if (csmRunModules.contains('vehicles')) {
 tasks.named('ttsJar', shadowJarType).configure {
     configurations = [project.configurations.ttsShadow]
 
+    // Four of these libraries are on no major repository, only on the two small mirrors in
+    // repositories.gradle, and their classes ship inside the release. Hold each jar to a known
+    // SHA-256. (Gradle's own verification-metadata.xml would do it too, but adding it makes Gradle
+    // fetch their descriptions again, which fails the build whenever a mirror is down.) After a
+    // version change, put in the new jar's own checksum, taken from a download you have checked.
+    def pinnedJars = [
+            'fast-md5-2.7.1.jar'  : 'f949a5b07e09afd558b13a6b81a4d9ac7a4f9dd686c634dca68bdb8624316540',
+            'jtok-core-1.9.3.jar' : 'bf48719a038ac1124ccd4673b1b3cb3883174f03c5729d57e20f52ebcf0ce157',
+            'Jampack-1.0.jar'     : '05436d615c401dff7be5a96dd56b998d703ac3384946d6c26aeb27cd1187969a',
+            'jama-1.0.3.jar'      : 'c7325ee29be1aac1287ddac690f73671f1cd911ca9eca7c619990e86310556fd',
+    ]
+    def bundledJars = project.configurations.ttsShadow
+    doFirst {
+        def found = bundledJars.files.findAll { pinnedJars.containsKey(it.name) }
+        def absent = pinnedJars.keySet() - found*.name
+        if (absent) {
+            throw new GradleException("No checksum was checked for ${absent}: update pinnedJars in modules.gradle")
+        }
+        found.each { jar ->
+            def sha = java.security.MessageDigest.getInstance('SHA-256').digest(jar.bytes).encodeHex().toString()
+            if (sha != pinnedJars[jar.name]) {
+                throw new GradleException("${jar.name} does not match its known checksum (got ${sha})")
+            }
+        }
+    }
+
     // The shadow plugin's own shadowJar task carries these excludes; a ShadowJar registered
     // by hand does not, and a stale INDEX.LIST or a signature file left over from a bundled
     // jar breaks class loading out of it.

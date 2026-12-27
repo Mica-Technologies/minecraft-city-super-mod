@@ -708,6 +708,30 @@ L = C.add_lang
 for _i, _n in enumerate((("Blue", "Blau", "Azul", "Blå"), ("Green", "Grün", "Verde", "Grön"),
                          ("Yellow", "Gelb", "Amarillo", "Gul"), ("Red", "Rot", "Rojo", "Röd"))):
     L("csm.venues.pool.rope.%d" % _i, _n)
+L("csm.venues.pool.lane", ("Lane %s", "Bahn %s", "Calle %s", "Bana %s"))
+for _i, _n in enumerate((("Stem on the left", "Balken links", "Línea a la izquierda",
+                          "Linjen till vänster"),
+                         ("Stem on the right", "Balken rechts", "Línea a la derecha",
+                          "Linjen till höger"),
+                         ("Top tile, stem on the left", "Obere Kachel, Balken links",
+                          "Pieza superior, línea a la izquierda",
+                          "Övre platta, linjen till vänster"),
+                         ("Top tile, stem on the right", "Obere Kachel, Balken rechts",
+                          "Pieza superior, línea a la derecha",
+                          "Övre platta, linjen till höger"))):
+    L("csm.venues.pool.target.%d" % _i, _n)
+for _i, _n in enumerate((("Whole pad", "Ganze Matte", "Panel completo", "Hel platta"),
+                         ("Gap in the middle", "Lücke in der Mitte", "Hueco en el centro",
+                          "Glipa i mitten"),
+                         ("Gap on the left", "Lücke links", "Hueco a la izquierda",
+                          "Glipa till vänster"),
+                         ("Gap on the right", "Lücke rechts", "Hueco a la derecha",
+                          "Glipa till höger"))):
+    L("csm.venues.pool.touchpad.%d" % _i, _n)
+for _i, _n in enumerate((("Ladder", "Leiter", "Escalera", "Stege"),
+                         ("Grab rails alone", "Nur Haltegriffe", "Solo pasamanos",
+                          "Endast ledstänger"))):
+    L("csm.venues.pool.ladder.%d" % _i, _n)
 for _k, _n in {"pool_25m": ("25 m pool, 8 lanes", "25-m-Becken, 8 Bahnen",
                             "Piscina de 25 m, 8 calles", "25 m bassäng, 8 banor"),
                "pool_50m": ("50 m pool, 10 lanes", "50-m-Becken, 10 Bahnen",

@@ -27,6 +27,7 @@ import tempfile
 
 from PIL import Image, ImageDraw
 import model_depth  # noqa: E402
+import vanilla_stairs  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODULE = os.path.join(REPO, "modules", "building", "src", "main", "resources", "assets", "csm")
@@ -174,19 +175,11 @@ def blockstates(name, tex_ref=TEX_REF, top_suffix="_top"):
         name + "_stairs": {
             "forge_marker": 1,
             "defaults": {"model": "stairs", "textures": dict(three)},
-            "variants": {
-                "facing": {"east": {}, "north": {"y": 270}, "south": {"y": 90},
-                           "west": {"y": 180}},
-                "half": {"bottom": {}, "top": {}},
-                "shape": {
-                    "inner_left": {"model": MODEL_REF % (name + "_stairs_inner")},
-                    "inner_right": {"model": MODEL_REF % (name + "_stairs_inner")},
-                    "outer_left": {"model": MODEL_REF % (name + "_stairs_outer")},
-                    "outer_right": {"model": MODEL_REF % (name + "_stairs_outer")},
-                    "straight": {},
-                },
-                "inventory": [{}], "normal": [{}],
-            },
+            "variants": dict(
+                vanilla_stairs.forge_variants("stairs",
+                                              MODEL_REF % (name + "_stairs_inner"),
+                                              MODEL_REF % (name + "_stairs_outer")),
+                inventory=[{}], normal=[{}]),
         },
         name + "_fence": {
             "variants": {"inventory": {"model": MODEL_REF % (name + "_fence_inventory")}},

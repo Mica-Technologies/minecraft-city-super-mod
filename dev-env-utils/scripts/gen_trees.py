@@ -1706,7 +1706,7 @@ def write_lang(lang_dir, entries):
 # ------------------------------------------------------------------------------------------
 def dump(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="\n") as fh:
+    with open(path, "w", newline="\n", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2)
         fh.write("\n")
 

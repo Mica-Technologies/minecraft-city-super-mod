@@ -1,0 +1,43 @@
+name: Check Asset Generators
+
+# Runs every generator's --check that works offline. A generator whose table is behind the
+# committed files would undo the newer edits the next time someone runs it.
+#
+# Not a required check, so it may be filtered: a required one has to report on every pull request.
+on:
+  pull_request:
+    paths:
+      - 'src/main/**'
+      - 'modules/**'
+      - 'dev-env-utils/scripts/**'
+      - '.github/workflows/check-asset-generators.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asset_generators:
+    name: Asset Generators Match The Tree
+    # The generators that draw text use the fonts Windows ships.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # Pinned: another Pillow can draw or compress an image differently.
+      - name: Install Pillow and numpy
+        run: pip install pillow==12.1.1 numpy==2.5.0
+
+      - name: Run every generator check
+        run: python dev-env-utils/scripts/run_generator_checks.py
