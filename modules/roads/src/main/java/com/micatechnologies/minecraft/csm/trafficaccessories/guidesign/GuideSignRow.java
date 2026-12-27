@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.guidesign;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class GuideSignRow {
 
@@ -87,6 +88,17 @@ public class GuideSignRow {
       GuideSignElement e = elements.remove(index);
       elements.add(index + 1, e);
     }
+  }
+
+  /** Repairs values Gson wrote past the setters and drops missing or surplus elements. */
+  void sanitize() {
+    setElements(elements);
+    elements.removeIf(Objects::isNull);
+    if (elements.size() > MAX_ELEMENTS) {
+      elements.subList(MAX_ELEMENTS, elements.size()).clear();
+    }
+    elements.forEach(GuideSignElement::sanitize);
+    setVerticalSpacing(verticalSpacing);
   }
 
   public String getSummary() {

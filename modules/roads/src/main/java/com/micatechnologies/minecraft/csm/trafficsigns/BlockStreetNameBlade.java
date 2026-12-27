@@ -5,7 +5,9 @@ import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityDynamicStreetSign;
 import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignMount;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -123,13 +125,21 @@ public class BlockStreetNameBlade extends AbstractBlockSign implements ICsmTileE
   public void neighborChanged(IBlockState state, World world, BlockPos pos,
       net.minecraft.block.Block blockIn, BlockPos fromPos) {
     super.neighborChanged(state, world, pos, blockIn, fromPos);
-    if (world.isRemote) {
-      return;
-    }
+    refreshPowered(world, pos);
+  }
+
+  /** Reads the power already here: a block placed beside a live lever hears of no change. */
+  @Override
+  public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state,
+      EntityLivingBase placer, ItemStack stack) {
+    super.onBlockPlacedBy(world, pos, state, placer, stack);
+    refreshPowered(world, pos);
+  }
+
+  private static void refreshPowered(World world, BlockPos pos) {
     TileEntity tileEntity = world.getTileEntity(pos);
     if (tileEntity instanceof TileEntityDynamicStreetSign) {
-      ((TileEntityDynamicStreetSign) tileEntity)
-          .setPowered(world.getRedstonePowerFromNeighbors(pos) > 0);
+      ((TileEntityDynamicStreetSign) tileEntity).refreshPowered();
     }
   }
 

@@ -50,6 +50,18 @@ public final class AdvancedPlanJson {
   /** The largest value any time field takes, in ticks (600 s), as the panel clamps them. */
   static final long MAX_TICKS = 12000L;
 
+  /** The longest error message, in characters: it is shown in chat and quotes the plan's text. */
+  static final int MAX_MESSAGE_LENGTH = 300;
+
+  /** How much of the plan's own text one error message quotes, in characters. */
+  private static final int MAX_QUOTED_LENGTH = 40;
+
+  /** The longest number text read; a plan's largest number has 10 digits. */
+  private static final int MAX_NUMBER_LENGTH = 40;
+
+  /** The most entries a list of circuits or patterns takes. */
+  private static final int MAX_INT_LIST_LENGTH = 256;
+
   private AdvancedPlanJson() {
   }
 
@@ -57,7 +69,7 @@ public final class AdvancedPlanJson {
   public static final class PlanFormatException extends Exception {
 
     public PlanFormatException(String message) {
-      super(message);
+      super(shorten(message, MAX_MESSAGE_LENGTH));
     }
   }
 
@@ -73,7 +85,7 @@ public final class AdvancedPlanJson {
     /** The green flash time in ticks, or {@code null} when the plan leaves it out. */
     public final Long greenFlash;
 
-    /** The plan's {@code name}, or {@code null}. */
+    /** The plan's {@code name}, cut short when it is long, or {@code null}. */
     public final String name;
 
     Result(TrafficSignalProgrammedPhasePlan plan, Long redAmber, Long greenFlash, String name) {
@@ -325,7 +337,7 @@ public final class AdvancedPlanJson {
     String format = string(root, "format", "format", null);
     if (!FORMAT.equals(format)) {
       throw new PlanFormatException("format must be \"" + FORMAT + "\", not "
-          + (format == null ? "missing" : "\"" + format + "\""));
+          + (format == null ? "missing" : "\"" + shorten(format, MAX_QUOTED_LENGTH) + "\""));
     }
     long version = integer(root, "formatVersion", "formatVersion", -1L, 1L, 2L);
     if (version < 0) {
@@ -446,6 +458,10 @@ public final class AdvancedPlanJson {
 
     JsonArray overlaps = array(root, "overlaps", "overlaps");
     if (overlaps != null) {
+      if (overlaps.size() > TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS) {
+        throw new PlanFormatException("overlaps lists " + overlaps.size() + " overlaps; the "
+            + "controller holds " + TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS);
+      }
       List<TrafficSignalProgrammedOverlap> list = new ArrayList<>();
       for (int i = 0; i < overlaps.size(); i++) {
         JsonObject entry = object(overlaps.get(i), "overlaps[" + i + "]");
@@ -468,6 +484,10 @@ public final class AdvancedPlanJson {
     }
     JsonArray preempts = array(root, "preempts", "preempts");
     if (preempts != null) {
+      if (preempts.size() > TrafficSignalProgrammedPhasePlan.MAX_PREEMPTS) {
+        throw new PlanFormatException("preempts lists " + preempts.size() + " preempts; the "
+            + "controller holds " + TrafficSignalProgrammedPhasePlan.MAX_PREEMPTS);
+      }
       List<TrafficSignalPreempt> list = new ArrayList<>();
       for (int i = 0; i < preempts.size(); i++) {
         list.add(preemptFromJson(object(preempts.get(i), "preempts[" + i + "]"),
@@ -502,7 +522,7 @@ public final class AdvancedPlanJson {
     long ra = integer(root, "redAmber", "redAmber", -1L, 0L, MAX_TICKS);
     long gf = integer(root, "greenFlash", "greenFlash", -1L, 0L, MAX_TICKS);
     return new Result(plan, ra < 0 ? null : ra, gf < 0 ? null : gf,
-        string(root, "name", "name", null));
+        shorten(string(root, "name", "name", null), MAX_QUOTED_LENGTH));
   }
 
   private static void applyPhase(JsonObject o, TrafficSignalProgrammedPhase p, String at,
@@ -647,7 +667,8 @@ public final class AdvancedPlanJson {
           n = -1;
         }
         if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
-          throw new PlanFormatException(at + ".splits: \"" + e.getKey() + "\" is not a phase 1-"
+          throw new PlanFormatException(at + ".splits: \""
+              + shorten(e.getKey(), MAX_QUOTED_LENGTH) + "\" is not a phase 1-"
               + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
         }
         values[n] = number(e.getValue(), at + ".splits." + n, 0L, MAX_TICKS);
@@ -679,7 +700,8 @@ public final class AdvancedPlanJson {
           n = -1;
         }
         if (n < 1 || n > TrafficSignalProgrammedPhasePlan.PHASE_COUNT) {
-          throw new PlanFormatException(at + ".recallOverrides: \"" + e.getKey() + "\" is not a phase 1-"
+          throw new PlanFormatException(at + ".recallOverrides: \""
+              + shorten(e.getKey(), MAX_QUOTED_LENGTH) + "\" is not a phase 1-"
               + TrafficSignalProgrammedPhasePlan.PHASE_COUNT);
         }
         modes[n] = enumValue(recall, e.getKey(), at + ".recallOverrides." + n,
@@ -836,6 +858,11 @@ public final class AdvancedPlanJson {
 
   // region: typed reads
 
+  /** {@code text}, cut to {@code max} characters with an ellipsis when it is longer. */
+  static String shorten(String text, int max) {
+    return text == null || text.length() <= max ? text : text.substring(0, max - 3) + "...";
+  }
+
   private static String rootMessage(Throwable e) {
     Throwable t = e;
     while (t.getCause() != null && t.getCause() != t) {
@@ -915,17 +942,31 @@ public final class AdvancedPlanJson {
     if (e == null || !e.isJsonPrimitive() || !e.getAsJsonPrimitive().isNumber()) {
       throw new PlanFormatException(at + " must be a number");
     }
+    // A few characters such as 1e1000000000 name a number with a billion digits. Quote the plan's
+    // own text and check the size before converting: writing the digits out ran the server out of
+    // memory.
+    String text = e.getAsString();
+    if (text.length() > MAX_NUMBER_LENGTH) {
+      throw new PlanFormatException(at + " is too long a number: "
+          + shorten(text, MAX_QUOTED_LENGTH));
+    }
     BigDecimal d;
     try {
-      d = e.getAsBigDecimal();
+      d = new BigDecimal(text);
     } catch (NumberFormatException ex) {
       throw new PlanFormatException(at + " must be a number");
     }
+    if (d.precision() - (long) d.scale() > 19L) {
+      throw new PlanFormatException(at + " is " + text + "; it is far too large");
+    }
     long v;
     try {
+      if (d.scale() > MAX_NUMBER_LENGTH) {
+        throw new ArithmeticException("not whole");
+      }
       v = d.longValueExact();
     } catch (ArithmeticException ex) {
-      throw new PlanFormatException(at + " must be a whole number, not " + d.toPlainString());
+      throw new PlanFormatException(at + " must be a whole number, not " + text);
     }
     if (v < min || v > max) {
       throw new PlanFormatException(at + " is " + v + "; it must be " + min + " to " + max);
@@ -951,6 +992,10 @@ public final class AdvancedPlanJson {
       throw new PlanFormatException(at + " must be a list");
     }
     JsonArray a = e.getAsJsonArray();
+    if (a.size() > MAX_INT_LIST_LENGTH) {
+      throw new PlanFormatException(at + " has " + a.size() + " entries, more than the "
+          + MAX_INT_LIST_LENGTH + " it may have");
+    }
     int[] out = new int[a.size()];
     for (int i = 0; i < a.size(); i++) {
       out[i] = (int) number(a.get(i), at + "[" + i + "]", min, max);
@@ -973,7 +1018,8 @@ public final class AdvancedPlanJson {
     for (E constant : type.getEnumConstants()) {
       allowed.append(allowed.length() == 0 ? "" : ", ").append(constant.name());
     }
-    throw new PlanFormatException(at + " is \"" + name + "\"; it must be one of " + allowed);
+    throw new PlanFormatException(at + " is \"" + shorten(name, MAX_QUOTED_LENGTH)
+        + "\"; it must be one of " + allowed);
   }
 
   // endregion

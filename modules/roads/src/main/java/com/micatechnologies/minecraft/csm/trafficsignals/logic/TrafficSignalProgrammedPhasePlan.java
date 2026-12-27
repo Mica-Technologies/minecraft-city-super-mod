@@ -269,6 +269,15 @@ public class TrafficSignalProgrammedPhasePlan {
   public static final int MAX_PRIORITY_PLANS = 4;
 
   /**
+   * The most programmed overlaps a controller holds. The whole program is sent to every player
+   * near the controller, so its lists must have a size limit; this is well above any real junction.
+   */
+  public static final int MAX_OVERLAPS = 32;
+
+  /** The most preempts a controller holds; limited for the reason {@link #MAX_OVERLAPS} is. */
+  public static final int MAX_PREEMPTS = 32;
+
+  /**
    * Transit signal priority: green extension and early return, distinct from a preempt. The
    * first plan; see {@link #getPriority(int)} for the others.
    */
@@ -489,7 +498,11 @@ public class TrafficSignalProgrammedPhasePlan {
       }
     }
 
-    // Clear all assignments first so re-running the template is idempotent.
+    // Clear all assignments first so re-running the template is idempotent. The assignments below
+    // only make sense on the standard rings and barriers, so a plan that was given another
+    // structure gets the standard one back: on the old one, crossing throughs could share a
+    // barrier.
+    resetToStandardStructure();
     for (TrafficSignalProgrammedPhase p : phases) {
       p.setCircuitIndex(-1);
       p.setEnabled(false);
@@ -524,6 +537,25 @@ public class TrafficSignalProgrammedPhasePlan {
         boolean both = left.isActive() && opposing != null && opposing.isActive();
         left.setPermissivePhase(both ? pair[1] : 0);
       }
+    }
+  }
+
+  /**
+   * Puts back the standard ring sequences and each phase's standard ring, barrier and movement,
+   * and clears the phase exclusions. Overlaps, preempts, coordination and priorities are kept.
+   */
+  private void resetToStandardStructure() {
+    ring1Sequence = DEFAULT_RING_1.clone();
+    ring2Sequence = DEFAULT_RING_2.clone();
+    TrafficSignalProgrammedPhasePlan standard = createDefault();
+    for (TrafficSignalProgrammedPhase p : phases) {
+      TrafficSignalProgrammedPhase like = standard.getPhase(p.getPhaseNumber());
+      if (like != null) {
+        p.setRing(like.getRing());
+        p.setBarrier(like.getBarrier());
+        p.setMovement(like.getMovement());
+      }
+      p.setExclusionMask(0);
     }
   }
 
@@ -677,6 +709,26 @@ public class TrafficSignalProgrammedPhasePlan {
     return null;
   }
 
+  /**
+   * Finds a mistake in the plan that does not stop it from running, unlike the ones
+   * {@link #validate} reports: an enabled phase that is in neither ring's sequence never gets a
+   * turn. It is only a warning because {@code validate} faults a running controller, and a plan
+   * with this mistake otherwise runs its other phases correctly.
+   *
+   * @return the first warning, or {@code null}
+   *
+   * @since 2026.12
+   */
+  public String findWarning() {
+    for (TrafficSignalProgrammedPhase p : phases) {
+      if (p.isEnabled() && ringContaining(p.getPhaseNumber()) == 0) {
+        return "Phase " + p.getPhaseNumber() + " is enabled but is in neither ring, so it is never"
+            + " served.";
+      }
+    }
+    return null;
+  }
+
   // endregion
 
   // region: NBT
@@ -758,14 +810,14 @@ public class TrafficSignalProgrammedPhasePlan {
     List<TrafficSignalPreempt> preempts = new ArrayList<>();
     if (c.hasKey(K_PREEMPTS)) {
       NBTTagList preemptList = c.getTagList(K_PREEMPTS, 10);
-      for (int i = 0; i < preemptList.tagCount(); i++) {
+      for (int i = 0; i < preemptList.tagCount() && i < MAX_PREEMPTS; i++) {
         preempts.add(TrafficSignalPreempt.fromNBT(preemptList.getCompoundTagAt(i)));
       }
     }
     List<TrafficSignalProgrammedOverlap> overlaps = new ArrayList<>();
     if (c.hasKey(K_OVERLAPS)) {
       NBTTagList overlapList = c.getTagList(K_OVERLAPS, 10);
-      for (int i = 0; i < overlapList.tagCount(); i++) {
+      for (int i = 0; i < overlapList.tagCount() && i < MAX_OVERLAPS; i++) {
         overlaps.add(TrafficSignalProgrammedOverlap.fromNBT(overlapList.getCompoundTagAt(i)));
       }
     }

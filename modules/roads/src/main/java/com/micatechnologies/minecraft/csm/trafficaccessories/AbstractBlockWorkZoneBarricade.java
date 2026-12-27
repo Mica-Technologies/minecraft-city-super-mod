@@ -152,7 +152,7 @@ public abstract class AbstractBlockWorkZoneBarricade extends BlockWorkZoneDevice
 
     if (player.isSneaking()) {
       if (!world.isRemote) {
-        removeSign(world, pos, state, player, barricade);
+        removeSign(world, pos, player, barricade);
       }
       return true;
     }
@@ -160,12 +160,12 @@ public abstract class AbstractBlockWorkZoneBarricade extends BlockWorkZoneDevice
     Block signBlock = signBlockOf(held);
     if (signBlock != null) {
       if (!world.isRemote) {
-        removeSign(world, pos, state, player, barricade);
+        removeSign(world, pos, player, barricade);
         barricade.setSign(signBlock.getRegistryName());
         if (!player.isCreative()) {
           held.shrink(1);
         }
-        barricade.markDirtySync(world, pos, state);
+        barricade.markDirtySync(world, pos, true);
         say(player, "Mounted " + new ItemStack(signBlock).getDisplayName());
       }
       return true;
@@ -174,7 +174,7 @@ public abstract class AbstractBlockWorkZoneBarricade extends BlockWorkZoneDevice
     if (!world.isRemote) {
       BarricadeFlashers next = barricade.getFlashers().next();
       barricade.setFlashers(next);
-      barricade.markDirtySync(world, pos, state);
+      barricade.markDirtySync(world, pos, true);
       say(player, "Warning lights: " + next.getFriendlyName());
     }
     return true;
@@ -185,17 +185,16 @@ public abstract class AbstractBlockWorkZoneBarricade extends BlockWorkZoneDevice
    *
    * @param world     the world the block is in
    * @param pos       the block position
-   * @param state     the block state
    * @param player    the player
    * @param barricade the barricade's tile entity
    *
    * @since 1.0
    */
-  private void removeSign(World world, BlockPos pos, IBlockState state,
-      EntityPlayer player, TileEntityBarricade barricade) {
+  private void removeSign(World world, BlockPos pos, EntityPlayer player,
+      TileEntityBarricade barricade) {
     Block mounted = barricade.getSignBlock();
     barricade.setSign(null);
-    barricade.markDirtySync(world, pos, state);
+    barricade.markDirtySync(world, pos, true);
     if (mounted == null) {
       return;
     }
@@ -204,6 +203,33 @@ public abstract class AbstractBlockWorkZoneBarricade extends BlockWorkZoneDevice
       player.dropItem(returned, false);
     }
     say(player, "Removed " + returned.getDisplayName());
+  }
+
+  /** A creative break gives nothing back, so the mounted sign goes before {@link #breakBlock}. */
+  @Override
+  public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
+      EntityPlayer player, boolean willHarvest) {
+    if (!world.isRemote && player.isCreative()) {
+      TileEntity tileEntity = world.getTileEntity(pos);
+      if (tileEntity instanceof TileEntityBarricade) {
+        ((TileEntityBarricade) tileEntity).setSign(null);
+      }
+    }
+    return super.removedByPlayer(state, world, pos, player, willHarvest);
+  }
+
+  /** The mounted sign was a player's item, so it drops with the barricade. */
+  @Override
+  public void breakBlock(World world, BlockPos pos, IBlockState state) {
+    if (!world.isRemote) {
+      TileEntity tileEntity = world.getTileEntity(pos);
+      Block mounted = tileEntity instanceof TileEntityBarricade
+          ? ((TileEntityBarricade) tileEntity).getSignBlock() : null;
+      if (mounted != null) {
+        spawnAsEntity(world, pos, new ItemStack(mounted));
+      }
+    }
+    super.breakBlock(world, pos, state);
   }
 
   /**

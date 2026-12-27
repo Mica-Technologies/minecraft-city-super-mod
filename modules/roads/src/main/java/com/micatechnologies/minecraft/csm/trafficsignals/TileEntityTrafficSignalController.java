@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptBeacon;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficBeacon;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal.SIGNAL_SIDE;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AdvancedPlanJson;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.PreviousFormatTrafficSignalCircuit;
@@ -117,6 +118,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
 
   /** Set while {@link #setOperatingMode} resets the controller, which is not a restart. */
   private transient boolean changingOperatingMode = false;
+
+  /** Set while {@link #applyConfigBatch} collects edits; the resets they ask for are held here. */
+  private transient boolean inConfigBatch = false;
+  private transient boolean batchNeedsReset = false;
+  private transient boolean batchRegeneratesPhaseCache = false;
+  private transient boolean batchForcesTick = false;
 
   /**
    * The list of circuits for the traffic signal controller.
@@ -238,9 +245,11 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    * <p>2: flash-on-call beacons held lit through both halves of the flash and fault flash
    * instead of being switched with the heads.</p>
    *
+   * <p>3: queue jump heads listed, dark, in every phase.</p>
+   *
    * @since 2026.9
    */
-  private static final int CACHED_PHASES_FORMAT_CURRENT = 2;
+  private static final int CACHED_PHASES_FORMAT_CURRENT = 3;
 
   /**
    * The format the cached phases were built under, from NBT; {@code 0} for a controller saved
@@ -356,23 +365,23 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   private int rampMeterNightMode = 0;
 
   /**
-   * Transient tracking state for wrong way detection mode. Maps circuit index to a map of
-   * entity ID to the entity's last known distance to the nearest sensor in that circuit.
+   * Transient tracking state for wrong way detection mode. Maps each sensor's position to a map
+   * of entity ID to the entity's last known distance to that sensor.
    * Not persisted to NBT — resets on chunk load or mode change.
    *
    * @since 2.0
    */
-  private transient Map<Integer, Map<Integer, Double>> wwvdsEntityDistances = new HashMap<>();
+  private transient Map<BlockPos, Map<Integer, Double>> wwvdsEntityDistances = new HashMap<>();
 
   /**
-   * Transient cumulative approach distance tracking for wrong way detection mode. Maps circuit
-   * index to a map of entity ID to the total distance (in blocks) that entity has moved toward
-   * the sensor. Reset when the entity leaves the zone or moves away.
+   * Transient cumulative approach distance tracking for wrong way detection mode. Maps each
+   * sensor's position to a map of entity ID to the total distance (in blocks) that entity has
+   * moved toward the sensor. Reset when the entity leaves the zone or moves away.
    * Not persisted to NBT.
    *
    * @since 2.0
    */
-  private transient Map<Integer, Map<Integer, Double>> wwvdsEntityApproachTotals = new HashMap<>();
+  private transient Map<BlockPos, Map<Integer, Double>> wwvdsEntityApproachTotals = new HashMap<>();
 
   /**
    * Transient hold timers for wrong way detection mode. Maps circuit index to the world time
@@ -654,6 +663,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    */
   private boolean upgradedPreviousNBTFormat = false;
 
+  /**
+   * Whether importing {@link #previousNbt} failed since the chunk loaded. The old data is kept and
+   * saved as it was, and the import is tried again after the next load rather than every tick.
+   */
+  private transient boolean previousNbtImportFailed = false;
+
   // endregion
 
   // region: Tile Entity/NBT Methods
@@ -702,6 +717,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       if (shouldPause) {
         circuits.powerOffAllSignals(getWorld());
         powerLossOff = true;
+        litPreemptCircuit = Integer.MIN_VALUE;   // write the beacons again when power returns
         startupFlashUntilTick = 0L;
         invalidateTickRateCache();
       } else {
@@ -714,6 +730,11 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
 
       paused = shouldPause;
       markDirtySync(getWorld(), getPos());
+    } else if (shouldPause && !powerLossOff) {
+      // A world loaded during an outage: paused is saved but powerLossOff is not. Without it the
+      // heads whose chunks were unloaded when the power went would never be darkened.
+      powerLossOff = true;
+      invalidateTickRateCache();
     }
 
     // When in power-loss-off state, don't fully pause — allow onTick to keep retrying
@@ -800,7 +821,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       }
 
       // Check for previous NBT data format and load it if present
-      if (!upgradedPreviousNBTFormat && previousNbt != null) {
+      if (!upgradedPreviousNBTFormat && previousNbt != null && !previousNbtImportFailed) {
         try {
           LOGGER.error(
               "Importing previous NBT data format for traffic signal controller at " + getPos());
@@ -812,6 +833,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
               "Successfully imported previous NBT data format for traffic signal controller at " +
                   getPos());
         } catch (Exception e) {
+          previousNbtImportFailed = true;
+          LOGGER.error("Failed to import previous NBT data format for traffic signal controller at "
+              + getPos() + "; the old data is kept", e);
           currentFaultMessage = "Failed to import previous NBT data format!";
           operatingMode = TrafficSignalControllerMode.FORCED_FAULT;
           invalidateTickRateCache();
@@ -990,6 +1014,13 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         // Update current phase and last phase change time
         currentPhase = newPhase;
         lastPhaseChangeTime = tickTime;
+        // The heads are usually in other chunks, which save their own colours. If this chunk is
+        // not saved with them, a restart brings back an old phase beside heads that have moved
+        // on. A flash has no order to lose, so its constant switching saves nothing.
+        if (operatingMode != TrafficSignalControllerMode.FLASH
+            && operatingMode != TrafficSignalControllerMode.FORCED_FAULT) {
+          getWorld().markChunkDirty(getPos(), this);
+        }
         if (currentPhase.getApplicability() == TrafficSignalPhaseApplicability.PEDESTRIAN) {
           lastPedPhaseTime = lastPhaseChangeTime;
         }
@@ -1356,6 +1387,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     // Check for any previous NBT data format keys
     if (!upgradedPreviousNBTFormat && hasPreviousNBTDataFormat(compound)) {
       previousNbt = compound;
+      previousNbtImportFailed = false;
     }
 
     if (runningBefore != null && !runningBefore.equals(advancedProgramFingerprint())) {
@@ -1589,6 +1621,16 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     compound.setBoolean(TrafficSignalControllerNBTKeys.UPGRADED_PREVIOUS_NBT_FORMAT,
         upgradedPreviousNBTFormat);
 
+    // Data in the previous format that has not been imported is written back as it was read. A save
+    // starts from an empty compound, so it would otherwise be lost.
+    if (!upgradedPreviousNBTFormat && previousNbt != null && previousNbt != compound) {
+      for (String key : TrafficSignalControllerNBTKeys.V1_KEY_LIST) {
+        if (previousNbt.hasKey(key) && !compound.hasKey(key)) {
+          compound.setTag(key, previousNbt.getTag(key).copy());
+        }
+      }
+    }
+
     // Return the NBT tag compound with previous NBT data format removed
     if (upgradedPreviousNBTFormat && hasPreviousNBTDataFormat(compound)) {
       removePreviousNBTDataFormat(compound);
@@ -1596,6 +1638,27 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           "Removed previous NBT data format from traffic signal controller at " + getPos());
     }
     return compound;
+  }
+
+  /**
+   * What the clients are sent: the controller without the phases the server runs. The cached
+   * phases name every head of the junction some twenty times over, and nothing on a client reads
+   * them, the phase on display or the ring stage. A copy of the controller made from a client's
+   * tile entity rebuilds its phases on its first tick.
+   *
+   * @return the tag for the clients
+   */
+  @Override
+  public NBTTagCompound getUpdateTag() {
+    NBTTagCompound tag = super.getUpdateTag();
+    tag.removeTag(TrafficSignalControllerNBTKeys.CACHED_PHASES);
+    tag.removeTag(TrafficSignalControllerNBTKeys.CACHED_PHASES_FORMAT);
+    tag.removeTag(TrafficSignalControllerNBTKeys.CURRENT_PHASE);
+    tag.removeTag(TrafficSignalControllerNBTKeys.ADVANCED_RUNTIME);
+    for (String key : TrafficSignalControllerNBTKeys.V1_KEY_LIST) {
+      tag.removeTag(key);
+    }
+    return tag;
   }
 
   /**
@@ -1656,6 +1719,19 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    */
   public void importPreviousNBTDataFormatCircuit(World linkWorld,
       PreviousFormatTrafficSignalCircuit importSourceCircuit) {
+    circuits.addCircuit(convertPreviousNBTDataFormatCircuit(linkWorld, importSourceCircuit));
+  }
+
+  /**
+   * Converts one circuit of the previous NBT data format without adding it to the controller.
+   *
+   * @param linkWorld           the {@link World} the circuit's devices are in
+   * @param importSourceCircuit the circuit in the previous format
+   *
+   * @return the circuit in the present format
+   */
+  private static TrafficSignalControllerCircuit convertPreviousNBTDataFormatCircuit(World linkWorld,
+      PreviousFormatTrafficSignalCircuit importSourceCircuit) {
     // Create import destination circuit object
     TrafficSignalControllerCircuit importDestinationCircuit = new TrafficSignalControllerCircuit();
 
@@ -1685,9 +1761,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     importDestinationCircuit.tryLinkDevicesMigration(linkWorld, importedLeftSignals, false);
     importDestinationCircuit.tryLinkDevicesMigration(linkWorld, importedPedestrianSignals, false);
 
-    // Add completed import destination circuit object
-    circuits.addCircuit(importDestinationCircuit);
     LOGGER.debug("Imported circuit with " + importDestinationCircuit.getSize() + " devices.");
+    return importDestinationCircuit;
   }
 
   /**
@@ -1708,11 +1783,15 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
           TrafficSignalControllerNBTKeys.V1_KEY_SERIALIZED_SIGNAL_CIRCUIT_LIST);
       String[] serializedSignalCircuits = serializedSignalCircuitList.split(
           TrafficSignalControllerNBTKeys.V1_SERIALIZED_SIGNAL_CIRCUIT_LIST_SEPARATOR);
+      // Converted first and added together, so that a circuit that cannot be read leaves the
+      // controller as it was rather than with half of its circuits.
+      List<TrafficSignalControllerCircuit> converted = new java.util.ArrayList<>();
       for (String serializedSignalCircuit : serializedSignalCircuits) {
         PreviousFormatTrafficSignalCircuit importedCircuit = new PreviousFormatTrafficSignalCircuit(
             serializedSignalCircuit);
-        importPreviousNBTDataFormatCircuit(importWorld, importedCircuit);
+        converted.add(convertPreviousNBTDataFormatCircuit(importWorld, importedCircuit));
       }
+      converted.forEach(circuits::addCircuit);
       LOGGER.debug("Imported " + circuits.getCircuitCount() + " circuits.");
     } else {
       LOGGER.debug("No previous NBT data formatted circuits to import.");
@@ -2099,6 +2178,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public void setMinGreenTime(long minGreenTime) {
     if (this.minGreenTime != minGreenTime) {
       this.minGreenTime = minGreenTime;
+      maxGreenTime = Math.max(maxGreenTime, minGreenTime);
       resetController(false, true);
     }
   }
@@ -2124,6 +2204,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public void setMaxGreenTime(long maxGreenTime) {
     if (this.maxGreenTime != maxGreenTime) {
       this.maxGreenTime = maxGreenTime;
+      minGreenTime = Math.min(minGreenTime, maxGreenTime);
       resetController(false, true);
     }
   }
@@ -2149,6 +2230,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public void setMinGreenTimeSecondary(long minGreenTimeSecondary) {
     if (this.minGreenTimeSecondary != minGreenTimeSecondary) {
       this.minGreenTimeSecondary = minGreenTimeSecondary;
+      maxGreenTimeSecondary = Math.max(maxGreenTimeSecondary, minGreenTimeSecondary);
       resetController(false, true);
     }
   }
@@ -2174,6 +2256,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public void setMaxGreenTimeSecondary(long maxGreenTimeSecondary) {
     if (this.maxGreenTimeSecondary != maxGreenTimeSecondary) {
       this.maxGreenTimeSecondary = maxGreenTimeSecondary;
+      minGreenTimeSecondary = Math.min(minGreenTimeSecondary, maxGreenTimeSecondary);
       resetController(false, true);
     }
   }
@@ -2496,8 +2579,10 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         plan.getCoordination(slot).setSplit(index, clampTicks(value));
         break;
       case "co.coordToggle":
-        plan.getCoordination(slot).setCoordinatedPhases(
-            toggleInArray(plan.getCoordination(slot).getCoordinatedPhases(), (int) value));
+        if (validPhaseNumber(value)) {
+          plan.getCoordination(slot).setCoordinatedPhases(
+              toggleInArray(plan.getCoordination(slot).getCoordinatedPhases(), (int) value));
+        }
         break;
       case "co.omitToggle": {
         // Toggles whether the pattern omits a phase (value: the phase number).
@@ -2522,7 +2607,8 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         plan.getPriority(index).setEnabled(value != 0);
         break;
       case "pri.circuit":
-        plan.getPriority(index).setTriggerCircuitIndex((int) value);
+        plan.getPriority(index).setTriggerCircuitIndex(
+            (int) Math.max(-1L, Math.min(circuits.getCircuitCount() - 1L, value)));
         break;
       case "pri.movement": {
         TrafficSignalPhaseMovement[] movements = TrafficSignalPhaseMovement.values();
@@ -2558,7 +2644,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         plan.getCoordinationSchedule().setStartHour(index, (int) value);
         break;
       case "pe.add":
-        plan.getPreempts().add(new TrafficSignalPreempt());
+        if (plan.getPreempts().size() < TrafficSignalProgrammedPhasePlan.MAX_PREEMPTS) {
+          plan.getPreempts().add(new TrafficSignalPreempt());
+        }
         break;
       case "pe.remove":
         if (index >= 0 && index < plan.getPreempts().size()) {
@@ -2612,19 +2700,19 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         }
         break;
       case "pe.trackToggle":
-        if (validPreempt(plan, index)) {
+        if (validPreempt(plan, index) && validPhaseNumber(value)) {
           TrafficSignalPreempt pe = plan.getPreempts().get(index);
           pe.setTrackClearPhases(toggleInArray(pe.getTrackClearPhases(), (int) value));
         }
         break;
       case "pe.dwellToggle":
-        if (validPreempt(plan, index)) {
+        if (validPreempt(plan, index) && validPhaseNumber(value)) {
           TrafficSignalPreempt pe = plan.getPreempts().get(index);
           pe.setDwellPhases(toggleInArray(pe.getDwellPhases(), (int) value));
         }
         break;
       case "pe.exitToggle":
-        if (validPreempt(plan, index)) {
+        if (validPreempt(plan, index) && validPhaseNumber(value)) {
           TrafficSignalPreempt pe = plan.getPreempts().get(index);
           pe.setExitPhases(toggleInArray(pe.getExitPhases(), (int) value));
         }
@@ -2638,7 +2726,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         }
         break;
       case "ov.add":
-        plan.getVehicleOverlaps().add(new TrafficSignalProgrammedOverlap());
+        if (plan.getVehicleOverlaps().size() < TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS) {
+          plan.getVehicleOverlaps().add(new TrafficSignalProgrammedOverlap());
+        }
         break;
       case "ov.remove":
         if (index >= 0 && index < plan.getVehicleOverlaps().size()) {
@@ -2669,7 +2759,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         }
         break;
       case "ov.includedToggle":
-        if (validOverlap(plan, index)) {
+        if (validOverlap(plan, index) && validPhaseNumber(value)) {
           TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
           ov.setIncludedPhases(toggleInArray(ov.getIncludedPhases(), (int) value));
         }
@@ -2691,7 +2781,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         }
         break;
       case "ov.modifierToggle":
-        if (validOverlap(plan, index)) {
+        if (validOverlap(plan, index) && validPhaseNumber(value)) {
           TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
           ov.setModifierPhases(toggleInArray(ov.getModifierPhases(), (int) value));
         }
@@ -2704,7 +2794,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         }
         break;
       case "ov.permToggle":
-        if (validOverlap(plan, index)) {
+        if (validOverlap(plan, index) && validPhaseNumber(value)) {
           TrafficSignalProgrammedOverlap ov = plan.getVehicleOverlaps().get(index);
           ov.setPermissivePhases(toggleInArray(ov.getPermissivePhases(), (int) value));
         }
@@ -2790,6 +2880,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
     String summary = "Loaded plan" + (result.name != null ? " \"" + result.name + "\"" : "")
         + ": " + enabled + " phases enabled.";
     String problem = result.plan.validate(circuits);
+    if (problem == null) {
+      problem = result.plan.findWarning();
+    }
     return problem == null ? summary : summary + " Warning: " + problem;
   }
 
@@ -2811,6 +2904,11 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
 
   private static long clampTicks(long value) {
     return Math.max(0L, Math.min(12000L, value));
+  }
+
+  /** Whether a value a client sent is a phase number: the lists it goes into are saved as sent. */
+  private static boolean validPhaseNumber(long value) {
+    return value >= 1L && value <= TrafficSignalProgrammedPhasePlan.PHASE_COUNT;
   }
 
   private static boolean validPreempt(TrafficSignalProgrammedPhasePlan plan, int index) {
@@ -3173,7 +3271,9 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         ? programmedPhasePlan.getHighestOverlapCircuitIndex() + 1 : 0;
     while (circuits.getCircuits().size() > keep
         && circuits.getCircuit(circuits.getCircuits().size() - 1).getSize() == 0) {
-      circuits.removeCircuit(circuits.getCircuit(circuits.getCircuits().size() - 1));
+      // By index: removing by value would take the first empty circuit, which may be one in the
+      // middle, and move every circuit after it down a number.
+      circuits.getCircuits().remove(circuits.getCircuits().size() - 1);
     }
   }
 
@@ -3189,6 +3289,12 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         && TrafficSignalStartupFlash.restartsThroughFlash(mode, operatingMode, isInFaultState(),
         currentPhase != null)) {
       armRestartFlash();
+    }
+    if (inConfigBatch) {
+      batchNeedsReset = true;
+      batchRegeneratesPhaseCache |= regeneratePhaseCache;
+      batchForcesTick |= forceTick;
+      return;
     }
     lastPhaseChangeTime = -1;
     currentPhase = null;
@@ -3209,9 +3315,37 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       cachedPhases = new TrafficSignalPhases(getWorld(), circuits, programmedPhasePlan);
     }
     if (forceTick) {
+      if (paused) {
+        // No power: the tick may only darken the heads, not run the junction. powerLossOff is
+        // not saved, so after a reload it may not say so yet.
+        powerLossOff = true;
+      }
       onTick();
     }
     markDirtySync(getWorld(), getPos());
+  }
+
+  /**
+   * Runs several settings changes as one edit: the resets they ask for are held back and made once
+   * at the end, so the controller restarts a single time and never runs a half-changed timing plan.
+   *
+   * @param edits the calls that change the settings
+   *
+   * @since 2026.12
+   */
+  void applyConfigBatch(Runnable edits) {
+    inConfigBatch = true;
+    batchNeedsReset = false;
+    batchRegeneratesPhaseCache = false;
+    batchForcesTick = false;
+    try {
+      edits.run();
+    } finally {
+      inConfigBatch = false;
+    }
+    if (batchNeedsReset) {
+      resetController(batchRegeneratesPhaseCache, batchForcesTick);
+    }
   }
 
   /**
@@ -3227,6 +3361,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
         circuit.powerOffAllSignals(getWorld());
       }
     }
+    litPreemptCircuit = Integer.MIN_VALUE;
 
     // Set the mode to off
     mode = TrafficSignalControllerMode.MANUAL_OFF;
@@ -3541,7 +3676,7 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   public boolean linkDevice(BlockPos pos, SIGNAL_SIDE signalSide, int circuitNumber) {
     // Return false if device is already linked
     boolean linked = !circuits.isDeviceLinked(pos) &&
-        circuits.getCircuit(circuitNumber - 1).linkDevice(pos, signalSide);
+        circuits.getOrAddCircuit(circuitNumber - 1).linkDevice(pos, signalSide);
 
     if (linked) {
       litPreemptCircuit = Integer.MIN_VALUE;   // show a new beacon its state on the next tick
@@ -3551,8 +3686,22 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
   }
 
   /**
+   * The number of the circuit {@link #linkDevice} links to when asked for {@code requested}: a
+   * number past the last circuit makes the next one, whatever was asked for.
+   *
+   * @param requested the circuit number asked for
+   *
+   * @return the circuit number, from 1
+   *
+   * @since 2026.12
+   */
+  public int resolveCircuitNumber(int requested) {
+    return circuits.resolveCircuitNumber(requested);
+  }
+
+  /**
    * Creates an overlap from the specified source {@link BlockPos} to the specified target
-   * {@link BlockPos}.
+   * {@link BlockPos}. Both must be linked to this controller, or the overlap would do nothing.
    *
    * @param overlapSource the {@link BlockPos} of the source device
    * @param overlapTarget the {@link BlockPos} of the target device
@@ -3563,12 +3712,32 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
    */
   public boolean createOverlap(BlockPos overlapSource, BlockPos overlapTarget) {
     // Create overlap
-    boolean created = overlaps.addOverlap(overlapSource, overlapTarget);
+    boolean created = circuits.isDeviceLinked(overlapSource)
+        && circuits.isDeviceLinked(overlapTarget)
+        && overlaps.addOverlap(overlapSource, overlapTarget);
 
     if (created) {
       resetController(true, true);
     }
     return created;
+  }
+
+  /**
+   * Removes the overlap from one signal to another, leaving the source's other overlaps.
+   *
+   * @param overlapSource the {@link BlockPos} of the source device
+   * @param overlapTarget the {@link BlockPos} of the target device
+   *
+   * @return true if there was such an overlap
+   *
+   * @since 2026.12
+   */
+  public boolean removeOverlap(BlockPos overlapSource, BlockPos overlapTarget) {
+    boolean removed = overlaps.removeOverlap(overlapSource, overlapTarget);
+    if (removed) {
+      resetController(true, true);
+    }
+    return removed;
   }
 
   /**
@@ -3613,20 +3782,40 @@ public class TileEntityTrafficSignalController extends AbstractTickableTileEntit
       allPositions.addAll(circuit.getPreemptIndicators());
       allPositions.addAll(circuit.getSensors());
       for (net.minecraft.util.math.BlockPos devicePos : allPositions) {
+        releaseDevice(circuit, devicePos);
         circuit.unlinkDevice(devicePos);
         overlaps.removeOverlaps(devicePos);
       }
+      litPreemptCircuit = Integer.MIN_VALUE;
       // Prune trailing empty circuits
       pruneTrailingEmptyCircuits();
       resetController(true, true);
     }
   }
 
+  /**
+   * Darkens a device that is about to leave the controller: nothing writes to it afterwards, so
+   * it would show its last indication for good.
+   *
+   * @param circuit the circuit it is still linked to
+   * @param pos     the device
+   */
+  private void releaseDevice(TrafficSignalControllerCircuit circuit, BlockPos pos) {
+    if (getWorld() == null) {
+      return;
+    }
+    if (circuit.getPreemptIndicators().contains(pos)) {
+      setIndicator(pos, false);
+    } else {
+      AbstractBlockControllableSignal.changeSignalColor(getWorld(), pos,
+          AbstractBlockControllableSignal.SIGNAL_OFF);
+    }
+  }
+
   public boolean unlinkDevice(BlockPos pos) {
-    // A preemption beacon goes dark as it leaves the controller, or it stays lit for good.
     for (TrafficSignalControllerCircuit circuit : circuits.getCircuits()) {
-      if (circuit.getPreemptIndicators().contains(pos) && getWorld() != null) {
-        setIndicator(pos, false);
+      if (circuit.isDeviceLinked(pos)) {
+        releaseDevice(circuit, pos);
       }
     }
     litPreemptCircuit = Integer.MIN_VALUE;

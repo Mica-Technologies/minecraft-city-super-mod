@@ -11,6 +11,7 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSi
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -715,7 +716,7 @@ public class DynamicStreetSignGui extends GuiScreen {
         + (data.isDoubleSided() ? " (both sides)" : " (front only)"));
     previewLines.add("Color: " + data.getSignColor().getFriendlyName()
         + ", border " + data.getBorderWidth()
-        + ", " + data.getCornerStyle().getFriendlyName().toLowerCase() + " corners"
+        + ", " + data.getCornerStyle().getFriendlyName().toLowerCase(Locale.ROOT) + " corners"
         + (data.hasExtrudedFrame() ? ", framed" : ""));
     previewLines.add("Lighting: " + (data.hasInternalLight()
         ? "internal, " + data.getLightMode().getFriendlyName() : "none"));
@@ -753,8 +754,8 @@ public class DynamicStreetSignGui extends GuiScreen {
   private void addSlotLines(String bladeLabel, StreetSignLegend legend) {
     if (legend.hasBlockNumber()) {
       previewLines.add(bladeLabel + "Block number: " + legend.getBlockNumber() + " ("
-          + legend.getBlockPosition().getFriendlyName().toLowerCase() + ", "
-          + legend.getBlockVertical().getFriendlyName().toLowerCase() + ")");
+          + legend.getBlockPosition().getFriendlyName().toLowerCase(Locale.ROOT) + ", "
+          + legend.getBlockVertical().getFriendlyName().toLowerCase(Locale.ROOT) + ")");
     }
     if (legend.hasEmblem()) {
       String what = legend.getEmblemKind() == StreetSignEmblemKind.SHIELD
@@ -762,11 +763,11 @@ public class DynamicStreetSignGui extends GuiScreen {
           + (legend.getShieldRoute().isEmpty() ? "" : " " + legend.getShieldRoute())
           : legend.getLogoType().getFriendlyName();
       previewLines.add(bladeLabel + "Emblem: " + what + " ("
-          + legend.getEmblemPosition().getFriendlyName().toLowerCase() + ")");
+          + legend.getEmblemPosition().getFriendlyName().toLowerCase(Locale.ROOT) + ")");
     }
     if (legend.hasArrow()) {
       previewLines.add(bladeLabel + "Arrow: " + legend.getArrowType().getFriendlyName() + " ("
-          + legend.getArrowPosition().getFriendlyName().toLowerCase() + ")");
+          + legend.getArrowPosition().getFriendlyName().toLowerCase(Locale.ROOT) + ")");
     }
   }
 

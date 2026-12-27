@@ -228,13 +228,9 @@ public class BlockDynamicStreetSign extends AbstractBlockRotatableNSEW
   }
 
   private void updatePoweredState(World world, BlockPos pos) {
-    if (world.isRemote) {
-      return;
-    }
     TileEntity tileEntity = world.getTileEntity(pos);
     if (tileEntity instanceof TileEntityDynamicStreetSign) {
-      ((TileEntityDynamicStreetSign) tileEntity)
-          .setPowered(world.getRedstonePowerFromNeighbors(pos) > 0);
+      ((TileEntityDynamicStreetSign) tileEntity).refreshPowered();
     }
   }
 

@@ -67,7 +67,8 @@ public class BlockControllableCrosswalkRightMount90Deg
     if (te instanceof TileEntityCrosswalkSignalNew) {
       TileEntityCrosswalkSignalNew newTe = (TileEntityCrosswalkSignalNew) te;
       newTe.setMountType(CrosswalkMountType.RIGHT);
-      newTe.setBodyTilt(TrafficSignalBodyTilt.RIGHT_ANGLE);
+      // The old left and right models were both turned the same way; only the bracket differed.
+      newTe.setBodyTilt(TrafficSignalBodyTilt.LEFT_ANGLE);
       int ticks = TileEntityCrosswalkSignalNew.readLearnedClearanceTicksFromNbt(oldTileEntityNBT);
       if (ticks >= 0) {
         newTe.setLearnedClearanceTicks(ticks);

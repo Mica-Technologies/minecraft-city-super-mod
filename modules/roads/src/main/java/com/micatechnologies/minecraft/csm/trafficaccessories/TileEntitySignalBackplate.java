@@ -3,12 +3,13 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead;
+import javax.annotation.Nullable;
 import net.minecraft.util.math.AxisAlignedBB;
 
 /**
  * The tile entity behind a signal backplate.
  *
- * <p>It stores nothing, and that is deliberate. Its whole job is to exist: a block without a tile
+ * <p>It saves nothing, and that is deliberate. Its whole job is to exist: a block without a tile
  * entity cannot have a tile entity renderer, and a plate needs one the moment it has to be drawn
  * anywhere other than exactly where its block sits -- lifted with a head that has risen to meet a
  * span wire, and in time rotated or offset in its own right.
@@ -29,6 +30,23 @@ public class TileEntitySignalBackplate extends AbstractTileEntity {
    */
   private static final double RENDER_MARGIN =
       2.0 + TileEntityTrafficSignalHead.MAX_DISPLACEMENT_BLOCKS;
+
+  /** What the renderer last read of the head this plate is on. Client only, never saved. */
+  @Nullable
+  private Object renderScan;
+
+  /**
+   * The renderer's last reading of the head next door, which it dates and checks itself, or
+   * {@code null} when it has not made one.
+   */
+  @Nullable
+  Object getRenderScan() {
+    return renderScan;
+  }
+
+  void setRenderScan(Object scan) {
+    renderScan = scan;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

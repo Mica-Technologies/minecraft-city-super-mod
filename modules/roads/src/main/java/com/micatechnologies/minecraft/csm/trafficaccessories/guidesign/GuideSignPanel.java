@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.guidesign;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class GuideSignPanel {
 
@@ -119,6 +120,21 @@ public class GuideSignPanel {
     if (index >= 0 && index < rows.size()) {
       rows.remove(index);
     }
+  }
+
+  /** Repairs values Gson wrote past the setters and drops missing or surplus rows. */
+  void sanitize() {
+    setRows(rows);
+    rows.removeIf(Objects::isNull);
+    if (rows.size() > MAX_ROWS) {
+      rows.subList(MAX_ROWS, rows.size()).clear();
+    }
+    rows.forEach(GuideSignRow::sanitize);
+    if (exitTab != null) {
+      exitTab.sanitize();
+    }
+    setAplLanes(aplLanes);
+    setAplExitLanes(aplExitLanes);
   }
 
   public GuideSignPanel copy() {

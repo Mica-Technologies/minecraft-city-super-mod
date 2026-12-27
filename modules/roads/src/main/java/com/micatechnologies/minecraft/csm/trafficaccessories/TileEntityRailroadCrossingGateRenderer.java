@@ -126,6 +126,8 @@ public class TileEntityRailroadCrossingGateRenderer
       }
       if (list != CsmDisplayListCache.NO_LIST) {
         GL11.glCallList(list);
+        // A direct draw resets the colour cache after its colour array; a replay does not.
+        GlStateManager.resetColor();
       } else {
         // The driver refused a list name: draw directly rather than calling list 0.
         drawArm(length, light, lamps);

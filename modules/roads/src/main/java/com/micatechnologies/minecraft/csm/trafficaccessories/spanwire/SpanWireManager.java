@@ -141,7 +141,16 @@ public final class SpanWireManager {
         new SpanWireDefinition(anchorA, anchorB, new ArrayList<>(), slack, boxSpan);
     final double expectedSag = bare.solve().sag();
 
-    final List<BlockPos> hangers = discoverHangers(world, anchorA, anchorB, expectedSag);
+    final List<BlockPos> onOtherSpans = new ArrayList<>();
+    final List<BlockPos> hangers =
+        discoverHangers(world, anchorA, anchorB, expectedSag, onOtherSpans);
+    for (BlockPos hanger : hangers) {
+      // Anything still on these was left by a span that is gone, and would keep the new one off.
+      final ISpanWireAttachment attachment = getAttachment(world, hanger);
+      if (attachment != null && attachment.getSpan() != null) {
+        attachment.setSpan(null);
+      }
+    }
     final SpanWireDefinition span =
         new SpanWireDefinition(anchorA, anchorB, hangers, slack, boxSpan);
 
@@ -161,7 +170,12 @@ public final class SpanWireManager {
       apply(world, aligned);
     }
 
-    return LinkResult.success(buildSummary(world, aligned, expectedSag), aligned);
+    String summary = buildSummary(world, aligned, expectedSag);
+    if (!onOtherSpans.isEmpty()) {
+      summary += " Passed over " + describeCount(onOtherSpans, "mount")
+          + " already on another span: " + listPositions(onOtherSpans) + ".";
+    }
+    return LinkResult.success(summary, aligned);
   }
 
   /**
@@ -420,9 +434,14 @@ public final class SpanWireManager {
    *
    * <p>Where a column holds more than one mount the highest wins. Two mounts stacked in one
    * column is a build error, not an arrangement worth guessing at.
+   *
+   * <p>A mount hangs from one cable. One already on another span stays on it, and the search goes
+   * on down its column, where two crossing spans have a mount each.
+   *
+   * @param onOtherSpans filled with the mounts passed over because another span has them
    */
-  public static List<BlockPos> discoverHangers(World world, BlockPos anchorA, BlockPos anchorB,
-      double expectedSag) {
+  private static List<BlockPos> discoverHangers(World world, BlockPos anchorA, BlockPos anchorB,
+      double expectedSag, List<BlockPos> onOtherSpans) {
     final List<BlockPos> found = new ArrayList<>();
 
     final double ax = anchorA.getX() + 0.5;
@@ -458,15 +477,24 @@ public final class SpanWireManager {
         continue;
       }
 
+      BlockPos taken = null;
       for (int y = searchTop; y >= searchBottom; y--) {
         final BlockPos candidate = new BlockPos(x, y, z);
         if (!world.isBlockLoaded(candidate)) {
           continue;
         }
         if (world.getTileEntity(candidate) instanceof TileEntitySpanWireHanger) {
+          if (isOnLiveSpan(world, candidate)) {
+            taken = taken == null ? candidate : taken;
+            continue;
+          }
           found.add(candidate);
+          taken = null;
           break;
         }
+      }
+      if (taken != null) {
+        onOtherSpans.add(taken);
       }
     }
 
@@ -478,21 +506,49 @@ public final class SpanWireManager {
     return found;
   }
 
-  /** Writes a span to every block taking part in it. Positions that no longer hold an attachment are skipped. */
+  /**
+   * Whether a mount belongs to a span that is still strung. A mount whose chunk was unloaded when
+   * its span was removed still carries a copy of it; that is told by the anchors, which no longer
+   * do. An anchor that is not loaded cannot say, and is taken to be there.
+   */
+  private static boolean isOnLiveSpan(World world, BlockPos hanger) {
+    final SpanWireDefinition held = getSpanAt(world, hanger);
+    return held != null
+        && (isAnchoredAt(world, held, held.getAnchorA())
+        || isAnchoredAt(world, held, held.getAnchorB()));
+  }
+
+  private static boolean isAnchoredAt(World world, SpanWireDefinition span, BlockPos anchor) {
+    return !world.isBlockLoaded(anchor) || isSameSpan(getSpanAt(world, anchor), span);
+  }
+
+  /**
+   * Whether two definitions are the same cable: strung between the same two anchors, whichever way
+   * round. The rest of a definition changes as the span is adjusted.
+   */
+  static boolean isSameSpan(@Nullable SpanWireDefinition a, @Nullable SpanWireDefinition b) {
+    return a != null && b != null && a.isAnchor(b.getAnchorA()) && a.isAnchor(b.getAnchorB());
+  }
+
+  /**
+   * Writes a span to every block taking part in it. Positions that no longer hold an attachment
+   * are skipped, and so is a mount that has since gone to another span.
+   */
   public static void apply(World world, SpanWireDefinition span) {
     for (BlockPos pos : span.getAttachments()) {
       final ISpanWireAttachment attachment = getAttachment(world, pos);
-      if (attachment != null) {
+      if (attachment != null
+          && (attachment.getSpan() == null || isSameSpan(attachment.getSpan(), span))) {
         attachment.setSpan(span);
       }
     }
   }
 
-  /** Clears a span from every block taking part in it. */
+  /** Clears a span from every block taking part in it, leaving any that is now on another span. */
   public static void teardown(World world, SpanWireDefinition span) {
     for (BlockPos pos : span.getAttachments()) {
       final ISpanWireAttachment attachment = getAttachment(world, pos);
-      if (attachment != null) {
+      if (attachment != null && isSameSpan(attachment.getSpan(), span)) {
         attachment.setSpan(null);
       }
     }
@@ -545,7 +601,13 @@ public final class SpanWireManager {
     if (span == null) {
       return;
     }
-    apply(world, span.withSignalSide(span.getSignalSide().getNext()));
+    final SpanWireSignalSide side = span.getSignalSide().getNext();
+    SpanWireDefinition changed = span.withSignalSide(side);
+    // A span saved while centred by an older version has lost its measurement; take it again.
+    if (side == SpanWireSignalSide.AUTO && Vec3d.ZERO.equals(span.getAutoOffset())) {
+      changed = changed.withAutoOffset(measureAutoOffset(world, changed));
+    }
+    apply(world, changed);
   }
 
   /**

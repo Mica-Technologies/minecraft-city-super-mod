@@ -84,6 +84,11 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   private static final int BTN_PLAN_COPY = 246;
   private static final int BTN_PLAN_PASTE = 247;
 
+  private static final String TEMPLATE_LABEL = "Load Std 8-Phase";
+
+  /** How long the template button waits for the click that confirms it, in ticks. */
+  private static final int CONFIRM_TICKS = 60;
+
   private static final int W = 384;
   private static final int H = 296;
 
@@ -155,7 +160,8 @@ public class AdvancedSignalControllerGui extends GuiScreen {
       "",
       "EDITING VALUES:",
       "Click a field (or use the arrows) to select it, type a number and press ENTER to set it in "
-          + "seconds. +/- nudge a value or cycle a list. Closing the panel also saves a typed value.",
+          + "seconds. +/- nudge a value or cycle a list. Selecting another field, changing tab or closing "
+          + "the panel also saves a typed value; CLR drops it.",
       "",
       "FYA LEFT TURNS:",
       "An FYA head is TWO linked blocks: the 3-section flashing-left lens (linked as the "
@@ -250,6 +256,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   /** Length of the list the current cells were built against; see {@link #updateScreen()}. */
   private int cellsBuiltForListSize = -1;
 
+  /** Ticks left in which a second click loads the template; 0 when it was not clicked. */
+  private int templateConfirmTicks = 0;
+
   private int left;
   private int top;
   private int lcdX;
@@ -311,7 +320,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   /** Registers a help region over the on-screen bounds of the button with the given id. */
   private void addButtonHelp(int id, String... lines) {
     for (GuiButton b : buttonList) {
-      if (b.id == id) {
+      if (b.id == id && b.visible) {
         addHelp(b.x, b.y, b.width, b.height, lines);
         return;
       }
@@ -328,6 +337,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     lcdX = left + 12;
     lcdY = top + 34;
     lcdW = W - 24;
+    templateConfirmTicks = 0;
     buildKeypad();
     rebuildCells();
   }
@@ -366,6 +376,11 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   private void sendForSlot(String action, int index, long value) {
     CsmRoads.NETWORK.sendToServer(
         new AdvancedSignalControllerConfigPacket(blockPos, action, index, value, editingSlot));
+  }
+
+  /** Sends an edit to the transit priority plan the TSP screen is showing. */
+  private void sendPriority(String action, long value) {
+    send(action, editingPriority, value);
   }
 
   // endregion
@@ -422,7 +437,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
 
     // Right cluster: template, preempt ops, close.
     int rx = ax + 3 * (kw + gap) + 12;
-    buttonList.add(new GuiButton(BTN_TEMPLATE, rx, ky, 96, kh, "Load Std 8-Phase"));
+    buttonList.add(new GuiButton(BTN_TEMPLATE, rx, ky, 96, kh, TEMPLATE_LABEL));
     buttonList.add(new GuiButton(BTN_PE_ADD, rx, ky + (kh + gap), 46, kh, "P+"));
     buttonList.add(new GuiButton(BTN_PE_REMOVE, rx + 50, ky + (kh + gap), 46, kh, "P-"));
     buttonList.add(new GuiButton(BTN_PE_PREV, rx, ky + 2 * (kh + gap), 46, kh, "Prev"));
@@ -473,6 +488,22 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         break;
     }
     cellsBuiltForListSize = screenListSize();
+    boolean listScreen = screen == Screen.PREEMPT || screen == Screen.OVL;
+    for (GuiButton b : buttonList) {
+      if (b.id >= BTN_PE_ADD && b.id <= BTN_PE_NEXT) {
+        b.visible = listScreen;
+      }
+    }
+  }
+
+  /** Starts (or with 0 ends) the wait for the second click on the template button. */
+  private void setTemplateConfirm(int ticks) {
+    templateConfirmTicks = ticks;
+    for (GuiButton b : buttonList) {
+      if (b.id == BTN_TEMPLATE) {
+        b.displayString = ticks > 0 ? "Click to confirm" : TEMPLATE_LABEL;
+      }
+    }
   }
 
   /**
@@ -505,6 +536,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     super.updateScreen();
     if (screenListSize() != cellsBuiltForListSize) {
       rebuildCells();
+    }
+    if (templateConfirmTicks > 0) {
+      setTemplateConfirm(templateConfirmTicks - 1);
     }
   }
 
@@ -576,18 +610,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
           dir -> send("ph.enabled", n, plan().getPhase(n).isEnabled() ? 0 : 1), null));
       // Circuit
       cells.add(new Cell(lcdX + MAP_COL_DX[1], y, MAP_COL_W[1],
-          () -> plan().getPhase(n).getCircuitIndex() < 0 ? "--"
-              : ("C" + (plan().getPhase(n).getCircuitIndex() + 1)),
-          dir -> {
-            int c = plan().getPhase(n).getCircuitIndex() + dir;
-            if (c < -1) {
-              c = circuitCount - 1;
-            }
-            if (c >= circuitCount) {
-              c = -1;
-            }
-            send("ph.circuit", n, c);
-          }, null));
+          () -> circuitLabel(plan().getPhase(n).getCircuitIndex()),
+          dir -> send("ph.circuit", n,
+              stepCircuit(plan().getPhase(n).getCircuitIndex(), dir, circuitCount)), null));
       // Movement
       cells.add(new Cell(lcdX + MAP_COL_DX[2], y, MAP_COL_W[2],
           () -> MOVEMENT_ABBR[plan().getPhase(n).getMovement().ordinal()],
@@ -872,18 +897,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
                 TrafficSignalPreemptType.values().length))), null));
     y += 12;
     cells.add(new Cell(lcdX + 80, y, 50,
-        () -> preemptText(pi, p -> p.getTriggerCircuitIndex() < 0 ? "--"
-            : ("C" + (p.getTriggerCircuitIndex() + 1))),
-        dir -> preemptEdit(pi, p -> {
-          int c = p.getTriggerCircuitIndex() + dir;
-          if (c < -1) {
-            c = circuitCount - 1;
-          }
-          if (c >= circuitCount) {
-            c = -1;
-          }
-          send("pe.trigCircuit", pi, c);
-        }), null));
+        () -> preemptText(pi, p -> circuitLabel(p.getTriggerCircuitIndex())),
+        dir -> preemptEdit(pi, p -> send("pe.trigCircuit", pi,
+            stepCircuit(p.getTriggerCircuitIndex(), dir, circuitCount))), null));
     y += 12;
     cells.add(new Cell(lcdX + 80, y, 60,
         () -> preemptText(pi, p -> p.isTriggerOnDetectors() ? "DET"
@@ -1017,18 +1033,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
                 TrafficSignalOverlapType.values().length))), null));
     y += 12;
     cells.add(new Cell(lcdX + 80, y, 50,
-        () -> overlapText(oi, o -> o.getOutputCircuitIndex() < 0 ? "--"
-            : ("C" + (o.getOutputCircuitIndex() + 1))),
-        dir -> overlapEdit(oi, o -> {
-          int c = o.getOutputCircuitIndex() + dir;
-          if (c < -1) {
-            c = circuitCount - 1;
-          }
-          if (c >= circuitCount) {
-            c = -1;
-          }
-          send("ov.outCircuit", oi, c);
-        }), null));
+        () -> overlapText(oi, o -> circuitLabel(o.getOutputCircuitIndex())),
+        dir -> overlapEdit(oi, o -> send("ov.outCircuit", oi,
+            stepCircuit(o.getOutputCircuitIndex(), dir, circuitCount))), null));
     y += 12;
     cells.add(new Cell(lcdX + 80, y, 60,
         () -> overlapText(oi, o -> MOVEMENT_ABBR[o.getOutputMovement().ordinal()]),
@@ -1096,6 +1103,20 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     return (p.isDualEntry() ? 1 : 0) | (p.isConditionalService() ? 2 : 0);
   }
 
+  /** A circuit the way every screen names it: "C1" for index 0, "--" for none. */
+  private static String circuitLabel(int circuitIndex) {
+    return circuitIndex < 0 ? "--" : ("C" + (circuitIndex + 1));
+  }
+
+  /** The next circuit index in a cell's cycle: none (-1), then each circuit, then none again. */
+  private static int stepCircuit(int circuitIndex, int dir, int circuitCount) {
+    int next = circuitIndex + dir;
+    if (next < -1) {
+      return circuitCount - 1;
+    }
+    return next >= circuitCount ? -1 : next;
+  }
+
   private static int cyc(int ordinal, int dir, int len) {
     return (ordinal + dir + len) % len;
   }
@@ -1118,8 +1139,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   }
 
   private static String secs(long ticks) {
-    double s = ticks / 20.0;
-    return (s == (long) s) ? String.valueOf((long) s) : String.format("%.1f", s);
+    return SignalTimeFormat.ticksToSeconds(ticks);
   }
 
   // endregion
@@ -1129,6 +1149,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
   @Override
   protected void actionPerformed(GuiButton button) throws IOException {
     int id = button.id;
+    if (id != BTN_TEMPLATE) {
+      setTemplateConfirm(0);
+    }
     if (id >= BTN_DIGIT_BASE && id <= BTN_DIGIT_BASE + 9) {
       typeChar((char) ('0' + (id - BTN_DIGIT_BASE)));
     } else if (id == BTN_DOT) {
@@ -1162,10 +1185,18 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         moveSelection(1);
       }
     } else if (id >= BTN_SCREEN_BASE && id < BTN_SCREEN_BASE + Screen.values().length) {
+      commitPendingEntry();
       screen = Screen.values()[id - BTN_SCREEN_BASE];
       rebuildCells();
     } else if (id == BTN_TEMPLATE) {
-      send("loadTemplate", 0, 0);
+      // The template replaces the whole plan, so over an existing one it takes a second click.
+      if (controller.getProgrammedPhasePlan() != null && templateConfirmTicks == 0) {
+        setTemplateConfirm(CONFIRM_TICKS);
+      } else {
+        setTemplateConfirm(0);
+        entry = "";
+        send("loadTemplate", 0, 0);
+      }
     } else if (id == BTN_PLAN_COPY) {
       setClipboardString(AdvancedPlanJson.export(plan(), controller.getCircuits(),
           controller.getRedAmberTime(), controller.getGreenFlashTime(), null));
@@ -1179,20 +1210,26 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         if (compressed == null) {
           status(TextFormatting.RED, "That plan is too large to send in one piece.");
         } else {
+          // A half-typed value belongs to the plan being replaced.
+          entry = "";
           CsmRoads.NETWORK.sendToServer(
               new AdvancedSignalControllerPlanImportPacket(blockPos, compressed));
         }
       }
     } else if (id == BTN_PE_ADD) {
-      // The P+/P-/Prev/Next cluster edits overlaps on the OVL screen, preempts elsewhere.
+      // The P+/P-/Prev/Next cluster edits overlaps on the OVL screen, preempts on PREEMPT; no
+      // other screen shows it.
+      commitPendingEntry();
       send(screen == Screen.OVL ? "ov.add" : "pe.add", 0, 0);
     } else if (id == BTN_PE_REMOVE) {
+      entry = "";
       if (screen == Screen.OVL) {
         send("ov.remove", selectedOverlap, 0);
       } else {
         send("pe.remove", selectedPreempt, 0);
       }
     } else if (id == BTN_PE_PREV) {
+      commitPendingEntry();
       if (screen == Screen.OVL) {
         selectedOverlap = Math.max(0, selectedOverlap - 1);
       } else {
@@ -1200,6 +1237,7 @@ public class AdvancedSignalControllerGui extends GuiScreen {
       }
       rebuildCells();
     } else if (id == BTN_PE_NEXT) {
+      commitPendingEntry();
       if (screen == Screen.OVL) {
         selectedOverlap++;
       } else {
@@ -1254,8 +1292,8 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         }
         return;
       default:
-        if ((typedChar >= '0' && typedChar <= '9') || typedChar == '.') {
-          typeChar(typedChar);
+        if ((typedChar >= '0' && typedChar <= '9') || typedChar == '.' || typedChar == ',') {
+          typeChar(typedChar == ',' ? '.' : typedChar);
         }
     }
   }
@@ -1286,7 +1324,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
 
   /**
    * Commits a pending typed numeric entry to the selected cell without the enum-cycle fallback of
-   * {@link #commitOrCycle()}. Used on close so a typed-but-not-ENTERed value is still saved.
+   * {@link #commitOrCycle()}. Used on leaving a field, a tab or the panel, so a
+   * typed-but-not-ENTERed value is still saved. Call it before {@link #selected}, {@link #screen}
+   * or the plan being edited changes, or the value lands on the wrong field.
    */
   private void commitPendingEntry() {
     Cell cell = selectedCell();
@@ -1311,8 +1351,8 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     if (cells.isEmpty()) {
       return;
     }
+    commitPendingEntry();
     selected = (selected + delta + cells.size()) % cells.size();
-    entry = "";
   }
 
   private Cell selectedCell() {
@@ -1331,8 +1371,10 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     for (int i = 0; i < cells.size(); i++) {
       Cell c = cells.get(i);
       if (mx >= c.x - 1 && mx <= c.x + c.w && my >= c.y - 1 && my <= c.y + 9) {
-        selected = i;
-        entry = "";
+        if (i != selected) {
+          commitPendingEntry();
+          selected = i;
+        }
         break;
       }
     }
@@ -1836,14 +1878,11 @@ public class AdvancedSignalControllerGui extends GuiScreen {
             TrafficSignalProgrammedPhasePlan.MAX_PRIORITY_PLANS), null));
     cells.add(new Cell(lcdX + 100, y + 12, 40,
         () -> pri().isEnabled() ? "ON" : "OFF",
-        dir -> send("pri.enabled", editingPriority, pri().isEnabled() ? 0L : 1L), null));
+        dir -> sendPriority("pri.enabled", pri().isEnabled() ? 0L : 1L), null));
     cells.add(new Cell(lcdX + 100, y + 24, 40,
-        () -> {
-          int c = pri().getTriggerCircuitIndex();
-          return c < 0 ? "-" : String.valueOf(c);
-        },
-        dir -> send("pri.circuit", editingPriority, pri().getTriggerCircuitIndex() + dir),
-        null));
+        () -> circuitLabel(pri().getTriggerCircuitIndex()),
+        dir -> sendPriority("pri.circuit", stepCircuit(pri().getTriggerCircuitIndex(), dir,
+            controller.getSignalCircuitCount())), null));
     // The movements, then DET: the trigger circuit's preempt detectors seeing a transit emitter.
     cells.add(new Cell(lcdX + 145, y + 24, 70,
         () -> pri().isTriggerOnDetectors() ? "DET"
@@ -1854,9 +1893,9 @@ public class AdvancedSignalControllerGui extends GuiScreen {
               : pri().getTriggerMovement().ordinal();
           int next = cyc(current, dir, detectors + 1);
           if (next == detectors) {
-            send("pri.detectors", editingPriority, 1L);
+            sendPriority("pri.detectors", 1L);
           } else {
-            send("pri.movement", editingPriority, next);
+            sendPriority("pri.movement", next);
           }
         }, null));
     cells.add(new Cell(lcdX + 100, y + 36, 40,
@@ -1864,24 +1903,23 @@ public class AdvancedSignalControllerGui extends GuiScreen {
           int n = pri().getTransitPhase();
           return n <= 0 ? "-" : "\u03c6" + n;
         },
-        dir -> send("pri.phase", editingPriority, pri().getTransitPhase() + dir), null));
+        dir -> sendPriority("pri.phase", pri().getTransitPhase() + dir), null));
     cells.add(new Cell(lcdX + 100, y + 48, 45,
         () -> secs(pri().getMaxExtension()),
-        dir -> send("pri.extension", editingPriority, pri().getMaxExtension() + dir * 20L),
-        sec -> send("pri.extension", editingPriority, Math.round(sec * 20))));
+        dir -> sendPriority("pri.extension", pri().getMaxExtension() + dir * 20L),
+        sec -> sendPriority("pri.extension", Math.round(sec * 20))));
     cells.add(new Cell(lcdX + 150, y + 48, 45,
         () -> secs(pri().getMaxEarlyReturn()),
-        dir -> send("pri.earlyReturn", 0,
-            pri().getMaxEarlyReturn() + dir * 20L),
-        sec -> send("pri.earlyReturn", editingPriority, Math.round(sec * 20))));
+        dir -> sendPriority("pri.earlyReturn", pri().getMaxEarlyReturn() + dir * 20L),
+        sec -> sendPriority("pri.earlyReturn", Math.round(sec * 20))));
     cells.add(new Cell(lcdX + 100, y + 60, 40,
         () -> String.valueOf(pri().getMinCyclesBetweenGrants()),
-        dir -> send("pri.minCycles", 0,
+        dir -> sendPriority("pri.minCycles",
             Math.max(0, pri().getMinCyclesBetweenGrants() + dir)), null));
     cells.add(new Cell(lcdX + 150, y + 60, 45,
         () -> secs(pri().getQueueJump()),
-        dir -> send("pri.queueJump", editingPriority, pri().getQueueJump() + dir * 20L),
-        sec -> send("pri.queueJump", editingPriority, Math.round(sec * 20))));
+        dir -> sendPriority("pri.queueJump", pri().getQueueJump() + dir * 20L),
+        sec -> sendPriority("pri.queueJump", Math.round(sec * 20))));
   }
 
   /** The transit priority plan the TSP screen is editing. */
@@ -2120,19 +2158,23 @@ public class AdvancedSignalControllerGui extends GuiScreen {
     addButtonHelp(BTN_SCREEN_BASE + 4, "PREEMPT",
         "Railroad / emergency / transit preemption sequences",
         "and the phases they clear, hold and exit through.");
-    addButtonHelp(BTN_SCREEN_BASE + 5, "ACT",
+    addButtonHelp(BTN_SCREEN_BASE + 5, "TSP",
+        "Transit signal priority: up to four plans that hold or bring",
+        "back a green for a bus without leaving the cycle.");
+    addButtonHelp(BTN_SCREEN_BASE + 6, "ACT",
         "Actuation / volume-density timing: Max 2, bike min green,",
         "added/max initial, and gap reduction (min gap, TB4, TTR).");
-    addButtonHelp(BTN_SCREEN_BASE + 6, "OVL",
+    addButtonHelp(BTN_SCREEN_BASE + 7, "OVL",
         "Phase-based vehicle overlaps (e.g. right-turn overlaps): a",
         "circuit+movement that greens with its included phases.");
-    addButtonHelp(BTN_SCREEN_BASE + 7, "HELP",
+    addButtonHelp(BTN_SCREEN_BASE + 8, "HELP",
         "Quick reference: common setups, editing, and how to link",
         "and program FYA left turns. Arrows / +- scroll.");
     addButtonHelp(BTN_TEMPLATE, "Load Std 8-Phase",
         "Overwrites the plan with a standard NEMA 8-phase dual-ring",
         "layout and auto-assigns phases to your circuits by approach.",
-        "The quickest way to get a working ADVANCED program.");
+        "The quickest way to get a working ADVANCED program.",
+        "Click twice when there is a plan to overwrite.");
     addButtonHelp(BTN_PLAN_COPY, "Copy Plan",
         "Copies the whole program as plan JSON (SPATT's csm-asc3-plan",
         "format) to the clipboard, with red+amber and green flash.");
@@ -2140,10 +2182,11 @@ public class AdvancedSignalControllerGui extends GuiScreen {
         "Loads plan JSON from the clipboard as one edit. Fields the plan",
         "leaves out (circuits, overlaps...) keep their values; phases it",
         "does not list are disabled. A plan that does not parse changes nothing.");
-    addButtonHelp(BTN_PE_ADD, "Add Preempt", "Add a new preemption sequence to the list.");
-    addButtonHelp(BTN_PE_REMOVE, "Remove Preempt", "Delete the currently selected preempt.");
-    addButtonHelp(BTN_PE_PREV, "Previous Preempt", "Select the previous preempt in the list.");
-    addButtonHelp(BTN_PE_NEXT, "Next Preempt", "Select the next preempt in the list.");
+    String entryName = screen == Screen.OVL ? "Overlap" : "Preempt";
+    addButtonHelp(BTN_PE_ADD, "Add " + entryName, "Add a new one to the list.");
+    addButtonHelp(BTN_PE_REMOVE, "Remove " + entryName, "Delete the selected one.");
+    addButtonHelp(BTN_PE_PREV, "Previous " + entryName, "Select the previous one in the list.");
+    addButtonHelp(BTN_PE_NEXT, "Next " + entryName, "Select the next one in the list.");
     addButtonHelp(BTN_ENT, "ENTER",
         "On a time field: set the typed value. On a list/toggle field:",
         "advance to the next option.");

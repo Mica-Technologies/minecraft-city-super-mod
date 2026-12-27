@@ -24,14 +24,10 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class AbstractBlockTrafficSignalAPS extends
     AbstractBlockTrafficSignalTickableRequester {
-
-  private static final Logger LOGGER = LogManager.getLogger(AbstractBlockTrafficSignalAPS.class);
 
   /**
    * The sign plate over the button: not a block state, so the plates add no baked variants;
@@ -118,6 +114,8 @@ public abstract class AbstractBlockTrafficSignalAPS extends
               new TextComponentString("APS has switched voice mode to: " + newSoundName));
         }
       }
+      // Changing the voice is not pressing the button, so it places no walk request
+      return true;
     }
 
     // Play onPress from tile entity
@@ -161,7 +159,8 @@ public abstract class AbstractBlockTrafficSignalAPS extends
   }
 
   /**
-   * Gets a new tile entity for the block.
+   * Gets a new tile entity for the block. Every button family gives its own, which carries the
+   * family's sound schemes.
    *
    * @param worldIn the world
    * @param meta    the block metadata
@@ -172,10 +171,7 @@ public abstract class AbstractBlockTrafficSignalAPS extends
    */
   @Nullable
   @Override
-  public TileEntity createNewTileEntity(World worldIn, int meta) {
-    LOGGER.error("CREATING A NEW TILE ENTITY!!!!!!!!!!!!!!!!!!!!!!!!");
-    return new TileEntityTrafficSignalAPS(TrafficSignalAPSSoundSchemes.CAMPBELL);
-  }
+  public abstract TileEntity createNewTileEntity(World worldIn, int meta);
 
   @Override
   public boolean isFullCube(IBlockState state) {

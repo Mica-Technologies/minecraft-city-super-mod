@@ -76,6 +76,12 @@ public class BlockMiniSolarPanel extends AbstractBlockRotatableHZEight
     return true;
   }
 
+  /** The panel is a thin plate, so it does not shade the ground round it as a solid block does. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return true;
+  }
+
   /**
    * Retrieves whether the block connects to redstone.
    *

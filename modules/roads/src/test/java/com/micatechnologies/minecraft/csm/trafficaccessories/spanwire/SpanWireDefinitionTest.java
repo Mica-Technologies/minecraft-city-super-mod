@@ -47,6 +47,20 @@ class SpanWireDefinitionTest {
   }
 
   @Test
+  void aSpanIsToldApartByItsTwoAnchorsInEitherOrder() {
+    final SpanWireDefinition span = sampleSpan();
+    final SpanWireDefinition turnedAndAdjusted = new SpanWireDefinition(span.getAnchorB(),
+        span.getAnchorA(), new ArrayList<>(), 1.02);
+    final SpanWireDefinition fromTheSameAnchor = new SpanWireDefinition(span.getAnchorA(),
+        new BlockPos(110, 70, 60), span.getHangers(), SpanWireCatenary.DEFAULT_SLACK);
+
+    assertTrue(SpanWireManager.isSameSpan(span, turnedAndAdjusted));
+    assertFalse(SpanWireManager.isSameSpan(span, fromTheSameAnchor));
+    assertFalse(SpanWireManager.isSameSpan(span, null));
+    assertFalse(SpanWireManager.isSameSpan(null, null));
+  }
+
+  @Test
   void roundTripsWithNoHangers() {
     final SpanWireDefinition original = new SpanWireDefinition(
         new BlockPos(0, 70, 0), new BlockPos(12, 70, 0), Collections.emptyList(), 1.01);
@@ -389,6 +403,18 @@ class SpanWireDefinitionTest {
     assertEquals(0.25, read.getAutoOffset().x, 1.0e-12);
     assertEquals(-0.34375, read.getAutoOffset().z, 1.0e-12);
     assertEquals(-0.34375, read.spanOffset().z, 1.0e-12);
+  }
+
+  @Test
+  void aCentredSpanKeepsItsMeasurementAcrossASave() {
+    final SpanWireDefinition centred = sampleSpan().withAutoOffset(new Vec3d(0.0, 0.0, 0.3125))
+        .withSignalSide(SpanWireSignalSide.CENTRED);
+    final SpanWireDefinition restored =
+        SpanWireDefinition.readFromNBT(centred.writeToNBT(new NBTTagCompound()));
+
+    assertNotNull(restored);
+    assertEquals(SpanWireSignalSide.CENTRED, restored.getSignalSide());
+    assertEquals(0.3125, restored.withSignalSide(SpanWireSignalSide.AUTO).spanOffset().z, 1.0e-9);
   }
 
   @Test

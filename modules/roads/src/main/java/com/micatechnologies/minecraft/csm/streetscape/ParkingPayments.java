@@ -72,9 +72,10 @@ public final class ParkingPayments {
     int cost = bought * perBlock;
     if (!player.capabilities.isCreativeMode) {
       CsmEmeralds.take(player, cost);
-    }
-    if (meter.isCollect()) {
-      meter.addTakings(cost, 0);
+      // Only what was really paid: a creative player parks for free
+      if (meter.isCollect()) {
+        meter.addTakings(cost, 0);
+      }
     }
     paid(player, world, pos, meter, space, bought, now, emeralds(cost));
   }
@@ -96,8 +97,11 @@ public final class ParkingPayments {
     StringBuilder said = new StringBuilder();
     long emeralds = meter.getStoredEmeralds();
     if (emeralds > 0) {
-      CsmEmeralds.give(player, emeralds);
+      // Very large takings are collected over several goes; the rest stays in the meter
+      long kept = CsmEmeralds.give(player, emeralds);
+      emeralds -= kept;
       meter.clearEmeralds();
+      meter.addTakings(kept, 0);
       said.append("Collected ").append(emeralds(emeralds));
     }
     double money = meter.getStoredMoney();
@@ -119,6 +123,29 @@ public final class ParkingPayments {
     }
     meter.markDirtySync(world, pos, true);
     tell(player, said.length() > 0 ? said.toString() : "Nothing to collect.");
+  }
+
+  /**
+   * Pays the money a meter holds to its owner, for a meter about to be broken.
+   *
+   * @return whether nothing is left owing: {@code false} if the owner is not online or the economy
+   *     would not take the payment, and the money is still in the meter
+   */
+  static boolean payOwner(World world, BlockPos pos, TileEntityParkingMeter meter) {
+    double money = meter.getStoredMoney();
+    if (money <= 0 || meter.getOwner() == null) {
+      return true;
+    }
+    EntityPlayer owner = world.getMinecraftServer() == null ? null
+        : world.getMinecraftServer().getPlayerList().getPlayerByUUID(meter.getOwner());
+    if (owner == null || !ParkingPaymentSum.isAvailable()
+        || ParkingPaymentSum.credit(owner, money, String.format(Locale.ROOT,
+        "Parking takings at %d, %d, %d", pos.getX(), pos.getY(), pos.getZ())) != null) {
+      return false;
+    }
+    meter.clearMoney();
+    tell(owner, "Collected " + money(money) + " from a meter that was removed");
+    return true;
   }
 
   /** Every space's time left, for the status line a click shows. */

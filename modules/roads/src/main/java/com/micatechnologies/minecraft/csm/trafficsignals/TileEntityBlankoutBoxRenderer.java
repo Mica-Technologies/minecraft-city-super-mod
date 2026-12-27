@@ -23,18 +23,17 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntityBlankoutBoxRenderer
         extends TileEntitySpecialRenderer<TileEntityBlankoutBox> {
 
     /**
-     * Cached body + visor geometry, keyed by position. Released precisely from the tile entity's
-     * lifecycle callbacks and bounded as a backstop -- see {@link CsmDisplayListCache}.
+     * The body + visor geometry, one list for every box that looks the same -- see
+     * {@link #bodyKey}.
      */
-    private static final CsmDisplayListCache DISPLAY_LISTS =
-            new CsmDisplayListCache("blankout_box");
+    private static final CsmSharedDisplayLists BODY_LISTS =
+            new CsmSharedDisplayLists( "blankout_box_body" );
 
     /**
      * The mounting arms and stubs (any mount but {@code BASE}). They depend on the mount, the
@@ -74,15 +73,6 @@ public class TileEntityBlankoutBoxRenderer
     private static final int LIGHTMAP_FULLBRIGHT_SKY = 240;
     private static final int LIGHTMAP_FULLBRIGHT_BLOCK = 240;
 
-    /**
-     * Releases the cached display list for a position. Called from the block's
-     * {@code breakBlock} and from the tile entity's {@code invalidate()} / {@code onChunkUnload()}.
-     *
-     * @param pos the block position
-     */
-    public static void cleanupDisplayList( BlockPos pos ) {
-        DISPLAY_LISTS.invalidate( pos );
-    }
 
     @Override
     public void render( TileEntityBlankoutBox te, double x, double y, double z,
@@ -164,29 +154,15 @@ public class TileEntityBlankoutBoxRenderer
         }
 
         // Display list: body + visor
-        BlockPos pos = te.getPos();
-        // The compiled geometry depends only on the block light level here; everything else that
-        // can change it routes through the tile entity's explicit dirty flag.
-        long stateKey = combinedLight;
-        // A dirty flag retires every state compiled for this position, not just the one about to
-        // be redrawn -- the list is keyed on the light level, so the states left behind would be
-        // the ones for the other light levels this block has been rendered at, and the daylight
-        // cycle brings them back around. See TileEntityTrafficSignalHeadRenderer.
-        boolean stateDirty = te.isStateDirty();
-        if ( stateDirty ) {
-            DISPLAY_LISTS.invalidate( pos );
-        }
-        int displayList = stateDirty
-                ? CsmDisplayListCache.NO_LIST
-                : DISPLAY_LISTS.get( pos, stateKey );
+        long bodyKey = bodyKey( bodyColor, visorColor, visorType, combinedLight );
+        int displayList = BODY_LISTS.get( bodyKey );
         if ( displayList == CsmDisplayListCache.NO_LIST ) {
-            displayList = DISPLAY_LISTS.allocate( pos, stateKey );
+            displayList = BODY_LISTS.allocate( bodyKey );
             if ( displayList != CsmDisplayListCache.NO_LIST ) {
                 GL11.glNewList( displayList, GL11.GL_COMPILE );
                 renderStaticParts( bodyColor, visorColor, visorType, worldSkyLight,
                         worldBlockLight );
                 GL11.glEndList();
-                te.clearDirtyFlag();
             }
         }
         // Bind WHITE_TEXTURE outside the display list so it's always current at replay time
@@ -219,6 +195,26 @@ public class TileEntityBlankoutBoxRenderer
         GlStateManager.disableBlend();
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
+    }
+
+    /**
+     * Packs everything the body and visor geometry depends on into a shared-list key. The light is
+     * baked into the vertices, so it is part of the key; the tilt and facing are the matrix's.
+     *
+     * <pre>
+     *  bits  0-31  combinedLight, as getCombinedLight returns it
+     *  bits 32-39  body colour ordinal
+     *  bits 40-47  visor colour ordinal
+     *  bits 48-51  visor type ordinal
+     * </pre>
+     */
+    private static long bodyKey( TrafficSignalBodyColor bodyColor,
+            TrafficSignalBodyColor visorColor, BlankoutBoxVisorType visorType,
+            int combinedLight ) {
+        return ( combinedLight & 0xFFFFFFFFL )
+                | ( (long) ( bodyColor.ordinal() & 0xFF ) << 32 )
+                | ( (long) ( visorColor.ordinal() & 0xFF ) << 40 )
+                | ( (long) ( visorType.ordinal() & 0xF ) << 48 );
     }
 
     private void renderStaticParts( TrafficSignalBodyColor bodyColor,

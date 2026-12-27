@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 import com.micatechnologies.minecraft.csm.Csm;
 import com.micatechnologies.minecraft.csm.codeutils.CsmDeferredSync;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
+import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
 import com.micatechnologies.minecraft.csm.trafficsignals.ItemSignalLinkTool;
@@ -12,8 +13,6 @@ import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -84,13 +83,8 @@ public class BlockLaneControlSignal extends AbstractBlockRotatableNSEW
     @Override
     public RayTraceResult collisionRayTrace(IBlockState state, World worldIn, BlockPos pos,
             Vec3d start, Vec3d end) {
-        AxisAlignedBB bb = getBoundingBox(state, worldIn, pos);
-        AxisAlignedBB clamped = new AxisAlignedBB(
-                Math.max(0.0, bb.minX), Math.max(0.0, bb.minY),
-                Math.max(0.0, bb.minZ),
-                Math.min(1.0, bb.maxX), Math.min(1.0, bb.maxY),
-                Math.min(1.0, bb.maxZ));
-        return rayTrace(pos, start, end, clamped);
+        return rayTrace(pos, start, end,
+                BlockUtils.clipToBlock(getBoundingBox(state, worldIn, pos)));
     }
 
     @Override
@@ -185,7 +179,6 @@ public class BlockLaneControlSignal extends AbstractBlockRotatableNSEW
         }
     }
 
-    @SideOnly(Side.CLIENT)
     @Override
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state,
             EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY,
@@ -196,8 +189,11 @@ public class BlockLaneControlSignal extends AbstractBlockRotatableNSEW
         if (player.getHeldItem(hand).getItem() instanceof ItemSignalLinkTool) {
             return false;
         }
-        player.openGui(Csm.instance, GUI_ID, worldIn, pos.getX(), pos.getY(),
-                pos.getZ());
+        // Both sides consume the click, or the server would go on to use the held item.
+        if (worldIn.isRemote) {
+            player.openGui(Csm.instance, GUI_ID, worldIn, pos.getX(), pos.getY(),
+                    pos.getZ());
+        }
         return true;
     }
 

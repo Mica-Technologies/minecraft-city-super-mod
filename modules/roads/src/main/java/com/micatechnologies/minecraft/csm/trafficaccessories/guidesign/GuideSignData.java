@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyTilt;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class GuideSignData {
 
@@ -224,12 +225,7 @@ public class GuideSignData {
       if (data == null) {
         return new GuideSignData();
       }
-      if (data.panels == null) {
-        data.panels = new ArrayList<>();
-      }
-      // Gson bypasses the setters: repair an out-of-range colour index here, so the stored
-      // value reads back as the colour actually drawn.
-      data.signColor = GuideSignColor.sanitize(data.signColor);
+      data.sanitize();
       if (data.panels.isEmpty()) {
         GuideSignPanel p = new GuideSignPanel();
         GuideSignRow row = new GuideSignRow();
@@ -237,23 +233,28 @@ public class GuideSignData {
         p.addRow(row);
         data.panels.add(p);
       }
-      for (GuideSignPanel panel : data.panels) {
-        if (panel.getExitTab() != null) {
-          panel.getExitTab().setColor(panel.getExitTab().getColor());
-        }
-        if (panel.getRows() == null) {
-          panel.setRows(new ArrayList<>());
-        }
-        for (GuideSignRow row : panel.getRows()) {
-          if (row.getElements() == null) {
-            row.setElements(new ArrayList<>());
-          }
-        }
-      }
       return data;
     } catch (Exception e) {
       return new GuideSignData();
     }
+  }
+
+  /**
+   * Gson writes the fields directly, past the setters and the add methods, so everything they
+   * bound is bounded again here: the renderer walks this document every frame, and a null element
+   * or a huge lane count would crash or freeze every client in sight of the sign.
+   */
+  private void sanitize() {
+    setPanels(panels);
+    panels.removeIf(Objects::isNull);
+    if (panels.size() > MAX_PANELS) {
+      panels.subList(MAX_PANELS, panels.size()).clear();
+    }
+    panels.forEach(GuideSignPanel::sanitize);
+    setSignColor(signColor);
+    setBorderWidth(borderWidth);
+    setMinWidth(minWidth);
+    setMinHeight(minHeight);
   }
 
   public GuideSignData copy() {

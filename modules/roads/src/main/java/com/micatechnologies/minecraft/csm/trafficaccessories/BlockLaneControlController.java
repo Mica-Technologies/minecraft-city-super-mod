@@ -17,8 +17,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * The cabinet that runs reversible lanes: groups of lane control signals, each showing an aspect
@@ -96,7 +94,6 @@ public class BlockLaneControlController extends AbstractBlockRotatableNSEW
    * without the exemption the controller could never be selected for linking — the GUI would
    * open over the top of it every time.</p>
    */
-  @SideOnly(Side.CLIENT)
   @Override
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
       EntityPlayer player, EnumHand hand, EnumFacing facing,
@@ -104,7 +101,10 @@ public class BlockLaneControlController extends AbstractBlockRotatableNSEW
     if (player.getHeldItem(hand).getItem() instanceof ItemSignalLinkTool) {
       return false;
     }
-    player.openGui(Csm.instance, GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
+    // Both sides consume the click, or the server would go on to use the held item.
+    if (world.isRemote) {
+      player.openGui(Csm.instance, GUI_ID, world, pos.getX(), pos.getY(), pos.getZ());
+    }
     return true;
   }
 }

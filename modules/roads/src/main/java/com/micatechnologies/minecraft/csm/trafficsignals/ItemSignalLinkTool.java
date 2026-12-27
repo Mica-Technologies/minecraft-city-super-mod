@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockLaneControlController;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockLaneControlSignal;
 import com.micatechnologies.minecraft.csm.trafficaccessories.BlockPreemptBeacon;
@@ -9,11 +10,8 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.AbstractBlockSignal
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableCrosswalkAccessory;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.ITrafficSignalSensor;
-import java.util.HashMap;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalControllerCircuit;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
@@ -34,13 +32,15 @@ import net.minecraft.world.World;
  * @author Mica Technologies
  * @since 1.0
  */
-public class ItemSignalLinkTool extends AbstractItem {
+public class ItemSignalLinkTool extends AbstractItem implements ICsmSignalTool {
 
-  private final Map<UUID, BlockPos> signalControllerPosMap = new HashMap<>();
-  /** Lane control controllers are a separate subject, so the two selections coexist. */
-  private final Map<UUID, BlockPos> laneControllerPosMap = new HashMap<>();
-  private final Map<UUID, Integer> laneGroupIndexMap = new HashMap<>();
-  private final Map<UUID, Integer> circuitLinkIndexMap = new HashMap<>();
+  /** Each player's signal controller, with the circuit number being linked to as its mode. */
+  private final CsmLinkerSelection signalSelection = new CsmLinkerSelection();
+  /**
+   * Each player's lane control controller, with the group index as its mode. Lane control is a
+   * separate subject, so the two selections coexist.
+   */
+  private final CsmLinkerSelection laneSelection = new CsmLinkerSelection();
 
   @Override
   public EnumActionResult onItemUse(EntityPlayer player,
@@ -72,7 +72,7 @@ public class ItemSignalLinkTool extends AbstractItem {
       // signal controller flow rather than threaded through it.
       if (state.getBlock() instanceof BlockLaneControlController) {
         int group = player.isSneaking()
-            ? laneGroupIndexMap.getOrDefault(player.getUniqueID(), 0) + 1
+            ? laneSelection.getMode(player, 0) + 1
             : 0;
         TileEntity laneTe = worldIn.getTileEntity(pos);
         int groupCount = laneTe instanceof TileEntityLaneControlController
@@ -86,8 +86,7 @@ public class ItemSignalLinkTool extends AbstractItem {
         if (group >= groupCount) {
           group = 0;
         }
-        laneControllerPosMap.put(player.getUniqueID(), pos);
-        laneGroupIndexMap.put(player.getUniqueID(), group);
+        laneSelection.select(player, pos, group);
         player.sendMessage(new TextComponentString(
             "Linking to lane control group " + (group + 1) + " of " + groupCount
                 + " at (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")."
@@ -95,20 +94,20 @@ public class ItemSignalLinkTool extends AbstractItem {
         return EnumActionResult.SUCCESS;
       }
       if (state.getBlock() instanceof BlockLaneControlSignal) {
-        BlockPos lanePos = laneControllerPosMap.getOrDefault(player.getUniqueID(), null);
+        BlockPos lanePos = laneSelection.get(player);
         if (lanePos == null) {
           player.sendMessage(
               new TextComponentString("No lane control controller has been selected."));
           return EnumActionResult.SUCCESS;
         }
-        TileEntity laneTe = worldIn.getTileEntity(lanePos);
+        TileEntity laneTe = getLoadedTile(worldIn, lanePos);
         if (!(laneTe instanceof TileEntityLaneControlController)) {
           player.sendMessage(new TextComponentString(
               "Unable to link! Lost connection to the selected lane control controller."));
           return EnumActionResult.SUCCESS;
         }
         TileEntityLaneControlController controller = (TileEntityLaneControlController) laneTe;
-        int group = laneGroupIndexMap.getOrDefault(player.getUniqueID(), 0);
+        int group = laneSelection.getMode(player, 0);
         if (player.isSneaking()) {
           boolean removed = controller.unlinkSignal(pos);
           player.sendMessage(new TextComponentString(removed
@@ -123,15 +122,20 @@ public class ItemSignalLinkTool extends AbstractItem {
         return EnumActionResult.SUCCESS;
       }
 
-      final BlockPos signalControllerPos =
-          signalControllerPosMap.getOrDefault(player.getUniqueID(), null);
-      final int circuitLinkIndex = circuitLinkIndexMap.getOrDefault(player.getUniqueID(), 1);
+      // Everything below links to, or unlinks from, a signal controller.
+      if (BlockTrafficSignalController.refusesConfiguring(player)) {
+        return EnumActionResult.FAIL;
+      }
+
+      final BlockPos signalControllerPos = signalSelection.get(player);
+      final int circuitLinkIndex = resolveCircuit(worldIn, signalControllerPos,
+          signalSelection.getMode(player, 1));
       // Sneak-click a signal controller with a lane control controller selected: the lane
       // controller follows that junction's running pattern (again to stop). A plain click still
       // selects the signal controller, as it always has.
       if (state.getBlock() instanceof BlockTrafficSignalController && player.isSneaking()
-          && laneControllerPosMap.containsKey(player.getUniqueID())) {
-        TileEntity laneTe = worldIn.getTileEntity(laneControllerPosMap.get(player.getUniqueID()));
+          && laneSelection.get(player) != null) {
+        TileEntity laneTe = getLoadedTile(worldIn, laneSelection.get(player));
         if (laneTe instanceof TileEntityLaneControlController) {
           TileEntityLaneControlController lane = (TileEntityLaneControlController) laneTe;
           boolean stop = pos.equals(lane.getFollowedController());
@@ -148,8 +152,7 @@ public class ItemSignalLinkTool extends AbstractItem {
         }
       }
       if (state.getBlock() instanceof BlockTrafficSignalController) {
-        signalControllerPosMap.put(player.getUniqueID(), pos);
-        circuitLinkIndexMap.put(player.getUniqueID(), 1);
+        signalSelection.select(player, pos, 1);
         player.sendMessage(new TextComponentString("Linking to signal controller at " +
             "(" +
             pos.getX() +
@@ -165,10 +168,10 @@ public class ItemSignalLinkTool extends AbstractItem {
           player.sendMessage(new TextComponentString("No signal controller has been selected."));
           return EnumActionResult.SUCCESS;
         }
-        TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
         if (!(tileEntity instanceof TileEntityTrafficSignalController)) {
           player.sendMessage(new TextComponentString(
-              "Unable to link switch! Lost connection to previously connected controller."));
+              "Unable to link switch! The selected controller is gone or too far away."));
           return EnumActionResult.SUCCESS;
         }
         TileEntityTrafficSignalController controller =
@@ -204,7 +207,7 @@ public class ItemSignalLinkTool extends AbstractItem {
               state.getBlock() instanceof BlockPreemptBeacon) &&
           !player.isSneaking()) {
 
-        TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
         if (tileEntity instanceof TileEntityTrafficSignalController) {
           TileEntityTrafficSignalController tileEntityTrafficSignalController
               = (TileEntityTrafficSignalController) tileEntity;
@@ -229,10 +232,12 @@ public class ItemSignalLinkTool extends AbstractItem {
                 "," +
                 signalControllerPos.getZ() +
                 ")"));
+          } else {
+            sayNotLinked(player, tileEntityTrafficSignalController, pos);
           }
         } else {
           player.sendMessage(new TextComponentString(
-              "Unable to link sensor! Lost connection to previously connected controller."));
+              "Unable to link sensor! The selected controller is gone or too far away."));
 
         }
 
@@ -244,13 +249,15 @@ public class ItemSignalLinkTool extends AbstractItem {
               state.getBlock() instanceof BlockPreemptBeacon) &&
           player.isSneaking()) {
 
-        TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
         if (tileEntity instanceof TileEntityTrafficSignalController) {
           TileEntityTrafficSignalController tileEntityTrafficSignalController
               = (TileEntityTrafficSignalController) tileEntity;
-          tileEntityTrafficSignalController.unlinkDevice(pos);
+          boolean removed = tileEntityTrafficSignalController.unlinkDevice(pos);
 
-          player.sendMessage(new TextComponentString("Sensor unlinked from signal controller at " +
+          player.sendMessage(new TextComponentString((removed
+              ? "Sensor unlinked from signal controller at "
+              : "That sensor is not linked to the selected signal controller at ") +
               "(" +
               signalControllerPos.getX() +
               "," +
@@ -261,7 +268,7 @@ public class ItemSignalLinkTool extends AbstractItem {
 
         } else {
           player.sendMessage(new TextComponentString(
-              "Unable to link sensor! Lost connection to previously connected controller."));
+              "Unable to unlink sensor! The selected controller is gone or too far away."));
 
         }
 
@@ -272,7 +279,7 @@ public class ItemSignalLinkTool extends AbstractItem {
         AbstractBlockControllableSignal signalBlock =
             (AbstractBlockControllableSignal) state.getBlock();
 
-        TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
         if (tileEntity instanceof TileEntityTrafficSignalController) {
           TileEntityTrafficSignalController tileEntityTrafficSignalController
               = (TileEntityTrafficSignalController) tileEntity;
@@ -332,10 +339,12 @@ public class ItemSignalLinkTool extends AbstractItem {
                 "," +
                 signalControllerPos.getZ() +
                 ")"));
+          } else {
+            sayNotLinked(player, tileEntityTrafficSignalController, pos);
           }
         } else {
           player.sendMessage(new TextComponentString(
-              "Unable to link device! Lost connection to previously connected controller."));
+              "Unable to link device! The selected controller is gone or too far away."));
 
         }
 
@@ -346,15 +355,17 @@ public class ItemSignalLinkTool extends AbstractItem {
         AbstractBlockControllableSignal signalBlock =
             (AbstractBlockControllableSignal) state.getBlock();
 
-        TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+        TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
         if (tileEntity instanceof TileEntityTrafficSignalController) {
           TileEntityTrafficSignalController tileEntityTrafficSignalController
               = (TileEntityTrafficSignalController) tileEntity;
           boolean removed = tileEntityTrafficSignalController.unlinkDevice(pos);
 
-          // If unlinked, change device state to off
-          AbstractBlockControllableSignal.changeSignalColor(worldIn, pos,
-              AbstractBlockControllableSignal.SIGNAL_OFF);
+          // If unlinked, change device state to off. A signal another controller runs is left alone.
+          if (removed) {
+            AbstractBlockControllableSignal.changeSignalColor(worldIn, pos,
+                AbstractBlockControllableSignal.SIGNAL_OFF);
+          }
 
           if (removed &&
               (signalBlock instanceof BlockControllableCrosswalkLeftMount ||
@@ -404,40 +415,35 @@ public class ItemSignalLinkTool extends AbstractItem {
                     "," +
                     signalControllerPos.getZ() +
                     ")"));
+          } else {
+            player.sendMessage(new TextComponentString(
+                "That device is not linked to the selected signal controller at (" +
+                    signalControllerPos.getX() +
+                    "," +
+                    signalControllerPos.getY() +
+                    "," +
+                    signalControllerPos.getZ() +
+                    ")"));
           }
         } else {
           player.sendMessage(new TextComponentString(
-              "Unable to unlink device! Lost connection to previously " + "connected controller."));
+              "Unable to unlink device! The selected controller is gone or too far away."));
 
         }
 
         return EnumActionResult.SUCCESS;
       } else {
         if (signalControllerPos != null) {
-          TileEntity tileEntity = worldIn.getTileEntity(signalControllerPos);
+          TileEntity tileEntity = getLoadedTile(worldIn, signalControllerPos);
           if (tileEntity instanceof TileEntityTrafficSignalController) {
             TileEntityTrafficSignalController tileEntityTrafficSignalController
                 = (TileEntityTrafficSignalController) tileEntity;
 
-            if (circuitLinkIndex > tileEntityTrafficSignalController.getSignalCircuitCount()) {
-              circuitLinkIndexMap.put(player.getUniqueID(), 0);
-            }
-            circuitLinkIndexMap.put(player.getUniqueID(),
-                circuitLinkIndexMap.getOrDefault(player.getUniqueID(), 1) + 1);
-
-            if (circuitLinkIndexMap.getOrDefault(player.getUniqueID(), 1) >
-                tileEntityTrafficSignalController.getSignalCircuitCount()) {
-
-              player.sendMessage(new TextComponentString("Linking to circuit #" +
-                  circuitLinkIndexMap.getOrDefault(
-                      player.getUniqueID(), 1) +
-                  " (new)"));
-            } else {
-
-              player.sendMessage(new TextComponentString("Linking to circuit #" +
-                  circuitLinkIndexMap.getOrDefault(
-                      player.getUniqueID(), 1)));
-            }
+            int circuitCount = tileEntityTrafficSignalController.getSignalCircuitCount();
+            int newIndex = circuitLinkIndex > circuitCount ? 1 : circuitLinkIndex + 1;
+            signalSelection.select(player, signalControllerPos, newIndex);
+            player.sendMessage(new TextComponentString("Linking to circuit #" + newIndex
+                + (newIndex > circuitCount ? " (new)" : "")));
 
           } else {
             player.sendMessage(new TextComponentString(
@@ -446,19 +452,45 @@ public class ItemSignalLinkTool extends AbstractItem {
           }
         } else {
           player.sendMessage(new TextComponentString(
-              "Cannot change circuit until a signal controller has been selected!   " +
-                  circuitLinkIndexMap.size() +
-                  "  " +
-                  signalControllerPosMap.entrySet()
-                      .stream()
-                      .map(Object::toString)
-                      .collect(Collectors.joining(", "))));
+              "Cannot change circuit until a signal controller has been selected!"));
 
         }
         return EnumActionResult.SUCCESS;
       }
     }
     return EnumActionResult.SUCCESS;
+  }
+
+  /**
+   * The circuit a link will really go to: the controller adds circuits one at a time, so a
+   * selected number past its next new circuit means that one.
+   */
+  private static int resolveCircuit(World world, BlockPos controllerPos, int circuitNumber) {
+    TileEntity tileEntity = controllerPos == null ? null : getLoadedTile(world, controllerPos);
+    return tileEntity instanceof TileEntityTrafficSignalController
+        ? ((TileEntityTrafficSignalController) tileEntity).resolveCircuitNumber(circuitNumber)
+        : circuitNumber;
+  }
+
+  /** The tile entity of a selected controller, or null if it is gone or its chunk is not loaded. */
+  private static TileEntity getLoadedTile(World world, BlockPos pos) {
+    return world.isBlockLoaded(pos) ? world.getTileEntity(pos) : null;
+  }
+
+  /** Tells the player why a device was not linked. */
+  private static void sayNotLinked(EntityPlayer player,
+      TileEntityTrafficSignalController controller, BlockPos pos) {
+    String message = "That device cannot be linked to a signal controller.";
+    int circuitNumber = 0;
+    for (TrafficSignalControllerCircuit circuit : controller.getCircuits().getCircuits()) {
+      circuitNumber++;
+      if (circuit.isDeviceLinked(pos)) {
+        message = "That device is already linked to circuit " + circuitNumber
+            + " of this signal controller. Sneak-click it to unlink it first.";
+        break;
+      }
+    }
+    player.sendMessage(new TextComponentString(message));
   }
 
   @Override

@@ -202,6 +202,22 @@ public final class AdvancedPhaseBuilder {
         applyFyaOverlap(phase, ov, circuit, heads, state, modifierActive || holdRed, served);
         continue;
       }
+      List<BlockPos> lens = fyaLensFor(circuit, ov.getOutputMovement());
+      if (!lens.isEmpty()) {
+        List<BlockPos> lensOnly = without(lens, heads);
+        if (state == RingBarrierState.VehInterval.RED) {
+          // The lens may be flashing or clearing for a left phase's permissive turn; a red add-on
+          // beside that is a whole indication, so only a dark lens is taken back to red.
+          List<BlockPos> dark = new ArrayList<>(lensOnly);
+          dark.removeAll(phase.getFyaSignals());
+          dark.removeAll(phase.getYellowSignals());
+          lensOnly = dark;
+        }
+        phase.removeSignals(heads);
+        phase.removeSignals(lensOnly);
+        addCompoundHead(phase, lensOnly, heads, lens, state);
+        continue;
+      }
       phase.removeSignals(heads);
       switch (state) {
         case GREEN:
@@ -259,19 +275,7 @@ public final class AdvancedPhaseBuilder {
         break;
       }
     }
-    List<BlockPos> lens;
-    switch (ov.getOutputMovement()) {
-      case RIGHT:
-        lens = circuit.getFlashingRightSignals();
-        break;
-      case LEFT:
-      case PROTECTED_LEFT:
-        lens = circuit.getFlashingLeftSignals();
-        break;
-      default:
-        lens = java.util.Collections.emptyList();
-        break;
-    }
+    List<BlockPos> lens = fyaLensFor(circuit, ov.getOutputMovement());
     phase.removeSignals(heads);
     if (!lens.isEmpty()) {
       // Compound head: 3-section flashing lens + arrow add-on, one valid indication at a time.
@@ -309,6 +313,55 @@ public final class AdvancedPhaseBuilder {
         break;
       case RED:
       default:
+        phase.addRedSignals(heads);
+        break;
+    }
+  }
+
+  /** The flashing lens blocks that sit above a movement's green-arrow add-on; empty for none. */
+  private static List<BlockPos> fyaLensFor(TrafficSignalControllerCircuit circuit,
+      TrafficSignalPhaseMovement movement) {
+    switch (movement) {
+      case RIGHT:
+        return circuit.getFlashingRightSignals();
+      case LEFT:
+      case PROTECTED_LEFT:
+        return circuit.getFlashingLeftSignals();
+      default:
+        return java.util.Collections.emptyList();
+    }
+  }
+
+  /** The positions of {@code from} that are not in {@code others}. */
+  private static List<BlockPos> without(List<BlockPos> from, List<BlockPos> others) {
+    List<BlockPos> out = new ArrayList<>(from);
+    out.removeAll(others);
+    return out;
+  }
+
+  /**
+   * Adds both halves of a compound arrow head for a vehicle interval, so they always read as one
+   * head: green arrow with the lens dark, yellow lens with the arrow red, or both red. A bimodal
+   * head is linked as both halves at once ({@code lens} and {@code heads}); it shows the interval
+   * itself. The caller has removed the positions from the phase.
+   */
+  private static void addCompoundHead(TrafficSignalPhase phase, List<BlockPos> lensOnly,
+      List<BlockPos> heads, List<BlockPos> lens, RingBarrierState.VehInterval interval) {
+    switch (interval) {
+      case GREEN:
+        phase.addOffSignals(lensOnly);
+        phase.addGreenSignals(heads);
+        break;
+      case YELLOW: {
+        phase.addYellowSignals(lensOnly);
+        List<BlockPos> arrowOnly = without(heads, lens);
+        phase.addRedSignals(arrowOnly);
+        phase.addYellowSignals(without(heads, arrowOnly));
+        break;
+      }
+      case RED:
+      default:
+        phase.addRedSignals(lensOnly);
         phase.addRedSignals(heads);
         break;
     }
@@ -933,6 +986,36 @@ public final class AdvancedPhaseBuilder {
             phase.addRedSignals(vehicleSignals);
           }
           break;
+      }
+    }
+
+    // A right-turn head may be two blocks: a lens linked as a flashing right above the green-arrow
+    // add-on lit here. The lens has to follow, or it stays red over a lit green arrow. A right
+    // that runs with its through keeps its green arrow, as a right head without a lens does; a
+    // junction that wants it to flash there uses an overlap with permissive phases.
+    if (programmed.getMovement() == TrafficSignalPhaseMovement.THROUGH
+        || programmed.getMovement() == TrafficSignalPhaseMovement.RIGHT) {
+      List<BlockPos> arrows = circuit.getRightSignals();
+      List<BlockPos> lens = arrows.isEmpty() ? java.util.Collections.<BlockPos>emptyList()
+          : without(circuit.getFlashingRightSignals(), arrows);
+      if (!lens.isEmpty()) {
+        phase.removeSignals(lens);
+        switch (served.vehicle) {
+          case GREEN:
+            phase.addOffSignals(lens);
+            break;
+          case YELLOW: {
+            List<BlockPos> arrowOnly = without(arrows, circuit.getFlashingRightSignals());
+            phase.addYellowSignals(lens);
+            phase.removeSignals(arrowOnly);
+            phase.addRedSignals(arrowOnly);
+            break;
+          }
+          case RED:
+          default:
+            phase.addRedSignals(lens);
+            break;
+        }
       }
     }
 

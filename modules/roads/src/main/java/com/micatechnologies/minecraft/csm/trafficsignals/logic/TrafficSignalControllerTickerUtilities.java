@@ -3,10 +3,13 @@ package com.micatechnologies.minecraft.csm.trafficsignals.logic;
 import com.google.common.collect.Lists;
 import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityBlankoutBox;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
@@ -45,6 +48,28 @@ public class TrafficSignalControllerTickerUtilities {
   public static TrafficSignalPhase getFlashDontWalkTransitionPhaseForUpcoming(
       TrafficSignalPhase currentPhase,
       TrafficSignalPhase upcomingPhase) {
+    return getFlashDontWalkTransitionPhaseForUpcoming(currentPhase, upcomingPhase,
+        Collections.emptySet());
+  }
+
+  /**
+   * Gets the flashing don't walk transition phase as
+   * {@link #getFlashDontWalkTransitionPhaseForUpcoming(TrafficSignalPhase, TrafficSignalPhase)}
+   * does, for circuits with no-turn signs. A lit sign shares the walk list with the pedestrian
+   * heads, but nobody crosses on it: it needs no clearance and stays lit through one.
+   *
+   * @param currentPhase  The current phase.
+   * @param upcomingPhase The upcoming phase.
+   * @param signs         The no-turn blankout signs, from {@link #blankoutSigns}.
+   *
+   * @return The flashing don't walk transition phase, or null if no pedestrian head needs one.
+   *
+   * @since 2026.12
+   */
+  public static TrafficSignalPhase getFlashDontWalkTransitionPhaseForUpcoming(
+      TrafficSignalPhase currentPhase,
+      TrafficSignalPhase upcomingPhase,
+      Set<BlockPos> signs) {
     // Check for green walk signals in the current phase
     TrafficSignalPhase flashDontWalkTransitionPhase = null;
     if (currentPhase.getWalkSignals().size() > 0) {
@@ -58,7 +83,7 @@ public class TrafficSignalControllerTickerUtilities {
       boolean flashDontWalkSignalsAdded = false;
       for (BlockPos walkSignal : currentPhase.getWalkSignals()) {
         // Check if walk signal is still in walk state in the upcoming phase (stay in walk state)
-        if (upcomingPhase.getWalkSignals().contains(walkSignal)) {
+        if (signs.contains(walkSignal) || upcomingPhase.getWalkSignals().contains(walkSignal)) {
           // Add walk signal to flash don't walk transition phase (stay in walk state)
           tempFlashDontWalkTransitionPhase.addWalkSignal(walkSignal);
         }
@@ -93,6 +118,45 @@ public class TrafficSignalControllerTickerUtilities {
 
     // Return resulting flash don't walk transition phase (null if none)
     return flashDontWalkTransitionPhase;
+  }
+
+  /**
+   * Every no-turn blankout sign linked to the controller.
+   *
+   * @param circuits the controller's circuits
+   *
+   * @return the signs' positions; empty for most junctions
+   *
+   * @since 2026.12
+   */
+  public static Set<BlockPos> blankoutSigns(TrafficSignalControllerCircuits circuits) {
+    Set<BlockPos> signs = new HashSet<>();
+    for (TrafficSignalControllerCircuit circuit : circuits.getCircuits()) {
+      signs.addAll(circuit.getNoTurnBlankoutSignals());
+    }
+    return signs;
+  }
+
+  /**
+   * Whether going straight from one phase to another takes a pedestrian head from WALK to DON'T
+   * WALK with no flashing don't walk between them.
+   *
+   * @param from  the phase being left
+   * @param to    the phase that would follow it directly
+   * @param signs the no-turn blankout signs, from {@link #blankoutSigns}, which may change at once
+   *
+   * @return whether a WALK would be cut short
+   *
+   * @since 2026.12
+   */
+  public static boolean cutsWalk(TrafficSignalPhase from, TrafficSignalPhase to,
+      Set<BlockPos> signs) {
+    for (BlockPos walkSignal : from.getWalkSignals()) {
+      if (!signs.contains(walkSignal) && !to.getWalkSignals().contains(walkSignal)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -439,13 +503,30 @@ public class TrafficSignalControllerTickerUtilities {
       TrafficSignalPhase upcomingGreenPhase,
       boolean overlapPedestrianSignals,
       long leadPedestrianIntervalTime) {
+    return maybeWrapWithLpi(originatingPhase, upcomingGreenPhase, overlapPedestrianSignals,
+        leadPedestrianIntervalTime, Collections.emptySet());
+  }
+
+  /**
+   * {@link #maybeWrapWithLpi(TrafficSignalPhase, TrafficSignalPhase, boolean, long)} for circuits
+   * with no-turn signs, which share the walk list but give no pedestrian a head start.
+   *
+   * @param signs the no-turn blankout signs, from {@link #blankoutSigns}
+   *
+   * @since 2026.12
+   */
+  public static TrafficSignalPhase maybeWrapWithLpi(TrafficSignalPhase originatingPhase,
+      TrafficSignalPhase upcomingGreenPhase,
+      boolean overlapPedestrianSignals,
+      long leadPedestrianIntervalTime,
+      Set<BlockPos> signs) {
     // LPI only applies when overlap pedestrian signals are enabled and LPI time is configured
     if (!overlapPedestrianSignals || leadPedestrianIntervalTime <= 0) {
       return upcomingGreenPhase;
     }
 
     // LPI only makes sense if the upcoming phase has walk signals
-    if (upcomingGreenPhase.getWalkSignals().isEmpty()) {
+    if (signs.containsAll(upcomingGreenPhase.getWalkSignals())) {
       return upcomingGreenPhase;
     }
 
@@ -2724,13 +2805,12 @@ public class TrafficSignalControllerTickerUtilities {
   /**
    * Reads the {@link BlockHorizontal#FACING} property from the block at {@code pos}, or
    * {@code null} if the block does not carry that property (defensive against malformed
-   * states from chunk-edge or unloaded-block conditions).
+   * states). A head whose chunk is unloaded keeps the facing it was last seen with: without one
+   * its turn arrow would drop out of the phase being built, then come back, as the chunk
+   * unloads and loads.
    */
   private static EnumFacing signalFacingOrNull(World world, BlockPos pos) {
-    if (!world.isBlockLoaded(pos)) {
-      return null; // on the server, getBlockState would load the chunk to answer
-    }
-    IBlockState state = world.getBlockState(pos);
+    IBlockState state = LinkedDeviceStateCache.blockState(world, pos);
     if (state.getPropertyKeys().contains(BlockHorizontal.FACING)) {
       return state.getValue(BlockHorizontal.FACING);
     }

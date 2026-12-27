@@ -4,10 +4,12 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmDisplayListCache;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderToggles;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmSharedDisplayLists;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignalHead;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.IncandescentFade;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalHeadMountType;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalTintBuckets;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalVisibility;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalVisibilityArea;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
@@ -73,12 +75,6 @@ public class TileEntityTrafficSignalHeadRenderer extends
 
   // Fullbright lightmap coords (light level 15 << 4 = 240). Used for lit bulbs and the
   // visor-interior overdraw pass.
-  /**
-   * How many steps the lit-visor daylight tint is rounded to. The tint drives a display list key,
-   * so each step is a potential recompile; 32 keeps the banding invisible while the sun crosses a
-   * boundary only a handful of times per in-game day.
-   */
-  private static final int VISOR_TINT_BUCKETS = 32;
 
   private static final int LIGHTMAP_FULLBRIGHT_SKY = 240;
   private static final int LIGHTMAP_FULLBRIGHT_BLOCK = 240;
@@ -103,6 +99,15 @@ public class TileEntityTrafficSignalHeadRenderer extends
    */
   private static final CsmDisplayListCache BULB_DISPLAY_LISTS =
       new CsmDisplayListCache("traffic_signal_head_bulbs");
+
+  /**
+   * The bracket hardware of a rear, left or right mount, one list for every head whose brackets
+   * come out the same; see {@link #mountKey}. A pitched head's are drawn directly, since its pivot
+   * can be any value, and so are the overhead and plumbizer mounts, which reach for a tube found
+   * in the world.
+   */
+  private static final CsmSharedDisplayLists MOUNT_LISTS =
+      new CsmSharedDisplayLists("traffic_signal_head_mount");
 
   /**
    * Cleans up the cached display list for a signal head at the given position.
@@ -334,8 +339,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // stands. Everything that costs anything for that lives behind this one null check: a head with
     // none of those sections gets null here and takes exactly the path it always took.
     ViewAngleState viewAngle = computeViewAngleState(te, sectionInfos, sectionYPositions,
-        sectionXPositions, zPushBack, bodyRotation, tiltOffset, signalYOffset,
-        signalOffset);
+        sectionXPositions, zPushBack, bodyRotation, getBaseFacingAngle(facing), tiltPivotOffset,
+        tiltOffset, signalYOffset, signalOffset);
 
     int litMask = 0;
     // A bimodal section (green arrow / flashing yellow arrow) keeps its base colour in
@@ -347,8 +352,23 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // the cache serves whichever was compiled first: a flashing yellow arrow over a green visor
     // interior, or the reverse.
     boolean bimodalOverride = false;
+    // Whether any baked visor interior is lit, and so takes the daylight tint: the wash of a
+    // view-angle-sensitive section is drawn per frame, never baked.
+    boolean tintBaked = false;
+    // The slat angles baked into a head whose horizontal louvers aim at a programmed area. They
+    // come from where the lens is, which moves with a span or a pole top as well as with the
+    // head's own data.
+    int slatAngles = 0;
     for (int i = 0; i < sectionInfos.length; i++) {
-      if (sectionInfos[i].isBulbLit()) litMask |= (1 << i);
+      if (sectionInfos[i].isBulbLit()) {
+        litMask |= (1 << i);
+        tintBaked |= viewAngle == null
+            || !sectionInfos[i].getVisorType().isViewAngleSensitive();
+      }
+      if (viewAngle != null && te.hasVisibilityArea()
+          && sectionInfos[i].getVisorType().hasHorizontalLouvers()) {
+        slatAngles = slatAngles * 31 + Math.round(viewAngle.louverTiltAdjust[i] * 4.0f);
+      }
       if (sectionInfos[i].isBimodal()
           && sectionInfos[i].getBulbCustomColor() != sectionInfos[i].getBulbColor()) {
         bimodalOverride = true;
@@ -360,8 +380,9 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // The lit-visor overlay scales its colour by daylight, and that was the only thing stopping it
     // being baked -- so quantise it. The tint is a smooth function of the sun, so rounding it to a
     // fixed number of steps changes the picture imperceptibly while turning a per-frame value into
-    // one that changes a handful of times per in-game day. Measured at 62% of the whole frame
-    // before this; see the plan doc's attribution table.
+    // one that steps about twenty times over each dusk and dawn. Measured at 62% of the whole
+    // frame before this. The sun is the same for every head, so each position takes its steps at
+    // its own moments (SignalTintBuckets); together, a city's heads would all compile in one frame.
     int skyLightLevel = te.getWorld().getLightFor(EnumSkyBlock.SKY, te.getPos());
     float sunBrightness = te.getWorld().getSunBrightness(partialTicks);
     float daylightFactor = (skyLightLevel / 15.0f) * sunBrightness;
@@ -369,15 +390,17 @@ public class TileEntityTrafficSignalHeadRenderer extends
     if (viewAngle != null) {
       viewAngle.washFloor = WASH_NIGHT_FLOOR * (1.0f - daylightFactor);
     }
-    int tintBucket = Math.max(0, Math.min(VISOR_TINT_BUCKETS,
-        Math.round(rawTintScale * VISOR_TINT_BUCKETS)));
-    float tintScale = (float) tintBucket / VISOR_TINT_BUCKETS;
+    float tintPhase = SignalTintBuckets.phaseAt(pos.toLong());
+    int tintBucket = SignalTintBuckets.bucketFor(rawTintScale, tintPhase);
+    float tintScale = SignalTintBuckets.scaleOf(tintBucket, tintPhase);
 
     // Fold every input the compiled geometry depends on into one key, each in its own bit range
-    // so no field can alias another.
-    long stateKey = (combinedLight & 0xFFFFFFFFL)
+    // so no field can alias another (the two light levels are one byte each).
+    long stateKey = (worldBlockLight & 0xFF)
+        | ((worldSkyLight & 0xFF) << 8)
+        | ((long) (slatAngles & 0xFFFF) << 16)
         | ((long) (signalColorState & 0xF) << 32)
-        | ((long) (tintBucket & 0x7F) << 36)
+        | ((long) (tintBaked ? tintBucket & 0x7F : 0) << 36)
         | ((long) (litMask & 0xFFFFF) << 43)
         | (bimodalOverride ? 1L << 63 : 0L);
     // The bulbs take neither the world light nor the visor tint: every bulb vertex is emitted
@@ -411,24 +434,14 @@ public class TileEntityTrafficSignalHeadRenderer extends
       displayList = DISPLAY_LISTS.allocate(pos, stateKey);
       if (displayList != CsmDisplayListCache.NO_LIST) {
         GL11.glNewList(displayList, GL11.GL_COMPILE);
-        renderStaticParts(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
+        renderBakedBody(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
             horizontal, zPushBack, worldSkyLight, worldBlockLight, viewAngle,
-            te.getMountColor());
-        // Baked in here rather than drawn per frame. It is safe to sit in the list because it
-        // draws geometry against the same WHITE_TEXTURE the static parts use and issues no
-        // GlStateManager calls of its own -- the two conditions the dynamic sign attempt failed.
-        // It also stays in the same position in the draw order it had when it ran per frame.
-        // View-angle-sensitive sections are left out: their wash changes as the viewer moves, so
-        // it is drawn per frame below instead.
-        if (!CsmRenderToggles.skipSignalVisorInteriors
-            && !CsmRenderToggles.visorInteriorsPerFrame) {
-          renderLitVisorInteriors(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
-              zPushBack, tintScale, viewAngle,
-              viewAngle == null ? INTERIORS_ALL : INTERIORS_FIXED_ONLY);
-        }
+            te.getMountColor(), tintScale);
         GL11.glEndList();
-        te.clearDirtyFlag();
       }
+      // Cleared even when the driver refused a list: the lists of the old state are gone already,
+      // and a flag left up would drop the bulbs' list on every frame.
+      te.clearDirtyFlag();
     }
     // Bind the white pixel OUTSIDE the display list, every frame, before replay. The
     // bindTexture inside renderStaticParts() runs during GL_COMPILE, but MC's TextureManager
@@ -445,7 +458,13 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // unconditional, not gated on the legacy shader-compatibility option.
     if (!CsmRenderToggles.skipSignalBody) {
       Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
-      GL11.glCallList(displayList);
+      if (displayList == CsmDisplayListCache.NO_LIST) {
+        renderBakedBody(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
+            horizontal, zPushBack, worldSkyLight, worldBlockLight, viewAngle,
+            te.getMountColor(), tintScale);
+      } else {
+        GL11.glCallList(displayList);
+      }
     }
 
     // Wall-clock flash timer — threaded into the bulb/Barlo paths so they can do 1300 ms /
@@ -544,10 +563,9 @@ public class TileEntityTrafficSignalHeadRenderer extends
           zPushBack, gameMillis);
     }
 
-    // Mount hardware renders outside the cached display list: adjacency changes (add-on
-    // placed/broken beside this signal) don't invalidate the TE's dirty flag, so rebuilding
-    // from source every frame is the simplest way to keep suppression up to date. Geometry
-    // is ~4-8 small boxes per frame — cheap compared to the main signal draw.
+    // Mount hardware is not part of the body's list: which brackets are drawn depends on the
+    // heads beside this one, which do not set the TE's dirty flag. Its own lists are keyed on
+    // everything the brackets are built from, the suppression bits included (see renderMount).
     //
     // mountTiltAngle is the net Y rotation the signal body is currently under, relative to
     // the base facing, because of bodyTilt. The mount itself is drawn inside the same GL
@@ -597,6 +615,29 @@ public class TileEntityTrafficSignalHeadRenderer extends
     GlStateManager.disableBlend();
     GlStateManager.enableCull();
     GlStateManager.enableLighting();
+  }
+
+  /**
+   * Everything the body's display list holds: the housings, doors and visors, and the lit visor
+   * interiors. Also drawn directly when the driver has no list to give.
+   */
+  private void renderBakedBody(TrafficSignalSectionInfo[] sectionInfos,
+      float[] sectionYPositions, float[] sectionXPositions, int[] sectionSizes,
+      boolean horizontal, float zPushBack, int skyLight, int blockLight,
+      ViewAngleState viewAngle, TrafficSignalBodyColor mountColor, float tintScale) {
+    renderStaticParts(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
+        horizontal, zPushBack, skyLight, blockLight, viewAngle, mountColor);
+    // Baked in here rather than drawn per frame. It is safe to sit in the list because it
+    // draws geometry against the same WHITE_TEXTURE the static parts use and issues no
+    // GlStateManager calls of its own -- the two conditions the dynamic sign attempt failed.
+    // It also stays in the same position in the draw order it had when it ran per frame.
+    // View-angle-sensitive sections are left out: their wash changes as the viewer moves, so
+    // it is drawn per frame instead.
+    if (!CsmRenderToggles.skipSignalVisorInteriors && !CsmRenderToggles.visorInteriorsPerFrame) {
+      renderLitVisorInteriors(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
+          zPushBack, tintScale, viewAngle,
+          viewAngle == null ? INTERIORS_ALL : INTERIORS_FIXED_ONLY);
+    }
   }
 
   private void renderStaticParts(TrafficSignalSectionInfo[] sectionInfos,
@@ -1006,15 +1047,16 @@ public class TileEntityTrafficSignalHeadRenderer extends
    * {@code null} at once for a head with no view-angle-sensitive section.
    *
    * <p>The lens is found by running each section's model-space centre through the same transform
-   * the GL stack applies: the tilt nudge and height offset, the rotation about the block centre by
-   * the head's facing-plus-tilt, the sixteenth scale, and the span's world-axis shift. The eye is
-   * the render view entity's interpolated position plus its eye height. Both end up in world
-   * coordinates because the programmed area is stored that way.</p>
+   * the GL stack applies: the tilt nudge and height offset, the turn to the head's facing about
+   * its block's centre, the tilt about the centre of the head it is an add-on to (its own block for
+   * any other head), the sixteenth scale, and the span's world-axis shift. The eye is the render
+   * view entity's interpolated position plus its eye height. Both end up in world coordinates
+   * because the programmed area is stored that way.</p>
    */
   private ViewAngleState computeViewAngleState(TileEntityTrafficSignalHead te,
       TrafficSignalSectionInfo[] sectionInfos, float[] sectionYPositions,
-      float[] sectionXPositions, float zPushBack, float rotationDeg, float tiltOffset,
-      float signalYOffset, Vec3d signalOffset) {
+      float[] sectionXPositions, float zPushBack, float rotationDeg, float baseFacingDeg,
+      int[] tiltPivotOffset, float tiltOffset, float signalYOffset, Vec3d signalOffset) {
     boolean any = false;
     for (TrafficSignalSectionInfo info : sectionInfos) {
       if (info.getVisorType().isViewAngleSensitive()) { any = true; break; }
@@ -1033,9 +1075,6 @@ public class TileEntityTrafficSignalHeadRenderer extends
     double eyeY = TileEntityRendererDispatcher.staticPlayerY + eyeHeight;
     double eyeZ = TileEntityRendererDispatcher.staticPlayerZ;
 
-    double rad = Math.toRadians(rotationDeg);
-    double cos = Math.cos(rad);
-    double sin = Math.sin(rad);
     // A pitched head carries its slats down with it: their angle in the world, which is what a
     // band is measured in, is the pitch on top of everything the model gives them.
     float pitchDegrees = pitchNow != null ? pitchNow.degrees : 0.0f;
@@ -1061,14 +1100,14 @@ public class TileEntityTrafficSignalHeadRenderer extends
         my = pitchedY;
       }
       my += signalYOffset;
-      // Rotate about the block centre by the head's rotation, as glRotatef(rot, 0, 1, 0) does.
-      double relX = mx - 8.0;
-      double relZ = mz - 8.0;
-      double rx = relX * cos + relZ * sin;
-      double rz = -relX * sin + relZ * cos;
-      double lensX = pos.getX() + (rx + 8.0 + signalOffset.x) / 16.0;
+      // The facing about this block's centre, then the tilt about the main head's, as drawn.
+      double[] placed = SignalVisibility.rotateAbout(mx, mz, 8.0, 8.0, baseFacingDeg);
+      placed = SignalVisibility.rotateAbout(placed[0], placed[1],
+          8.0 + tiltPivotOffset[0] * 16.0, 8.0 + tiltPivotOffset[2] * 16.0,
+          rotationDeg - baseFacingDeg);
+      double lensX = pos.getX() + (placed[0] + signalOffset.x) / 16.0;
       double lensY = pos.getY() + my / 16.0;
-      double lensZ = pos.getZ() + (rz + 8.0 + signalOffset.z) / 16.0;
+      double lensZ = pos.getZ() + (placed[1] + signalOffset.z) / 16.0;
 
       // A horizontal louver's slats aim at its band whether or not the section is lit right now.
       double[] band = null;
@@ -2171,9 +2210,8 @@ public class TileEntityTrafficSignalHeadRenderer extends
       }
     }
 
-    // Collect bracket specs so we can (a) batch all stub + elbow boxes into one draw, and
-    // (b) issue one additional draw per bracket with a glRotatef that tilts just the arm.
-    List<BracketSpec> brackets = new ArrayList<>();
+    if (suppressHighEnd && suppressLowEnd) return;
+
     // A housing that reaches past the block's back face (the PV box, the bubbled dome's belly)
     // occupies the block behind the head, so the pole a rear mount reaches for stands two blocks
     // back, not one. Only the rear leg cares; side and overhead poles are beside or above the
@@ -2187,6 +2225,31 @@ public class TileEntityTrafficSignalHeadRenderer extends
     float lowScale = mountScaleFor(sectionSizes, lowSection);
     float highAnchor = mountAnchorZFor(styles, sectionSizes, highSection, bodyRearAnchorZ);
     float lowAnchor = mountAnchorZFor(styles, sectionSizes, lowSection, bodyRearAnchorZ);
+
+    Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
+
+    // Most frames only replay a list that some head with the same brackets has compiled.
+    boolean shared = pitchNow == null && !CsmRenderToggles.sharedBakesPerFrame;
+    long key = 0L;
+    if (shared) {
+      int flags = poleLeg.ordinal()
+          | (horizontal ? 1 << 4 : 0)
+          | (suppressLowEnd ? 1 << 5 : 0)
+          | (suppressHighEnd ? 1 << 6 : 0)
+          | (color.ordinal() << 8);
+      key = mountKey(flags, (skyLight << 16) | blockLight,
+          horizontal ? rightX : topY, horizontal ? leftX : bottomY, mountTiltAngle, zPushBack,
+          rearReachBlocks, highAnchor, highInset, highScale, lowAnchor, lowInset, lowScale);
+      int compiled = MOUNT_LISTS.get(key);
+      if (compiled != CsmDisplayListCache.NO_LIST) {
+        GL11.glCallList(compiled);
+        return;
+      }
+    }
+
+    // Collect bracket specs so we can (a) batch all stub + elbow boxes into one draw, and
+    // (b) issue one additional draw per bracket with a glRotatef that tilts just the arm.
+    List<BracketSpec> brackets = new ArrayList<>();
     if (horizontal) {
       if (!suppressHighEnd) brackets.add(new BracketSpec(rightX, 6.0f, true,  true,  poleLeg, mountTiltAngle, highAnchor, highInset, rearReachBlocks, highScale, pitchNow, zPushBack));
       if (!suppressLowEnd)  brackets.add(new BracketSpec(leftX,  6.0f, true,  false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale, pitchNow, zPushBack));
@@ -2195,11 +2258,44 @@ public class TileEntityTrafficSignalHeadRenderer extends
       if (!suppressLowEnd)  brackets.add(new BracketSpec(8.0f, bottomY, false, false, poleLeg, mountTiltAngle, lowAnchor, lowInset, rearReachBlocks, lowScale, pitchNow, zPushBack));
     }
 
-    if (brackets.isEmpty()) return;
+    int list = shared ? MOUNT_LISTS.allocate(key) : CsmDisplayListCache.NO_LIST;
+    if (list == CsmDisplayListCache.NO_LIST) {
+      drawBrackets(brackets, color, zPushBack, skyLight, blockLight);
+      return;
+    }
+    GL11.glNewList(list, GL11.GL_COMPILE);
+    drawBrackets(brackets, color, zPushBack, skyLight, blockLight);
+    GL11.glEndList();
+    GL11.glCallList(list);
+  }
 
+  /**
+   * Hashes everything a head's brackets are built from into one key for {@link #MOUNT_LISTS}. The
+   * lengths are any float, so they are mixed rather than packed: 64 well mixed bits over the few
+   * hundred looks a world has will not meet by chance.
+   *
+   * @param flags the pole leg, orientation, suppressed ends and colour
+   * @param light the baked light
+   * @param dims  every length and angle {@link BracketSpec} is given, and the push-back
+   */
+  private static long mountKey(int flags, int light, float... dims) {
+    long hash = mix(mix(0L, flags), light);
+    for (float dim : dims) {
+      hash = mix(hash, Float.floatToIntBits(dim));
+    }
+    return hash;
+  }
+
+  private static long mix(long hash, int bits) {
+    long mixed = (hash ^ bits) * 0x9E3779B97F4A7C15L;
+    return mixed ^ (mixed >>> 32);
+  }
+
+  /** Draws a head's brackets against the texture already bound: geometry only, so it can bake. */
+  private void drawBrackets(List<BracketSpec> brackets, TrafficSignalBodyColor color,
+      float zPushBack, int skyLight, int blockLight) {
     Tessellator tessellator = Tessellator.getInstance();
     BufferBuilder buffer = tessellator.getBuffer();
-    Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
 
     // Pass 1: batched stubs + elbows (no tilt).
     List<RenderHelper.Box> stubElbowBoxes = new ArrayList<>();

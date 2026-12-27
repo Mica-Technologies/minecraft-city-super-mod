@@ -10,7 +10,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 
 /**
  * An in-street pedestrian sign: the 12 x 36 paddle on a flexible base that stands in the roadway
@@ -95,12 +94,5 @@ public class BlockInStreetSign extends BlockTrafficSign implements ICsmRoadSurfa
     }
     double offset = getRoadSurfaceOffset(worldIn, pos);
     return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
-  }
-
-  @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

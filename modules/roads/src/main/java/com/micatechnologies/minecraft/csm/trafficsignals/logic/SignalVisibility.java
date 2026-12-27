@@ -136,6 +136,31 @@ public final class SignalVisibility {
   }
 
   /**
+   * Turns a point about a vertical axis, as {@code glRotatef(degrees, 0, 1, 0)} between a pair of
+   * translations does. A head's lens is placed with two of these: its facing about its own block's
+   * centre, then its tilt about the centre of the head it is an add-on to.
+   *
+   * @param x       the point
+   * @param z       the point
+   * @param pivotX  the axis
+   * @param pivotZ  the axis
+   * @param degrees the turn about +Y
+   *
+   * @return {x, z} after the turn
+   */
+  public static double[] rotateAbout(double x, double z, double pivotX, double pivotZ,
+      double degrees) {
+    double rad = Math.toRadians(degrees);
+    double cos = Math.cos(rad);
+    double sin = Math.sin(rad);
+    double relX = x - pivotX;
+    double relZ = z - pivotZ;
+    return new double[]{
+        pivotX + relX * cos + relZ * sin,
+        pivotZ - relX * sin + relZ * cos};
+  }
+
+  /**
    * One while {@code value} is at or below {@code fullUntil}, zero at or beyond {@code zeroAt},
    * linear in between.
    *

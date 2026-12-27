@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.guidesign;
 
+import java.util.Locale;
+
 public enum GuideSignBannerType {
   NONE("None"),
   NORTH("North"),
@@ -46,7 +48,7 @@ public enum GuideSignBannerType {
     if (this == NONE) {
       return "";
     }
-    return friendlyName.toUpperCase();
+    return friendlyName.toUpperCase(Locale.ROOT);
   }
 
   public GuideSignBannerType next() {

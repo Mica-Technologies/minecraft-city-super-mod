@@ -55,6 +55,12 @@ public class BlockTrafficAccessoryBackplateFitted extends AbstractBlockSignalBac
     return true;
   }
 
+  /** Smaller than its cell: a player beside it is not inside a solid block. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return true;
+  }
+
   @Override
   public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
       @Nullable EnumFacing facing) {

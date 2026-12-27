@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -73,7 +74,7 @@ public class CommandCsmSignal implements CommandCsm.Subcommand {
     if (args.length != 2 && args.length != 5) {
       throw new WrongUsageException("/csm signal " + usage());
     }
-    String action = args[0].toLowerCase();
+    String action = args[0].toLowerCase(Locale.ROOT);
     if (!"export".equals(action) && !"import".equals(action)) {
       throw new WrongUsageException("/csm signal " + usage());
     }
@@ -133,7 +134,7 @@ public class CommandCsmSignal implements CommandCsm.Subcommand {
    * or 1 to 4.
    */
   static int patternSlot(String raw) throws CommandException {
-    String value = raw.toLowerCase();
+    String value = raw.toLowerCase(Locale.ROOT);
     if ("clock".equals(value) || "auto".equals(value) || "off".equals(value)) {
       return TrafficSignalPatternSelect.NONE;
     }

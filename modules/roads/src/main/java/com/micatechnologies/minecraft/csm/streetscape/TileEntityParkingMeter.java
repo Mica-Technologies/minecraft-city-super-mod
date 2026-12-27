@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.economy.CsmEmeralds;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
@@ -220,14 +221,21 @@ public class TileEntityParkingMeter extends AbstractTileEntity {
   public void applySettings(int emeralds, int minutes, int max, double money, boolean collect,
       int spaces) {
     this.emeraldsPerBlock = Math.max(1, Math.min(CsmConfig.getParkingCapEmeralds(), emeralds));
-    this.minutesPerBlock = Math.max(1, Math.min(1440, minutes));
-    this.maxMinutes = Math.max(this.minutesPerBlock,
-        Math.min(CsmConfig.getParkingCapMinutes(), max));
+    setTimes(minutes, max, CsmConfig.getParkingCapMinutes());
     double capped = Math.min(CsmConfig.getParkingCapMoney(), money);
     this.moneyPerBlock = Double.isNaN(capped) ? CsmConfig.getParkingMoneyPerBlock()
         : Math.max(0.01, Math.round(capped * 100.0) / 100.0);
     this.collect = collect;
     setSpaces(spaces);
+  }
+
+  /**
+   * Sets the length of a block of time and the most a meter sells ahead. The block is held to the
+   * cap first: a block longer than the cap would carry the maximum past it.
+   */
+  void setTimes(int minutes, int max, int cap) {
+    minutesPerBlock = Math.max(1, Math.min(Math.min(1440, cap), minutes));
+    maxMinutes = Math.max(minutesPerBlock, Math.min(cap, max));
   }
 
   // ----------------------------------------------------------------------------------------
@@ -242,8 +250,13 @@ public class TileEntityParkingMeter extends AbstractTileEntity {
     return storedMoney;
   }
 
+  /** Whether the meter holds takings that belong to an owner. */
+  public boolean holdsTakings() {
+    return owner != null && (storedEmeralds > 0 || storedMoney > 0);
+  }
+
   public void addTakings(long emeralds, double money) {
-    storedEmeralds += emeralds;
+    storedEmeralds = CsmEmeralds.clampHeld(storedEmeralds + emeralds);
     storedMoney = Math.round((storedMoney + money) * 100.0) / 100.0;
   }
 
@@ -277,6 +290,12 @@ public class TileEntityParkingMeter extends AbstractTileEntity {
     return new AxisAlignedBB(getPos()).expand(0, 1, 0);
   }
 
+  /** A copied item brings its settings along only when an operator places it. */
+  @Override
+  public boolean onlyOpsCanSetNbt() {
+    return true;
+  }
+
   @Override
   public void readNBT(NBTTagCompound compound) {
     owner = compound.hasUniqueId(KEY_OWNER) ? compound.getUniqueId(KEY_OWNER) : null;
@@ -298,13 +317,16 @@ public class TileEntityParkingMeter extends AbstractTileEntity {
     expiry = read;
     moneyMode = compound.getBoolean(KEY_MONEY_MODE);
     if (compound.hasKey(KEY_MINUTES)) {
-      emeraldsPerBlock = compound.getInteger(KEY_EMERALDS);
-      minutesPerBlock = Math.max(1, compound.getInteger(KEY_MINUTES));
-      maxMinutes = Math.max(minutesPerBlock, compound.getInteger(KEY_MAX));
-      moneyPerBlock = compound.getDouble(KEY_MONEY);
+      // At least 1: a payment divides by it
+      emeraldsPerBlock = Math.max(1, Math.min(4096, compound.getInteger(KEY_EMERALDS)));
+      // A sync already went through the server's cap, and this client's config is not that cap
+      setTimes(compound.getInteger(KEY_MINUTES), compound.getInteger(KEY_MAX),
+          compound.hasKey(KEY_SERVER_NOW) ? 525600 : CsmConfig.getParkingCapMinutes());
+      double money = compound.getDouble(KEY_MONEY);
+      moneyPerBlock = Double.isNaN(money) ? 0.01 : Math.max(0.01, Math.min(1000000.0, money));
     }
     collect = compound.getBoolean(KEY_COLLECT);
-    storedEmeralds = compound.getLong(KEY_STORED_EMERALDS);
+    storedEmeralds = CsmEmeralds.clampHeld(compound.getLong(KEY_STORED_EMERALDS));
     storedMoney = compound.getDouble(KEY_STORED_MONEY);
   }
 

@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -17,6 +18,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -132,8 +134,12 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
     if (placer instanceof EntityPlayer) {
       EntityPlayer player = (EntityPlayer) placer;
       if (!player.capabilities.isCreativeMode) {
-        // The stack was already spent placing the root, and the root is now gone.
-        player.inventory.addItemStackToInventory(new ItemStack(this));
+        // The held stack is still whole here and shrinks after this, so with a full inventory the
+        // refund has nowhere to go and is dropped instead.
+        ItemStack refund = new ItemStack(this);
+        if (!player.inventory.addItemStackToInventory(refund)) {
+          player.dropItem(refund, false);
+        }
       }
       player.sendStatusMessage(new TextComponentString(String.format(
           "Not enough room for this box -- blocked at %d, %d, %d", blockedBy.getX(),
@@ -170,6 +176,56 @@ public class BlockUtilityBox extends AbstractBlockRoadSurfaceRotatableNSEW
    */
   public boolean mayBreakUnit(World world, BlockPos root, EntityPlayer player) {
     return true;
+  }
+
+  /**
+   * Asked on the server just before {@code player}, who may break the unit, does. A unit that has
+   * something to hand over first (a meter's money) does it here, and refuses if it cannot, telling
+   * the player why.
+   */
+  protected boolean prepareBreak(World world, BlockPos root, EntityPlayer player) {
+    return true;
+  }
+
+  /**
+   * Whether the unit rooted at {@code root} is safe from explosions and from the creatures that
+   * break blocks, since what it holds would otherwise be anyone's.
+   */
+  protected boolean isUnitProtected(IBlockAccess world, BlockPos root) {
+    return false;
+  }
+
+  @Override
+  public boolean removedByPlayer(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos,
+      @Nonnull EntityPlayer player, boolean willHarvest) {
+    if (!mayBreakUnit(world, pos, player)
+        || (!world.isRemote && !prepareBreak(world, pos, player))) {
+      return false;
+    }
+    return super.removedByPlayer(state, world, pos, player, willHarvest);
+  }
+
+  /** A unit the player may not break does not even crack. */
+  @Override
+  @SuppressWarnings("deprecation")
+  public float getPlayerRelativeBlockHardness(@Nonnull IBlockState state,
+      @Nonnull EntityPlayer player, @Nonnull World world, @Nonnull BlockPos pos) {
+    return mayBreakUnit(world, pos, player)
+        ? super.getPlayerRelativeBlockHardness(state, player, world, pos) : 0.0F;
+  }
+
+  @Override
+  public float getExplosionResistance(@Nonnull World world, @Nonnull BlockPos pos,
+      @Nullable Entity exploder, @Nonnull Explosion explosion) {
+    return isUnitProtected(world, pos) ? 6000000.0F
+        : super.getExplosionResistance(world, pos, exploder, explosion);
+  }
+
+  /** The Wither and the dragon ignore blast resistance; this is what they ask. */
+  @Override
+  public boolean canEntityDestroy(@Nonnull IBlockState state, @Nonnull IBlockAccess world,
+      @Nonnull BlockPos pos, @Nonnull Entity entity) {
+    return !isUnitProtected(world, pos) && super.canEntityDestroy(state, world, pos, entity);
   }
 
   /**

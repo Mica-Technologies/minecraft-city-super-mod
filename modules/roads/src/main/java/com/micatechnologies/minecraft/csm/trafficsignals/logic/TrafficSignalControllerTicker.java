@@ -630,7 +630,8 @@ public class TrafficSignalControllerTicker {
 
       // Insert LPI phase if applicable (originating from ALL_RED, so no signals are green)
       nextPhase = TrafficSignalControllerTickerUtilities.maybeWrapWithLpi(originalPhase,
-          greenPhase, overlapPedestrianSignals, leadPedestrianIntervalTime);
+          greenPhase, overlapPedestrianSignals, leadPedestrianIntervalTime,
+          TrafficSignalControllerTickerUtilities.blankoutSigns(circuits));
     }
     // If original phase is lead pedestrian interval, and LPI time is up, change to the upcoming
     // green phase
@@ -707,7 +708,14 @@ public class TrafficSignalControllerTicker {
           recycleToGreen = false;
         } else if (!TrafficSignalControllerTickerUtilities.hasVehicleSignalConflict(
             originalPhase, rebuiltPhase)) {
-          nextPhase = rebuiltPhase;
+          // The rebuilt phase may end a WALK this clearance left running (a turn arrow that came
+          // up meanwhile crosses it): that one gets its own flashing don't walk first.
+          nextPhase = TrafficSignalControllerTickerUtilities
+              .getFlashDontWalkTransitionPhaseForUpcoming(originalPhase, rebuiltPhase,
+                  TrafficSignalControllerTickerUtilities.blankoutSigns(circuits));
+          if (nextPhase == null) {
+            nextPhase = rebuiltPhase;
+          }
         } else {
           // Vehicle signals changed (e.g., green arrow ↔ FYA flip). Transition to the
           // rebuilt phase for the SAME circuit so through signals that are green in both
@@ -790,16 +798,21 @@ public class TrafficSignalControllerTicker {
       // FYA head kept flashing through the clearance because the stored phase was on its own
       // circuit would drop straight to red if the redirect lands on another circuit. Never
       // apply such a redirect; fall back to the stored phase and let the next cycle re-decide.
+      // The same goes for a WALK the clearance kept lit and the redirect would cut off.
       TrafficSignalPhase storedUpcoming = originalPhase.getUpcomingPhase();
+      java.util.Set<BlockPos> signs =
+          TrafficSignalControllerTickerUtilities.blankoutSigns(circuits);
       if (storedUpcoming != null && upcomingGreenPhase != storedUpcoming
-          && TrafficSignalControllerTickerUtilities.findSkippedClearance(originalPhase,
-              upcomingGreenPhase, circuits) != null) {
+          && (TrafficSignalControllerTickerUtilities.findSkippedClearance(originalPhase,
+              upcomingGreenPhase, circuits) != null
+              || TrafficSignalControllerTickerUtilities.cutsWalk(originalPhase,
+              upcomingGreenPhase, signs))) {
         upcomingGreenPhase = storedUpcoming;
       }
 
       // Insert LPI phase if applicable (originating phase preserves signals that stay green)
       nextPhase = TrafficSignalControllerTickerUtilities.maybeWrapWithLpi(originalPhase,
-          upcomingGreenPhase, overlapPedestrianSignals, leadPedestrianIntervalTime);
+          upcomingGreenPhase, overlapPedestrianSignals, leadPedestrianIntervalTime, signs);
 
     }
     // If original phase is green, get corresponding min/max green times and check for phase change
@@ -945,7 +958,14 @@ public class TrafficSignalControllerTicker {
           } else if (!rebuiltPhase.getGreenSignals().equals(originalPhase.getGreenSignals()) ||
               !rebuiltPhase.getOffSignals().equals(originalPhase.getOffSignals()) ||
               !rebuiltPhase.getFyaSignals().equals(originalPhase.getFyaSignals())) {
-            nextPhase = rebuiltPhase;
+            // A turn arrow that has come up ends the WALK it crosses, which needs its flashing
+            // don't walk first; the change is then made at the end of that interval.
+            if (TrafficSignalControllerTickerUtilities.cutsWalk(originalPhase, rebuiltPhase,
+                TrafficSignalControllerTickerUtilities.blankoutSigns(circuits))) {
+              upcomingPhase = rebuiltPhase;
+            } else {
+              nextPhase = rebuiltPhase;
+            }
           }
         }
 
@@ -991,7 +1011,8 @@ public class TrafficSignalControllerTicker {
           // Get next phase (flash don't walk transition unless null, otherwise yellow transition)
           nextPhase =
               TrafficSignalControllerTickerUtilities.getFlashDontWalkTransitionPhaseForUpcoming(
-                  originalPhase, upcomingPhase);
+                  originalPhase, upcomingPhase,
+                  TrafficSignalControllerTickerUtilities.blankoutSigns(circuits));
           if (nextPhase == null) {
             nextPhase = TrafficSignalControllerTickerUtilities.getYellowTransitionPhaseForUpcoming(
                 originalPhase, upcomingPhase);
@@ -1204,15 +1225,17 @@ public class TrafficSignalControllerTicker {
    * approach. Each circuit operates independently — beacons on a circuit are activated only when
    * that circuit's sensors detect an approach. Multiple sensors per circuit are supported (e.g. for
    * curved roads with multiple detection layers), and a detection on any sensor in the circuit
-   * triggers that circuit's beacons. Beacons flash yellow for {@link #WWVDS_BEACON_HOLD_TIME}
-   * ticks after the last detection before turning off.
+   * triggers that circuit's beacons. Each sensor follows an entity by its own distance only, so
+   * a vehicle handed from one sensor's zone to the next, right way, is not taken for one that
+   * jumped closer. Beacons flash yellow for {@link #WWVDS_BEACON_HOLD_TIME} ticks after the last
+   * detection before turning off.
    *
    * @param world                    The world in which the traffic signal controller is located.
    * @param circuits                 The configured/connected circuits of the traffic signal
    *                                 controller.
-   * @param entityDistances          Mutable map of circuit index to (entity ID to last known
-   *                                 distance to nearest sensor). Updated in place each tick.
-   * @param entityApproachTotals     Mutable map of circuit index to (entity ID to cumulative
+   * @param entityDistances          Mutable map of sensor position to (entity ID to last known
+   *                                 distance to that sensor). Updated in place each tick.
+   * @param entityApproachTotals     Mutable map of sensor position to (entity ID to cumulative
    *                                 approach distance in blocks). An entity must accumulate at
    *                                 least {@link #WWVDS_APPROACH_THRESHOLD} blocks of approach
    *                                 before triggering. Cleared for an entity when it leaves the
@@ -1229,10 +1252,14 @@ public class TrafficSignalControllerTicker {
   public static TrafficSignalPhase wrongWayDetectionModeTick(
       World world,
       TrafficSignalControllerCircuits circuits,
-      Map<Integer, Map<Integer, Double>> entityDistances,
-      Map<Integer, Map<Integer, Double>> entityApproachTotals,
+      Map<BlockPos, Map<Integer, Double>> entityDistances,
+      Map<BlockPos, Map<Integer, Double>> entityApproachTotals,
       Map<Integer, Long> circuitHoldTimers,
       long worldTime) {
+
+    // Built afresh, so entities that left a zone and sensors that were unlinked drop out
+    Map<BlockPos, Map<Integer, Double>> newDistances = new HashMap<>();
+    Map<BlockPos, Map<Integer, Double>> newApproachTotals = new HashMap<>();
 
     // First pass: scan all circuits, track entity distances, determine which circuits are active
     boolean anyCircuitActive = false;
@@ -1242,13 +1269,6 @@ public class TrafficSignalControllerTicker {
       TrafficSignalControllerCircuit circuit = circuits.getCircuit(i);
       boolean approachDetected = false;
 
-      // Get the previous distance tracking map and cumulative approach totals for this circuit
-      Map<Integer, Double> prevDistances =
-          entityDistances.computeIfAbsent(i, k -> new HashMap<>());
-      Map<Integer, Double> prevApproachTotals =
-          entityApproachTotals.computeIfAbsent(i, k -> new HashMap<>());
-      Map<Integer, Double> newDistances = new HashMap<>();
-      Map<Integer, Double> newApproachTotals = new HashMap<>();
 
       // Scan ALL sensors in this circuit (supports multiple sensors for curved roads, etc.)
       for (BlockPos sensorPos : circuit.getSensors()) {
@@ -1263,43 +1283,22 @@ public class TrafficSignalControllerTicker {
           Vec3d sensorVec = new Vec3d(
               sensorPos.getX() + 0.5, sensorPos.getY() + 0.5, sensorPos.getZ() + 0.5);
 
+          Map<Integer, Double> distances = new HashMap<>();
           for (Tuple<Integer, Vec3d> entityData : entities) {
-            int entityId = entityData.getFirst();
-            Vec3d entityPos = entityData.getSecond();
-            double currentDistance = entityPos.distanceTo(sensorVec);
-
-            // For entities seen by multiple sensors, keep the minimum distance
-            // (closest sensor is the most relevant reference point)
-            Double existingNew = newDistances.get(entityId);
-            if (existingNew == null || currentDistance < existingNew) {
-              newDistances.put(entityId, currentDistance);
-            }
-
-            // Track cumulative approach distance per entity
-            Double previousDistance = prevDistances.get(entityId);
-            if (previousDistance != null) {
-              double delta = previousDistance - currentDistance;
-              if (delta > 0) {
-                // Entity moved closer — accumulate approach distance
-                double prevTotal = prevApproachTotals.getOrDefault(entityId, 0.0);
-                double newTotal = prevTotal + delta;
-                newApproachTotals.put(entityId, newTotal);
-
-                // Only trigger once cumulative approach exceeds threshold
-                if (newTotal >= WWVDS_APPROACH_THRESHOLD) {
-                  approachDetected = true;
-                }
-              }
-              // Entity moved away or stayed — reset its cumulative approach
-            }
+            distances.put(entityData.getFirst(), entityData.getSecond().distanceTo(sensorVec));
           }
+          Map<Integer, Double> totals = accumulateApproach(
+              entityDistances.getOrDefault(sensorPos, java.util.Collections.emptyMap()),
+              entityApproachTotals.getOrDefault(sensorPos, java.util.Collections.emptyMap()),
+              distances);
+          for (double total : totals.values()) {
+            // Only trigger once cumulative approach exceeds threshold
+            approachDetected |= total >= WWVDS_APPROACH_THRESHOLD;
+          }
+          newDistances.put(sensorPos, distances);
+          newApproachTotals.put(sensorPos, totals);
         }
       }
-
-      // Update the distance and approach total maps for next tick
-      // (entities that left the zone or moved away are naturally pruned by not being in newMaps)
-      entityDistances.put(i, newDistances);
-      entityApproachTotals.put(i, newApproachTotals);
 
       // Update hold timer if approach was detected
       if (approachDetected) {
@@ -1314,6 +1313,11 @@ public class TrafficSignalControllerTicker {
         anyCircuitActive = true;
       }
     }
+
+    entityDistances.clear();
+    entityDistances.putAll(newDistances);
+    entityApproachTotals.clear();
+    entityApproachTotals.putAll(newApproachTotals);
 
     // Second pass: build the phase based on detection results
     TrafficSignalPhaseApplicability applicability = anyCircuitActive
@@ -1335,18 +1339,51 @@ public class TrafficSignalControllerTicker {
       }
 
       // All non-beacon signals are turned off in WWVDS mode
-      nextPhase.addOffSignals(circuit.getThroughSignals());
-      nextPhase.addOffSignals(circuit.getLeftSignals());
-      nextPhase.addOffSignals(circuit.getRightSignals());
-      nextPhase.addOffSignals(circuit.getFlashingLeftSignals());
-      nextPhase.addOffSignals(circuit.getFlashingRightSignals());
-      nextPhase.addOffSignals(circuit.getProtectedSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianAccessorySignals());
+      addAllButBeaconsOff(nextPhase, circuit);
     }
 
     return nextPhase;
+  }
+
+  /**
+   * One poll of one wrong-way sensor: how far each entity has come towards it without turning
+   * back. An entity seen for the first time, or that moved away or stayed put, has no total.
+   *
+   * @param previousDistances each entity's distance to this sensor at the poll before
+   * @param previousTotals    each entity's total at the poll before
+   * @param distances         each entity's distance to this sensor now
+   *
+   * @return the totals now, in blocks, by entity id
+   *
+   * @since 2026.12
+   */
+  static Map<Integer, Double> accumulateApproach(Map<Integer, Double> previousDistances,
+      Map<Integer, Double> previousTotals, Map<Integer, Double> distances) {
+    Map<Integer, Double> totals = new HashMap<>();
+    for (Map.Entry<Integer, Double> entry : distances.entrySet()) {
+      Double previous = previousDistances.get(entry.getKey());
+      if (previous != null && previous > entry.getValue()) {
+        totals.put(entry.getKey(), previousTotals.getOrDefault(entry.getKey(), 0.0)
+            + previous - entry.getValue());
+      }
+    }
+    return totals;
+  }
+
+  /** Puts every head and sign of a circuit except its beacons in a phase as dark. */
+  private static void addAllButBeaconsOff(TrafficSignalPhase phase,
+      TrafficSignalControllerCircuit circuit) {
+    phase.addOffSignals(circuit.getThroughSignals());
+    phase.addOffSignals(circuit.getLeftSignals());
+    phase.addOffSignals(circuit.getRightSignals());
+    phase.addOffSignals(circuit.getFlashingLeftSignals());
+    phase.addOffSignals(circuit.getFlashingRightSignals());
+    phase.addOffSignals(circuit.getProtectedSignals());
+    phase.addOffSignals(circuit.getPedestrianSignals());
+    phase.addOffSignals(circuit.getPedestrianBeaconSignals());
+    phase.addOffSignals(circuit.getPedestrianAccessorySignals());
+    phase.addOffSignals(circuit.getNoTurnBlankoutSignals());
+    phase.addOffSignals(circuit.getQueueJumpSignals());
   }
 
   /**
@@ -1442,15 +1479,7 @@ public class TrafficSignalControllerTicker {
       }
 
       // All non-beacon signals are turned off in overheight detection mode
-      nextPhase.addOffSignals(circuit.getThroughSignals());
-      nextPhase.addOffSignals(circuit.getLeftSignals());
-      nextPhase.addOffSignals(circuit.getRightSignals());
-      nextPhase.addOffSignals(circuit.getFlashingLeftSignals());
-      nextPhase.addOffSignals(circuit.getFlashingRightSignals());
-      nextPhase.addOffSignals(circuit.getProtectedSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianBeaconSignals());
-      nextPhase.addOffSignals(circuit.getPedestrianAccessorySignals());
+      addAllButBeaconsOff(nextPhase, circuit);
     }
 
     return nextPhase;

@@ -22,8 +22,7 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
   /** The {@link SignalCoverStyle.Tie} ordinal. Written only for a tie other than the first. */
   private static final String NBT_KEY_TIE = "coverTie";
 
-  @Nullable
-  private AxisAlignedBB cachedBoundingBox;
+  private final SignalHeadNeighbours heads = new SignalHeadNeighbours();
 
   /** Covers are flat black by default (DOT finish), unlike the aluminum mount kit. */
   private MountKitColorScheme colorScheme = MountKitColorScheme.BLACK;
@@ -46,14 +45,26 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
    */
   @Nullable
   public AxisAlignedBB getCachedBoundingBox() {
-    return cachedBoundingBox;
+    return heads.getBox(now());
   }
 
   /**
-   * Stores a computed bounding box for reuse until invalidated.
+   * Stores a computed bounding box for reuse until invalidated or too old.
    */
   public void setCachedBoundingBox(AxisAlignedBB bb) {
-    this.cachedBoundingBox = bb;
+    heads.setBox(bb, now());
+  }
+
+  private long now() {
+    return getWorld() != null ? getWorld().getTotalWorldTime() : 0L;
+  }
+
+  /** Tells the clients, at the end of the tick, if the signal heads beside this block changed. */
+  void onNeighbourChanged() {
+    invalidateCachedBB();
+    if (getWorld() != null && !getWorld().isRemote) {
+      heads.syncIfHeadsChanged(this);
+    }
   }
 
   /**
@@ -61,7 +72,7 @@ public class TileEntityTrafficLightCover extends AbstractTileEntity {
    * Called from {@link BlockTrafficLightCover#neighborChanged} when adjacent blocks change.
    */
   public void invalidateCachedBB() {
-    this.cachedBoundingBox = null;
+    heads.dropBox();
     this.renderScan = null;
   }
 

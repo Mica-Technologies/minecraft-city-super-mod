@@ -91,6 +91,11 @@ public class ItemGuardrailTool extends AbstractItem {
       // world and will send the result back.
       return EnumActionResult.SUCCESS;
     }
+    if (!player.canPlayerEdit(pos, facing, player.getHeldItem(hand))
+        || !world.isBlockModifiable(player, pos)) {
+      say(player, "You cannot change that guardrail.");
+      return EnumActionResult.FAIL;
+    }
 
     if (player.isSneaking()) {
       return cycleVariant(player, world, pos, state);

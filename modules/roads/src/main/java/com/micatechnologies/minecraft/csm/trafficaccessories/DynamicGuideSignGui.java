@@ -15,8 +15,10 @@ import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLight
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignLightType;
 import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.SignTemplates;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -109,6 +111,10 @@ public class DynamicGuideSignGui extends GuiScreen {
   private static final int BTN_TEMPLATE_PREV = 38;
   private static final int BTN_TEMPLATE_NEXT = 39;
 
+  // The row and element lists number their buttons from these, a range each.
+  private static final int BTN_ROW_LIST = 1000;
+  private static final int BTN_ELEMENT_LIST = 2000;
+
   private static final int FIELD_WIDTH = 240;
   private static final int BTN_HEIGHT = 18;
   private static final int SCROLL_STEP = 12;
@@ -136,6 +142,14 @@ public class DynamicGuideSignGui extends GuiScreen {
   private GuiTextField textField;
   private GuiTextField routeField;
   private GuiTextField exitTextField;
+  // What each field above was opened for. Its text is written back only there: the selection can
+  // have moved on, or the whole sign been replaced, before the field is next read.
+  private GuideSignElement textFieldElement;
+  private GuideSignElement routeFieldElement;
+  private ExitTabData exitTextFieldTab;
+
+  // Set when a save was refused because the sign no longer fits its packet.
+  private boolean tooLargeToSave = false;
 
   // Process-wide clipboard for copy/paste between signs.
   private static String clipboardJson = null;
@@ -164,6 +178,12 @@ public class DynamicGuideSignGui extends GuiScreen {
     contentButtonNaturalY.clear();
     contentTextFields.clear();
     contentTextFieldNaturalY.clear();
+    // The tab being built opens its own fields; one left over from another tab would keep taking
+    // keys and be written back on the next sync.
+    textField = null;
+    routeField = null;
+    exitTextField = null;
+    tooLargeToSave = false;
 
     ScaledResolution sr = new ScaledResolution(this.mc);
     int centerX = sr.getScaledWidth() / 2;
@@ -303,7 +323,10 @@ public class DynamicGuideSignGui extends GuiScreen {
     lightMode.enabled = data.getLightType() != SignLightType.NONE;
     addContentBtn(lightMode);
     y += BTN_HEIGHT + 6;
-    addContentBtn(new GuiButton(BTN_ADD_PANEL, left, y, halfW, BTN_HEIGHT, "+ Add Panel"));
+    GuiButton addPanel =
+        new GuiButton(BTN_ADD_PANEL, left, y, halfW, BTN_HEIGHT, "+ Add Panel");
+    addPanel.enabled = data.canAddPanel();
+    addContentBtn(addPanel);
     GuiButton removePanel = new GuiButton(BTN_REMOVE_PANEL, left + halfW + 4, y, halfW,
         BTN_HEIGHT, "- Remove Panel");
     removePanel.enabled = data.getPanels().size() > 1;
@@ -343,6 +366,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       exitTextField = new GuiTextField(60, fontRenderer, left, y, halfW - 2, BTN_HEIGHT);
       exitTextField.setMaxStringLength(10);
       exitTextField.setText(panel.getExitTab().getText());
+      exitTextFieldTab = panel.getExitTab();
       addContentField(exitTextField);
       addContentBtn(
           new GuiButton(BTN_EXIT_TAB_POS, left + halfW + 2, y, halfW, BTN_HEIGHT, ""));
@@ -354,8 +378,6 @@ public class DynamicGuideSignGui extends GuiScreen {
       addContentBtn(
           new GuiButton(BTN_EXIT_TAB_WIDE, left + 166, y, 74, BTN_HEIGHT, ""));
       y += BTN_HEIGHT + 2;
-    } else {
-      exitTextField = null;
     }
 
     // Arrow-per-lane band. Labels are drawn between the steppers in drawPanelLabels,
@@ -392,7 +414,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       int btnY = y + i * (BTN_HEIGHT + 1);
       String label = "Row " + (i + 1) + ": " + truncate(rows.get(i).getSummary(), 28);
       boolean isSelected = i == selectedRow;
-      addContentBtn(new GuiButton(BTN_EDIT_ROW + 1000 + i, left, btnY,
+      addContentBtn(new GuiButton(BTN_ROW_LIST + i, left, btnY,
           FIELD_WIDTH, BTN_HEIGHT, (isSelected ? "> " : "  ") + label));
     }
 
@@ -441,7 +463,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       String label = GuideSignElement.getTypeName(elems.get(i).getType()) + ": "
           + truncate(elems.get(i).getSummary(), 24);
       boolean isSelected = i == selectedElement;
-      addContentBtn(new GuiButton(BTN_ADD_ELEMENT + 1000 + i, left, btnY,
+      addContentBtn(new GuiButton(BTN_ELEMENT_LIST + i, left, btnY,
           FIELD_WIDTH, BTN_HEIGHT, (isSelected ? "> " : "  ") + label));
     }
 
@@ -480,6 +502,7 @@ public class DynamicGuideSignGui extends GuiScreen {
         textField = new GuiTextField(70, fontRenderer, left, y, FIELD_WIDTH, BTN_HEIGHT);
         textField.setMaxStringLength(24);
         textField.setText(elem.getText());
+        textFieldElement = elem;
         textField.setFocused(true);
         addContentField(textField);
         y += BTN_HEIGHT + 2;
@@ -498,6 +521,7 @@ public class DynamicGuideSignGui extends GuiScreen {
         routeField = new GuiTextField(71, fontRenderer, left, y, halfW - 2, BTN_HEIGHT);
         routeField.setMaxStringLength(5);
         routeField.setText(elem.getRouteNumber());
+        routeFieldElement = elem;
         routeField.setFocused(true);
         addContentField(routeField);
         addContentBtn(new GuiButton(BTN_BANNER_TYPE_PREV, left + halfW + 2, y, 20,
@@ -547,8 +571,6 @@ public class DynamicGuideSignGui extends GuiScreen {
         break;
 
       default:
-        textField = null;
-        routeField = null;
         break;
     }
   }
@@ -603,7 +625,7 @@ public class DynamicGuideSignGui extends GuiScreen {
       for (int r = 0; r < rows.size(); r++) {
         GuideSignRow row = rows.get(r);
         previewLines.add("  Row " + (r + 1) + " ["
-            + row.getAlignment().getFriendlyName().toLowerCase()
+            + row.getAlignment().getFriendlyName().toLowerCase(Locale.ROOT)
             + (row.getVerticalSpacing() > 0 ? ", vsp=" + row.getVerticalSpacing() : "")
             + (row.isYellowPatch() ? ", yellow patch" : "")
             + "]");
@@ -725,7 +747,12 @@ public class DynamicGuideSignGui extends GuiScreen {
     int centerX = sr.getScaledWidth() / 2;
     int left = centerX - FIELD_WIDTH / 2;
 
-    drawCenteredString(fontRenderer, "Dynamic Highway Guide Sign", centerX, 10, 0x00CC66);
+    if (tooLargeToSave) {
+      drawCenteredString(fontRenderer, "Not saved: the sign is too large. Remove some elements.",
+          centerX, 10, 0xFF6666);
+    } else {
+      drawCenteredString(fontRenderer, "Dynamic Highway Guide Sign", centerX, 10, 0x00CC66);
+    }
 
     switch (currentTab) {
       case TAB_PROPERTIES:
@@ -991,22 +1018,19 @@ public class DynamicGuideSignGui extends GuiScreen {
 
     for (GuiButton btn : buttonList) {
       int btnId = btn.id;
-      if (btnId >= BTN_EDIT_ROW + 1000 && btnId < BTN_EDIT_ROW + 2000) {
-        if (mouseX >= btn.x && mouseX < btn.x + btn.width
-            && mouseY >= btn.y && mouseY < btn.y + btn.height) {
-          selectedRow = btnId - (BTN_EDIT_ROW + 1000);
-          initGui();
-          return;
-        }
+      // A row scrolled out of the viewport is still in the list, under other buttons.
+      if (btnId < BTN_ROW_LIST || !btn.visible
+          || mouseX < btn.x || mouseX >= btn.x + btn.width
+          || mouseY < btn.y || mouseY >= btn.y + btn.height) {
+        continue;
       }
-      if (btnId >= BTN_ADD_ELEMENT + 1000 && btnId < BTN_ADD_ELEMENT + 2000) {
-        if (mouseX >= btn.x && mouseX < btn.x + btn.width
-            && mouseY >= btn.y && mouseY < btn.y + btn.height) {
-          selectedElement = btnId - (BTN_ADD_ELEMENT + 1000);
-          initGui();
-          return;
-        }
+      if (btnId >= BTN_ELEMENT_LIST) {
+        selectedElement = btnId - BTN_ELEMENT_LIST;
+      } else {
+        selectedRow = btnId - BTN_ROW_LIST;
       }
+      initGui();
+      return;
     }
 
     super.mouseClicked(mouseX, mouseY, mouseButton);
@@ -1064,8 +1088,15 @@ public class DynamicGuideSignGui extends GuiScreen {
 
       case BTN_SAVE:
         syncAllFields();
+        String json = data.toJson();
+        if (json.getBytes(StandardCharsets.UTF_8).length
+            > DynamicGuideSignUpdatePacket.MAX_JSON_BYTES) {
+          // Sent, it would be cut short and the sign lost. Stay open so it can be made smaller.
+          tooLargeToSave = true;
+          break;
+        }
         CsmRoads.NETWORK.sendToServer(
-            new DynamicGuideSignUpdatePacket(tileEntity.getPos(), data.toJson()));
+            new DynamicGuideSignUpdatePacket(tileEntity.getPos(), json));
         this.mc.displayGuiScreen(null);
         break;
       case BTN_CANCEL:
@@ -1127,6 +1158,7 @@ public class DynamicGuideSignGui extends GuiScreen {
         break;
       case BTN_ADD_PANEL:
         data.addPanel();
+        initGui();   // the panel buttons are live only within the panel limits
         break;
       case BTN_REMOVE_PANEL:
         data.removePanel(selectedPanel);
@@ -1469,24 +1501,20 @@ public class DynamicGuideSignGui extends GuiScreen {
   }
 
   private void syncTextFieldToElement() {
-    GuideSignElement elem = getSelectedElement();
-    if (elem != null && textField != null && elem.getType() == GuideSignElement.TYPE_TEXT) {
-      elem.setText(textField.getText());
+    if (textField != null) {
+      textFieldElement.setText(textField.getText());
     }
   }
 
   private void syncRouteFieldToElement() {
-    GuideSignElement elem = getSelectedElement();
-    if (elem != null && routeField != null && elem.getType() == GuideSignElement.TYPE_SHIELD) {
-      elem.setRouteNumber(routeField.getText());
+    if (routeField != null) {
+      routeFieldElement.setRouteNumber(routeField.getText());
     }
   }
 
   private void syncExitTextFieldToPanel() {
-    clampPanelSelection();
-    GuideSignPanel panel = data.getPanels().get(selectedPanel);
-    if (panel.hasExitTab() && exitTextField != null) {
-      panel.getExitTab().setText(exitTextField.getText());
+    if (exitTextField != null) {
+      exitTextFieldTab.setText(exitTextField.getText());
     }
   }
 

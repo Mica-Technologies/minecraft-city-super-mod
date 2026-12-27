@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBody
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.ParametersAreNonnullByDefault;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -214,7 +215,7 @@ public class BlockOverheadMessageSignGui extends GuiScreen {
         List<String[]> toSend = new ArrayList<>();
         for (String[] p : pages) {
           toSend.add(new String[]{
-              p[0].toUpperCase(), p[1].toUpperCase(), p[2].toUpperCase()
+              p[0].toUpperCase(Locale.ROOT), p[1].toUpperCase(Locale.ROOT), p[2].toUpperCase(Locale.ROOT)
           });
         }
         CsmRoads.NETWORK.sendToServer(new TileEntityPortableMessageSignUpdatePacket(

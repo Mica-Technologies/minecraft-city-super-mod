@@ -81,6 +81,13 @@ public class ExitTabData {
     this.wide = wide;
   }
 
+  /** Repairs values Gson wrote past the setters. */
+  void sanitize() {
+    setPosition(position);
+    text = GuideSignElement.clip(text);
+    setColor(color);
+  }
+
   public ExitTabData copy() {
     ExitTabData t = new ExitTabData(position, text, color, toll);
     t.wide = wide;

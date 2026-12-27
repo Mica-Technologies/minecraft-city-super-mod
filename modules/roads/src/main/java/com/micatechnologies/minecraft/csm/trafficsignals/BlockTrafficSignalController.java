@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -185,7 +186,7 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
       // so survival players can't reconfigure intersections by bumping the cabinet.
       if (!p_onBlockActivated_4_.isSneaking()
           && tileEntity instanceof TileEntityTrafficSignalController
-          && (p_onBlockActivated_4_.canUseCommand(2, "") || p_onBlockActivated_4_.isCreative())) {
+          && CsmPacketUtils.isOperatorOrCreative(p_onBlockActivated_4_)) {
         // GUI id 5 = SignalControllerVisualGui (see CsmGuiHandler).
         p_onBlockActivated_4_.openGui(com.micatechnologies.minecraft.csm.Csm.instance, 5,
             p_onBlockActivated_1_, p_onBlockActivated_2_.getX(), p_onBlockActivated_2_.getY(),
@@ -193,8 +194,10 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
         return true;
       }
 
-      // Increment cycle index or display fault message if sneaking
-      if (p_onBlockActivated_4_.isSneaking()) {
+      // Increment cycle index or display fault message if sneaking. Server only: the client's copy
+      // follows by sync, and switching it here too would run the controller on the client.
+      if (p_onBlockActivated_4_.isSneaking() && !p_onBlockActivated_1_.isRemote
+          && !refusesConfiguring(p_onBlockActivated_4_)) {
         if (tileEntity instanceof TileEntityTrafficSignalController) {
           // Get current mode and fault information from controller
           TileEntityTrafficSignalController tileEntityTrafficSignalController
@@ -203,30 +206,27 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
           boolean isInFaultState = tileEntityTrafficSignalController.isInFaultState();
           String faultMessage = tileEntityTrafficSignalController.getCurrentFaultMessage();
 
-          // Display player output only if not remote
-          if (!p_onBlockActivated_1_.isRemote) {
-            // Landed on an ADVANCED mode whose plan is not ready: that fault does not need the
-            // tool, the next sneak-click clears it and moves on
-            if (isInFaultState && tileEntityTrafficSignalController.isInAdvancedPlanFault()) {
-              p_onBlockActivated_4_.sendMessage(new TextComponentString(
-                  "Controller has switched to " + modeName + " mode, but its phase plan needs "
-                      + "programming: " + faultMessage));
-              p_onBlockActivated_4_.sendMessage(new TextComponentString(
-                  "Program it in the controller GUI, or sneak-click again to switch mode."));
-            }
-            // Display player output in fault state
-            else if (isInFaultState) {
-              p_onBlockActivated_4_.sendMessage(new TextComponentString(
-                  "Controller has encountered a fault! To reset the fault, please " +
-                      "click with the signal changer tool."));
-              p_onBlockActivated_4_.sendMessage(
-                  new TextComponentString("Controller fault message: " + faultMessage));
-            }
-            // Display player output in non-fault state
-            else {
-              p_onBlockActivated_4_.sendMessage(
-                  new TextComponentString("Controller has switched to " + modeName + " mode!"));
-            }
+          // Landed on an ADVANCED mode whose plan is not ready: that fault does not need the
+          // tool, the next sneak-click clears it and moves on
+          if (isInFaultState && tileEntityTrafficSignalController.isInAdvancedPlanFault()) {
+            p_onBlockActivated_4_.sendMessage(new TextComponentString(
+                "Controller has switched to " + modeName + " mode, but its phase plan needs "
+                    + "programming: " + faultMessage));
+            p_onBlockActivated_4_.sendMessage(new TextComponentString(
+                "Program it in the controller GUI, or sneak-click again to switch mode."));
+          }
+          // Display player output in fault state
+          else if (isInFaultState) {
+            p_onBlockActivated_4_.sendMessage(new TextComponentString(
+                "Controller has encountered a fault! To reset the fault, please " +
+                    "click with the signal changer tool."));
+            p_onBlockActivated_4_.sendMessage(
+                new TextComponentString("Controller fault message: " + faultMessage));
+          }
+          // Display player output in non-fault state
+          else {
+            p_onBlockActivated_4_.sendMessage(
+                new TextComponentString("Controller has switched to " + modeName + " mode!"));
           }
         }
       }
@@ -239,6 +239,24 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
       }
     }
 
+    return true;
+  }
+
+  /**
+   * Whether this player may not change signal controllers, telling them so if they may not. The
+   * screen, the sneak-click and the signal tools all follow the same rule: operators and creative
+   * players only.
+   *
+   * @param player the player, on the server
+   *
+   * @return true if the change must be refused
+   */
+  static boolean refusesConfiguring(EntityPlayer player) {
+    if (CsmPacketUtils.isOperatorOrCreative(player)) {
+      return false;
+    }
+    player.sendMessage(new TextComponentString(
+        "Only operators and creative players can change signal controllers."));
     return true;
   }
 
@@ -288,11 +306,7 @@ public class BlockTrafficSignalController extends AbstractBlock implements ICsmT
    * @return the duration in seconds as a display string
    */
   private static String formatSeconds(long ticks) {
-    double seconds = ticks / 20.0;
-    if (seconds == Math.rint(seconds)) {
-      return Long.toString((long) seconds);
-    }
-    return String.format(java.util.Locale.ROOT, "%.1f", seconds);
+    return SignalTimeFormat.ticksToSeconds(ticks);
   }
 
   @Override

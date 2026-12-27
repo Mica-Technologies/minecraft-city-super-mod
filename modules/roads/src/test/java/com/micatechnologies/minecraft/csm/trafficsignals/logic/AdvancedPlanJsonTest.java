@@ -246,6 +246,102 @@ class AdvancedPlanJsonTest {
     assertEquals(before, current.toNBT(), "a refused plan must not touch the program");
   }
 
+  /** A plan that applies as it stands, with {@code extra} (starting with a comma) added to it. */
+  private static String planWith(String phase, String extra) {
+    return "{\"format\":\"csm-asc3-plan\",\"formatVersion\":2,\"rings\":[[2],[6]],"
+        + "\"phases\":[" + phase + "]" + extra + "}";
+  }
+
+  @Test
+  @DisplayName("a number written with a huge exponent is refused at once, with a short message")
+  void hugeExponentsAreRefused() {
+    TrafficSignalProgrammedPhasePlan current = TrafficSignalProgrammedPhasePlan.createDefault();
+    String[] numbers = {"1e1000000000", "-1e1000000000", "1e-1000000000", "1e2147483647",
+        "1e-2147483647", "1e99999999999", "9223372036854775808", new String(new char[5000])
+        .replace('\0', '7')};
+    for (String number : numbers) {
+      AdvancedPlanJson.PlanFormatException e = org.junit.jupiter.api.Assertions
+          .assertTimeoutPreemptively(java.time.Duration.ofSeconds(10), () -> {
+            return assertThrows(AdvancedPlanJson.PlanFormatException.class,
+                () -> AdvancedPlanJson.apply(
+                    planWith("{\"number\":2,\"minGreen\":" + number + "}", ""), current));
+          });
+      assertTrue(e.getMessage().length() <= AdvancedPlanJson.MAX_MESSAGE_LENGTH, e.getMessage());
+    }
+  }
+
+  @Test
+  @DisplayName("text quoted from the plan is cut short in the message and in the plan's name")
+  void quotedTextIsCutShort() throws Exception {
+    TrafficSignalProgrammedPhasePlan current = TrafficSignalProgrammedPhasePlan.createDefault();
+    String big = new String(new char[50000]).replace('\0', 'x');
+    AdvancedPlanJson.PlanFormatException e = assertThrows(
+        AdvancedPlanJson.PlanFormatException.class, () -> AdvancedPlanJson.apply(
+            planWith("{\"number\":2,\"recall\":\"" + big + "\"}", ""), current));
+    assertTrue(e.getMessage().length() <= AdvancedPlanJson.MAX_MESSAGE_LENGTH);
+    assertTrue(e.getMessage().contains("must be one of"), e.getMessage());
+    AdvancedPlanJson.Result named = AdvancedPlanJson.apply(
+        planWith("{\"number\":2}", ",\"name\":\"" + big + "\""), current);
+    assertTrue(named.name.length() < 100);
+  }
+
+  @Test
+  @DisplayName("a plan holds at most the listed number of overlaps and preempts")
+  void listsAreLimited() throws Exception {
+    TrafficSignalProgrammedPhasePlan current = TrafficSignalProgrammedPhasePlan.createDefault();
+    for (String list : new String[] {"overlaps", "preempts"}) {
+      int most = "overlaps".equals(list) ? TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS
+          : TrafficSignalProgrammedPhasePlan.MAX_PREEMPTS;
+      String full = String.join(",", java.util.Collections.nCopies(most, "{}"));
+      AdvancedPlanJson.apply(planWith("{\"number\":2}", ",\"" + list + "\":[" + full + "]"),
+          current);
+      assertThrows(AdvancedPlanJson.PlanFormatException.class, () -> AdvancedPlanJson.apply(
+          planWith("{\"number\":2}", ",\"" + list + "\":[" + full + ",{}]"), current), list);
+    }
+    for (int i = 0; i < TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS + 10; i++) {
+      current.getVehicleOverlaps().add(new TrafficSignalProgrammedOverlap());
+      current.getPreempts().add(new TrafficSignalPreempt());
+    }
+    TrafficSignalProgrammedPhasePlan loaded =
+        TrafficSignalProgrammedPhasePlan.fromNBT(current.toNBT());
+    assertEquals(TrafficSignalProgrammedPhasePlan.MAX_OVERLAPS,
+        loaded.getVehicleOverlaps().size());
+    assertEquals(TrafficSignalProgrammedPhasePlan.MAX_PREEMPTS, loaded.getPreempts().size());
+  }
+
+  @Test
+  @DisplayName("an enabled phase in neither ring is warned about, and does not fault")
+  void phaseInNoRingIsWarnedAbout() throws Exception {
+    TrafficSignalProgrammedPhasePlan plan = AdvancedPlanJson.apply(
+        planWith("{\"number\":2,\"enabled\":true},{\"number\":4,\"enabled\":true}", ""),
+        TrafficSignalProgrammedPhasePlan.createDefault()).plan;
+    assertTrue(plan.findWarning().startsWith("Phase 4 "), plan.findWarning());
+    plan.getPhase(4).setEnabled(false);
+    assertNull(plan.findWarning());
+  }
+
+  @Test
+  @DisplayName("the standard template puts back the standard rings, barriers and exclusions")
+  void standardTemplateRestoresStructure() {
+    TrafficSignalProgrammedPhasePlan plan = everything();
+    plan.setRing1Sequence(new int[] {4, 2});
+    plan.setRing2Sequence(new int[] {8});
+    plan.getPhase(4).setBarrier(0);
+    int overlaps = plan.getVehicleOverlaps().size();
+    plan.loadStandardEightPhase(new TrafficSignalControllerCircuits(), null);
+    TrafficSignalProgrammedPhasePlan standard = TrafficSignalProgrammedPhasePlan.createDefault();
+    assertArrayEquals(standard.getRing1Sequence(), plan.getRing1Sequence());
+    assertArrayEquals(standard.getRing2Sequence(), plan.getRing2Sequence());
+    for (TrafficSignalProgrammedPhase p : plan.getPhases()) {
+      TrafficSignalProgrammedPhase like = standard.getPhase(p.getPhaseNumber());
+      assertEquals(like.getRing(), p.getRing());
+      assertEquals(like.getBarrier(), p.getBarrier());
+      assertEquals(like.getMovement(), p.getMovement());
+      assertEquals(0, p.getExclusionMask());
+    }
+    assertEquals(overlaps, plan.getVehicleOverlaps().size(), "overlaps are kept");
+  }
+
   @Test
   @DisplayName("a version 1 plan's single priority becomes the first priority plan")
   void versionOnePriority() throws Exception {

@@ -25,39 +25,38 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
 import org.lwjgl.opengl.GL11;
 
 /**
- * TESR for the new custom-rendered crosswalk signals. Renders body, visor, and mount bracket as
- * cached display lists (static geometry), and display face textures + countdown overlay
- * dynamically per frame.
+ * TESR for the new custom-rendered crosswalk signals. The body and visor, the display face, the
+ * countdown digits and the mount bracket are each a display list keyed on what it looks like, so
+ * every crosswalk that looks the same replays the same few lists.
  */
 public class TileEntityCrosswalkSignalNewRenderer
         extends TileEntitySpecialRenderer<TileEntityCrosswalkSignalNew> {
 
     /**
-     * Cached body + visor geometry, keyed by position. Released precisely from the tile entity's
-     * lifecycle callbacks and bounded as a backstop -- see {@link CsmDisplayListCache}.
+     * The body + visor geometry, keyed on the housing, its colours, the visor and the light -- see
+     * {@link #bodyKey}.
      */
-    private static final CsmDisplayListCache DISPLAY_LISTS =
-            new CsmDisplayListCache("crosswalk_signal_new");
+    private static final CsmSharedDisplayLists BODY_LISTS =
+            new CsmSharedDisplayLists( "crosswalk_body" );
 
     /**
      * The display face quads, cached apart from the body because they draw against the crosswalk
      * atlas rather than the white pixel. A display list may hold geometry for exactly one texture,
      * with the bind done outside it -- see the replay site below.
      */
-    private static final CsmDisplayListCache DISPLAY_FACE_LISTS =
-            new CsmDisplayListCache("crosswalk_display_face");
+    private static final CsmSharedDisplayLists DISPLAY_FACE_LISTS =
+            new CsmSharedDisplayLists( "crosswalk_display_face" );
 
     /**
-     * The 7-segment countdown overlay. Its dim "88" backing is fixed and its lit digits change
-     * once a second at most, so replaying it costs a fraction of rebuilding the segment quads on
-     * every frame.
+     * The 7-segment countdown overlay, one list for each number in each of its two layouts. Every
+     * countdown steps on the same tick, so a list per signal would compile one for each of them
+     * once a second; shared, each number is compiled once.
      */
-    private static final CsmDisplayListCache COUNTDOWN_LISTS =
-            new CsmDisplayListCache("crosswalk_countdown");
+    private static final CsmSharedDisplayLists COUNTDOWN_LISTS =
+            new CsmSharedDisplayLists( "crosswalk_countdown" );
 
     /**
      * The mounting arms and stubs (any mount but {@code BASE}). They depend on the mount, the
@@ -102,17 +101,6 @@ public class TileEntityCrosswalkSignalNewRenderer
     private static final float AREA_CENTER_X = 0.24f;
     private static final int CD_COLOR_R = 255, CD_COLOR_G = 136, CD_COLOR_B = 0, CD_COLOR_A = 255;
 
-    /**
-     * Releases the cached display list for a position. Called from the block's
-     * {@code breakBlock} and from the tile entity's {@code invalidate()} / {@code onChunkUnload()}.
-     *
-     * @param pos the block position
-     */
-    public static void cleanupDisplayList( BlockPos pos ) {
-        DISPLAY_LISTS.invalidate( pos );
-        DISPLAY_FACE_LISTS.invalidate( pos );
-        COUNTDOWN_LISTS.invalidate( pos );
-    }
 
     @Override
     public void render( TileEntityCrosswalkSignalNew te, double x, double y, double z,
@@ -204,36 +192,15 @@ public class TileEntityCrosswalkSignalNewRenderer
         }
 
         // Display list: body + visor only (no bracket)
-        BlockPos pos = te.getPos();
-        // The compiled geometry depends only on the block light level here; everything else that
-        // can change it routes through the tile entity's explicit dirty flag.
-        long stateKey = combinedLight;
-        // Read the dirty flag ONCE, up front. The body block below calls clearDirtyFlag() as soon
-        // as it has recompiled, so anything downstream that re-read the flag would always see
-        // false and could serve a list compiled against the previous display type -- a one-frame
-        // stale draw that only appears on the frame a signal's configuration changes.
-        boolean stateDirty = te.isStateDirty();
-        if ( stateDirty ) {
-            // Every state compiled for this position goes, not just the one about to be redrawn:
-            // the body list is keyed on the light level, so the states left behind are the ones
-            // for the other light levels this block has been rendered at, and the daylight cycle
-            // brings them back around. See TileEntityTrafficSignalHeadRenderer for the case where
-            // that was visible in game.
-            DISPLAY_LISTS.invalidate( pos );
-            DISPLAY_FACE_LISTS.invalidate( pos );
-            COUNTDOWN_LISTS.invalidate( pos );
-        }
-        int displayList = stateDirty
-                ? CsmDisplayListCache.NO_LIST
-                : DISPLAY_LISTS.get( pos, stateKey );
+        long bodyKey = bodyKey( bodyColor, visorColor, visorType, displayType, combinedLight );
+        int displayList = BODY_LISTS.get( bodyKey );
         if ( displayList == CsmDisplayListCache.NO_LIST ) {
-            displayList = DISPLAY_LISTS.allocate( pos, stateKey );
+            displayList = BODY_LISTS.allocate( bodyKey );
             if ( displayList != CsmDisplayListCache.NO_LIST ) {
                 GL11.glNewList( displayList, GL11.GL_COMPILE );
                 renderStaticParts( bodyColor, visorColor, visorType, displayType,
                         worldSkyLight, worldBlockLight );
                 GL11.glEndList();
-                te.clearDirtyFlag();
             }
         }
         // See TileEntityTrafficSignalHeadRenderer for why this bind must be unconditional —
@@ -274,11 +241,11 @@ public class TileEntityCrosswalkSignalNewRenderer
         // TileEntityTrafficSignalHeadRenderer for the full account.
         if ( !CsmRenderToggles.skipCrosswalkFace ) {
             long faceKey = displayFaceKey( displayType, bulbType, colorState, flashOn );
-            int faceList = ( stateDirty || CsmRenderToggles.crosswalkFacePerFrame )
+            int faceList = CsmRenderToggles.crosswalkFacePerFrame
                     ? CsmDisplayListCache.NO_LIST
-                    : DISPLAY_FACE_LISTS.get( pos, faceKey );
+                    : DISPLAY_FACE_LISTS.get( faceKey );
             if ( faceList == CsmDisplayListCache.NO_LIST && !CsmRenderToggles.crosswalkFacePerFrame ) {
-                faceList = DISPLAY_FACE_LISTS.allocate( pos, faceKey );
+                faceList = DISPLAY_FACE_LISTS.allocate( faceKey );
                 if ( faceList != CsmDisplayListCache.NO_LIST ) {
                     GL11.glNewList( faceList, GL11.GL_COMPILE );
                     renderDisplayFaceQuads( displayType, bulbType, colorState, flashOn );
@@ -302,10 +269,10 @@ public class TileEntityCrosswalkSignalNewRenderer
             // measurement only
         }
         else if ( displayType == CrosswalkDisplayType.SYMBOL ) {
-            renderCountdown( te, colorState, false, pos, stateDirty );
+            renderCountdown( te, colorState, false );
         }
         else if ( bulbType == CrosswalkBulbType.HAND_MAN_COUNTDOWN ) {
-            renderCountdown( te, colorState, true, pos, stateDirty );
+            renderCountdown( te, colorState, true );
         }
 
         GL11.glPopMatrix();
@@ -316,6 +283,28 @@ public class TileEntityCrosswalkSignalNewRenderer
         GlStateManager.disableBlend();
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
+    }
+
+    /**
+     * Packs everything the body and visor geometry depends on into a shared-list key. The light is
+     * baked into the vertices, so it is part of the key; the tilt and facing are the matrix's.
+     *
+     * <pre>
+     *  bits  0-31  combinedLight, as getCombinedLight returns it
+     *  bits 32-39  body colour ordinal
+     *  bits 40-47  visor colour ordinal
+     *  bits 48-51  visor type ordinal
+     *  bits 52-55  display type ordinal
+     * </pre>
+     */
+    private static long bodyKey( TrafficSignalBodyColor bodyColor,
+            TrafficSignalBodyColor visorColor, CrosswalkVisorType visorType,
+            CrosswalkDisplayType displayType, int combinedLight ) {
+        return ( combinedLight & 0xFFFFFFFFL )
+                | ( (long) ( bodyColor.ordinal() & 0xFF ) << 32 )
+                | ( (long) ( visorColor.ordinal() & 0xFF ) << 40 )
+                | ( (long) ( visorType.ordinal() & 0xF ) << 48 )
+                | ( (long) ( displayType.ordinal() & 0xF ) << 52 );
     }
 
     // =====================================================================================
@@ -759,7 +748,7 @@ public class TileEntityCrosswalkSignalNewRenderer
      *                       (centered at Y=6, scaled to fit 12-unit section)
      */
     private void renderCountdown( TileEntityCrosswalkSignalNew te, int colorState,
-            boolean isLowerSection, BlockPos pos, boolean stateDirty ) {
+            boolean isLowerSection ) {
         // The bind and the depth mask both stay OUTSIDE the list. The bind because a display list
         // may hold geometry for exactly one texture and a bind inside it is elided at compile time
         // and desynchronises GlStateManager at replay; the depth mask for the same caching reason
@@ -769,21 +758,20 @@ public class TileEntityCrosswalkSignalNewRenderer
         GlStateManager.depthMask( false );
 
         // Everything the segment quads depend on: which section they sit on, and the number shown
-        // (-1 when no digits are lit). The dim "88" backing is the same in every state, and the
-        // digits change at most once a second, so a signal holds one cached list for long stretches
-        // instead of rebuilding ~28 quads every frame.
+        // (-1 when no digits are lit). The dim "88" backing is the same in every state, so there
+        // are about two hundred of these lists in the whole game at most.
         int countdownValue = te.getCurrentCountdown();
         int displayValue = ( countdownValue >= 0 && colorState == 1 )
                 ? Math.min( countdownValue, 99 )
                 : -1;
         long countdownKey = ( isLowerSection ? 1L : 0L )
                 | ( (long) ( displayValue + 1 ) << 1 );
-        int countdownList = ( stateDirty || CsmRenderToggles.crosswalkCountdownPerFrame )
+        int countdownList = CsmRenderToggles.crosswalkCountdownPerFrame
                 ? CsmDisplayListCache.NO_LIST
-                : COUNTDOWN_LISTS.get( pos, countdownKey );
+                : COUNTDOWN_LISTS.get( countdownKey );
         if ( countdownList == CsmDisplayListCache.NO_LIST
                 && !CsmRenderToggles.crosswalkCountdownPerFrame ) {
-            countdownList = COUNTDOWN_LISTS.allocate( pos, countdownKey );
+            countdownList = COUNTDOWN_LISTS.allocate( countdownKey );
             if ( countdownList != CsmDisplayListCache.NO_LIST ) {
                 GL11.glNewList( countdownList, GL11.GL_COMPILE );
                 renderCountdownQuads( displayValue, isLowerSection );

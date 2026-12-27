@@ -77,6 +77,39 @@ class MultiplePriorityPlansTest {
   }
 
   @Test
+  @DisplayName("a bus seen long before the maximum green still gets the whole extension, once")
+  void extensionIsSpentPastTheMaximumOnly() {
+    TrafficSignalProgrammedPhasePlan plan = plan(false);
+    plan.getPhase(2).setMaxGreen(600L);
+    plan.getPhase(4).setMaxGreen(200L);
+    plan.getPriority(0).setMaxExtension(200L);
+    plan.getPriority(0).setMaxEarlyReturn(0L);
+    plan.getPriority(0).setQueueJump(0L);
+    RingBarrierState rb = new RingBarrierState();
+    TrafficSignalControllerCircuits ckts = RingBarrierStateTest.circuits(2);
+    // The bus stands in view throughout, and cars wait on the side street throughout.
+    Demand d = new Demand().veh(0, 0, 0, 0).veh(1, 3, 0, 0);
+    d.summaries.get(0).withTransitDetectorCalls(1);
+    java.util.List<Long> greens = new java.util.ArrayList<>();
+    long start = -1L;
+    for (long t = 0; t < 6000L; t += 2L) { // the controller runs the engine every other game tick
+      rb.tick(plan, ckts, RingBarrierStateTest.NO_OVERLAPS, t, d);
+      ServedMovement m = rb.getLastServed(1);
+      boolean green = m != null && m.phaseNumber == 2 && m.vehicle == VehInterval.GREEN;
+      if (green && start < 0L) {
+        start = t;
+      } else if (!green && start >= 0L) {
+        greens.add(t - start);
+        start = -1L;
+      }
+    }
+    assertTrue(greens.size() >= 2, "phase 2 should have been green more than once: " + greens);
+    assertEquals(800.0, greens.get(0), 10.0, "the maximum plus the whole extension: " + greens);
+    assertEquals(600.0, greens.get(1), 10.0,
+        "the same call has spent its extension, so the next green ends at the maximum: " + greens);
+  }
+
+  @Test
   @DisplayName("one plan saves as the old compound; several as a list; both read back")
   void savesPlans() {
     TrafficSignalProgrammedPhasePlan one = plan(false);

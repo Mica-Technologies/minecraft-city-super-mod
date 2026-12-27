@@ -39,6 +39,12 @@ public class TileEntityOverheightDetectionSensor extends AbstractTileEntity {
   public static final double MIN_ENTITY_HEIGHT = 1.0;
 
   /**
+   * How far apart, in blocks, two sensors can be paired: wider than any road, and short enough that
+   * the volume scanned between them stays small.
+   */
+  public static final int MAX_PAIR_DISTANCE = 64;
+
+  /**
    * NBT key for the partner sensor's position.
    *
    * @since 1.0
@@ -159,6 +165,11 @@ public class TileEntityOverheightDetectionSensor extends AbstractTileEntity {
    */
   public int scanForOverheightEntities() {
     if (world == null || partnerPos == null) {
+      return 0;
+    }
+
+    // A scan must not load the partner's chunk: the pair reports clear until both ends are loaded
+    if (!world.isBlockLoaded(partnerPos)) {
       return 0;
     }
 

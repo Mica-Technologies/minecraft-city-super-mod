@@ -137,4 +137,16 @@ class TileEntityTrafficSignalAPSNbtTest {
     assertTrue(output.getInteger("cwSi") < TrafficSignalAPSSoundSchemes.CAMPBELL.length,
         "Sound index should be clamped to soundSchemes.length");
   }
+
+  @Test
+  void theWalkSoundRepeatsFromWhenItStartedNotFromTheWorldClock() {
+    // Started on tick 1003, 80 ticks long: the world clock's own multiple of 80 (1040) is not due.
+    assertFalse(TileEntityTrafficSignalAPS.isWalkRepeatDue(1003L, 1003L, 80));
+    assertFalse(TileEntityTrafficSignalAPS.isWalkRepeatDue(1040L, 1003L, 80));
+    assertTrue(TileEntityTrafficSignalAPS.isWalkRepeatDue(1083L, 1003L, 80));
+    assertFalse(TileEntityTrafficSignalAPS.isWalkRepeatDue(1084L, 1003L, 80));
+    assertTrue(TileEntityTrafficSignalAPS.isWalkRepeatDue(1163L, 1003L, 80));
+    // A sound of no length never repeats.
+    assertFalse(TileEntityTrafficSignalAPS.isWalkRepeatDue(1083L, 1003L, 0));
+  }
 }

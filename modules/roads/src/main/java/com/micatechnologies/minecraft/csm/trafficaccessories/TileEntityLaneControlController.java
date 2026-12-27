@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignal
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficTimeOfDaySchedule;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -37,6 +38,12 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
    * would be the most expensive block in a city for no reason.
    */
   public static final int TICK_RATE = 10;
+
+  /**
+   * Most groups one controller takes. Every change sends all of them to each player nearby, so
+   * the list has to end somewhere; a controller saved with more keeps them.
+   */
+  public static final int MAX_GROUPS = 16;
 
   /** Follow the clock rather than a hand-picked slot. */
   public static final int MANUAL_OFF = -1;
@@ -204,7 +211,16 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
     }
   }
 
+  /**
+   * Adds an empty group.
+   *
+   * @return the group, or {@code null} when the controller already has {@link #MAX_GROUPS}
+   */
+  @Nullable
   public LaneControlGroup addGroup() {
+    if (groups.size() >= MAX_GROUPS) {
+      return null;
+    }
     LaneControlGroup group = new LaneControlGroup();
     groups.add(group);
     sync();
@@ -214,6 +230,12 @@ public class TileEntityLaneControlController extends AbstractTickableTileEntity 
   public void removeGroup(int index) {
     if (index >= 0 && index < groups.size()) {
       groups.remove(index);
+      // What each group shows is kept by index too, so it goes with its group: left behind, every
+      // later group would take over its neighbour's aspect and clearance.
+      if (index < shown.size()) {
+        shown.remove(index);
+        clearanceUntil.remove(index);
+      }
       sync();
     }
   }

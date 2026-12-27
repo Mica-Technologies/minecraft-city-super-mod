@@ -17,7 +17,7 @@ public class TileEntityVariableSpeedLimitUpdateHandler implements
   public IMessage onMessage(TileEntityVariableSpeedLimitUpdatePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World serverWorld = player.world;

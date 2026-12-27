@@ -96,4 +96,10 @@ public class BlockTrafficPoleImpact extends AbstractBlockTrafficPoleFooted {
   public IProperty<?>[] getModelIgnoredProperties() {
     return new IProperty<?>[]{MOUNT_EAST, MOUNT_WEST, MOUNT_UP, MOUNT_DOWN};
   }
+
+  /** The barrels fill the cell. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return false;
+  }
 }

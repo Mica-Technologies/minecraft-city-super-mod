@@ -2,7 +2,9 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalFlashPattern;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalVisorType;
 import net.minecraft.nbt.NBTTagCompound;
 import org.junit.jupiter.api.Test;
 
@@ -234,5 +236,85 @@ class TileEntityTrafficSignalHeadNbtTest {
     assertFalse(te.setGreenFlashActive(true));
     assertTrue(te.setGreenFlashActive(false));
     assertFalse(te.isGreenFlashActive());
+  }
+
+  @Test
+  void sectionCountIsCappedBeforeAnythingIsAllocated() {
+    NBTTagCompound infos = buildSectionInfos(1, new int[][]{{0, 0, 0, 0, 0, 6, 0, 0, 0, 0}});
+    infos.setInteger("count", Integer.MAX_VALUE);
+    NBTTagCompound input = new NBTTagCompound();
+    input.setTag("sInfs", infos);
+    input.setIntArray("agS", new int[5000]);
+
+    TileEntityTrafficSignalHead te = new TileEntityTrafficSignalHead();
+    te.readNBT(input);
+
+    assertEquals(TileEntityTrafficSignalHead.MAX_SECTIONS, te.getSectionCount());
+    assertEquals(TileEntityTrafficSignalHead.MAX_SECTIONS,
+        te.writeNBT(new NBTTagCompound()).getIntArray("agS").length);
+  }
+
+  @Test
+  void aCountOfNoSectionsKeepsTheOnesTheHeadHas() {
+    TileEntityTrafficSignalHead te = new TileEntityTrafficSignalHead();
+    NBTTagCompound input = new NBTTagCompound();
+    input.setTag("sInfs", buildSectionInfos(1, new int[][]{{0, 0, 0, 0, 0, 6, 0, 0, 0, 0}}));
+    te.readNBT(input);
+
+    for (int count : new int[]{0, -1, Integer.MIN_VALUE}) {
+      NBTTagCompound infos = new NBTTagCompound();
+      infos.setInteger("count", count);
+      NBTTagCompound empty = new NBTTagCompound();
+      empty.setTag("sInfs", infos);
+      te.readNBT(empty);
+      assertEquals(1, te.getSectionCount(), "count " + count);
+    }
+  }
+
+  @Test
+  void stylingAHeadWithNoSectionsGivesTheDefaults() {
+    TileEntityTrafficSignalHead te = new TileEntityTrafficSignalHead();
+    assertEquals(TrafficSignalBodyColor.FLAT_BLACK, te.getNextDoorPaintColor());
+    assertEquals(TrafficSignalBodyColor.FLAT_BLACK, te.getNextVisorPaintColor());
+    assertEquals(TrafficSignalVisorType.TUNNEL, te.getNextVisorType());
+  }
+
+  @Test
+  void aNudgeSetBackToTheMiddleIsReadAsTheMiddle() {
+    NBTTagCompound input = new NBTTagCompound();
+    input.setInteger("ndF", 1);
+    input.setInteger("ndS", 1);
+    TileEntityTrafficSignalHead te = new TileEntityTrafficSignalHead();
+    te.readNBT(input);
+    assertEquals(1, te.getNudgeForward());
+    assertEquals(1, te.getNudgeSide());
+
+    // The middle is not written, so this is the sync a client gets for it.
+    te.readNBT(new NBTTagCompound());
+    assertEquals(0, te.getNudgeForward());
+    assertEquals(0, te.getNudgeSide());
+  }
+
+  @Test
+  void bulbAgingIsTheSameHoweverManyDaysAreRolledAtOnce() {
+    int[] atOnce = new int[5];
+    TileEntityTrafficSignalHead.rollAging(atOnce, 77L, 0L, 300L);
+
+    int[] dayByDay = new int[5];
+    for (long day = 0L; day < 300L; day++) {
+      TileEntityTrafficSignalHead.rollAging(dayByDay, 77L, day, day + 1L);
+    }
+    assertArrayEquals(atOnce, dayByDay);
+  }
+
+  @Test
+  void aDeadBulbStaysDeadAndNoDayMeansNoChange() {
+    int[] dead = {2, 2, 2};
+    assertFalse(TileEntityTrafficSignalHead.rollAging(dead, 5L, 0L, 5000L));
+    assertArrayEquals(new int[]{2, 2, 2}, dead);
+
+    int[] healthy = new int[3];
+    assertFalse(TileEntityTrafficSignalHead.rollAging(healthy, 5L, 40L, 40L));
+    assertArrayEquals(new int[3], healthy);
   }
 }

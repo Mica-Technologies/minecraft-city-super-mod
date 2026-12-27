@@ -61,6 +61,8 @@ import com.micatechnologies.minecraft.csm.trafficsignals.SensorConfigPacket;
 import com.micatechnologies.minecraft.csm.trafficsignals.SensorConfigPacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerConfigPacket;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerConfigPacketHandler;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerPastePacket;
+import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerPastePacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerSetValuePacket;
 import com.micatechnologies.minecraft.csm.trafficsignals.SignalControllerSetValuePacketHandler;
 import com.micatechnologies.minecraft.csm.trafficsignals.MountColorPastePacket;
@@ -296,6 +298,10 @@ public class CsmRoads {
         PushButtonStreetNameEditPacketHandler.class,
         PushButtonStreetNameEditPacket.class,
         Side.CLIENT);
+    NETWORK.registerMessage(
+        SignalControllerPastePacketHandler.class,
+        SignalControllerPastePacket.class,
+        Side.SERVER);
 
     // /csm signal export|import: whole ADVANCED plans as JSON files in the world folder.
     com.micatechnologies.minecraft.csm.CommandCsm.registerSubcommand("signal",

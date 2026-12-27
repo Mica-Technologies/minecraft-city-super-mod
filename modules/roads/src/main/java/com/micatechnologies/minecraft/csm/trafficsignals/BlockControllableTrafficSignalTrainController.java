@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.AbstractBlockControllableSignal;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -38,5 +39,11 @@ public class BlockControllableTrafficSignalTrainController extends AbstractBlock
   @Override
   public String getBlockRegistryName() {
     return "controllabletrafficsignaltraincontroller";
+  }
+
+  /** The one signal block that is a whole cube. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return false;
   }
 }

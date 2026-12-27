@@ -22,7 +22,7 @@ public class LaneControlControllerConfigPacketHandler
   public IMessage onMessage(LaneControlControllerConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World world = player.world;
@@ -58,7 +58,7 @@ public class LaneControlControllerConfigPacketHandler
           if (validGroup) {
             LaneControlGroup group = groups.get(groupIndex);
             // Stepped in whole seconds; slot carries the direction rather than a slot here.
-            group.setClearanceTicks(group.getClearanceTicks() + slot * 20L);
+            group.setClearanceTicks(group.getClearanceTicks() + Integer.signum(slot) * 20L);
             controller.markConfigChanged();
           }
           break;

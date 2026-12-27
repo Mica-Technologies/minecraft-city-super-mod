@@ -18,7 +18,7 @@ public class InRoadwayLightConfigPacketHandler
   public IMessage onMessage(InRoadwayLightConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World world = player.world;

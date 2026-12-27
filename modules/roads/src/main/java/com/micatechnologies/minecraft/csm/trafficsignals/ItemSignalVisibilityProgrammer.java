@@ -1,6 +1,8 @@
 package com.micatechnologies.minecraft.csm.trafficsignals;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLifecycleHooks;
+import com.micatechnologies.minecraft.csm.codeutils.CsmLinkerSelection;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.SignalVisibilityArea;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,7 +42,7 @@ import net.minecraft.world.World;
  * @author Mica Technologies
  * @since 2026.9
  */
-public class ItemSignalVisibilityProgrammer extends AbstractItem {
+public class ItemSignalVisibilityProgrammer extends AbstractItem implements ICsmSignalTool {
 
   /**
    * The farthest a point may be from its head, in blocks. Generous -- a long approach is the
@@ -48,8 +50,12 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
    */
   private static final double MAX_RANGE_BLOCKS = 96.0;
 
-  private final Map<UUID, BlockPos> headPosMap = new HashMap<>();
+  private final CsmLinkerSelection headSelection = new CsmLinkerSelection();
   private final Map<UUID, List<int[]>> pointsMap = new HashMap<>();
+
+  public ItemSignalVisibilityProgrammer() {
+    CsmLifecycleHooks.onPlayerLoggedOut(pointsMap::remove);
+  }
 
   @Override
   public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
@@ -68,19 +74,19 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
         } else {
           say(player, "The signal head at " + describe(pos) + " has no visibility area to clear.");
         }
-        headPosMap.remove(id);
+        headSelection.clear(player);
         pointsMap.remove(id);
         return EnumActionResult.SUCCESS;
       }
       // Clicking the head being programmed again, with enough points down, applies them. This is
       // the apply gesture that needs no held key; sneak + right-click anywhere is the other.
       List<int[]> pending = pointsMap.get(id);
-      if (pos.equals(headPosMap.get(id)) && pending != null
+      if (pos.equals(headSelection.get(player)) && pending != null
           && pending.size() >= SignalVisibilityArea.MIN_POINTS) {
         apply(player, worldIn);
         return EnumActionResult.SUCCESS;
       }
-      headPosMap.put(id, pos);
+      headSelection.select(player, pos);
       pointsMap.put(id, new ArrayList<>());
       say(player, "Programming the signal head at " + describe(pos) + ". Right-click up to "
           + SignalVisibilityArea.MAX_POINTS + " road blocks in order around the area it should be"
@@ -88,7 +94,7 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
       return EnumActionResult.SUCCESS;
     }
 
-    BlockPos headPos = headPosMap.get(id);
+    BlockPos headPos = headSelection.get(player);
     if (headPos == null) {
       say(player, "Right-click a signal head first to start programming its visibility area.");
       return EnumActionResult.SUCCESS;
@@ -117,7 +123,7 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
       EnumHand handIn) {
     // Sneak + right-click on air applies too, so the last click does not have to land on a block.
     if (!worldIn.isRemote && playerIn.isSneaking()
-        && headPosMap.containsKey(playerIn.getUniqueID())) {
+        && headSelection.get(playerIn) != null) {
       apply(playerIn, worldIn);
       return new ActionResult<>(EnumActionResult.SUCCESS, playerIn.getHeldItem(handIn));
     }
@@ -132,7 +138,7 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
    */
   private void apply(EntityPlayer player, World world) {
     UUID id = player.getUniqueID();
-    BlockPos headPos = headPosMap.get(id);
+    BlockPos headPos = headSelection.get(player);
     List<int[]> points = pointsMap.get(id);
     if (headPos == null || points == null) {
       say(player, "Right-click a signal head first to start programming its visibility area.");
@@ -143,10 +149,15 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
           + " points before applying (" + points.size() + " so far).");
       return;
     }
+    if (!world.isBlockLoaded(headPos)) {
+      say(player, "The signal head at " + describe(headPos)
+          + " is too far away to be programmed from here. Nothing was programmed.");
+      return;
+    }
     TileEntity te = world.getTileEntity(headPos);
     if (!(te instanceof TileEntityTrafficSignalHead)) {
       say(player, "The signal head at " + describe(headPos) + " is gone. Nothing was programmed.");
-      headPosMap.remove(id);
+      headSelection.clear(player);
       pointsMap.remove(id);
       return;
     }
@@ -166,7 +177,7 @@ public class ItemSignalVisibilityProgrammer extends AbstractItem {
     say(player, "Programmed the signal head at " + describe(headPos) + " with a "
         + area.pointCount() + "-point visibility area" + (replaced ? " (replaced the previous one)."
         : "."));
-    headPosMap.remove(id);
+    headSelection.clear(player);
     pointsMap.remove(id);
   }
 

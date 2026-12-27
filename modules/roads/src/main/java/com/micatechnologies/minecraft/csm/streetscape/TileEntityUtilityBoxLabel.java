@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
+import java.util.Locale;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -90,7 +91,7 @@ public class TileEntityUtilityBoxLabel extends AbstractTileEntity {
       return "";
     }
     StringBuilder out = new StringBuilder();
-    for (char c : text.toUpperCase().toCharArray()) {
+    for (char c : text.toUpperCase(Locale.ROOT).toCharArray()) {
       if (out.length() >= MAX_PHONE_LENGTH) {
         break;
       }
@@ -111,7 +112,7 @@ public class TileEntityUtilityBoxLabel extends AbstractTileEntity {
       return "";
     }
     StringBuilder out = new StringBuilder();
-    for (char c : text.toUpperCase().toCharArray()) {
+    for (char c : text.toUpperCase(Locale.ROOT).toCharArray()) {
       if (out.length() >= MAX_LINE_LENGTH) {
         break;
       }

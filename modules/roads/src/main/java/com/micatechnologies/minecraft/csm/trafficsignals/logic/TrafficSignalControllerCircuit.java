@@ -676,23 +676,43 @@ public class TrafficSignalControllerCircuit {
    */
   public void powerOffAllSignals(World world) {
     forAllSignals(signal -> {
+      if (!world.isBlockLoaded(signal)) {
+        return;
+      }
+      net.minecraft.block.state.IBlockState before = world.getBlockState(signal);
       AbstractBlockControllableSignal.changeSignalColor(world, signal,
           AbstractBlockControllableSignal.SIGNAL_OFF);
+      boolean changed = world.getBlockState(signal) != before;
       // Mark signal TEs as power-loss-off so they can drop their light level
-      if (world.isBlockLoaded(signal)) {
-        net.minecraft.tileentity.TileEntity te = world.getTileEntity(signal);
-        if (te instanceof com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) {
-          ((com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) te)
-              .setPowerLossOff(true);
-        }
-        if (te instanceof com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew) {
-          ((com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew) te)
-              .setPowerLossOff(true);
-        }
-        // Force light update so getLightValue is re-queried
+      net.minecraft.tileentity.TileEntity te = world.getTileEntity(signal);
+      if (te instanceof com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) {
+        com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead head =
+            (com.micatechnologies.minecraft.csm.trafficsignals.TileEntityTrafficSignalHead) te;
+        changed |= !head.isPowerLossOff();
+        head.setPowerLossOff(true);
+      }
+      if (te instanceof com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew) {
+        com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew crosswalk =
+            (com.micatechnologies.minecraft.csm.trafficsignals.TileEntityCrosswalkSignalNew) te;
+        changed |= !crosswalk.isPowerLossOff();
+        crosswalk.setPowerLossOff(true);
+      }
+      // Force light update so getLightValue is re-queried, but only for a head that just went
+      // dark: this runs again and again for as long as the power is out.
+      if (changed) {
         world.checkLight(signal);
       }
     });
+    // A preemption beacon is lit by a flag on its tile entity, not by a signal colour
+    for (BlockPos indicator : preemptIndicators) {
+      if (world.isBlockLoaded(indicator)) {
+        net.minecraft.tileentity.TileEntity te = world.getTileEntity(indicator);
+        if (te instanceof com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficBeacon) {
+          ((com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityTrafficBeacon) te)
+              .setControllerLit(false);
+        }
+      }
+    }
   }
 
   /**

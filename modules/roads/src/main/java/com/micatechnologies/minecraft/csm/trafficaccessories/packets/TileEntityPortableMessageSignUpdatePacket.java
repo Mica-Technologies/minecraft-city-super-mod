@@ -1,11 +1,11 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityPortableMessageSign;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
@@ -50,14 +50,14 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
     this.cycleSpeed = buf.readInt();
     this.trailerColor = buf.readInt();
     this.signAngle = buf.readInt();
-    // 3 varint-prefixed strings per page; minimum 1 byte each on the wire
-    int count = CsmPacketUtils.readBoundedCount(buf, 16, 3);
+    // 3 int-prefixed strings per page; minimum 4 bytes each on the wire
+    int count = CsmPacketUtils.readBoundedCount(buf, 16, 12);
     pages.clear();
     for (int i = 0; i < count; i++) {
       pages.add(new String[]{
-          ByteBufUtils.readUTF8String(buf),
-          ByteBufUtils.readUTF8String(buf),
-          ByteBufUtils.readUTF8String(buf)
+          CsmPacketUtils.readBoundedString(buf, TileEntityPortableMessageSign.MAX_LINE_BYTES),
+          CsmPacketUtils.readBoundedString(buf, TileEntityPortableMessageSign.MAX_LINE_BYTES),
+          CsmPacketUtils.readBoundedString(buf, TileEntityPortableMessageSign.MAX_LINE_BYTES)
       });
     }
     if (buf.isReadable()) {
@@ -74,9 +74,10 @@ public class TileEntityPortableMessageSignUpdatePacket implements IMessage {
     buf.writeInt(this.signAngle);
     buf.writeInt(pages.size());
     for (String[] page : pages) {
-      ByteBufUtils.writeUTF8String(buf, page[0]);
-      ByteBufUtils.writeUTF8String(buf, page[1]);
-      ByteBufUtils.writeUTF8String(buf, page[2]);
+      for (int line = 0; line < 3; line++) {
+        CsmPacketUtils.writeBoundedString(buf, page[line],
+            TileEntityPortableMessageSign.MAX_LINE_BYTES);
+      }
     }
     buf.writeInt(this.housingColor);
   }

@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockTrafficPole;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleIgnored;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -73,7 +74,7 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
 
     @Override
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -155,6 +156,12 @@ public class BlockTrafficPolePedestal extends AbstractBlockTrafficPole {
       return BASE_BOUNDING_BOX;
     }
     return SHAFT_BOUNDING_BOX;
+  }
+
+  /** The ends are worked out from the neighbours, and an end with a base has a wider box. */
+  @Override
+  protected boolean boundingBoxNeedsActualState() {
+    return true;
   }
 
   @Override

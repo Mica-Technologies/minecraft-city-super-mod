@@ -27,6 +27,9 @@ public class LaneControlGroup {
    */
   public static final long DEFAULT_CLEARANCE = 60L;
 
+  /** Longest clearance: five minutes. Past it a YELLOW X reads as a closed lane, not a warning. */
+  public static final long MAX_CLEARANCE = 6000L;
+
   private static final String K_SIGNALS = "sg";
   private static final String K_ASPECTS = "as";
   private static final String K_CLEARANCE = "cl";
@@ -89,7 +92,7 @@ public class LaneControlGroup {
   }
 
   public void setClearanceTicks(long clearanceTicks) {
-    this.clearanceTicks = Math.max(0L, clearanceTicks);
+    this.clearanceTicks = Math.max(0L, Math.min(MAX_CLEARANCE, clearanceTicks));
   }
 
   private static int clampSlot(int slot) {
@@ -184,7 +187,8 @@ public class LaneControlGroup {
         group.aspects[i] = LaneControlSignalType.fromNBT(ordinals[i]);
       }
     }
-    group.clearanceTicks = c.hasKey(K_CLEARANCE) ? c.getLong(K_CLEARANCE) : DEFAULT_CLEARANCE;
+    group.setClearanceTicks(
+        c.hasKey(K_CLEARANCE) ? c.getLong(K_CLEARANCE) : DEFAULT_CLEARANCE);
     return group;
   }
 }

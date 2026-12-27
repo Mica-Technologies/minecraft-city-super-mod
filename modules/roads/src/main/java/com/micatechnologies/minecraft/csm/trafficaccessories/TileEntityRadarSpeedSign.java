@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
+import com.micatechnologies.minecraft.csm.trafficsignals.logic.DetectionBoxes;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficEntitySelectors;
 import java.util.HashMap;
 import java.util.Map;
@@ -118,7 +119,7 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
   // sign that came back from a world reload still showing someone's speed would be lying.
   private transient int holdTicks = 0;
   private transient Map<UUID, Vec3d> lastPositions = new HashMap<>();
-  private transient boolean lastPowered = false;
+  transient boolean lastPowered = false;
 
   public int getPostedSpeed() {
     return postedSpeed;
@@ -234,7 +235,7 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
       return null;
     }
     if (hasCustomZone()) {
-      return new AxisAlignedBB(zoneCorner1, zoneCorner2);
+      return DetectionBoxes.forScan(pos, zoneCorner1, zoneCorner2);
     }
 
     EnumFacing facing;
@@ -397,6 +398,9 @@ public class TileEntityRadarSpeedSign extends AbstractTickableTileEntity {
     // Read so a sync packet carries the live number to the client. A world load has no key and
     // so correctly comes back dark.
     reading = compound.getInteger(KEY_READING);
+    // What the saved redstone around the sign was last told. Starting from "off" instead would
+    // hide the change when the zone is empty after a load, and leave the wire powered.
+    lastPowered = isOverLimit();
   }
 
   @Override

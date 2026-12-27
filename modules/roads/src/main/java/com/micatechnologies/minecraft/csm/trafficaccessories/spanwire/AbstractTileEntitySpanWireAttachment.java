@@ -218,6 +218,15 @@ public abstract class AbstractTileEntitySpanWireAttachment extends AbstractTileE
     return new AxisAlignedBB(pos);
   }
 
+  /** Whether a box reaches outside the 16-block chunk section a position is in. */
+  static boolean leavesSection(AxisAlignedBB box, BlockPos pos) {
+    final int minX = pos.getX() & ~15;
+    final int minY = pos.getY() & ~15;
+    final int minZ = pos.getZ() & ~15;
+    return box.minX < minX || box.minY < minY || box.minZ < minZ
+        || box.maxX > minX + 16 || box.maxY > minY + 16 || box.maxZ > minZ + 16;
+  }
+
   /**
    * The box covering this attachment's own block plus the piece of cable it draws.
    *

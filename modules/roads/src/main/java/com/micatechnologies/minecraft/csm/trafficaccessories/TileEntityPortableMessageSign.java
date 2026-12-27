@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficSignalBodyColor;
 import java.util.ArrayList;
@@ -15,6 +16,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class TileEntityPortableMessageSign extends AbstractTileEntity {
 
   private static final int MAX_PAGES = 8;
+
+  /**
+   * Longest line, in UTF-8 bytes. Room for the 16 characters the widest board's screen takes in
+   * any script; the text is sent to every player who loads the chunk, so it cannot be open-ended.
+   */
+  public static final int MAX_LINE_BYTES = 64;
+
   public static final int COLOR_COUNT = 5;
   public static final int ANGLE_COUNT = 5;
   public static final int FLASHER_MODE_COUNT = 3;
@@ -59,23 +67,16 @@ public class TileEntityPortableMessageSign extends AbstractTileEntity {
 
     if (compound.hasKey("pages")) {
       NBTTagList list = compound.getTagList("pages", Constants.NBT.TAG_COMPOUND);
-      for (int i = 0; i < list.tagCount(); i++) {
+      for (int i = 0; i < list.tagCount() && i < MAX_PAGES; i++) {
         NBTTagCompound page = list.getCompoundTagAt(i);
-        pages.add(new String[]{
-            page.getString("l0"),
-            page.getString("l1"),
-            page.getString("l2")
-        });
+        pages.add(cleanPage(page.getString("l0"), page.getString("l1"), page.getString("l2")));
       }
     }
 
     if (pages.isEmpty()) {
       if (compound.hasKey("l1")) {
-        pages.add(new String[]{
-            compound.getString("l1"),
-            compound.getString("l2"),
-            compound.getString("l3")
-        });
+        pages.add(cleanPage(
+            compound.getString("l1"), compound.getString("l2"), compound.getString("l3")));
       } else {
         pages.add(new String[]{"", "", ""});
       }
@@ -100,6 +101,15 @@ public class TileEntityPortableMessageSign extends AbstractTileEntity {
     }
     compound.setTag("pages", list);
     return compound;
+  }
+
+  /** One page of three lines, none missing and none over {@link #MAX_LINE_BYTES}. */
+  private static String[] cleanPage(String line1, String line2, String line3) {
+    return new String[]{
+        CsmPacketUtils.truncateUtf8(line1, MAX_LINE_BYTES),
+        CsmPacketUtils.truncateUtf8(line2, MAX_LINE_BYTES),
+        CsmPacketUtils.truncateUtf8(line3, MAX_LINE_BYTES)
+    };
   }
 
   public int getPageCount() {
@@ -146,23 +156,7 @@ public class TileEntityPortableMessageSign extends AbstractTileEntity {
   }
 
   public void setData(List<String[]> newPages, int flashMode, int speed, int color, int angle) {
-    pages.clear();
-    for (String[] p : newPages) {
-      if (pages.size() >= MAX_PAGES) break;
-      pages.add(new String[]{
-          p.length > 0 && p[0] != null ? p[0] : "",
-          p.length > 1 && p[1] != null ? p[1] : "",
-          p.length > 2 && p[2] != null ? p[2] : ""
-      });
-    }
-    if (pages.isEmpty()) {
-      pages.add(new String[]{"", "", ""});
-    }
-    this.flasherMode = Math.max(0, Math.min(FLASHER_MODE_COUNT - 1, flashMode));
-    this.cycleSpeed = Math.max(1, Math.min(10, speed));
-    this.trailerColor = Math.max(0, Math.min(COLOR_COUNT - 1, color));
-    this.signAngle = Math.max(0, Math.min(ANGLE_COUNT - 1, angle));
-    markDirtySync(getWorld(), getPos(), true);
+    setData(newPages, flashMode, speed, color, angle, housingColor.toNBT());
   }
 
   public void setData(List<String[]> newPages, int flashMode, int speed, int color, int angle,
@@ -170,11 +164,8 @@ public class TileEntityPortableMessageSign extends AbstractTileEntity {
     pages.clear();
     for (String[] p : newPages) {
       if (pages.size() >= MAX_PAGES) break;
-      pages.add(new String[]{
-          p.length > 0 && p[0] != null ? p[0] : "",
-          p.length > 1 && p[1] != null ? p[1] : "",
-          p.length > 2 && p[2] != null ? p[2] : ""
-      });
+      pages.add(cleanPage(
+          p.length > 0 ? p[0] : "", p.length > 1 ? p[1] : "", p.length > 2 ? p[2] : ""));
     }
     if (pages.isEmpty()) {
       pages.add(new String[]{"", "", ""});
@@ -188,9 +179,22 @@ public class TileEntityPortableMessageSign extends AbstractTileEntity {
   }
 
   public int getCurrentPageIndex() {
-    if (pages.size() <= 1) return 0;
-    long interval = cycleSpeed * 1000L;
-    return (int) ((System.currentTimeMillis() / interval) % pages.size());
+    return pageAt(getWorld() != null ? getWorld().getTotalWorldTime() : 0L, cycleSpeed,
+        pages.size());
+  }
+
+  /**
+   * The page showing at a world time. The world's clock, unlike a computer's own, is the same for
+   * every player looking at the board and stops while the game is paused.
+   *
+   * @param worldTime the world's total time, in ticks
+   * @param seconds   how long each page shows, at least 1
+   * @param pageCount how many pages there are
+   *
+   * @return the page's index
+   */
+  static int pageAt(long worldTime, int seconds, int pageCount) {
+    return pageCount <= 1 ? 0 : (int) Math.floorMod(worldTime / (seconds * 20L), (long) pageCount);
   }
 
   @Override

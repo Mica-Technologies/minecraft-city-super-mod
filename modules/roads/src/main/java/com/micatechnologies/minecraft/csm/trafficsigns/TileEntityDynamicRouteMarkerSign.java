@@ -48,34 +48,30 @@ public class TileEntityDynamicRouteMarkerSign extends AbstractTileEntity {
     return shield;
   }
 
-  /**
-   * Sets the marker and rebuilds the section that draws it.
-   *
-   * @param shield the marker to wear; null is the default marker
-   *
-   * @since 1.0
-   */
-  public void setShield(GuideSignShieldType shield) {
-    this.shield = shield == null ? GuideSignShieldType.INTERSTATE : shield;
-    sync();
-  }
-
   public String getRouteNumber() {
     return routeNumber;
   }
 
   /**
-   * Sets the route number. Anything too long, or made of characters the sign font cannot set, is
-   * trimmed here rather than at the caller, so a crafted packet cannot produce a marker the
-   * renderer would have to cope with.
+   * Sets what the marker says, and syncs once if either half changed. A route number that is too
+   * long, or made of characters the sign font cannot set, is trimmed here rather than at the
+   * caller, so a crafted packet cannot produce a marker the renderer would have to cope with.
    *
+   * @param shield      the marker to wear; null is the default marker
    * @param routeNumber the number to print
    *
-   * @since 1.0
+   * @return whether anything changed
    */
-  public void setRouteNumber(String routeNumber) {
-    this.routeNumber = clampRoute(routeNumber);
+  public boolean configure(GuideSignShieldType shield, String routeNumber) {
+    GuideSignShieldType newShield = shield == null ? GuideSignShieldType.INTERSTATE : shield;
+    String newRoute = clampRoute(routeNumber);
+    if (newShield == this.shield && newRoute.equals(this.routeNumber)) {
+      return false;
+    }
+    this.shield = newShield;
+    this.routeNumber = newRoute;
     sync();
+    return true;
   }
 
   /**

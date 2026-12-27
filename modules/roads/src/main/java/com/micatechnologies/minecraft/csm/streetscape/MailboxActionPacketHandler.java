@@ -2,10 +2,13 @@ package com.micatechnologies.minecraft.csm.streetscape;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.mojang.authlib.GameProfile;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.common.UsernameCache;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -83,11 +86,11 @@ public class MailboxActionPacketHandler implements IMessageHandler<MailboxAction
     if (online != null) {
       return online.getGameProfile();
     }
-    // Only a name already in the cache: asking the cache for any other name would look it up
-    // with Mojang, on the server thread.
-    for (String known : player.server.getPlayerProfileCache().getUsernames()) {
-      if (known.equalsIgnoreCase(name)) {
-        return player.server.getPlayerProfileCache().getGameProfileForUsername(known);
+    // Forge's own record of who has joined. The vanilla profile cache would ask Mojang for a name
+    // it does not know or whose entry has expired, on the server thread.
+    for (Map.Entry<UUID, String> known : UsernameCache.getMap().entrySet()) {
+      if (known.getValue().equalsIgnoreCase(name)) {
+        return new GameProfile(known.getKey(), known.getValue());
       }
     }
     return null;

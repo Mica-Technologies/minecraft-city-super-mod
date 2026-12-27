@@ -35,6 +35,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.BlockSnapshot;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -450,7 +451,9 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     boolean rootHere = rootIsPlacedCell();
     for (int i = rootHere ? 1 : 0; i < profile.getCellCount(); i++) {
       BlockPos cell = cellPos(pos, facing, i);
-      if (!world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
+      // Past the build limit the world reads as air, but nothing can be placed there.
+      if (world.isOutsideBuildHeight(cell)
+          || !world.getBlockState(cell).getBlock().isReplaceable(world, cell)) {
         refuse(world, pos, placer, cell);
         return;
       }
@@ -485,12 +488,33 @@ public class BlockTrafficPoleMastArmCurve extends AbstractBlockRotatableNSEW
     if (placer instanceof EntityPlayer) {
       EntityPlayer player = (EntityPlayer) placer;
       if (!player.capabilities.isCreativeMode) {
-        // The stack was already spent placing the root, and the root is now gone.
-        player.inventory.addItemStackToInventory(new ItemStack(this));
+        // The held stack is still whole here and shrinks after this, so with a full inventory the
+        // refund has nowhere to go and is dropped instead.
+        ItemStack refund = new ItemStack(this);
+        if (!player.inventory.addItemStackToInventory(refund)) {
+          player.dropItem(refund, false);
+        }
       }
       player.sendStatusMessage(new TextComponentString(
           String.format("Not enough room for a %s -- blocked at %d, %d, %d",
               profile.describe(), blockedBy.getX(), blockedBy.getY(), blockedBy.getZ())), true);
+    }
+  }
+
+  /**
+   * Puts back what a cell replaced, without the removal demolishing an arm.
+   *
+   * @param world  the world
+   * @param before the position as it was before the cell was placed
+   */
+  protected static void undoPlacement(World world, BlockSnapshot before) {
+    DEMOLISHING.set(true);
+    world.restoringBlockSnapshots = true;
+    try {
+      before.restore(true, false);
+    } finally {
+      world.restoringBlockSnapshots = false;
+      DEMOLISHING.set(false);
     }
   }
 

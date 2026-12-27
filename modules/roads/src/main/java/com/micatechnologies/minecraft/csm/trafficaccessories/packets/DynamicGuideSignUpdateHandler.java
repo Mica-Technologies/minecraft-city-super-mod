@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.trafficaccessories.packets;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import com.micatechnologies.minecraft.csm.trafficaccessories.TileEntityDynamicGuideSign;
+import com.micatechnologies.minecraft.csm.trafficaccessories.guidesign.GuideSignData;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
@@ -12,23 +13,20 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 public class DynamicGuideSignUpdateHandler implements
     IMessageHandler<DynamicGuideSignUpdatePacket, IMessage> {
 
-  private static final int MAX_JSON_LENGTH = 8192;
-
   @Override
   public IMessage onMessage(DynamicGuideSignUpdatePacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
-        return;
-      }
-      String json = message.getSignDataJson();
-      if (json != null && json.length() > MAX_JSON_LENGTH) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       World serverWorld = player.world;
       TileEntity tileEntity = serverWorld.getTileEntity(message.getPos());
       if (tileEntity instanceof TileEntityDynamicGuideSign) {
-        ((TileEntityDynamicGuideSign) tileEntity).setSignDataJson(json);
+        // Stored as this server reads it, never as the client wrote it: a crafted document would
+        // be saved and sent to every client that sees the sign. The packet bounds its size.
+        ((TileEntityDynamicGuideSign) tileEntity)
+            .setSignData(GuideSignData.fromJson(message.getSignDataJson()));
       }
     });
     return null;

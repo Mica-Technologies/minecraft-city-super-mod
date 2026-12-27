@@ -10,6 +10,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmRenderUtils;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmRoadSurfaceAware;
 import com.micatechnologies.minecraft.csm.codeutils.RenderHelper;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -465,28 +466,53 @@ public class TileEntityBarricadeRenderer
     if (!lit) {
       return;
     }
-    List<RenderHelper.Box> lenses = new ArrayList<>(2);
-    addLenses(lenses, barricade, flashers, topY);
+    List<List<RenderHelper.Box>> halos = halosOf(barricade, flashers, topY);
     Tessellator tess = Tessellator.getInstance();
     BufferBuilder buf = tess.getBuffer();
     GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
     GlStateManager.depthMask(false);
-    for (float[] layer : HALO_LAYERS) {
-      List<RenderHelper.Box> halo = new ArrayList<>(lenses.size());
-      for (RenderHelper.Box box : lenses) {
-        float pad = LENS_RADIUS * layer[0];
-        halo.add(new RenderHelper.Box(
-            new float[]{box.from[0] - pad, box.from[1] - pad, box.from[2] - pad},
-            new float[]{box.to[0] + pad, box.to[1] + pad, box.to[2] + pad}));
-      }
+    for (int layer = 0; layer < HALO_LAYERS.length; layer++) {
       buf.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-      RenderHelper.addBoxesToBufferLit(halo, buf, COL_LENS[0], COL_LENS[1], COL_LENS[2],
-          layer[1] * intensity, 0, 0, 0, LIGHTMAP_FULLBRIGHT, LIGHTMAP_FULLBRIGHT);
+      RenderHelper.addBoxesToBufferLit(halos.get(layer), buf, COL_LENS[0], COL_LENS[1],
+          COL_LENS[2], HALO_LAYERS[layer][1] * intensity, 0, 0, 0, LIGHTMAP_FULLBRIGHT,
+          LIGHTMAP_FULLBRIGHT);
       tess.draw();
     }
     GlStateManager.depthMask(true);
     GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,
         GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /**
+   * The boxes of each glow layer, by which ends carry a light, for every barricade block. They
+   * depend on nothing else, so they are worked out once rather than on every lit frame.
+   */
+  private static final Map<Block, Map<BarricadeFlashers, List<List<RenderHelper.Box>>>> HALOS =
+      new HashMap<>();
+
+  /** One list of boxes per {@link #HALO_LAYERS} entry: each lens, grown by the layer's padding. */
+  private static List<List<RenderHelper.Box>> halosOf(AbstractBlockWorkZoneBarricade barricade,
+      BarricadeFlashers flashers, float topY) {
+    Map<BarricadeFlashers, List<List<RenderHelper.Box>>> byFlashers =
+        HALOS.computeIfAbsent(barricade, b -> new EnumMap<>(BarricadeFlashers.class));
+    List<List<RenderHelper.Box>> halos = byFlashers.get(flashers);
+    if (halos == null) {
+      List<RenderHelper.Box> lenses = new ArrayList<>(2);
+      addLenses(lenses, barricade, flashers, topY);
+      halos = new ArrayList<>(HALO_LAYERS.length);
+      for (float[] layer : HALO_LAYERS) {
+        float pad = LENS_RADIUS * layer[0];
+        List<RenderHelper.Box> halo = new ArrayList<>(lenses.size());
+        for (RenderHelper.Box box : lenses) {
+          halo.add(new RenderHelper.Box(
+              new float[]{box.from[0] - pad, box.from[1] - pad, box.from[2] - pad},
+              new float[]{box.to[0] + pad, box.to[1] + pad, box.to[2] + pad}));
+        }
+        halos.add(halo);
+      }
+      byFlashers.put(flashers, halos);
+    }
+    return halos;
   }
 
   /**

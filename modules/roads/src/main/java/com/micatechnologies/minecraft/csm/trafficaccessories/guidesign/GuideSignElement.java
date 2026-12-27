@@ -1,5 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories.guidesign;
 
+import java.util.Locale;
+
 public class GuideSignElement {
 
   public static final int TYPE_TEXT = 0;
@@ -14,6 +16,12 @@ public class GuideSignElement {
   public static final int TYPE_COUNT = 6;
   private static final String[] TYPE_NAMES = {"Text", "Shield", "Arrow", "Divider", "Spacing",
       "Symbol"};
+
+  /**
+   * The longest legend a loaded sign keeps. The editor stops at 24 characters; this only bounds a
+   * document written some other way.
+   */
+  static final int MAX_LEGEND_LENGTH = 256;
 
   private int type = TYPE_TEXT;
 
@@ -126,8 +134,10 @@ public class GuideSignElement {
   }
 
   public void setTextScale(float textScale) {
-    // Up to 6x for gigantic signs (a 30-block sign needs proportionally huge legend).
-    this.textScale = Math.max(0.5f, Math.min(6.0f, textScale));
+    // Up to 6x for gigantic signs (a 30-block sign needs proportionally huge legend). NaN passes
+    // straight through min and max, and cannot be written back to JSON.
+    this.textScale = Float.isNaN(textScale) ? 1.0f
+        : Math.max(0.5f, Math.min(6.0f, textScale));
   }
 
   public int getShieldType() {
@@ -219,6 +229,25 @@ public class GuideSignElement {
     return GuideSignSymbolType.fromOrdinal(getSymbolType());
   }
 
+  /**
+   * Repairs values Gson wrote past the setters. The type is left alone: one from a later version
+   * draws nothing and is kept.
+   */
+  void sanitize() {
+    text = clip(text);
+    routeNumber = clip(routeNumber);
+    setTextScale(textScale);
+    setSpacingWidth(spacingWidth);
+  }
+
+  /** A legend that is never null and no longer than {@link #MAX_LEGEND_LENGTH}. */
+  static String clip(String legend) {
+    if (legend == null) {
+      return "";
+    }
+    return legend.length() > MAX_LEGEND_LENGTH ? legend.substring(0, MAX_LEGEND_LENGTH) : legend;
+  }
+
   public String getSummary() {
     switch (type) {
       case TYPE_TEXT:
@@ -229,7 +258,7 @@ public class GuideSignElement {
         if (banner != GuideSignBannerType.NONE) {
           s += " +" + banner.getFriendlyName();
           if (getBannerPosition() != BannerPosition.ABOVE) {
-            s += "(" + getBannerPosition().getFriendlyName().toLowerCase() + ")";
+            s += "(" + getBannerPosition().getFriendlyName().toLowerCase(Locale.ROOT) + ")";
           }
         }
         return s;

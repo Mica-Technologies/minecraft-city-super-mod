@@ -189,6 +189,12 @@ public class BlockTrafficAccessoryNSEW extends AbstractBlockRotatableNSEW
     return fullCube;
   }
 
+  /** True for every one of these but a whole cube, whatever {@code fullCube} says. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return !FULL_BLOCK_AABB.equals(boundingBox);
+  }
+
   @Override
   public boolean getBlockConnectsRedstone(IBlockState state, IBlockAccess access, BlockPos pos,
       @Nullable EnumFacing facing) {

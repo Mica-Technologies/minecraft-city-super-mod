@@ -24,6 +24,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -296,8 +298,21 @@ public class BlockTrafficPoleMastArmAngled extends BlockTrafficPoleMastArmCurve 
           next.getZ())), true);
       return true;
     }
+    // The tip can be far from the cell clicked, so everything that guards an ordinary block
+    // placement has to be asked about the tip itself: spawn protection, then claims and loggers
+    // through the place event.
+    if (!player.canPlayerEdit(next, facing, held) || !world.isBlockModifiable(player, next)) {
+      refuseExtension(player);
+      return true;
+    }
+    BlockSnapshot before = BlockSnapshot.getBlockSnapshot(world, next);
     world.setBlockState(next, getDefaultState().withProperty(FACING, state.getValue(FACING))
         .withProperty(MIRROR, state.getValue(MIRROR)), 3);
+    if (ForgeEventFactory.onPlayerBlockPlace(player, before, facing, hand).isCanceled()) {
+      undoPlacement(world, before);
+      refuseExtension(player);
+      return true;
+    }
     setCellIndex(world, next, cell + 1);
     SoundType sound = getSoundType(state, world, next, player);
     world.playSound(null, next, sound.getPlaceSound(), SoundCategory.BLOCKS,
@@ -306,6 +321,11 @@ public class BlockTrafficPoleMastArmAngled extends BlockTrafficPoleMastArmCurve 
       held.shrink(1);
     }
     return true;
+  }
+
+  private static void refuseExtension(EntityPlayer player) {
+    player.sendStatusMessage(
+        new TextComponentString("You cannot extend the arm there."), true);
   }
 
   /**

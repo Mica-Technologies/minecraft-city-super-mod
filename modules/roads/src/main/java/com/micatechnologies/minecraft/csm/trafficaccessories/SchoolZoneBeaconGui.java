@@ -24,6 +24,10 @@ public class SchoolZoneBeaconGui extends GuiScreen {
   private static final int BUTTON_HEIGHT = 20;
   private static final int ROW_SPACING = 22;
   private static final int COLUMN_GAP = 6;
+
+  /** Five rows of settings and two of schedule; the close button and the hint go below them. */
+  private static final int SETTING_ROWS = 7;
+
   private static final int CLOSE_BUTTON_ID = 100;
 
   /** Schedule-hour buttons get ids offset past the action ordinals so they cannot collide. */
@@ -78,7 +82,7 @@ public class SchoolZoneBeaconGui extends GuiScreen {
     }
 
     buttonList.add(new GuiButton(CLOSE_BUTTON_ID, width / 2 - BUTTON_WIDTH / 2,
-        topY + 7 * ROW_SPACING + 6, BUTTON_WIDTH, BUTTON_HEIGHT, "Close"));
+        topY + SETTING_ROWS * ROW_SPACING + 6, BUTTON_WIDTH, BUTTON_HEIGHT, "Close"));
   }
 
   /**
@@ -87,7 +91,7 @@ public class SchoolZoneBeaconGui extends GuiScreen {
    * screen.
    */
   private int topRowY() {
-    return height / 2 - (8 * ROW_SPACING) / 2;
+    return height / 2 - ((SETTING_ROWS + 1) * ROW_SPACING) / 2;
   }
 
   @Override
@@ -118,7 +122,7 @@ public class SchoolZoneBeaconGui extends GuiScreen {
     drawCenteredString(fontRenderer, status, width / 2, topY - 15, 0xFFD070);
 
     drawCenteredString(fontRenderer, "Click to step forward, shift-click to step back",
-        width / 2, topY + 5 * ROW_SPACING + 30, 0xA0A0A0);
+        width / 2, topY + SETTING_ROWS * ROW_SPACING + 30, 0xA0A0A0);
 
     super.drawScreen(mouseX, mouseY, partialTicks);
   }

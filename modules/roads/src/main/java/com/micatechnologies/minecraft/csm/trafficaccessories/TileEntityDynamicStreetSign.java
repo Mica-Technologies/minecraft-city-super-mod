@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmPerformance;
 import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignData;
 import com.micatechnologies.minecraft.csm.trafficaccessories.streetsign.StreetSignMount;
@@ -116,6 +117,16 @@ public class TileEntityDynamicStreetSign extends AbstractTileEntity {
       getWorld().markBlockRangeForRenderUpdate(getPos().add(-1, -1, -1), getPos().add(1, 1, 1));
     } else {
       getWorld().notifyNeighborsOfStateChange(getPos(), getBlockType(), false);
+    }
+  }
+
+  /**
+   * Reads the redstone power at this sign and records it. Every block carrying this tile entity
+   * calls it when it is placed and when a neighbour changes. Does nothing on the client.
+   */
+  public void refreshPowered() {
+    if (getWorld() != null && !getWorld().isRemote) {
+      setPowered(CsmChunks.isBlockPoweredIfLoaded(getWorld(), getPos(), isPowered()));
     }
   }
 

@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.trafficaccessories;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.micatechnologies.minecraft.csm.trafficsignals.logic.TrafficTimeOfDaySchedule;
@@ -62,6 +64,34 @@ class LaneControlGroupTest {
     LaneControlGroup group = new LaneControlGroup();
     group.setClearanceTicks(-100L);
     assertEquals(0L, group.getClearanceTicks());
+  }
+
+  @Test
+  void clearanceHasALongestValueHoweverItArrives() {
+    LaneControlGroup group = new LaneControlGroup();
+    group.setClearanceTicks(Integer.MAX_VALUE * 20L);
+    assertEquals(LaneControlGroup.MAX_CLEARANCE, group.getClearanceTicks());
+
+    NBTTagCompound saved = group.toNBT();
+    saved.setLong("cl", Long.MAX_VALUE);
+    assertEquals(LaneControlGroup.MAX_CLEARANCE,
+        LaneControlGroup.fromNBT(saved).getClearanceTicks());
+  }
+
+  @Test
+  void aControllerStopsAddingGroupsButKeepsTheOnesItWasSavedWith() {
+    TileEntityLaneControlController controller = new TileEntityLaneControlController();
+    for (int i = 0; i < TileEntityLaneControlController.MAX_GROUPS; i++) {
+      assertNotNull(controller.addGroup());
+    }
+    assertNull(controller.addGroup());
+    assertEquals(TileEntityLaneControlController.MAX_GROUPS, controller.getGroups().size());
+
+    NBTTagCompound saved = controller.writeNBT(new NBTTagCompound());
+    saved.getTagList("grp", 10).appendTag(new LaneControlGroup().toNBT());
+    TileEntityLaneControlController loaded = new TileEntityLaneControlController();
+    loaded.readNBT(saved);
+    assertEquals(TileEntityLaneControlController.MAX_GROUPS + 1, loaded.getGroups().size());
   }
 
   @Test
