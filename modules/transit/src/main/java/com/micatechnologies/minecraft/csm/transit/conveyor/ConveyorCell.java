@@ -68,6 +68,8 @@ public final class ConveyorCell {
    */
   public final boolean slopeBefore;
   public final boolean slopeAfter;
+  /** A carousel's piece: items circulate on it, and one already on it is never refused. */
+  public final boolean carousel;
 
   public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
       boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router) {
@@ -84,6 +86,14 @@ public final class ConveyorCell {
   public ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
       boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router,
       boolean transfer, boolean slopeBefore, boolean slopeAfter) {
+    this(kind, exit, base, rise, stopped, centring, holds, carriesLiving, router, transfer,
+        slopeBefore, slopeAfter, false);
+  }
+
+  private ConveyorCell(Kind kind, int exit, double base, double rise, boolean stopped,
+      boolean centring, boolean holds, boolean carriesLiving, @Nullable ConveyorRouter router,
+      boolean transfer, boolean slopeBefore, boolean slopeAfter, boolean carousel) {
+    this.carousel = carousel;
     this.slopeBefore = slopeBefore;
     this.slopeAfter = slopeAfter;
     this.transfer = transfer;
@@ -109,7 +119,8 @@ public final class ConveyorCell {
    * the inner one, half over the island.
    */
   public static ConveyorCell carousel(int exit, boolean stopped) {
-    return new ConveyorCell(Kind.FLAT, exit, CAROUSEL, 0, stopped, true, false, false, null);
+    return new ConveyorCell(Kind.FLAT, exit, CAROUSEL, 0, stopped, true, false, false, null,
+        false, false, false, true);
   }
 
   /** The surface's height at {@code along} (0 where items enter, 1 where they leave). */

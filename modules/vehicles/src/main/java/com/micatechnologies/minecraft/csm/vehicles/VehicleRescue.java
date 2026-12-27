@@ -48,8 +48,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * own toggle packet, and a flip rescues it at once with a tighter test ({@link #KEY_MARGIN}), for
  * one only just wedged into a block. Pressed in a vehicle that is in no block at all but has
  * blocks right above it (fallen through a road into the pocket under it, or down a hole), it
- * climbs: up through those blocks to the first clear height on top. With nothing above, it says
- * the vehicle is not stuck. Leaves and liquids never count, as IV ignores them too.</p>
+ * climbs: up through those blocks to the first clear height on top. With nothing within
+ * {@link #MAX_HEADROOM} blocks above, it says the vehicle is not stuck. Leaves and liquids never
+ * count, as IV ignores them too.</p>
  *
  * <p>The lift is IV's own server movement: the position moves, the server's sync total takes
  * the move, and every client is sent the same {@link PacketVehicleServerMovement} IV sends each
@@ -81,6 +82,15 @@ public class VehicleRescue {
   /** The most it will lift a vehicle, in blocks. */
   private static final double MAX_LIFT = 32.0;
 
+  /**
+   * The most air there may be over a vehicle in no block for the key to climb, in blocks: a tall
+   * parking deck over a low car. A bridge or a roof further up is not what it is stuck under.
+   */
+  private static final double MAX_HEADROOM = 6.0;
+
+  /** How long the key does nothing after it was pressed, in ticks: each press reads many blocks. */
+  private static final int KEY_COOLDOWN = 20;
+
   /** The height steps it tries, in blocks. */
   private static final double STEP = 1.0 / 16.0;
 
@@ -93,6 +103,8 @@ public class VehicleRescue {
   private static final class Watch {
 
     double unstick;
+    /** The world's time from which the key is answered again. */
+    long keyFrom;
     /** Ticks stuck in a row; negative while waiting to retry. */
     int stuck;
   }
@@ -127,8 +139,11 @@ public class VehicleRescue {
       }
       if (unstick != watch.unstick) {
         watch.unstick = unstick;
-        rescue(world, vehicle, watch, !inBlocks(world, vehicle, 0, KEY_MARGIN));
-        continue;
+        if (world.getTotalWorldTime() >= watch.keyFrom) {
+          watch.keyFrom = world.getTotalWorldTime() + KEY_COOLDOWN;
+          rescue(world, vehicle, watch, !inBlocks(world, vehicle, 0, KEY_MARGIN));
+          continue;
+        }
       }
       if (watch.stuck < 0) {
         watch.stuck++;
@@ -147,7 +162,7 @@ public class VehicleRescue {
    * Lifts the vehicle to the first clear height above, or says there is none. To {@code climb} is
    * for a vehicle that is clear where it is (the key, pressed in a pocket under a road it fell
    * through): it goes up through the blocks above it to the first clear height on top of them,
-   * and with no blocks above it is not stuck at all.
+   * and with no blocks within {@link #MAX_HEADROOM} above it is not stuck at all.
    */
   private static void rescue(World world, EntityVehicleF_Physics vehicle, Watch watch,
       boolean climb) {
@@ -163,6 +178,8 @@ public class VehicleRescue {
         CsmVehicles.getLogger().info("Lifted stuck vehicle {} at {} up {} blocks",
             vehicle.definition.systemName, vehicle.position, lift);
         return;
+      } else if (lift >= MAX_HEADROOM) {
+        break;
       }
     }
     if (!blocked) {

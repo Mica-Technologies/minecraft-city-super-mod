@@ -477,6 +477,172 @@ class ConveyorMotionTest {
     }
   }
 
+  /** A grid that counts what is on each cell, as the occupancy index does in a world. */
+  private static final class CountingGrid extends MapGrid {
+
+    final ConveyorSensors.Index index = new ConveyorSensors.Index();
+    long now;
+
+    @Override
+    public int items(int x, int y, int z) {
+      return index.items(BeltItem.pack(x, y, z), now);
+    }
+
+    @Override
+    public boolean backedUp(int x, int y, int z) {
+      return index.backedUp(BeltItem.pack(x, y, z), now);
+    }
+
+    /** One tick, counting each item where it ends it, as {@code ConveyorTransport} does. */
+    void tickCounted(List<BeltItem> items) {
+      now++;
+      for (BeltItem it : items) {
+        int cx = (int) Math.floor(it.x);
+        int cy = (int) Math.floor(it.y);
+        int cz = (int) Math.floor(it.z);
+        ConveyorCell cell = cellAt(cx, cy, cz);
+        ConveyorMotion.Outcome o = ConveyorMotion.step(it, this, cx, cy, cz, cell, true);
+        long here = BeltItem.pack((int) Math.floor(it.x), (int) Math.floor(it.y),
+            (int) Math.floor(it.z));
+        index.count(here, now, here != BeltItem.pack(cx, cy, cz),
+            o == ConveyorMotion.Outcome.HELD && !cell.stopped);
+      }
+    }
+
+    int on(List<BeltItem> items, int x, int y, int z) {
+      int n = 0;
+      for (BeltItem it : items) {
+        if (Math.floor(it.x) == x && Math.floor(it.y) == y && Math.floor(it.z) == z) {
+          n++;
+        }
+      }
+      return n;
+    }
+  }
+
+  @Test
+  void aBlockedLineQueuesBackInsteadOfPilingUpInItsLastCell() {
+    CountingGrid grid = new CountingGrid();
+    for (int x = 0; x < 6; x++) {
+      grid.cell(x, 0, 0, ConveyorCell.belt(E, false));
+    }
+    grid.solid.add(BeltItem.pack(6, 0, 0));
+    List<BeltItem> items = new ArrayList<>();
+    for (int t = 0; t < 2000; t++) {
+      if (t % 2 == 0 && t < 80) {
+        items.add(item(0.1, 0.5, 0.5, 1));
+      }
+      grid.tickCounted(items);
+      for (int x = 1; x < 6; x++) {
+        assertTrue(grid.on(items, x, 0, 0) <= ConveyorMotion.MAX_ITEMS + 1,
+            grid.on(items, x, 0, 0) + " items on cell " + x + " at tick " + t);
+      }
+    }
+    assertEquals(40, items.size());
+    assertEquals(ConveyorMotion.MAX_ITEMS, grid.on(items, 5, 0, 0));
+    assertEquals(ConveyorMotion.MAX_ITEMS, grid.on(items, 4, 0, 0));
+
+    // the way out opens: everything goes on
+    grid.solid.clear();
+    for (int x = 6; x < 60; x++) {
+      grid.cell(x, 0, 0, ConveyorCell.belt(E, false));
+    }
+    for (int t = 0; t < 400; t++) {
+      grid.tickCounted(items);
+    }
+    for (BeltItem it : items) {
+      assertTrue(it.x > 6, "still at " + it.x);
+    }
+  }
+
+  @Test
+  void aThickButMovingStreamIsNeverHeld() {
+    CountingGrid grid = new CountingGrid();
+    // a loop of four belts, far more on it than wait in one cell
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, ConveyorCell.belt(S, false));
+    grid.cell(1, 0, 1, ConveyorCell.belt(W, false));
+    grid.cell(0, 0, 1, ConveyorCell.belt(N, false));
+    List<BeltItem> items = new ArrayList<>();
+    for (int i = 0; i < 60; i++) {
+      items.add(item(0.2 + i * 0.01, 0.5, 0.5, 1));
+    }
+    for (int t = 0; t < 500; t++) {
+      double[] before = new double[items.size()];
+      for (int i = 0; i < before.length; i++) {
+        before[i] = items.get(i).x + 10 * items.get(i).z;
+      }
+      grid.tickCounted(items);
+      for (int i = 0; i < before.length; i++) {
+        assertNotEquals(before[i], items.get(i).x + 10 * items.get(i).z, "item " + i);
+      }
+    }
+  }
+
+  @Test
+  void aBeltWaitsForAGapOnAFullCarouselThatKeepsTurning() {
+    CountingGrid grid = new CountingGrid();
+    grid.cell(0, 0, 0, ConveyorCell.belt(E, false));
+    grid.cell(1, 0, 0, ConveyorCell.carousel(S, false));
+    grid.cell(1, 0, 1, ConveyorCell.carousel(E, false));
+    grid.cell(2, 0, 1, ConveyorCell.carousel(N, false));
+    grid.cell(2, 0, 0, ConveyorCell.carousel(W, false));
+    List<BeltItem> items = new ArrayList<>();
+    for (int t = 0; t < 3000; t++) {
+      if (t % 4 == 0 && grid.on(items, 0, 0, 0) < 20) {
+        items.add(item(0.1, 0.5, 0.5, 1));
+      }
+      grid.tickCounted(items);
+    }
+    int riding = 0;
+    for (BeltItem it : items) {
+      if (it.x >= 1) {
+        riding++;
+        double x = it.x;
+        double z = it.z;
+        ConveyorCell cell = grid.cellAt((int) Math.floor(x), 0, (int) Math.floor(z));
+        BeltItem next = item(x, it.y, z, 1);
+        assertEquals(ConveyorMotion.Outcome.MOVED, ConveyorMotion.step(next, grid,
+            (int) Math.floor(x), 0, (int) Math.floor(z), cell, true));
+      }
+    }
+    assertTrue(riding > 0 && riding <= 4 * 2 * ConveyorMotion.MAX_ITEMS, riding + " riding");
+    assertTrue(grid.on(items, 0, 0, 0) >= ConveyorMotion.MAX_ITEMS, "the rest wait their turn");
+  }
+
+  @Test
+  void aBlockedLiftQueuesDownItsShaft() {
+    CountingGrid grid = new CountingGrid();
+    for (int y = 0; y < 3; y++) {
+      grid.cell(0, y, 0, new ConveyorCell(ConveyorCell.Kind.LIFT_UP, E, ConveyorCell.BELT, 0,
+          false, true, false, false, null));
+    }
+    grid.solid.add(BeltItem.pack(1, 2, 0));
+    List<BeltItem> items = new ArrayList<>();
+    for (int t = 0; t < 600; t++) {
+      if (t % 4 == 0 && items.size() < 20) {
+        items.add(item(0.5, 0.5, 0.5, 1));
+      }
+      grid.tickCounted(items);
+    }
+    assertEquals(ConveyorMotion.MAX_ITEMS, grid.on(items, 0, 2, 0));
+    assertEquals(ConveyorMotion.MAX_ITEMS, grid.on(items, 0, 1, 0));
+    assertEquals(4, grid.on(items, 0, 0, 0));
+  }
+
+  @Test
+  void aLongRideNeverUsesUpWhatAnAgeCanHold() {
+    assertEquals(0, ConveyorTransport.timeLeft((short) 0, 6000));
+    assertEquals(0, ConveyorTransport.timeLeft((short) 11999, 17999), "not due yet");
+    assertEquals(5000, ConveyorTransport.timeLeft((short) 13000, 18000));
+    assertEquals(1, ConveyorTransport.timeLeft((short) 13000, 13000), "never less than a tick");
+    assertEquals(0, ConveyorTransport.timeLeft((short) -32768, 6000), "never despawns");
+    assertEquals(0, ConveyorTransport.timeLeft((short) -6000, 6000), "set to lie longer");
+    // saved at 40000, which a short brings back as -25536
+    assertEquals(5500, ConveyorTransport.timeLeft((short) 40000, 45500));
+    assertEquals(6000, ConveyorTransport.timeLeft((short) 40000, 200000), "nonsense left over");
+  }
+
   @Test
   void anItemJustOffTheMiddleOfAStraightRunIsNotSentRoundATurn() {
     assertTrue(!ConveyorMotion.onTurn(0.5, 0.01));

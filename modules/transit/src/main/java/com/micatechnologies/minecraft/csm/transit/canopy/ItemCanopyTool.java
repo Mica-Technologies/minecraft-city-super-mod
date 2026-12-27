@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.canopy;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
+import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -275,6 +276,10 @@ public class ItemCanopyTool extends AbstractItem {
     boolean strips = lightsMode != LIGHTS_DOWNLIGHTS;
     ItemStack lightStack = find(player,
         strips ? BlockCanopyLightStrip.class : BlockCanopyDownlight.class);
+    // read now: taking the materials below can empty these stacks, and an empty stack is air
+    Block column = columnStack == null ? null
+        : ((ItemBlock) columnStack.getItem()).getBlock();
+    Block light = lightStack == null ? null : ((ItemBlock) lightStack.getItem()).getBlock();
     CanopyStyle style = deck.getStyle();
 
     int x0 = Math.min(a.getX(), b.getX());
@@ -408,6 +413,7 @@ public class ItemCanopyTool extends AbstractItem {
       }
     }
 
+    List<ItemStack> taken = new ArrayList<>();
     if (!player.capabilities.isCreativeMode) {
       boolean enough = count(player, deckStack) >= decks.size()
           && (columnStack == null || count(player, columnStack) >= columnBlocks)
@@ -416,20 +422,22 @@ public class ItemCanopyTool extends AbstractItem {
         return new TextComponentTranslation("csm.transit.canopy.short", decks.size(),
             columnBlocks, lights.size());
       }
-      take(player, deckStack.copy(), decks.size());
-      if (columnStack != null) {
-        take(player, columnStack.copy(), columnBlocks);
+      ItemStack columnLike = columnStack == null ? null : columnStack.copy();
+      ItemStack lightLike = lightStack == null ? null : lightStack.copy();
+      taken.addAll(PlacementRefunds.take(player, deckStack.copy(), decks.size()));
+      if (columnLike != null) {
+        taken.addAll(PlacementRefunds.take(player, columnLike, columnBlocks));
       }
-      if (lightStack != null) {
-        take(player, lightStack.copy(), lights.size());
+      if (lightLike != null) {
+        taken.addAll(PlacementRefunds.take(player, lightLike, lights.size()));
       }
     }
+    PlacementRefunds.record(player, world, deck, decks, taken);
 
     for (int i = 0; i < decks.size(); i++) {
       world.setBlockState(decks.get(i), deckStates.get(i), 3);
     }
-    if (columnStack != null) {
-      Block column = ((ItemBlock) columnStack.getItem()).getBlock();
+    if (column != null) {
       for (BlockPos foot : columnFeet) {
         for (int y = ground; y < deckY; y++) {
           world.setBlockState(new BlockPos(foot.getX(), y, foot.getZ()),
@@ -437,8 +445,7 @@ public class ItemCanopyTool extends AbstractItem {
         }
       }
     }
-    if (lightStack != null) {
-      Block light = ((ItemBlock) lightStack.getItem()).getBlock();
+    if (light != null) {
       IBlockState lightState = light instanceof BlockCanopyLightStrip
           ? light.getDefaultState().withProperty(BlockCanopyLightStrip.AXIS, run)
           : light.getDefaultState();
@@ -455,7 +462,8 @@ public class ItemCanopyTool extends AbstractItem {
 
   private static boolean free(World world, BlockPos p, EntityPlayer player) {
     return world.getBlockState(p).getBlock().isReplaceable(world, p)
-        && player.canPlayerEdit(p, EnumFacing.UP, ItemStack.EMPTY);
+        && player.canPlayerEdit(p, EnumFacing.UP, ItemStack.EMPTY)
+        && world.isBlockModifiable(player, p);
   }
 
   private static int count(EntityPlayer player, ItemStack like) {
@@ -471,21 +479,6 @@ public class ItemCanopyTool extends AbstractItem {
       }
     }
     return n;
-  }
-
-  private static void take(EntityPlayer player, ItemStack like, int n) {
-    List<ItemStack> stacks = new ArrayList<>(player.inventory.offHandInventory);
-    stacks.addAll(player.inventory.mainInventory);
-    for (ItemStack s : stacks) {
-      if (n <= 0) {
-        return;
-      }
-      if (ItemStack.areItemsEqual(s, like)) {
-        int k = Math.min(n, s.getCount());
-        s.shrink(k);
-        n -= k;
-      }
-    }
   }
 
   @Override

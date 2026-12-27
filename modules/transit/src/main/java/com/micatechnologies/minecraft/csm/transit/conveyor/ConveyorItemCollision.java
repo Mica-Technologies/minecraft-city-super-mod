@@ -17,15 +17,18 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  *
  * <p>Vanilla makes that check with the item's box alone and no entity
  * ({@code World.collidesWithAnyBlock}), so that is what this answers: a query for an entity's own
- * movement, by far the most of them, is let go at once, and the world is only read for a box the
- * size of an item's that is inside something.</p>
+ * movement, by far the most of them, is let go at once, and the world is only read for a box of
+ * exactly an item's or a bag's size that is inside something: any other small box is some other
+ * mod's or block's question, and gets the real answer.</p>
  *
  * @since 2026.12
  */
 public final class ConveyorItemCollision {
 
-  /** The most an item's box measures: a bag's is 0.45. */
-  private static final double MAX_SIZE = 0.5;
+  /** The width and height of vanilla's item box. */
+  private static final double ITEM = 2 * BeltItem.ITEM_HALF;
+  /** How far a box a long way out in the world is rounded, with room to spare. */
+  private static final double ROUNDING = 1.0E-3;
 
   /** Says an item on a conveyor is inside nothing. */
   @SubscribeEvent
@@ -35,8 +38,7 @@ public final class ConveyorItemCollision {
       return;
     }
     AxisAlignedBB item = event.getAabb();
-    if (item.maxX - item.minX > MAX_SIZE || item.maxY - item.minY > MAX_SIZE
-        || item.maxZ - item.minZ > MAX_SIZE) {
+    if (!isItemBox(item.maxX - item.minX, item.maxY - item.minY, item.maxZ - item.minZ)) {
       return;
     }
     double x = (item.minX + item.maxX) / 2;
@@ -51,5 +53,16 @@ public final class ConveyorItemCollision {
         item.minY - pos.getY(), z - MathHelper.floor(z))) {
       boxes.clear();
     }
+  }
+
+  /** Whether a box this size is a dropped item's or a bag's. */
+  static boolean isItemBox(double dx, double dy, double dz) {
+    return isSize(dx, dy, dz, ITEM, ITEM)
+        || isSize(dx, dy, dz, EntityBaggage.WIDTH, EntityBaggage.HEIGHT);
+  }
+
+  private static boolean isSize(double dx, double dy, double dz, double width, double height) {
+    return Math.abs(dx - width) <= ROUNDING && Math.abs(dz - width) <= ROUNDING
+        && Math.abs(dy - height) <= ROUNDING;
   }
 }

@@ -41,7 +41,8 @@ public class TileEntityConveyorStatusPanel extends AbstractTickableTileEntity {
   BlockPos watched() {
     for (EnumFacing f : LOOK) {
       BlockPos p = pos.offset(f);
-      if (world.getBlockState(p).getBlock() instanceof IConveyorBlock) {
+      if (world.isBlockLoaded(p)
+          && world.getBlockState(p).getBlock() instanceof IConveyorBlock) {
         return p;
       }
     }
@@ -87,7 +88,7 @@ public class TileEntityConveyorStatusPanel extends AbstractTickableTileEntity {
     if (world != null && !world.isRemote) {
       CsmServerThread.runOnLoad(this, () -> {
         ConveyorLines.addDevice(world, pos);
-        ConveyorLines.requestNear(world, pos);
+        ConveyorLines.requestNearOnLoad(world, pos);
       });
     }
   }

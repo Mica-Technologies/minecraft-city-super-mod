@@ -120,7 +120,7 @@ public class BlockAirfieldSign extends BlockAirfieldLight implements ICsmTileEnt
       return true;
     }
     TileEntity te = world.getTileEntity(pos);
-    if (!(te instanceof TileEntityPlatformSign)) {
+    if (!(te instanceof TileEntityPlatformSign) || !player.capabilities.allowEdit) {
       return true;
     }
     TileEntityPlatformSign sign = (TileEntityPlatformSign) te;

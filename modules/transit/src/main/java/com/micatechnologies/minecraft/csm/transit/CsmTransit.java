@@ -140,6 +140,8 @@ public class CsmTransit {
 
     // Canopy and shelter light switches, spread over a few ticks
     MinecraftForge.EVENT_BUS.register(new LightSwitchRipple.Events());
+    // Materials go back when another mod refuses a canopy or a stop pole
+    MinecraftForge.EVENT_BUS.register(new PlacementRefunds.Events());
 
     proxy.preInit(event);
   }

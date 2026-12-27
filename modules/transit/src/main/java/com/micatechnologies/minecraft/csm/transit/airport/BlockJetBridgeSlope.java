@@ -265,7 +265,7 @@ public class BlockJetBridgeSlope extends BlockPlatformFixture {
     if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
       return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       Grade next = Grade.values()[(state.getValue(GRADE).ordinal() + 1) % Grade.values().length];
       world.setBlockState(pos, state.withProperty(GRADE, next), 3);
       player.sendStatusMessage(new TextComponentTranslation("csm.transit.jet_bridge_slope",

@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.transit.conveyor;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
@@ -33,6 +35,10 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * what to do. Every cell's motion lives in its own block state (stopped, reversed), which is what
  * the client reads to predict items, and what the line sets. Floods happen only on those events,
  * so a running line costs nothing here; a line queued twice in a tick is flooded once.</p>
+ *
+ * <p>A line looked at only because a cell of it loaded is not started or reversed while part of
+ * it is still unloaded: the lever that stops it may be there. It is kept as it was saved, and
+ * looked at again when the chunk it goes on into loads.</p>
  *
  * <p>The warning devices ({@link TileEntityConveyorWarning}) and status panels
  * ({@link TileEntityConveyorStatusPanel}) register here while loaded. One within a block of any
@@ -59,6 +65,10 @@ public final class ConveyorLines {
   private static final class WorldLines {
 
     final Set<BlockPos> queued = new LinkedHashSet<>();
+    /** Queued only because they loaded. */
+    final Set<BlockPos> loaded = new LinkedHashSet<>();
+    /** A cell of each line left as it was, and the unloaded position its line may go on into. */
+    final Map<BlockPos, BlockPos> waiting = new HashMap<>();
     final List<PendingStart> pending = new ArrayList<>();
     final Set<BlockPos> devices = new HashSet<>();
     final Set<BlockPos> estops = new HashSet<>();
@@ -81,6 +91,13 @@ public final class ConveyorLines {
     CsmServerThread.run(world, () -> of(world).queued.add(pos.toImmutable()));
   }
 
+  /** Queues the line through {@code pos} because the cell loaded, not because anything changed. */
+  static void requestOnLoad(World world, BlockPos pos) {
+    if (!world.isRemote) {
+      CsmServerThread.run(world, () -> of(world).loaded.add(pos.toImmutable()));
+    }
+  }
+
   /** Queues the lines a cell could join or split: its own and every neighbour's. */
   public static void requestAround(World world, BlockPos pos) {
     request(world, pos);
@@ -101,6 +118,18 @@ public final class ConveyorLines {
     for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-1, -1, -1), pos.add(1, 1, 1))) {
       if (world.isBlockLoaded(p) && world.getBlockState(p).getBlock() instanceof IConveyorBlock) {
         request(world, p);
+      }
+    }
+  }
+
+  /** {@link #requestNear}, because a device loaded there. */
+  static void requestNearOnLoad(World world, BlockPos pos) {
+    if (world.isRemote) {
+      return;
+    }
+    for (BlockPos p : BlockPos.getAllInBoxMutable(pos.add(-1, -1, -1), pos.add(1, 1, 1))) {
+      if (world.isBlockLoaded(p) && world.getBlockState(p).getBlock() instanceof IConveyorBlock) {
+        requestOnLoad(world, p.toImmutable());
       }
     }
   }
@@ -203,17 +232,41 @@ public final class ConveyorLines {
       return;
     }
     long now = world.getTotalWorldTime();
-    for (PendingStart p : lines.pending) {
-      if (now >= p.pending.due) {
+    for (Iterator<PendingStart> it = lines.pending.iterator(); it.hasNext(); ) {
+      PendingStart p = it.next();
+      if (now < p.pending.due || !world.isBlockLoaded(p.seed)) {
+        continue;
+      }
+      if (world.getBlockState(p.seed).getBlock() instanceof IConveyorBlock) {
         lines.queued.add(p.seed);
+      } else {
+        it.remove();   // the cell was broken: what is left of its line was looked at then
       }
     }
-    if (lines.queued.isEmpty()) {
+    for (Iterator<Map.Entry<BlockPos, BlockPos>> it = lines.waiting.entrySet().iterator();
+        it.hasNext(); ) {
+      Map.Entry<BlockPos, BlockPos> w = it.next();
+      if (!world.isBlockLoaded(w.getKey())) {
+        it.remove();   // it asks again when it loads
+      } else if (world.isBlockLoaded(w.getValue())) {
+        lines.loaded.add(w.getKey());
+        it.remove();
+      }
+    }
+    if (lines.queued.isEmpty() && lines.loaded.isEmpty()) {
       return;
     }
-    List<BlockPos> todo = new ArrayList<>(lines.queued);
-    lines.queued.clear();
     Set<BlockPos> done = new HashSet<>();
+    // what changed first: a line both changed and loaded is looked at once, for the change
+    work(world, lines, lines.queued, false, done, now);
+    work(world, lines, lines.loaded, true, done, now);
+  }
+
+  private static void work(World world, WorldLines lines, Set<BlockPos> queue, boolean onLoad,
+      Set<BlockPos> done, long now) {
+    List<BlockPos> todo = new ArrayList<>(queue);
+    queue.clear();
+    BlockPos[] unloaded = new BlockPos[1];
     for (BlockPos seed : todo) {
       if (done.contains(seed) || !world.isBlockLoaded(seed)) {
         continue;
@@ -222,14 +275,19 @@ public final class ConveyorLines {
       if (!(state.getBlock() instanceof IConveyorBlock)) {
         continue;
       }
-      List<BlockPos> cells = flood(world, seed);
+      unloaded[0] = null;
+      List<BlockPos> cells = flood(world, seed, unloaded);
       done.addAll(cells);
-      evaluate(world, lines, cells, now);
+      evaluate(world, lines, cells, onLoad ? unloaded[0] : null, now);
     }
   }
 
-  /** The cells of the line through {@code seed}: every cell reached by passing items on. */
-  static List<BlockPos> flood(World world, BlockPos seed) {
+  /**
+   * The cells of the line through {@code seed}: every cell reached by passing items on.
+   *
+   * @param unloaded given the first position the line may go on into that is not loaded, if any
+   */
+  private static List<BlockPos> flood(World world, BlockPos seed, BlockPos[] unloaded) {
     List<BlockPos> cells = new ArrayList<>();
     Set<BlockPos> seen = new HashSet<>();
     ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -247,12 +305,13 @@ public final class ConveyorLines {
       block.peers(pos, state, scratch);
       // and every neighbour that passes items to this cell
       for (EnumFacing f : EnumFacing.values()) {
-        addIfFeeds(world, pos, pos.offset(f), scratch, theirs);
+        addIfFeeds(world, pos, pos.offset(f), scratch, theirs, unloaded);
       }
       for (EnumFacing f : EnumFacing.Plane.HORIZONTAL) {
-        addIfFeeds(world, pos, pos.offset(f).up(), scratch, theirs);
-        addIfFeeds(world, pos, pos.offset(f).down(), scratch, theirs);
+        addIfFeeds(world, pos, pos.offset(f).up(), scratch, theirs, unloaded);
+        addIfFeeds(world, pos, pos.offset(f).down(), scratch, theirs, unloaded);
       }
+      // every cell passed on to is a neighbour, so an unloaded one was noted just above
       for (BlockPos next : scratch) {
         if (!seen.contains(next) && world.isBlockLoaded(next)
             && world.getBlockState(next).getBlock() instanceof IConveyorBlock) {
@@ -265,8 +324,11 @@ public final class ConveyorLines {
   }
 
   private static void addIfFeeds(World world, BlockPos to, BlockPos from, List<BlockPos> out,
-      List<BlockPos> theirs) {
+      List<BlockPos> theirs, BlockPos[] unloaded) {
     if (!world.isBlockLoaded(from)) {
+      if (unloaded[0] == null) {
+        unloaded[0] = from.toImmutable();
+      }
       return;
     }
     IBlockState state = world.getBlockState(from);
@@ -282,10 +344,19 @@ public final class ConveyorLines {
     }
   }
 
-  private static void evaluate(World world, WorldLines lines, List<BlockPos> cells, long now) {
+  /**
+   * Reads a line's redstone and does what it asks.
+   *
+   * @param unloaded for a line looked at only because it loaded, a position it may go on into
+   *                 that has not; else null
+   */
+  private static void evaluate(World world, WorldLines lines, List<BlockPos> cells,
+      @Nullable BlockPos unloaded, long now) {
     ConveyorRedstoneMode[] modes = new ConveyorRedstoneMode[cells.size()];
     boolean[] powered = new boolean[cells.size()];
     ConveyorStartSequence.Motion current = null;
+    boolean oneWayRuns = false;
+    boolean oneWayStopped = false;
     for (int i = 0; i < cells.size(); i++) {
       BlockPos pos = cells.get(i);
       IBlockState state = world.getBlockState(pos);
@@ -301,9 +372,16 @@ public final class ConveyorLines {
       powered[i] = world.isBlockPowered(pos);
       if (block.drivenByLine(state)) {
         ConveyorStartSequence.Motion m = block.motionOf(state);
-        current = current == null || current == m ? m : ConveyorStartSequence.Motion.MIXED;
+        if (block.reversible()) {
+          current = current == null || current == m ? m : ConveyorStartSequence.Motion.MIXED;
+        } else if (m == ConveyorStartSequence.Motion.STOPPED) {
+          oneWayStopped = true;
+        } else {
+          oneWayRuns = true;
+        }
       }
     }
+    current = ConveyorStartSequence.withOneWay(current, oneWayRuns, oneWayStopped);
     if (current == null) {
       current = ConveyorStartSequence.Motion.FORWARD;
     }
@@ -326,14 +404,22 @@ public final class ConveyorLines {
         }
       }
     }
+    lines.waiting.keySet().removeAll(cellSet);
+    boolean asSaved = ConveyorStartSequence.waitsForRest(unloaded == null, current, demanded,
+        pending == null ? null : pending.pending);
+    if (asSaved) {
+      lines.waiting.put(cells.get(0), unloaded);
+    }
     List<TileEntityConveyorWarning> devices = devicesOf(world, lines, cellSet,
         TileEntityConveyorWarning.class);
     int warnTicks = 0;
     for (TileEntityConveyorWarning d : devices) {
       warnTicks = Math.max(warnTicks, d.startupWarnTicks());
     }
-    ConveyorStartSequence.Action action = ConveyorStartSequence.decide(current, demanded,
-        pending == null ? null : pending.pending, warnTicks, now);
+    ConveyorStartSequence.Action action = asSaved
+        ? new ConveyorStartSequence.Action(null, null, false)
+        : ConveyorStartSequence.decide(current, demanded,
+            pending == null ? null : pending.pending, warnTicks, now);
     if (action.apply != null) {
       for (BlockPos pos : cells) {
         IBlockState state = world.getBlockState(pos);

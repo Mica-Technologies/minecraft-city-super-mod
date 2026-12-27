@@ -11,7 +11,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 /**
  * Client to server: a warning device's settings from its GUI. Fixed size; on the server's thread
- * the player must reach the device, the block must still be one, the mode must be a mode and the
+ * the player must reach the device and be allowed to change blocks there, the block must still be
+ * one, the mode must be a mode and the
  * seconds are clamped ({@link TileEntityConveyorWarning#configure}).
  *
  * @since 2026.12
@@ -62,7 +63,7 @@ public class ConveyorWarningPacket implements IMessage {
     }
 
     private static void apply(ConveyorWarningPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.canPlayerReach(player, message.pos)) {
+      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
         return;
       }
       TileEntityConveyorWarning.Mode mode = TileEntityConveyorWarning.Mode.of(message.mode);

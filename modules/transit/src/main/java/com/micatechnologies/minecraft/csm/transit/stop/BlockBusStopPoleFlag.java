@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.transit.stop;
 
 import com.micatechnologies.minecraft.csm.codeutils.wayfinding.AbstractBlockWayfindingPanel;
 import com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingPreset;
+import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -134,7 +135,8 @@ public class BlockBusStopPoleFlag extends AbstractBlockWayfindingPanel {
       BlockPos blocked = null;
       for (BlockPos p : all) {
         if (p.getY() >= world.getHeight() || !world.getBlockState(p).getBlock()
-            .isReplaceable(world, p) || !player.canPlayerEdit(p, EnumFacing.UP, stack)) {
+            .isReplaceable(world, p) || !player.canPlayerEdit(p, EnumFacing.UP, stack)
+            || !world.isBlockModifiable(player, p)) {
           blocked = p;
           break;
         }
@@ -164,7 +166,8 @@ public class BlockBusStopPoleFlag extends AbstractBlockWayfindingPanel {
       if (!creative) {
         stack.shrink(flags.size() - 1);  // onItemUse takes the last
         if (withBlade) {
-          take(player, bladeItem, blades.size());
+          PlacementRefunds.record(player, world, blade, blades,
+              PlacementRefunds.take(player, new ItemStack(blade), blades.size()));
         }
       }
       return true;
@@ -186,24 +189,6 @@ public class BlockBusStopPoleFlag extends AbstractBlockWayfindingPanel {
         }
       }
       return n;
-    }
-
-    private static void take(EntityPlayer player, @Nullable Item item, int n) {
-      if (item == null) {
-        return;
-      }
-      List<ItemStack> stacks = new ArrayList<>(player.inventory.offHandInventory);
-      stacks.addAll(player.inventory.mainInventory);
-      for (ItemStack s : stacks) {
-        if (n <= 0) {
-          return;
-        }
-        if (s.getItem() == item) {
-          int k = Math.min(n, s.getCount());
-          s.shrink(k);
-          n -= k;
-        }
-      }
     }
   }
 }

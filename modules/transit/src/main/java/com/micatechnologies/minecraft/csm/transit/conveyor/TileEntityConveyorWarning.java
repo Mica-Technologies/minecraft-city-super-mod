@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import com.micatechnologies.minecraft.csm.transit.TransitSounds;
 import net.minecraft.block.state.IBlockState;
@@ -77,6 +78,7 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
   private transient long nextBuzz;
   private transient boolean hadItems;
   private transient boolean estop;
+  private transient boolean powered;
 
   public Mode getMode() {
     return mode;
@@ -157,7 +159,7 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
     long now = world.getTotalWorldTime();
     boolean warning = now < warnUntil;
     boolean items = false;
-    boolean powered = world.isBlockPowered(pos);
+    powered = CsmChunks.isBlockPoweredIfLoaded(world, pos, powered);
     if (mode.items) {
       // a photo-eye (or any signal) wired to it counts as items approaching
       items = powered || itemsNear();
@@ -196,7 +198,11 @@ public class TileEntityConveyorWarning extends AbstractTickableTileEntity {
   public void onLoad() {
     super.onLoad();
     if (world != null && !world.isRemote) {
-      CsmServerThread.runOnLoad(this, () -> ConveyorLines.addDevice(world, pos));
+      CsmServerThread.runOnLoad(this, () -> {
+        ConveyorLines.addDevice(world, pos);
+        // a stop latched on its line is not saved here: the line says so when it is looked at
+        ConveyorLines.requestNearOnLoad(world, pos);
+      });
     }
   }
 

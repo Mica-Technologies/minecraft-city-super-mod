@@ -277,7 +277,8 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
     }
     for (int i = 0; i < height; i++) {
       BlockPos at = base.up(i);
-      if (!free(world, at) || !player.canPlayerEdit(at, EnumFacing.UP, stack)) {
+      if (!free(world, at) || !player.canPlayerEdit(at, EnumFacing.UP, stack)
+          || !world.isBlockModifiable(player, at)) {
         return false;
       }
     }
@@ -360,7 +361,7 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
    * @return the message for the player
    */
   private TextComponentTranslation resize(World world, BlockPos pos, IBlockState state,
-      boolean taller) {
+      boolean taller, EntityPlayer player) {
     EnumFacing facing = state.getValue(FACING);
     List<BlockPos> bottoms = shelterBottoms(world, bottomOf(world, pos, facing), facing);
     List<BlockPos> tops = new ArrayList<>();
@@ -378,7 +379,8 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
         return new TextComponentTranslation("csm.transit.shelter.tallest", MAX_HEIGHT);
       }
       for (BlockPos top : tops) {
-        if (top.getY() + 1 >= world.getHeight() || !free(world, top.up())) {
+        if (top.getY() + 1 >= world.getHeight() || !free(world, top.up())
+            || !world.isBlockModifiable(player, top.up())) {
           BlockPos at = top.up();
           return new TextComponentTranslation("csm.transit.shelter.blocked", at.getX(),
               at.getY(), at.getZ());
@@ -566,7 +568,7 @@ public class BlockBusShelter extends AbstractBlockRotatableNSEW
       if (clicked.getBlock() == block) {
         if (!world.isRemote) {
           player.sendStatusMessage(((BlockBusShelter) block)
-              .resize(world, pos, clicked, !player.isSneaking()), true);
+              .resize(world, pos, clicked, !player.isSneaking(), player), true);
         }
         return EnumActionResult.SUCCESS;
       }

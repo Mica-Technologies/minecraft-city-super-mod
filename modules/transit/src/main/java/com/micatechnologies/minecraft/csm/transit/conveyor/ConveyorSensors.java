@@ -14,8 +14,12 @@ import net.minecraft.world.World;
  * marks the cell the item ends the tick in ({@link #mark}), and counts an item crossing into a
  * cell ({@link #entered}). A living entity standing on a belt marks its cell too. A cell is
  * occupied if it was marked this tick or the last, which covers the order entities happen to
- * update in. So the cost is one map write per item per tick, and a sensor's question is one map
- * read. Entries not marked for a while are dropped every {@link #PRUNE_EVERY} ticks.</p>
+ * update in. So the cost is a map write or two per item per tick, and a sensor's question is one
+ * map read. Entries not marked for a while are dropped every {@link #PRUNE_EVERY} ticks.</p>
+ *
+ * <p>It also counts the items on each cell and notes whether one was kept waiting there
+ * ({@link #count}), which is how a belt knows that the next cell is full
+ * ({@link ConveyorMotion#isFull}).</p>
  *
  * <p>Both sides keep one (per world object): the client steps items the same way, so the
  * accumulation zones it predicts agree with the server's.</p>
@@ -31,6 +35,13 @@ public final class ConveyorSensors {
 
     long lastTick = Long.MIN_VALUE;
     int entered;
+    /** The tick {@link #items} is being counted in. */
+    long countTick = Long.MIN_VALUE;
+    int items;
+    int arrived;
+    int itemsBefore;
+    boolean waiting;
+    boolean waitingBefore;
   }
 
   /** One world's records. */
@@ -62,6 +73,41 @@ public final class ConveyorSensors {
       return c != null && now - c.lastTick <= 1;
     }
 
+    /** An item ended the tick on the cell, having just come on to it or been kept waiting. */
+    void count(long cell, long now, boolean arrived, boolean waiting) {
+      Cell c = cells.computeIfAbsent(cell, k -> new Cell());
+      if (c.countTick != now) {
+        boolean follows = c.countTick == now - 1;
+        c.itemsBefore = follows ? c.items : 0;
+        c.waitingBefore = follows && c.waiting;
+        c.items = 0;
+        c.arrived = 0;
+        c.waiting = false;
+        c.countTick = now;
+      }
+      c.items++;
+      if (arrived) {
+        c.arrived++;
+      }
+      c.waiting |= waiting;
+    }
+
+    /** The items on the cell at the end of the last tick, with those that came on since. */
+    int items(long cell, long now) {
+      Cell c = cells.get(cell);
+      if (c == null) {
+        return 0;
+      }
+      return c.countTick == now ? c.itemsBefore + c.arrived
+          : c.countTick == now - 1 ? c.items : 0;
+    }
+
+    boolean backedUp(long cell, long now) {
+      Cell c = cells.get(cell);
+      return c != null && (c.countTick == now ? c.waiting || c.waitingBefore
+          : c.countTick == now - 1 && c.waiting);
+    }
+
     int enteredCount(long cell) {
       Cell c = cells.get(cell);
       return c == null ? 0 : c.entered;
@@ -85,6 +131,26 @@ public final class ConveyorSensors {
   /** An item crossed into the cell this tick. */
   public static void entered(World world, long cell) {
     of(world).entered(cell, world.getTotalWorldTime());
+  }
+
+  /**
+   * Counts an item on the cell this tick.
+   *
+   * @param arrived whether it came on to the cell this tick
+   * @param waiting whether something ahead kept it where it is while the cell ran
+   */
+  static void count(World world, long cell, boolean arrived, boolean waiting) {
+    of(world).count(cell, world.getTotalWorldTime(), arrived, waiting);
+  }
+
+  /** How many items were on the cell last tick, with those that came on this tick. */
+  static int items(World world, long cell) {
+    return of(world).items(cell, world.getTotalWorldTime());
+  }
+
+  /** Whether an item was kept waiting on the cell this tick or the last. */
+  static boolean backedUp(World world, long cell) {
+    return of(world).backedUp(cell, world.getTotalWorldTime());
   }
 
   /** Whether something was on the cell this tick or the last. */

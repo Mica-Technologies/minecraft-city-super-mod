@@ -16,10 +16,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * <p>Every string is a bounded read ({@link CsmPacketUtils#readBoundedString}, at most
  * {@link BusStopInfo#MAX_WIRE_BYTES}) and an agency no ordinal names is rejected, both while
  * decoding, which disconnects a lying sender ({@link BusStopInfo#readFrom(ByteBuf)}). The handler
- * runs on the server's thread, checks the player can reach the board first
- * ({@link CsmPacketUtils#canPlayerReach}: loaded chunk, within 8 blocks), and copies the values in
- * through the board's setters, so the caps are applied again on the server. Reach is the only
- * permission, as for the other sign editors.</p>
+ * runs on the server's thread, checks first that the player can reach the board and may change
+ * blocks there ({@link CsmPacketUtils#mayEdit}), and copies the values in through the board's
+ * setters, so the caps are applied again on the server. No other permission is needed, as for the
+ * other sign editors.</p>
  *
  * @since 2026.11
  */
@@ -76,7 +76,7 @@ public class BusStopInfoPacket implements IMessage {
     }
 
     private static void apply(BusStopInfoPacket message, EntityPlayerMP player) {
-      if (!CsmPacketUtils.canPlayerReach(player, message.pos)) {
+      if (!CsmPacketUtils.mayEdit(player, message.pos)) {
         return;
       }
       TileEntity te = player.world.getTileEntity(message.pos);

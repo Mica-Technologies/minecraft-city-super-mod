@@ -47,9 +47,11 @@ public class GuiConveyorTags extends GuiScreen {
     buttonList.clear();
     int x = (width - PANEL_W) / 2;
     int y = (height - PANEL_H) / 2;
+    // the window was resized: keep what has been typed so far
+    String text = field == null ? initial : field.getText();
     field = new GuiTextField(0, fontRenderer, x + 10, y + 40, PANEL_W - 20, 18);
     field.setMaxStringLength(reader ? ConveyorTagPacket.MAX_TEXT : BagTags.MAX_LENGTH);
-    field.setText(initial);
+    field.setText(text);
     field.setFocused(true);
     if (reader) {
       buttonList.add(new GuiButton(BTN_SIDE, x + 10, y + 64, PANEL_W - 20, 20, sideLabel()));

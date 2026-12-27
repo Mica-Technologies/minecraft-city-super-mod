@@ -58,7 +58,7 @@ public class BlockConveyorPhotoEye extends AbstractBlockRotatableNSEW
     if (hand != EnumHand.MAIN_HAND || !player.getHeldItem(hand).isEmpty()) {
       return false;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntityConveyorPhotoEye) {
         PhotoEyeLogic logic = ((TileEntityConveyorPhotoEye) te).getLogic();

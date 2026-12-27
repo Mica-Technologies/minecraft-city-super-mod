@@ -58,6 +58,40 @@ public final class ConveyorStartSequence {
   }
 
   /**
+   * Adds the pieces of a line that run one way only (a carousel) to how the rest of it moves:
+   * running, they agree with a line running either way.
+   *
+   * @param rest    how the reversible cells move, or null if there are none
+   * @param running whether any one-way piece runs
+   * @param stopped whether any one-way piece is stopped
+   *
+   * @return how the whole line moves, or null if it has no cell that moves
+   */
+  @Nullable
+  public static Motion withOneWay(@Nullable Motion rest, boolean running, boolean stopped) {
+    if (running && stopped) {
+      return Motion.MIXED;
+    }
+    if (running) {
+      return rest == null ? Motion.FORWARD : rest == Motion.STOPPED ? Motion.MIXED : rest;
+    }
+    if (stopped) {
+      return rest == null || rest == Motion.STOPPED ? Motion.STOPPED : Motion.MIXED;
+    }
+    return rest;
+  }
+
+  /**
+   * Whether a line looked at only because part of it loaded must be left as it was saved: some of
+   * it is still unloaded, perhaps the very lever that stops or reverses it, so its redstone may
+   * not be taken to say go. Stopping needs no such care, nor does a start already warning.
+   */
+  public static boolean waitsForRest(boolean complete, Motion current, Motion demanded,
+      @Nullable Pending pending) {
+    return !complete && pending == null && demanded != Motion.STOPPED && demanded != current;
+  }
+
+  /**
    * Decides what a line does.
    *
    * @param current   how its cells are moving now

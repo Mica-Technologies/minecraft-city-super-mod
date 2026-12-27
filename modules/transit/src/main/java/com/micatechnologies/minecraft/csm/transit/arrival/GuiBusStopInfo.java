@@ -103,6 +103,15 @@ public class GuiBusStopInfo extends GuiScreen {
 
   @Override
   public void initGui() {
+    // the window was resized: keep what has been typed so far
+    String[] typed = null;
+    if (stopName != null) {
+      GuiTextField[] before = allFields();
+      typed = new String[before.length];
+      for (int i = 0; i < typed.length; i++) {
+        typed[i] = before[i].getText();
+      }
+    }
     buttonList.clear();
     Keyboard.enableRepeatEvents(true);
     int x = left();
@@ -120,6 +129,12 @@ public class GuiBusStopInfo extends GuiScreen {
     for (int i = 0; i < destinations.length; i++) {
       destinations[i] = field(destX(i), destY(i), DEST_W, BusStopInfo.MAX_DESTINATION,
           edit.getDestination(i));
+    }
+    if (typed != null) {
+      GuiTextField[] now = allFields();
+      for (int i = 0; i < typed.length; i++) {
+        now[i].setText(typed[i]);
+      }
     }
     int bw = (W - 4) / 2;
     closedButton = new GuiButton(ID_CLOSED, x, rowToggles(), bw, 20, "");

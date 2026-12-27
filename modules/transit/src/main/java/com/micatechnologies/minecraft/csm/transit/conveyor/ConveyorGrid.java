@@ -43,4 +43,14 @@ public interface ConveyorGrid {
    * @return how many it took, 0 to {@code count}
    */
   int insert(int x, int y, int z, int face, BeltItem item, int count);
+
+  /** How many items are on the cell, as of the last tick, with those that came on since. */
+  default int items(int x, int y, int z) {
+    return 0;
+  }
+
+  /** Whether something kept an item waiting on the cell while it ran, this tick or the last. */
+  default boolean backedUp(int x, int y, int z) {
+    return false;
+  }
 }

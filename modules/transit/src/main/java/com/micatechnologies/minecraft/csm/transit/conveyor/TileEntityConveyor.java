@@ -44,7 +44,12 @@ public class TileEntityConveyor extends AbstractTileEntity {
 
   public void setMode(ConveyorRedstoneMode mode) {
     this.mode = mode;
-    markDirty();
+    if (world != null && !world.isRemote) {
+      // clients move items too, and an accumulation zone's mode says whether they wait
+      markDirtySync(world, pos, true);
+    } else {
+      markDirty();
+    }
   }
 
   /** The power the cell last saw. */
@@ -90,7 +95,7 @@ public class TileEntityConveyor extends AbstractTileEntity {
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() instanceof IConveyorBlock && ((IConveyorBlock) state.getBlock())
             .motionOf(state) != ConveyorStartSequence.Motion.FORWARD) {
-          ConveyorLines.request(world, pos);
+          ConveyorLines.requestOnLoad(world, pos);
         }
       });
     }
@@ -178,12 +183,22 @@ public class TileEntityConveyor extends AbstractTileEntity {
     @Nonnull
     @Override
     public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
-      if (stack.isEmpty() || world == null || world.isRemote
-          || !(world.getBlockState(pos).getBlock() instanceof BlockConveyor)) {
+      if (stack.isEmpty() || world == null || world.isRemote) {
+        return stack;
+      }
+      IBlockState state = world.getBlockState(pos);
+      if (!(state.getBlock() instanceof BlockConveyor)) {
         return stack;
       }
       long now = world.getTotalWorldTime();
       if (now < busyUntil) {
+        return stack;
+      }
+      ConveyorCell cell = ((BlockConveyor) state.getBlock()).describe(world, pos, state);
+      if (cell != null && ConveyorMotion.isFull(ConveyorWorld.of(world), pos.getX(), pos.getY(),
+          pos.getZ(), cell, false)) {
+        // items gather at the belt's end, so there may be room to land long after it is full
+        busyUntil = now + 4;
         return stack;
       }
       double[] at = landing(face);

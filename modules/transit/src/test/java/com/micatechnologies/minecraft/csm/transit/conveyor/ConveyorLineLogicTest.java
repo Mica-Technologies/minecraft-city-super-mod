@@ -177,6 +177,39 @@ class ConveyorLineLogicTest {
   }
 
   @Test
+  void aCarouselAgreesWithALineRunningEitherWay() {
+    assertEquals(Motion.REVERSE, ConveyorStartSequence.withOneWay(Motion.REVERSE, true, false));
+    assertEquals(Motion.FORWARD, ConveyorStartSequence.withOneWay(Motion.FORWARD, true, false));
+    assertEquals(Motion.FORWARD, ConveyorStartSequence.withOneWay(null, true, false));
+    assertEquals(Motion.MIXED, ConveyorStartSequence.withOneWay(Motion.STOPPED, true, false));
+    assertEquals(Motion.STOPPED, ConveyorStartSequence.withOneWay(Motion.STOPPED, false, true));
+    assertEquals(Motion.STOPPED, ConveyorStartSequence.withOneWay(null, false, true));
+    assertEquals(Motion.MIXED, ConveyorStartSequence.withOneWay(Motion.REVERSE, false, true));
+    assertEquals(Motion.MIXED, ConveyorStartSequence.withOneWay(null, true, true));
+    assertEquals(Motion.REVERSE, ConveyorStartSequence.withOneWay(Motion.REVERSE, false, false));
+    assertNull(ConveyorStartSequence.withOneWay(null, false, false));
+
+    // a reversed line with a carousel on it is left alone when it is looked at again
+    Action a = ConveyorStartSequence.decide(
+        ConveyorStartSequence.withOneWay(Motion.REVERSE, true, false), Motion.REVERSE, null,
+        WARN, 100);
+    assertNull(a.apply);
+    assertFalse(a.warn);
+  }
+
+  @Test
+  void aHalfLoadedLineIsNotStartedOnlyBecauseItLoaded() {
+    assertTrue(ConveyorStartSequence.waitsForRest(false, Motion.STOPPED, Motion.FORWARD, null));
+    assertTrue(ConveyorStartSequence.waitsForRest(false, Motion.REVERSE, Motion.FORWARD, null));
+    assertFalse(ConveyorStartSequence.waitsForRest(true, Motion.STOPPED, Motion.FORWARD, null),
+        "all of it is there: its redstone can be trusted");
+    assertFalse(ConveyorStartSequence.waitsForRest(false, Motion.FORWARD, Motion.STOPPED, null),
+        "stopping never waits");
+    assertFalse(ConveyorStartSequence.waitsForRest(false, Motion.STOPPED, Motion.FORWARD,
+        new Pending(Motion.FORWARD, 200)), "a start already warning goes on");
+  }
+
+  @Test
   void aFilterSurvivesSavingAndLoading() {
     ConveyorFilter f = new ConveyorFilter();
     List<ConveyorFilter.Entry> entries = new ArrayList<>();

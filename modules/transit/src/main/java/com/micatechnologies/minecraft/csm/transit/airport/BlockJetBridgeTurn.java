@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
+import com.micatechnologies.minecraft.csm.transit.PlacementRefunds;
 import com.micatechnologies.minecraft.csm.transit.platform.BlockPlatformFixture;
 import java.util.Collections;
 import java.util.HashMap;
@@ -273,7 +274,8 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
     if (world.isRemote) {
       return;
     }
-    BlockPos blocked = blocked(world, pos, state, Collections.singleton(pos));
+    EntityPlayer builder = placer instanceof EntityPlayer ? (EntityPlayer) placer : null;
+    BlockPos blocked = blocked(world, pos, state, Collections.singleton(pos), builder);
     if (blocked != null) {
       DEMOLISHING.set(true);
       try {
@@ -281,24 +283,28 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
       } finally {
         DEMOLISHING.set(false);
       }
-      if (placer instanceof EntityPlayer) {
-        EntityPlayer player = (EntityPlayer) placer;
-        if (!player.capabilities.isCreativeMode) {
-          player.inventory.addItemStackToInventory(new ItemStack(this));
+      if (builder != null) {
+        if (!builder.capabilities.isCreativeMode) {
+          PlacementRefunds.giveOrDrop(builder, new ItemStack(this));
         }
-        tellBlocked(player, blocked);
+        tellBlocked(builder, blocked);
       }
       return;
     }
     build(world, pos, state, true);
   }
 
-  /** The first cell of the turn at {@code entry} that something is in the way of, or null. */
+  /**
+   * The first cell of the turn at {@code entry} that something is in the way of, or that
+   * {@code player} may not build in, or null.
+   */
   @Nullable
-  private BlockPos blocked(World world, BlockPos entry, IBlockState state, Set<BlockPos> ours) {
+  private BlockPos blocked(World world, BlockPos entry, IBlockState state, Set<BlockPos> ours,
+      @Nullable EntityPlayer player) {
     for (int i = 0; i < shape.getCellCount(); i++) {
       BlockPos p = cellPos(entry, state, i);
-      if (!ours.contains(p) && !world.getBlockState(p).getBlock().isReplaceable(world, p)) {
+      if (!ours.contains(p) && (!world.getBlockState(p).getBlock().isReplaceable(world, p)
+          || player != null && !world.isBlockModifiable(player, p))) {
         return p;
       }
     }
@@ -362,14 +368,14 @@ public class BlockJetBridgeTurn extends BlockPlatformFixture implements ICsmTile
     if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
       return super.onBlockActivated(world, pos, state, player, hand, side, hitX, hitY, hitZ);
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       BlockPos entry = entryPos(pos, state, cellAt(world, pos));
       IBlockState flipped = state.withProperty(LEFT, !state.getValue(LEFT));
       Set<BlockPos> ours = new HashSet<>();
       for (int i = 0; i < shape.getCellCount(); i++) {
         ours.add(cellPos(entry, state, i));
       }
-      BlockPos blocked = blocked(world, entry, flipped, ours);
+      BlockPos blocked = blocked(world, entry, flipped, ours, player);
       if (blocked != null) {
         tellBlocked(player, blocked);
         return true;

@@ -65,7 +65,7 @@ public class BlockCheckinDesk extends BlockAirportCounter {
     if (hand != EnumHand.MAIN_HAND || !player.getHeldItemMainhand().isEmpty()) {
       return false;
     }
-    if (!world.isRemote) {
+    if (!world.isRemote && player.capabilities.allowEdit) {
       int count = FlightSchedule.AIRLINES.length;
       int next = (state.getValue(AIRLINE) + (player.isSneaking() ? count - 1 : 1)) % count;
       world.setBlockState(pos, state.withProperty(AIRLINE, next), 3);
