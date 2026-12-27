@@ -205,7 +205,8 @@ public abstract class AbstractBlockRack extends AbstractBlockRotatableNSEW
     ItemStack held = player.getHeldItem(hand);
     boolean mount = held.getItem() instanceof ItemRackUnit;
     boolean empty = held.isEmpty() && hand == EnumHand.MAIN_HAND;
-    if (!mount && !empty) {
+    if (!mount && !empty || (mount || player.isSneaking())
+        && !player.canPlayerEdit(pos, side, held)) {
       return false;
     }
     if (world.isRemote) {

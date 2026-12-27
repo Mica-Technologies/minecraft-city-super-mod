@@ -159,6 +159,9 @@ public class TileEntitySpeaker extends AbstractTickableTileEntity {
     if (player.getHeldItem(hand).getItem() instanceof ICsmTtsLinkerItem) {
       return false;
     }
+    if (!player.capabilities.allowEdit) {
+      return false;
+    }
     if (!world.isRemote) {
       TileEntity te = world.getTileEntity(pos);
       if (te instanceof TileEntitySpeaker) {
