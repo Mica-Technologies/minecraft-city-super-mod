@@ -64,7 +64,9 @@ public class CsmFireAlarmQuery {
 
   /**
    * Checks whether any fire alarm sounder is active within hearing range of the given position.
-   * This checks connected appliance positions, not just panel positions.
+   * This checks connected appliance positions, not just panel positions, and only appliances in a
+   * zone that is in alarm. A silenced alarm still counts: the horns are quiet, but the strobes go
+   * on flashing and the building is still to be left.
    *
    * @param world the world to check in
    * @param pos   the position to check from (e.g., an entity's block position)
@@ -73,11 +75,12 @@ public class CsmFireAlarmQuery {
    */
   public static boolean isFireAlarmActiveNear(World world, BlockPos pos) {
     return isAlarmActiveNear(world, pos,
-        FireAlarmPanelRegistry.getActiveFireAlarmPanels(world.provider.getDimension()));
+        FireAlarmPanelRegistry.getActiveFireAlarmPanels(world.provider.getDimension()), false);
   }
 
   /**
-   * Checks whether any storm alarm sounder is active within hearing range of the given position.
+   * Checks whether any storm warning is active within hearing range of the given position. Only
+   * voice evacuation speakers speak it, so horns and strobes do not count.
    *
    * @param world the world to check in
    * @param pos   the position to check from
@@ -86,7 +89,7 @@ public class CsmFireAlarmQuery {
    */
   public static boolean isStormAlarmActiveNear(World world, BlockPos pos) {
     return isAlarmActiveNear(world, pos,
-        FireAlarmPanelRegistry.getActiveStormAlarmPanels(world.provider.getDimension()));
+        FireAlarmPanelRegistry.getActiveStormAlarmPanels(world.provider.getDimension()), true);
   }
 
   /**
@@ -151,7 +154,8 @@ public class CsmFireAlarmQuery {
     return out;
   }
 
-  private static boolean isAlarmActiveNear(World world, BlockPos pos, Set<BlockPos> panelPositions) {
+  private static boolean isAlarmActiveNear(World world, BlockPos pos, Set<BlockPos> panelPositions,
+      boolean storm) {
     if (panelPositions.isEmpty()) {
       return false;
     }
@@ -172,7 +176,8 @@ public class CsmFireAlarmQuery {
       }
       TileEntityFireAlarmControlPanel panel = (TileEntityFireAlarmControlPanel) te;
       if (pos.distanceSq(panelPos) <= skipDistSq
-          && anyWithin(pos, panel.getConnectedAppliances(), maxRangeSq)) {
+          && (storm ? panel.isStormWarningWithin(pos, maxRangeSq)
+          : panel.isAlarmingWithin(pos, maxRangeSq))) {
         return true;
       }
       // A booster sounds its appliances for the panel from wherever the booster is
@@ -181,19 +186,14 @@ public class CsmFireAlarmQuery {
           continue;
         }
         TileEntity bte = world.getTileEntity(boosterPos);
-        if (bte instanceof TileEntityFireAlarmNacBooster && anyWithin(pos,
-            ((TileEntityFireAlarmNacBooster) bte).getConnectedAppliances(), maxRangeSq)) {
+        if (!(bte instanceof TileEntityFireAlarmNacBooster)) {
+          continue;
+        }
+        TileEntityFireAlarmNacBooster booster = (TileEntityFireAlarmNacBooster) bte;
+        if (storm ? booster.hasSpeakerWithin(pos, maxRangeSq)
+            : booster.isAlarmingWithin(panel.getAlarmZones(), pos, maxRangeSq)) {
           return true;
         }
-      }
-    }
-    return false;
-  }
-
-  private static boolean anyWithin(BlockPos pos, List<BlockPos> appliances, double rangeSq) {
-    for (BlockPos appliance : appliances) {
-      if (pos.distanceSq(appliance) <= rangeSq) {
-        return true;
       }
     }
     return false;

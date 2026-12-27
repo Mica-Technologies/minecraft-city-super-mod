@@ -118,8 +118,7 @@ public class BlockResidentialAlarm extends AbstractBlockFireAlarmDetector {
 
   /**
    * Looks for fire, but only for an alarm on a system: an unlinked one costs nothing and does
-   * nothing. No server-wide chat line, unlike the commercial detectors: a house has no central
-   * station listening.
+   * nothing.
    */
   @Override
   public void onTick(World world, BlockPos blockPos, IBlockState blockState) {

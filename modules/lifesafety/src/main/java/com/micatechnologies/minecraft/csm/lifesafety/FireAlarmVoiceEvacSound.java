@@ -180,6 +180,12 @@ public class FireAlarmVoiceEvacSound extends MovingSound {
     }
   }
 
+  /** A fresh copy of this sound, to play in place of one the sound engine dropped. */
+  FireAlarmVoiceEvacSound restarted() {
+    return new FireAlarmVoiceEvacSound(getSoundLocation(), speakerPositions, hearingRange,
+        glitchy);
+  }
+
   /**
    * Stops this sound from playing.
    */

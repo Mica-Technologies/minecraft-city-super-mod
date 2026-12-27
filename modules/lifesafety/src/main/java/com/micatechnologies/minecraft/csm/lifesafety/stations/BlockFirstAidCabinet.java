@@ -23,8 +23,6 @@ import net.minecraft.world.World;
  */
 public class BlockFirstAidCabinet extends BlockFireProtectionProp {
 
-  private static final String TAKEN_PREFIX = "csmFirstAid";
-
   public BlockFirstAidCabinet(String registryName, int[] box) {
     super(registryName, box, true);
   }
@@ -35,17 +33,15 @@ public class BlockFirstAidCabinet extends BlockFireProtectionProp {
     if (hand != EnumHand.MAIN_HAND || world.isRemote) {
       return true;
     }
-    long day = world.getWorldTime() / 24000;
-    String key = TAKEN_PREFIX + pos.toLong();
-    if (player.getEntityData().hasKey(key) && player.getEntityData().getLong(key) == day) {
-      player.sendMessage(new TextComponentTranslation("csm.lifesafety.first_aid.empty"));
-      return true;
-    }
     Item kit = CsmRegistry.getItem("first_aid_kit");
     if (kit == null) {
       return true;
     }
-    player.getEntityData().setLong(key, day);
+    if (!FirstAidRecord.take(player.getEntityData(), world.getTotalWorldTime(),
+        world.provider.getDimension(), pos)) {
+      player.sendMessage(new TextComponentTranslation("csm.lifesafety.first_aid.empty"));
+      return true;
+    }
     ItemStack stack = new ItemStack(kit);
     if (!player.inventory.addItemStackToInventory(stack)) {
       player.dropItem(stack, false);

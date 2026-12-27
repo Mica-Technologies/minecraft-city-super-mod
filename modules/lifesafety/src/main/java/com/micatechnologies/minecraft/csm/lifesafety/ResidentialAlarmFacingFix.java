@@ -17,6 +17,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
@@ -186,6 +187,14 @@ public final class ResidentialAlarmFacingFix {
       // A chunk still waiting for its conversion is saved unmarked, so it converts next time.
       if (!pending(world).contains(ChunkPos.asLong(event.getChunk().x, event.getChunk().z))) {
         event.getData().setByte(MARK, (byte) 1);
+      }
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+      // Its chunks have been saved by now, and the next world opened has chunks of its own
+      if (!event.getWorld().isRemote) {
+        PENDING.remove(event.getWorld().provider.getDimension());
       }
     }
   }

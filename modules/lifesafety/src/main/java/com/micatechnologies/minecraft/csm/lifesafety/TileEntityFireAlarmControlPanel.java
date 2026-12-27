@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.CsmConfig;
 import com.micatechnologies.minecraft.csm.api.firealarm.CsmFireAlarmQuery;
 import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmEvent;
 import com.micatechnologies.minecraft.csm.api.firealarm.FireAlarmPanelRegistry;
@@ -7,15 +8,16 @@ import com.micatechnologies.minecraft.csm.codeutils.AbstractTickableTileEntity;
 import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -23,8 +25,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /**
@@ -47,7 +50,15 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   private static final String legacyAlarmKey = "alarm";
   private static final String alarmStormKey = "aSm";
   private static final String legacyAlarmStormKey = "alarmStorm";
-  private static final String connectedAppliancesKey = "apps";
+  /** The linked appliances, as a flat IntArray of x, y, z triples. */
+  private static final String connectedAppliancesKey = "appL";
+  /**
+   * The appliances as one newline-separated string, which every panel saved before the int array
+   * has. Read, never written: a string tag over 65,535 bytes (some 4,000 appliances) cannot be
+   * saved and takes its whole chunk with it. When both are there the string wins, since only an
+   * outside edit (a build script, {@code /blockdata}) can have put it on a current panel.
+   */
+  private static final String connectedAppliancesTextKey = "apps";
   private static final String legacyConnectedAppliancesKey = "connectedAppliances";
   private static final String alarmAnnouncedKey = "aAn";
   private static final String legacyAlarmAnnouncedKey = "alarmAnnounced";
@@ -58,7 +69,15 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   private static final String acknowledgedKey = "akd";
   private static final String drillKey = "drl";
   private static final String troubleKey = "trb";
+  /**
+   * How many missing devices the last ACK covered, in a panel saved before {@code trP}: that many
+   * are taken as acknowledged as they are found missing.
+   */
   private static final String troubleAcknowledgedKey = "trA";
+  /** The missing devices the last ACK covered, as a flat IntArray of x, y, z triples. */
+  private static final String troubleAcknowledgedPosKey = "trP";
+  /** The devices that have reported in this alarm, as a flat IntArray of x, y, z triples. */
+  private static final String reportedDevicesKey = "aRp";
   private static final String alarmOriginPosKey = "aoP";
   private static final String alarmOriginNameKey = "aoN";
   /** Initiating devices that report to this panel, as a flat IntArray of x, y, z triples. */
@@ -78,11 +97,19 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
 
   /**
    * Appliances to add, as a flat int array of x, y, z triples. Never written: it is read once,
-   * merged into {@link #connectedAppliancesKey} and dropped. It exists because {@code apps} is a
-   * newline-separated string and chat cannot carry a newline, so {@code /blockdata} could add only
-   * one appliance at a time; {@code /blockdata x y z {appsList:[I;x,y,z,x,y,z]}} adds many.
+   * merged into {@link #connectedAppliancesKey} and dropped, so {@code /blockdata} can add
+   * appliances without repeating the ones already there:
+   * {@code /blockdata x y z {appsList:[I;x,y,z,x,y,z]}}.
    */
   private static final String appliancesListKey = "appsList";
+  /**
+   * Most appliances one panel takes. It is past any building one panel should serve, and as many
+   * positions as one channel sends to a client; a larger system goes on NAC boosters. A panel
+   * saved with more keeps them all.
+   */
+  public static final int MAX_APPLIANCES = 4096;
+  /** Shortest time between two activation announcements from one panel. */
+  static final int ANNOUNCE_INTERVAL_TICKS = 600; // 30 seconds
   private static final String[] SOUND_RESOURCE_NAMES = {"csm:svenew",
       "csm:sveold",
       "csm:simplex_voice_evac_old_alt",
@@ -131,7 +158,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    */
   private static final String boostersKey = "nacB";
 
-  private final ArrayList<BlockPos> connectedAppliances = new ArrayList<>();
+  /** In link order; a set, so a large building links and loads without a scan per device. */
+  private final Set<BlockPos> connectedAppliances = new LinkedHashSet<>();
   private final ArrayList<BlockPos> linkedBoosters = new ArrayList<>();
   private int soundIndex;
   private boolean alarm;
@@ -147,14 +175,22 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    */
   private boolean trouble;
   /**
-   * How many missing devices the last ACK covered, so only a new loss sounds trouble again. Saved,
-   * or every world load would beep again for devices already acknowledged.
+   * The missing devices the last ACK covered, so only a new loss sounds trouble again. Positions
+   * rather than a count: a missing device whose chunk unloads cannot be counted, and would beep
+   * again each time its chunk came back. Saved, or every world load would beep again too.
    */
-  private int acknowledgedMissing;
+  private final Set<BlockPos> acknowledgedMissing = new HashSet<>();
+  /** From {@link #troubleAcknowledgedKey}: acknowledged devices whose positions are not known. */
+  private int acknowledgedUnknown;
   private String lastBuzzerSound = null;
   private BlockPos alarmOriginPos;
   private String alarmOriginName = "";
-  private final ArrayList<BlockPos> initiatingDevices = new ArrayList<>();
+  private final Set<BlockPos> initiatingDevices = new LinkedHashSet<>();
+  /**
+   * The devices that have reported in this alarm. A detector reports again on every look while it
+   * still sees the fire, and that must not undo SILENCE.
+   */
+  private final Set<BlockPos> reportedDevices = new LinkedHashSet<>();
   /** Appliance zones other than 0; an appliance not here is in the general zone. */
   private final Map<BlockPos, Integer> applianceZones = new HashMap<>();
   /** The zones in alarm (a {@link FireAlarmZones} mask); 0 when the panel is not in alarm. */
@@ -162,6 +198,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   private int alarmOriginZone;
   private boolean carbonMonoxideOnly;
   private boolean alarmWasActive = false;
+  /** World time of the last activation announcement, which spaces them out. */
+  private transient long lastAnnouncedAt = -ANNOUNCE_INTERVAL_TICKS;
   private int cacheRefreshTickCounter = 0;
 
   /**
@@ -210,43 +248,38 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     acknowledged = compound.getBoolean(acknowledgedKey);
     drill = compound.getBoolean(drillKey);
     trouble = compound.getBoolean(troubleKey);
-    acknowledgedMissing = compound.getInteger(troubleAcknowledgedKey);
+    acknowledgedUnknown = Math.max(0, compound.getInteger(troubleAcknowledgedKey));
+    acknowledgedMissing.clear();
+    readPositions(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
+    reportedDevices.clear();
+    if (alarm) {
+      readPositions(compound, reportedDevicesKey, reportedDevices);
+    }
 
     int[] origin = compound.getIntArray(alarmOriginPosKey);
     alarmOriginPos = origin.length == 3 ? new BlockPos(origin[0], origin[1], origin[2]) : null;
     alarmOriginName = compound.getString(alarmOriginNameKey);
 
     initiatingDevices.clear();
-    int[] inits = compound.getIntArray(initiatingDevicesKey);
-    for (int i = 0; i + 2 < inits.length; i += 3) {
-      initiatingDevices.add(new BlockPos(inits[i], inits[i + 1], inits[i + 2]));
-    }
+    readPositions(compound, initiatingDevicesKey, initiatingDevices);
 
     connectedAppliances.clear();
     String appliancesBlob = null;
-    if (compound.hasKey(connectedAppliancesKey)) {
-      appliancesBlob = compound.getString(connectedAppliancesKey);
+    if (compound.hasKey(connectedAppliancesTextKey, Constants.NBT.TAG_STRING)) {
+      appliancesBlob = compound.getString(connectedAppliancesTextKey);
     } else if (compound.hasKey(legacyConnectedAppliancesKey)) {
       appliancesBlob = compound.getString(legacyConnectedAppliancesKey);
     }
-    if (appliancesBlob != null && !appliancesBlob.isEmpty()) {
-      String[] positions = appliancesBlob.split("\n");
-      for (String position : positions) {
-        String[] coordinates = position.split(" ");
-        if (coordinates.length == 3) {
-          connectedAppliances.add(
-              new BlockPos(Integer.parseInt(coordinates[0]), Integer.parseInt(coordinates[1]),
-                  Integer.parseInt(coordinates[2])));
-        }
-      }
+    if (appliancesBlob != null) {
+      readAppliancesText(appliancesBlob);
+    } else {
+      readPositions(compound, connectedAppliancesKey, connectedAppliances);
     }
+    compound.removeTag(connectedAppliancesTextKey);
 
     int[] added = compound.getIntArray(appliancesListKey);
-    for (int i = 0; i + 2 < added.length; i += 3) {
-      BlockPos bp = new BlockPos(added[i], added[i + 1], added[i + 2]);
-      if (!connectedAppliances.contains(bp)) {
-        connectedAppliances.add(bp);
-      }
+    for (int i = 0; i + 2 < added.length && !isApplianceListFull(); i += 3) {
+      connectedAppliances.add(new BlockPos(added[i], added[i + 1], added[i + 2]));
     }
     compound.removeTag(appliancesListKey);
 
@@ -294,6 +327,49 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     // this block only helps on paths where the TE already has a world (e.g. a re-read after
     // placement). Keep both — they are cheap and idempotent.
     registerActiveAlarms();
+  }
+
+  /** Reads the appliances of a panel saved as text, skipping any entry that is not a position. */
+  private void readAppliancesText(String blob) {
+    int malformed = 0;
+    for (String position : blob.split("\n")) {
+      String[] coordinates = position.split(" ");
+      if (coordinates.length != 3) {
+        continue;
+      }
+      try {
+        connectedAppliances.add(new BlockPos(Integer.parseInt(coordinates[0]),
+            Integer.parseInt(coordinates[1]), Integer.parseInt(coordinates[2])));
+      } catch (NumberFormatException e) {
+        malformed++;
+      }
+    }
+    if (malformed > 0) {
+      // Thrown on, this would make the game discard the whole panel
+      org.apache.logging.log4j.LogManager.getLogger(
+          com.micatechnologies.minecraft.csm.CsmConstants.MOD_NAMESPACE).warn(
+          "Fire alarm control panel at {} had {} appliance positions that could not be read; "
+              + "they were skipped", getPos(), malformed);
+    }
+  }
+
+  private static void readPositions(NBTTagCompound compound, String key, Collection<BlockPos> to) {
+    int[] flat = compound.getIntArray(key);
+    for (int i = 0; i + 2 < flat.length; i += 3) {
+      to.add(new BlockPos(flat[i], flat[i + 1], flat[i + 2]));
+    }
+  }
+
+  private static void writePositions(NBTTagCompound compound, String key,
+      Collection<BlockPos> positions) {
+    int[] flat = new int[positions.size() * 3];
+    int i = 0;
+    for (BlockPos bp : positions) {
+      flat[i++] = bp.getX();
+      flat[i++] = bp.getY();
+      flat[i++] = bp.getZ();
+    }
+    compound.setIntArray(key, flat);
   }
 
   /**
@@ -441,33 +517,22 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     compound.setBoolean(acknowledgedKey, acknowledged);
     compound.setBoolean(drillKey, drill);
     compound.setBoolean(troubleKey, trouble);
-    compound.setInteger(troubleAcknowledgedKey, acknowledgedMissing);
+    if (acknowledgedUnknown > 0) {
+      compound.setInteger(troubleAcknowledgedKey, acknowledgedUnknown);
+    }
+    if (!acknowledgedMissing.isEmpty()) {
+      writePositions(compound, troubleAcknowledgedPosKey, acknowledgedMissing);
+    }
     if (alarmOriginPos != null) {
       compound.setIntArray(alarmOriginPosKey, new int[] {alarmOriginPos.getX(),
           alarmOriginPos.getY(), alarmOriginPos.getZ()});
       compound.setString(alarmOriginNameKey, alarmOriginName);
     }
     if (!initiatingDevices.isEmpty()) {
-      int[] inits = new int[initiatingDevices.size() * 3];
-      for (int i = 0; i < initiatingDevices.size(); i++) {
-        BlockPos bp = initiatingDevices.get(i);
-        inits[i * 3] = bp.getX();
-        inits[i * 3 + 1] = bp.getY();
-        inits[i * 3 + 2] = bp.getZ();
-      }
-      compound.setIntArray(initiatingDevicesKey, inits);
+      writePositions(compound, initiatingDevicesKey, initiatingDevices);
     }
 
-    StringBuilder connectedAppliancesString = new StringBuilder();
-    for (BlockPos bp : connectedAppliances) {
-      connectedAppliancesString.append(bp.getX())
-          .append(" ")
-          .append(bp.getY())
-          .append(" ")
-          .append(bp.getZ())
-          .append("\n");
-    }
-    compound.setString(connectedAppliancesKey, connectedAppliancesString.toString());
+    writePositions(compound, connectedAppliancesKey, connectedAppliances);
 
     if (!linkedBoosters.isEmpty()) {
       int[] boosters = new int[linkedBoosters.size() * 3];
@@ -499,23 +564,49 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       if (carbonMonoxideOnly) {
         compound.setBoolean(carbonMonoxideKey, true);
       }
+      if (!reportedDevices.isEmpty()) {
+        writePositions(compound, reportedDevicesKey, reportedDevices);
+      }
     }
     return compound;
   }
 
+  /** Selects the next voice evacuation message, and tells the clients, whose screens show it. */
   public void switchSound() {
     soundIndex = validSoundIndex(soundIndex + 1);
     markDirty();
+    if (world != null && !world.isRemote) {
+      syncServerToClient(world);
+    }
   }
 
+  /**
+   * Links an appliance.
+   *
+   * @param blockPos the appliance's position
+   *
+   * @return {@code true} if it was linked now; {@code false} if it was linked already or the panel
+   *     is full ({@link #isApplianceListFull()})
+   */
   public synchronized boolean addLinkedAlarm(BlockPos blockPos) {
-    if (!connectedAppliances.contains(blockPos)) {
-      connectedAppliances.add(blockPos);
-      cachedVoiceEvacPositions = null;
-      markDirty();
-      return true;
+    if (isApplianceListFull() || !connectedAppliances.add(blockPos.toImmutable())) {
+      return false;
     }
-    return false;
+    cachedVoiceEvacPositions = null;
+    markDirty();
+    return true;
+  }
+
+  /**
+   * Whether the panel has all the appliances it takes ({@link #MAX_APPLIANCES}); more go on NAC
+   * boosters.
+   *
+   * @return {@code true} if no more can be linked
+   *
+   * @since 2026.12
+   */
+  public boolean isApplianceListFull() {
+    return connectedAppliances.size() >= MAX_APPLIANCES;
   }
 
   /**
@@ -533,6 +624,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   public synchronized boolean addLinkedAlarm(BlockPos blockPos, int zone) {
     BlockPos bp = blockPos.toImmutable();
     boolean added = addLinkedAlarm(bp);
+    if (!added && !connectedAppliances.contains(bp)) {
+      return false; // the panel is full
+    }
     int z = FireAlarmZones.clamp(zone);
     Integer before = applianceZones.get(bp);
     int was = before == null ? FireAlarmZones.GENERAL : before;
@@ -547,6 +641,39 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     cachedVoiceEvacPositions = null;
     markDirty();
     return true;
+  }
+
+  /**
+   * Whether an appliance within range of a position sounds or flashes in the alarm this panel is
+   * in: one whose zone is in alarm. A silenced panel still counts, since its strobes go on
+   * flashing and the building is still to be left.
+   *
+   * @param pos     the position
+   * @param rangeSq the range, squared
+   *
+   * @return {@code true} if one does; always {@code false} when the panel is not in alarm
+   *
+   * @since 2026.12
+   */
+  public boolean isAlarmingWithin(BlockPos pos, double rangeSq) {
+    return FireAlarmZones.anySoundingWithin(connectedAppliances, applianceZones, getAlarmZones(),
+        pos, rangeSq);
+  }
+
+  /**
+   * Whether a speaker within range of a position speaks the storm warning, which goes to every
+   * speaker whatever its zone.
+   *
+   * @param pos     the position
+   * @param rangeSq the range, squared
+   *
+   * @return {@code true} if one does; always {@code false} when the warning is not running
+   *
+   * @since 2026.12
+   */
+  public boolean isStormWarningWithin(BlockPos pos, double rangeSq) {
+    return alarmStorm && world != null
+        && FireAlarmApplianceSort.anySpeakerWithin(world, connectedAppliances, pos, rangeSq);
   }
 
   /**
@@ -635,7 +762,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       carbonMonoxideOnly = false;
     }
     addAlarmZones(FireAlarmZones.alarmMaskFor(zone));
-    applyAlarmState(true);
+    applyAlarmState(true, true);
   }
 
   /**
@@ -684,18 +811,20 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       carbonMonoxideOnly = false;
       addAlarmZones(FireAlarmZones.ALL);
     }
-    applyAlarmState(alarmState);
+    applyAlarmState(alarmState, true);
   }
 
-  private void applyAlarmState(boolean alarmState) {
+  /**
+   * @param alarmState {@code true} to alarm, {@code false} to reset
+   * @param resound    whether an alarm already sounding is new enough to cancel SILENCE
+   */
+  private void applyAlarmState(boolean alarmState, boolean resound) {
     boolean wasActive = this.alarm;
 
-    // New alarm activation while silenced cancels audible silence (re-enables sound)
-    if (alarmState && audibleSilence) {
-      audibleSilence = false;
-    }
-    // Reset clears audible silence
-    if (!alarmState) {
+    // A new report while silenced cancels audible silence (re-enables sound), and so does a reset.
+    // The same detector still seeing the same fire does not.
+    boolean silenceCleared = audibleSilence && (!alarmState || resound);
+    if (silenceCleared) {
       audibleSilence = false;
     }
     // A fresh alarm arrives unacknowledged, so the panel's FIRE ALARM lamp flashes until someone
@@ -709,6 +838,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       alarmOriginName = "";
       alarmOriginZone = FireAlarmZones.GENERAL;
       carbonMonoxideOnly = false;
+      reportedDevices.clear();
       if (alarmZones != 0) {
         alarmZones = 0;
         cachedVoiceEvacPositions = null;
@@ -735,7 +865,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
         FireAlarmPanelRegistry.unregisterFireAlarm(dim, getPos());
         MinecraftForge.EVENT_BUS.post(new FireAlarmEvent.Deactivated(world, getPos()));
       }
-      if (wasActive != alarmState) {
+      if (wasActive != alarmState || silenceCleared) {
         syncServerToClient(world);
       }
       // In alarm the panel keeps its chunk loaded, so the far end of a large building keeps
@@ -770,13 +900,48 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    */
   public void activateAlarmFrom(BlockPos originPos, String originName, int zone,
       boolean carbonMonoxide) {
+    activateAlarmFrom(originPos, originName, zone, carbonMonoxide, false);
+  }
+
+  /**
+   * Activates the alarm from a device in a zone. A report that is new cancels SILENCE, as on a real
+   * panel: a device that had not reported in this alarm, a zone not yet in alarm, or somebody
+   * pulling a station again. A detector repeating itself every look while it still sees the fire
+   * does not.
+   *
+   * @param originPos      the initiating device's position
+   * @param originName     the initiating device's block registry name
+   * @param zone           the device's zone, 0-8
+   * @param carbonMonoxide whether the device reports carbon monoxide rather than fire
+   * @param manual         whether a person operated it (a pull station) rather than a detector
+   *
+   * @since 2026.12
+   */
+  public void activateAlarmFrom(BlockPos originPos, String originName, int zone,
+      boolean carbonMonoxide, boolean manual) {
+    boolean newDevice = originPos != null && reportedDevices.add(originPos.toImmutable());
+    boolean newZone = (FireAlarmZones.alarmMaskFor(zone) & ~getAlarmZones()) != 0;
+    boolean endsDrill = alarm && drill;
     // Only the first device to report is kept, matching a real panel's "first alarm" display: a
-    // second station pulled during an active alarm does not overwrite where it started.
-    if (!alarm) {
+    // second station pulled during an active alarm does not overwrite where it started. A drill
+    // has no origin, and a real report during one ends the drill: the alarm is real from here on.
+    if (!alarm || endsDrill) {
       alarmOriginPos = originPos;
       alarmOriginName = originName == null ? "" : originName;
       alarmOriginZone = FireAlarmZones.clamp(zone);
       carbonMonoxideOnly = carbonMonoxide;
+      if (endsDrill) {
+        drill = false;
+        acknowledged = false;
+        // Announced again, so the chat does not leave it at a drill
+        alarmWasActive = false;
+        alarmAnnounced = false;
+        lastAnnouncedAt = -ANNOUNCE_INTERVAL_TICKS;
+        markDirty();
+        if (world != null && !world.isRemote) {
+          syncServerToClient(world);
+        }
+      }
     } else if (!carbonMonoxide && carbonMonoxideOnly) {
       // Smoke outranks CO: the home changes to the evacuation signal
       carbonMonoxideOnly = false;
@@ -786,7 +951,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       }
     }
     addAlarmZones(FireAlarmZones.alarmMaskFor(zone));
-    applyAlarmState(true);
+    applyAlarmState(true, newDevice || newZone || manual);
   }
 
   /**
@@ -820,10 +985,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    * @return {@code true} if this device was not already indexed
    */
   public synchronized boolean addLinkedInitiatingDevice(BlockPos blockPos) {
-    if (initiatingDevices.contains(blockPos)) {
+    if (!initiatingDevices.add(blockPos.toImmutable())) {
       return false;
     }
-    initiatingDevices.add(blockPos);
     // A detector with a strobe built in flashes with the appliances
     cachedVoiceEvacPositions = null;
     markDirty();
@@ -840,14 +1004,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   }
 
   /**
-   * Tells every indexed initiating device the panel has been reset, and drops the ones that are
-   * no longer there. Sprinklers use this to drain what they discharged.
+   * Tells every indexed initiating device the panel has been reset. Sprinklers use this to drain
+   * what they discharged; one that is not loaded drains at a later look. A device that is gone
+   * stays indexed: it is in trouble until put back or unlinked.
    */
   private void resetInitiatingDevices() {
-    Iterator<BlockPos> it = initiatingDevices.iterator();
-    boolean changed = false;
-    while (it.hasNext()) {
-      BlockPos bp = it.next();
+    for (BlockPos bp : initiatingDevices) {
       if (!world.isBlockLoaded(bp)) {
         continue;
       }
@@ -855,10 +1017,6 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
       if (te instanceof TileEntityFireAlarmSensor) {
         ((TileEntityFireAlarmSensor) te).clearDischargedWater(world);
       }
-      // A device that is gone stays indexed: it is in trouble until put back or unlinked
-    }
-    if (changed) {
-      markDirty();
     }
   }
 
@@ -938,7 +1096,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
     if (trouble) {
       trouble = false;
-      acknowledgedMissing = world != null ? countMissingDevices() : 0;
+      acknowledgedUnknown = 0;
+      acknowledgedMissing.addAll(findMissingDevices());
       changed = true;
     }
     if (!changed) {
@@ -1122,17 +1281,12 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
         // Announce alarm if not announced
         if (!alarmWasActive) {
           alarmWasActive = true;
-          if (!getAlarmAnnouncedState()) {
-            BlockPos blockPos = getPos();
-            mcserv.getPlayerList()
-                .sendMessage(new TextComponentString("The fire alarm at [" +
-                    blockPos.getX() +
-                    "," +
-                    blockPos.getY() +
-                    "," +
-                    blockPos.getZ() +
-                    "] " +
-                    (drill ? "has started an evacuation drill!" : "has been activated!")));
+          // Not announced again within half a minute, whoever pulls and resets it: then the reset
+          // is not announced either
+          long now = world.getTotalWorldTime();
+          if (!getAlarmAnnouncedState() && now - lastAnnouncedAt >= ANNOUNCE_INTERVAL_TICKS) {
+            lastAnnouncedAt = now;
+            announce(mcserv, drill ? "csm.lifesafety.panel.drill" : "csm.lifesafety.panel.alarm");
             setAlarmAnnouncedState(true);
           }
         }
@@ -1143,17 +1297,10 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
         // Alarm has ended
         if (alarmWasActive) {
           alarmWasActive = false;
-          BlockPos blockPos = getPos();
-          mcserv.getPlayerList()
-              .sendMessage(new TextComponentString("The fire alarm at [" +
-                  blockPos.getX() +
-                  "," +
-                  blockPos.getY() +
-                  "," +
-                  blockPos.getZ() +
-                  "] " +
-                  "has been reset."));
-          setAlarmAnnouncedState(false);
+          if (getAlarmAnnouncedState()) {
+            announce(mcserv, "csm.lifesafety.panel.reset");
+            setAlarmAnnouncedState(false);
+          }
 
           // Stop all fire alarm sounds on all clients
           ch.stopAll(players);
@@ -1171,6 +1318,24 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     } catch (Exception e) {
       com.micatechnologies.minecraft.csm.Csm.getLogger()
           .error("Error ticking fire alarm control panel at {}", getPos(), e);
+    }
+  }
+
+  /** Says in chat what this panel is doing, to whom the {@code alarmAnnouncements} setting says. */
+  private void announce(MinecraftServer server, String key) {
+    TextComponentTranslation text = new TextComponentTranslation(key, getPos().getX(),
+        getPos().getY(), getPos().getZ());
+    FireAlarmAnnouncements who = FireAlarmAnnouncements.fromConfig(
+        CsmConfig.getFireAlarmAnnouncements());
+    if (who == FireAlarmAnnouncements.EVERYONE) {
+      server.getPlayerList().sendMessage(text);
+      return;
+    }
+    int dim = world.provider.getDimension();
+    for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+      if (who.reaches(player.dimension == dim, player.getDistanceSq(getPos()))) {
+        player.sendMessage(text);
+      }
     }
   }
 
@@ -1225,6 +1390,7 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
    * warning, which is not a zoned alarm. Rebuilt whenever the zones in alarm change.
    */
   private void rebuildApplianceCache() {
+    dropDevicesLinkedElsewhere();
     int zones = getAlarmZones();
     FireAlarmApplianceSort sort =
         FireAlarmApplianceSort.of(world, connectedAppliances, applianceZones, zones);
@@ -1257,6 +1423,33 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
     cachedSort = sort;
     cachedVoiceEvacPositions = sort.voiceEvac;
+  }
+
+  /**
+   * Takes off the index every loaded device whose own link names another panel: it was moved while
+   * this panel was not loaded, or before moving one told the old panel. Kept, it would flash and
+   * drain with this panel's alarms and be this panel's trouble once broken.
+   */
+  private void dropDevicesLinkedElsewhere() {
+    List<BlockPos> moved = null;
+    for (BlockPos bp : initiatingDevices) {
+      if (!world.isBlockLoaded(bp)) {
+        continue;
+      }
+      TileEntity te = world.getTileEntity(bp);
+      BlockPos link = te instanceof TileEntityFireAlarmSensor
+          ? ((TileEntityFireAlarmSensor) te).getLinkedPanelPos(world) : null;
+      if (link != null && !link.equals(getPos())) {
+        if (moved == null) {
+          moved = new ArrayList<>();
+        }
+        moved.add(bp);
+      }
+    }
+    if (moved != null) {
+      moved.forEach(initiatingDevices::remove);
+      afterUnlink();
+    }
   }
 
   /**
@@ -1332,9 +1525,11 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     return missing;
   }
 
-  private int countMissingDevices() {
-    return getMissingAppliances().size() + getMissingInitiatingDevices().size()
-        + getMissingBoosters().size();
+  private List<BlockPos> findMissingDevices() {
+    List<BlockPos> missing = getMissingAppliances();
+    missing.addAll(getMissingInitiatingDevices());
+    missing.addAll(getMissingBoosters());
+    return missing;
   }
 
   /**
@@ -1456,8 +1651,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     List<BlockPos> appliances = getMissingAppliances();
     List<BlockPos> initiating = getMissingInitiatingDevices();
     List<BlockPos> boosters = getMissingBoosters();
-    connectedAppliances.removeAll(appliances);
-    initiatingDevices.removeAll(initiating);
+    appliances.forEach(connectedAppliances::remove);
+    initiating.forEach(initiatingDevices::remove);
     linkedBoosters.removeAll(boosters);
     int removed = appliances.size() + initiating.size() + boosters.size();
     if (removed > 0) {
@@ -1505,13 +1700,13 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
 
   private void afterUnlink() {
     if (!applianceZones.isEmpty()) {
-      applianceZones.keySet().retainAll(new HashSet<>(connectedAppliances));
+      applianceZones.keySet().retainAll(connectedAppliances);
     }
     cachedVoiceEvacPositions = null;
-    int missing = countMissingDevices();
-    acknowledgedMissing = Math.min(acknowledgedMissing, missing);
+    acknowledgedMissing.removeIf(bp -> !connectedAppliances.contains(bp)
+        && !initiatingDevices.contains(bp) && !linkedBoosters.contains(bp));
     // Unlinking the last missing device resolves the trouble; there is nothing left to ACK
-    if (missing == 0) {
+    if (findMissingDevices().isEmpty()) {
       trouble = false;
     }
     markDirty();
@@ -1521,20 +1716,57 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   }
 
   /**
-   * Raises trouble when more devices are missing than the last ACK covered. An empty panel is
+   * Raises trouble when a device is missing that the last ACK did not cover. An empty panel is
    * not in trouble here (the display still says NO APPLIANCES LINKED): a panel that has just been
    * placed should not beep until it has been set up.
    */
   private void updateTrouble() {
-    int missing = countMissingDevices();
-    if (missing > acknowledgedMissing && !trouble) {
+    List<BlockPos> missing = findMissingDevices();
+    if (missing.isEmpty() && acknowledgedMissing.isEmpty() && acknowledgedUnknown == 0) {
+      return;
+    }
+    if (acknowledgeAsFound(missing)) {
+      markDirty();
+    }
+    if (!trouble && !acknowledgedMissing.containsAll(missing)) {
       trouble = true;
       markDirty();
       syncServerToClient(world);
     }
-    if (missing < acknowledgedMissing) {
-      acknowledgedMissing = missing;
+    // Put back, a device is new trouble if it goes missing again. One that is merely not loaded
+    // stays acknowledged.
+    Set<BlockPos> stillMissing = new HashSet<>(missing);
+    if (acknowledgedMissing.removeIf(
+        bp -> !stillMissing.contains(bp) && CsmChunks.isReallyLoaded(world, bp))) {
+      markDirty();
     }
+  }
+
+  /**
+   * For a panel saved when only the number of acknowledged devices was kept: takes that many
+   * missing devices as acknowledged, as they are found. Once every linked device is loaded there
+   * are no more to find, so what is left of the number is dropped.
+   *
+   * @return whether anything changed
+   */
+  private boolean acknowledgeAsFound(List<BlockPos> missing) {
+    if (acknowledgedUnknown == 0) {
+      return false;
+    }
+    boolean changed = false;
+    for (BlockPos bp : missing) {
+      if (acknowledgedUnknown > 0 && acknowledgedMissing.add(bp)) {
+        acknowledgedUnknown--;
+        changed = true;
+      }
+    }
+    if (acknowledgedUnknown > 0 && countLoadedDevices()
+        == connectedAppliances.size() + initiatingDevices.size()
+        && linkedBoosters.stream().allMatch(world::isBlockLoaded)) {
+      acknowledgedUnknown = 0;
+      changed = true;
+    }
+    return changed;
   }
 
   /**

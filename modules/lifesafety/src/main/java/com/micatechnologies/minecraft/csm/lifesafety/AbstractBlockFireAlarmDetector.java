@@ -4,13 +4,11 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 
 /**
  * Abstract base class for fire alarm detector blocks that automatically scan a surrounding
@@ -34,19 +32,21 @@ public abstract class AbstractBlockFireAlarmDetector extends AbstractBlockFireAl
   @Override
   public void onTick(World world, BlockPos blockPos, IBlockState blockState) {
     BlockPos foundFirePos = findFire(world, blockPos);
+    TileEntity tileEntity = world.getTileEntity(blockPos);
+    TileEntityFireAlarmSensor sensor = tileEntity instanceof TileEntityFireAlarmSensor
+        ? (TileEntityFireAlarmSensor) tileEntity : null;
     if (foundFirePos == null) {
+      if (sensor != null) {
+        sensor.noteFire(false);
+        sensor.drainWhenPanelQuiet(world);
+      }
       return;
     }
 
-    MinecraftServer minecraftServer = FMLCommonHandler.instance().getMinecraftServerInstance();
-    if (minecraftServer != null) {
-      minecraftServer.sendMessage(new TextComponentString("A fire has been detected at [" +
-          foundFirePos.getX() +
-          "," +
-          foundFirePos.getY() +
-          "," +
-          foundFirePos.getZ() +
-          "]"));
+    // Once a fire, not every look at it
+    if (sensor == null || sensor.noteFire(true)) {
+      CsmLifeSafety.getLogger().debug("The detector at {} found fire at {}", blockPos,
+          foundFirePos);
     }
 
     activateLinkedPanel(world, blockPos, null);

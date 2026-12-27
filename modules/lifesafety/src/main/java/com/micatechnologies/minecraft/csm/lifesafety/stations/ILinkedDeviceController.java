@@ -33,6 +33,17 @@ public interface ILinkedDeviceController {
    */
   LinkResult link(Block block, BlockPos pos);
 
+  /**
+   * Takes a device off this controller, turning off what the controller had turned on.
+   *
+   * @param pos where it is
+   *
+   * @return whether it was linked
+   *
+   * @since 2026.12
+   */
+  boolean unlink(BlockPos pos);
+
   /** What this controller is called in the linker's replies. */
   String describe();
 }

@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.lifesafety.stations;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -38,7 +39,7 @@ public class BlockSceneTape extends AbstractBlock {
     @Override
     @Nonnull
     public String getName() {
-      return name().toLowerCase();
+      return name().toLowerCase(Locale.ROOT);
     }
   }
 

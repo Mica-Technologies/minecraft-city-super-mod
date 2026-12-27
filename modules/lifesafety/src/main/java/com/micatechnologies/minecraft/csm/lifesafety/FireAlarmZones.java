@@ -1,5 +1,9 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import java.util.Collection;
+import java.util.Map;
+import net.minecraft.util.math.BlockPos;
+
 /**
  * Fire alarm zones (#335): which notification appliances sound for which alarm.
  *
@@ -73,6 +77,32 @@ public final class FireAlarmZones {
     }
     int z = clamp(applianceZone);
     return z == GENERAL || (alarmZones & (1 << z)) != 0;
+  }
+
+  /**
+   * Whether any appliance within range of a position sounds (or flashes) while these zones are in
+   * alarm.
+   *
+   * @param appliances the linked appliances
+   * @param zones      each appliance's zone; an appliance not here is in zone 0
+   * @param alarmZones the zones in alarm, as a mask
+   * @param pos        the position
+   * @param rangeSq    the range, squared
+   *
+   * @return {@code true} if one does
+   */
+  public static boolean anySoundingWithin(Collection<BlockPos> appliances,
+      Map<BlockPos, Integer> zones, int alarmZones, BlockPos pos, double rangeSq) {
+    if ((alarmZones & ALL) == 0) {
+      return false;
+    }
+    for (BlockPos appliance : appliances) {
+      if (pos.distanceSq(appliance) <= rangeSq
+          && sounds(zones.getOrDefault(appliance, GENERAL), alarmZones)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

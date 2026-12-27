@@ -167,10 +167,15 @@ public final class LifeSafetyFabricatorRules {
    * @param block        the block to price
    * @param registryName the block's registry name
    *
-   * @return the ingredients
+   * @return the ingredients, or null for the few pieces Core prices by their name
    */
+  @Nullable
   public static List<FabricatorIngredient> priceEmergencyServices(Block block,
       String registryName) {
+    // The fire pole is a pole and the booking camera a camera, like any other.
+    if ("fire_pole".equals(registryName) || "booking_camera".equals(registryName)) {
+      return null;
+    }
     if (CsmBlockDisplayNames.hasWord(registryName, "sign")
         || CsmBlockDisplayNames.hasWord(registryName, "plaque")
         || CsmBlockDisplayNames.hasWord(registryName, "emblem")) {

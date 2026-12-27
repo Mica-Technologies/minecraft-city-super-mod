@@ -8,8 +8,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -61,7 +63,8 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
   }
 
   private BlockPos panelPos;
-  private final List<BlockPos> appliances = new ArrayList<>();
+  /** In link order; a set, so a large building links and loads without a scan per device. */
+  private final Set<BlockPos> appliances = new LinkedHashSet<>();
   private final Map<BlockPos, Integer> zones = new HashMap<>();
 
   private transient FireAlarmNacChannels channels;
@@ -81,10 +84,7 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
     appliances.clear();
     int[] apps = compound.getIntArray(appliancesKey);
     for (int i = 0; i + 2 < apps.length; i += 3) {
-      BlockPos bp = new BlockPos(apps[i], apps[i + 1], apps[i + 2]);
-      if (!appliances.contains(bp)) {
-        appliances.add(bp);
-      }
+      appliances.add(new BlockPos(apps[i], apps[i + 1], apps[i + 2]));
     }
     zones.clear();
     int[] z = compound.getIntArray(zonesKey);
@@ -105,11 +105,11 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
           panelPos.getZ()});
     }
     int[] apps = new int[appliances.size() * 3];
-    for (int i = 0; i < appliances.size(); i++) {
-      BlockPos bp = appliances.get(i);
-      apps[i * 3] = bp.getX();
-      apps[i * 3 + 1] = bp.getY();
-      apps[i * 3 + 2] = bp.getZ();
+    int n = 0;
+    for (BlockPos bp : appliances) {
+      apps[n++] = bp.getX();
+      apps[n++] = bp.getY();
+      apps[n++] = bp.getZ();
     }
     compound.setIntArray(appliancesKey, apps);
     if (!zones.isEmpty()) {
@@ -189,11 +189,7 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
   public LinkResult linkAppliance(BlockPos pos, int zone) {
     BlockPos bp = pos.toImmutable();
     int z = FireAlarmZones.clamp(zone);
-    boolean added = false;
-    if (!appliances.contains(bp)) {
-      appliances.add(bp);
-      added = true;
-    }
+    boolean added = appliances.add(bp);
     Integer before = zones.get(bp);
     boolean rezoned = (before == null ? FireAlarmZones.GENERAL : before) != z;
     if (z == FireAlarmZones.GENERAL) {
@@ -227,6 +223,38 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
    */
   public boolean isLinkedAppliance(BlockPos pos) {
     return appliances.contains(pos);
+  }
+
+  /**
+   * Whether an appliance of this booster within range of a position sounds or flashes in its
+   * panel's alarm.
+   *
+   * @param alarmZones the zones the panel has in alarm
+   * @param pos        the position
+   * @param rangeSq    the range, squared
+   *
+   * @return whether one does
+   *
+   * @since 2026.12
+   */
+  public boolean isAlarmingWithin(int alarmZones, BlockPos pos, double rangeSq) {
+    return FireAlarmZones.anySoundingWithin(appliances, zones, alarmZones, pos, rangeSq);
+  }
+
+  /**
+   * Whether one of this booster's speakers is within range of a position, to speak its panel's
+   * storm warning there.
+   *
+   * @param pos     the position
+   * @param rangeSq the range, squared
+   *
+   * @return whether one is
+   *
+   * @since 2026.12
+   */
+  public boolean hasSpeakerWithin(BlockPos pos, double rangeSq) {
+    return world != null
+        && FireAlarmApplianceSort.anySpeakerWithin(world, appliances, pos, rangeSq);
   }
 
   /**
@@ -269,7 +297,7 @@ public class TileEntityFireAlarmNacBooster extends AbstractTickableTileEntity {
     appliances.removeIf(which);
     int removed = before - appliances.size();
     if (removed > 0) {
-      zones.keySet().retainAll(new HashSet<>(appliances));
+      zones.keySet().retainAll(appliances);
       afterChange();
     }
     return removed;

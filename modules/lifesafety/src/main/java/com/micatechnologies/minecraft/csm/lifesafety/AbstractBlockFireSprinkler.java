@@ -34,6 +34,16 @@ public abstract class AbstractBlockFireSprinkler extends AbstractBlockFireAlarmD
     }
   }
 
+  /** A head that is broken drains what it flooded: nothing else remembers where that was. */
+  @Override
+  public void breakBlock(World world, BlockPos pos, IBlockState state) {
+    TileEntity tileEntity = world.getTileEntity(pos);
+    if (!world.isRemote && tileEntity instanceof TileEntityFireAlarmSensor) {
+      ((TileEntityFireAlarmSensor) tileEntity).clearDischargedWater(world);
+    }
+    super.breakBlock(world, pos, state);
+  }
+
   /**
    * Floods one block, if flooding it is harmless, and remembers having done so.
    * <p>

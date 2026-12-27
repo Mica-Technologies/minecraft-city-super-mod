@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.lifesafety;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSoundLoops;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -80,6 +81,12 @@ public class FireAlarmSoundPacketHandler implements
         message.isGlitchy());
     activeSounds.put(channel, sound);
     Minecraft.getMinecraft().getSoundHandler().playSound(sound);
+  }
+
+  /** Starts a channel again when the sound engine has dropped it. Called once, at launch. */
+  @SideOnly(Side.CLIENT)
+  static void watchLoops() {
+    CsmSoundLoops.watch(activeSounds, FireAlarmVoiceEvacSound::restarted);
   }
 
   /** Whether a voice evacuation or storm message (not a horn) is heard at a place now. */
