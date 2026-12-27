@@ -1,7 +1,10 @@
 package com.micatechnologies.minecraft.csm.parks.planters;
 
+import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 
 /**
  * A block a plant can be planted in: the plantable planters, the raised beds and the troughs.
@@ -12,7 +15,7 @@ import net.minecraft.block.state.IBlockState;
  *
  * @since 2026.10
  */
-public interface ICsmPlanter {
+public interface ICsmPlanter extends ICsmTileEntityProvider {
 
   /**
    * Where this planter's soil is in the given state.
@@ -23,4 +26,19 @@ public interface ICsmPlanter {
    */
   @Nullable
   PlanterSoil getSoil(IBlockState state);
+
+  @Override
+  default Class<? extends TileEntity> getTileEntityClass() {
+    return TileEntityPlanter.class;
+  }
+
+  @Override
+  default String getTileEntityName() {
+    return "tileentityparkplanter";
+  }
+
+  @Override
+  default TileEntity createNewTileEntity(World world, int meta) {
+    return new TileEntityPlanter();
+  }
 }

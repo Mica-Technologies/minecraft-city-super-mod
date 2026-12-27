@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -342,8 +343,8 @@ public class TileEntityAdBoard extends AbstractTileEntity {
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    width = clamp(compound.getInteger(KEY_WIDTH), 1, AdBoards.MAX_SIDE);
-    height = clamp(compound.getInteger(KEY_HEIGHT), 1, AdBoards.MAX_SIDE);
+    width = MathHelper.clamp(compound.getInteger(KEY_WIDTH), 1, AdBoards.MAX_SIDE);
+    height = MathHelper.clamp(compound.getInteger(KEY_HEIGHT), 1, AdBoards.MAX_SIDE);
     align = AdBoardAlign.fromOrdinal(compound.getByte(KEY_ALIGN));
     adId = trim(compound.getString(KEY_AD));
     rotation = AdRotation.fromOrdinal(compound.getByte(KEY_ROTATION));
@@ -374,10 +375,6 @@ public class TileEntityAdBoard extends AbstractTileEntity {
     compound.setByte(KEY_BACK, (byte) back.ordinal());
     compound.setByte(KEY_TRANSITION, (byte) transition.ordinal());
     return compound;
-  }
-
-  private static int clamp(int value, int min, int max) {
-    return Math.max(min, Math.min(max, value));
   }
 
   private static String trim(String s) {

@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.parks.tools;
 
 import com.micatechnologies.minecraft.csm.parks.trees.BlockTreeLog;
+import com.micatechnologies.minecraft.csm.parks.trees.TreeFelling;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.block.Block;
@@ -8,7 +9,6 @@ import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockLog;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
@@ -22,9 +22,6 @@ import net.minecraftforge.oredict.OreDictionary;
  * @since 2026.10
  */
 public final class AnyTrees {
-
-  /** Of the logs felled at once, how many play their break effect (the rest go quietly). */
-  private static final int EFFECTS = 24;
 
   /** Whether a block state is a log of another mod, by class or ore dictionary; by state. */
   private static final Map<IBlockState, Boolean> ORE_LOGS = new ConcurrentHashMap<>();
@@ -119,33 +116,13 @@ public final class AnyTrees {
     }
     AnyTreeFelling.Result result = AnyTreeFelling.fell(p -> kind(world, p), cut);
     boolean drops = !player.capabilities.isCreativeMode;
-    int effects = 0;
-    int felled = 0;
-    for (BlockPos p : result.logs) {
-      if (!world.isBlockModifiable(player, p)) {
-        continue;
-      }
-      felled++;
-      if (effects++ < EFFECTS) {
-        world.destroyBlock(p, drops);
-      } else {
-        IBlockState state = world.getBlockState(p);
-        if (drops) {
-          state.getBlock().dropBlockAsItem(world, p, state, 0);
-        }
-        world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
-      }
-    }
+    result.logs.removeIf(p -> !world.isBlockModifiable(player, p));
+    TreeFelling.clearLogs(world, result.logs, drops);
     for (BlockPos p : result.leaves) {
-      if (!world.isBlockModifiable(player, p)) {
-        continue;
+      if (world.isBlockModifiable(player, p)) {
+        TreeFelling.clearQuietly(world, p, drops);
       }
-      IBlockState state = world.getBlockState(p);
-      if (drops) {
-        state.getBlock().dropBlockAsItem(world, p, state, 0);
-      }
-      world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
     }
-    return felled;
+    return result.logs.size();
   }
 }

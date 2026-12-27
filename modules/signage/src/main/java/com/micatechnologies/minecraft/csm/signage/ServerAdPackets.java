@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.signage;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmText;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -33,10 +34,9 @@ public final class ServerAdPackets {
   private ServerAdPackets() {
   }
 
+  /** Writes a string the way {@link CsmPacketUtils#readBoundedString} reads it, uncut. */
   static void writeString(ByteBuf buf, String s) {
-    byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
+    CsmPacketUtils.writeBytes(buf, s.getBytes(StandardCharsets.UTF_8));
   }
 
   /** What a server offers. */
@@ -64,7 +64,8 @@ public final class ServerAdPackets {
         int w = buf.readUnsignedShort();
         int h = buf.readUnsignedShort();
         int length = buf.readInt();
-        ads.add(new ServerAds.Ad(id, ServerAds.clean(name), hash, w, h, length, null));
+        ads.add(new ServerAds.Ad(id, CsmText.clean(name, ServerAds.MAX_NAME), hash, w, h, length,
+            null));
       }
     }
 
@@ -157,8 +158,7 @@ public final class ServerAdPackets {
       buf.writeByte(index);
       buf.writeInt(offset);
       buf.writeInt(total);
-      buf.writeInt(bytes.length);
-      buf.writeBytes(bytes);
+      CsmPacketUtils.writeBytes(buf, bytes);
     }
   }
 

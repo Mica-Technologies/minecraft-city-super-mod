@@ -1,12 +1,11 @@
 package com.micatechnologies.minecraft.csm.parks.tools;
 
+import com.micatechnologies.minecraft.csm.parks.trees.TreeFelling;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.util.EnumFacing;
@@ -85,21 +84,6 @@ public final class AnyTreeFelling {
   private static final Result NOTHING = new Result(Collections.emptySet(),
       Collections.emptySet());
 
-  /** Every offset to a cell sharing a face, an edge or a corner. */
-  private static final List<BlockPos> AROUND = new ArrayList<>();
-
-  static {
-    for (int x = -1; x <= 1; x++) {
-      for (int y = -1; y <= 1; y++) {
-        for (int z = -1; z <= 1; z++) {
-          if (x != 0 || y != 0 || z != 0) {
-            AROUND.add(new BlockPos(x, y, z));
-          }
-        }
-      }
-    }
-  }
-
   private AnyTreeFelling() {
   }
 
@@ -117,7 +101,7 @@ public final class AnyTreeFelling {
     todo.add(cut);
     while (!todo.isEmpty()) {
       BlockPos at = todo.poll();
-      for (BlockPos d : AROUND) {
+      for (BlockPos d : TreeFelling.JOINS) {
         BlockPos n = at.add(d);
         if (n.getY() < cut.getY() || Math.abs(n.getX() - cut.getX()) > MAX_SPREAD
             || Math.abs(n.getZ() - cut.getZ()) > MAX_SPREAD || n.equals(cut)

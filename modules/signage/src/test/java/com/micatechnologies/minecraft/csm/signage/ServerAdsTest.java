@@ -58,8 +58,8 @@ class ServerAdsTest {
 
   @Test
   void namesLoseFormattingCodesAndControlCharacters() {
-    assertEquals("Red text", ServerAds.clean("§cRed\u0000 text"));
-    assertEquals(ServerAds.MAX_NAME, ServerAds.clean(repeat('x', 500)).length());
+    assertEquals("Red text", ServerAds.nameFor("§cRed\u0000 text.png"));
+    assertEquals(ServerAds.MAX_NAME, ServerAds.nameFor(repeat('x', 500) + ".png").length());
     assertEquals("Joe's Diner", ServerAds.nameFor("Joe's Diner.png"));
   }
 

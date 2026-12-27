@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.parks.planters;
 
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -31,27 +32,8 @@ public final class Planters {
    * The planted plant's state, from the tile entity, for the baked model. Unlisted, so a planter
    * has exactly the states it had before it could be planted.
    */
-  public static final IUnlistedProperty<IBlockState> PLANT = new IUnlistedProperty<IBlockState>() {
-    @Override
-    public String getName() {
-      return "plant";
-    }
-
-    @Override
-    public boolean isValid(IBlockState value) {
-      return true;
-    }
-
-    @Override
-    public Class<IBlockState> getType() {
-      return IBlockState.class;
-    }
-
-    @Override
-    public String valueToString(IBlockState value) {
-      return String.valueOf(value);
-    }
-  };
+  public static final IUnlistedProperty<IBlockState> PLANT =
+      new CsmUnlistedProperty<>("plant", IBlockState.class);
 
   /** The unlisted properties a planter's state container is built with. */
   public static final IUnlistedProperty<?>[] UNLISTED = {PLANT};

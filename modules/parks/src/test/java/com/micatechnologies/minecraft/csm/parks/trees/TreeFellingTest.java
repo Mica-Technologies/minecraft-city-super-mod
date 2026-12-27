@@ -178,4 +178,11 @@ class TreeFellingTest {
     world.remove(cut);
     assertTrue(TreeFelling.unsupportedLogs(cells(world), cut).isEmpty());
   }
+
+  @Test
+  void aLogJoinsEveryCellAroundIt() {
+    assertEquals(26, TreeFelling.JOINS.size());
+    assertEquals(26, new HashSet<>(TreeFelling.JOINS).size());
+    assertFalse(TreeFelling.JOINS.contains(BlockPos.ORIGIN));
+  }
 }

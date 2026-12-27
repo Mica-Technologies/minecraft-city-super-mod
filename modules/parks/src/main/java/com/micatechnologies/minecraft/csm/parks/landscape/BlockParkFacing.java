@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.parks.landscape;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEW;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmPoleFitted;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
+import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.parks.trees.BlockTreeLog;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -33,9 +34,6 @@ import net.minecraft.world.World;
 public class BlockParkFacing extends AbstractBlockRotatableNSEW
     implements ICsmTrafficPoleBystander {
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final AxisAlignedBB box;
   private final boolean collides;
 
@@ -48,11 +46,9 @@ public class BlockParkFacing extends AbstractBlockRotatableNSEW
    */
   public BlockParkFacing(String registryName, int[] box, boolean collides) {
     // The literal call is what gen_wiki_reference.py reads a facing prop's stats from.
-    super(stash(registryName, Material.WOOD), SoundType.WOOD, "axe", 0, 1.0F, 2.0F, 0.0F, 0);
-    this.registryName = registryName;
+    super(registryName, Material.WOOD, SoundType.WOOD, "axe", 0, 1.0F, 2.0F, 0.0F, 0);
     this.box = toBox(box);
     this.collides = collides;
-    PENDING.remove();
   }
 
   /**
@@ -73,27 +69,13 @@ public class BlockParkFacing extends AbstractBlockRotatableNSEW
   protected BlockParkFacing(Material material, SoundType sound, @Nullable String tool,
       int harvestLevel, float hardness, float resistance, String registryName, int[] box,
       boolean collides) {
-    super(stash(registryName, material), sound, tool, harvestLevel, hardness, resistance, 0.0F,
-        0);
-    this.registryName = registryName;
+    super(registryName, material, sound, tool, harvestLevel, hardness, resistance, 0.0F, 0);
     this.box = toBox(box);
     this.collides = collides;
-    PENDING.remove();
   }
 
   private static AxisAlignedBB toBox(int[] box) {
-    return new AxisAlignedBB(box[0] / 16.0, box[1] / 16.0, box[2] / 16.0, box[3] / 16.0,
-        box[4] / 16.0, box[5] / 16.0);
-  }
-
-  private static Material stash(String registryName, Material material) {
-    PENDING.set(registryName);
-    return material;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
+    return RotationUtils.box16(box[0], box[1], box[2], box[3], box[4], box[5]);
   }
 
   @Override

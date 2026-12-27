@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.parks.trees;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -81,19 +82,21 @@ public final class TreeFelling {
    * Wider than the drawing in one way only: a diagonal counts here even where a log between them
    * means the kit draws the join through that log instead, which joins the same logs.
    */
-  private static final List<BlockPos> JOINS = new ArrayList<>();
+  public static final List<BlockPos> JOINS;
 
   static {
+    List<BlockPos> joins = new ArrayList<>();
     for (int x = -1; x <= 1; x++) {
       for (int y = -1; y <= 1; y++) {
         for (int z = -1; z <= 1; z++) {
           int moved = (x != 0 ? 1 : 0) + (y != 0 ? 1 : 0) + (z != 0 ? 1 : 0);
           if (moved > 0) {
-            JOINS.add(new BlockPos(x, y, z));
+            joins.add(new BlockPos(x, y, z));
           }
         }
       }
     }
+    JOINS = Collections.unmodifiableList(joins);
   }
 
   /**
@@ -305,18 +308,7 @@ public final class TreeFelling {
     Set<BlockPos> logs = new HashSet<>(unsupportedLogs(cells, cut));
     logs.removeIf(p -> !world.isBlockModifiable(player, p));
     boolean drops = !player.capabilities.isCreativeMode;
-    int effects = 0;
-    for (BlockPos p : logs) {
-      if (effects++ < EFFECTS) {
-        world.destroyBlock(p, drops);
-      } else {
-        IBlockState state = world.getBlockState(p);
-        if (drops) {
-          state.getBlock().dropBlockAsItem(world, p, state, 0);
-        }
-        world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
-      }
-    }
+    clearLogs(world, logs, drops);
     Set<BlockPos> gone = new HashSet<>(logs);
     gone.add(cut);
     Cells now = pos -> world.isBlockLoaded(pos) ? kind(world, pos) : Kind.LOG;
@@ -326,5 +318,33 @@ public final class TreeFelling {
       }
     }
     return logs;
+  }
+
+  /**
+   * Takes felled logs away, the first {@link #EFFECTS} of them with their break effect. Server
+   * side only.
+   *
+   * @param world the world
+   * @param logs  the logs, all of which may be changed
+   * @param drops whether they drop as items
+   */
+  public static void clearLogs(World world, Set<BlockPos> logs, boolean drops) {
+    int effects = 0;
+    for (BlockPos p : logs) {
+      if (effects++ < EFFECTS) {
+        world.destroyBlock(p, drops);
+      } else {
+        clearQuietly(world, p, drops);
+      }
+    }
+  }
+
+  /** Takes a block away with no break effect, dropping what it drops if {@code drops}. */
+  public static void clearQuietly(World world, BlockPos pos, boolean drops) {
+    if (drops) {
+      IBlockState state = world.getBlockState(pos);
+      state.getBlock().dropBlockAsItem(world, pos, state, 0);
+    }
+    world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
   }
 }

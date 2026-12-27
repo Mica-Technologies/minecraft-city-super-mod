@@ -2,7 +2,6 @@ package com.micatechnologies.minecraft.csm.signage;
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmPacketUtils;
 import io.netty.buffer.ByteBuf;
-import java.nio.charset.StandardCharsets;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
@@ -68,19 +67,13 @@ public class AdBoardConfigPacket implements IMessage {
     buf.writeByte(width);
     buf.writeByte(height);
     buf.writeByte(align);
-    writeString(buf, adId);
+    ServerAdPackets.writeString(buf, adId);
     buf.writeByte(rotation);
-    writeString(buf, category);
+    ServerAdPackets.writeString(buf, category);
     buf.writeShort(interval);
     buf.writeByte(fit);
     buf.writeByte(light);
     buf.writeByte(back);
     buf.writeByte(transition);
-  }
-
-  private static void writeString(ByteBuf buf, String s) {
-    byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
-    buf.writeInt(bytes.length);
-    buf.writeBytes(bytes);
   }
 }

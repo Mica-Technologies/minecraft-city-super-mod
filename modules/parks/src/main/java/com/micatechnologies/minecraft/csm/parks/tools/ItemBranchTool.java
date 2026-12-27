@@ -1,6 +1,5 @@
 package com.micatechnologies.minecraft.csm.parks.tools;
 
-import com.micatechnologies.minecraft.csm.codeutils.AbstractItem;
 import com.micatechnologies.minecraft.csm.parks.trees.BlockTreeLog;
 import com.micatechnologies.minecraft.csm.parks.trees.TreeLogWidth;
 import java.util.List;
@@ -10,7 +9,6 @@ import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -29,15 +27,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  *
  * @since 2026.10
  */
-public abstract class ItemBranchTool extends AbstractItem {
+public abstract class ItemBranchTool extends ItemTreeTool {
 
   /** How fast a branch tool cuts what it may cut. */
   private static final float SPEED = 15.0F;
 
   protected ItemBranchTool(int durability) {
-    super(durability, 1);
-    setNoRepair();
-    setFull3D();
+    super(durability);
   }
 
   /** The translation key of the tool's own usage line in its tooltip. */
@@ -100,28 +96,6 @@ public abstract class ItemBranchTool extends AbstractItem {
       stack.damageItem(1, entity);
     }
     return true;
-  }
-
-  // --- no enchanting ---
-
-  @Override
-  public boolean isEnchantable(@Nonnull ItemStack stack) {
-    return false;
-  }
-
-  @Override
-  public int getItemEnchantability() {
-    return 0;
-  }
-
-  @Override
-  public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
-    return false;
-  }
-
-  @Override
-  public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-    return false;
   }
 
   // --- tooltip ---

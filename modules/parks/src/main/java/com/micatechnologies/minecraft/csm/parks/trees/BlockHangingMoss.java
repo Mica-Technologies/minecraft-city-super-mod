@@ -36,25 +36,9 @@ public class BlockHangingMoss extends AbstractBlock implements ICsmTrafficPoleBy
 
   private static final AxisAlignedBB BOX = new AxisAlignedBB(0.15, 0.0, 0.15, 0.85, 1.0, 0.85);
 
-  private static final ThreadLocal<String> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
-
   public BlockHangingMoss(String registryName) {
-    super(stash(registryName), SoundType.PLANT, null, 0, 0.1F, 0.1F, 0.0F, 0);
-    this.registryName = registryName;
-    PENDING.remove();
+    super(registryName, Material.PLANTS, SoundType.PLANT, null, 0, 0.1F, 0.1F, 0.0F, 0);
     setDefaultState(blockState.getBaseState().withProperty(TIP, true));
-  }
-
-  private static Material stash(String registryName) {
-    PENDING.set(registryName);
-    return Material.PLANTS;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    return registryName != null ? registryName : PENDING.get();
   }
 
   @Override

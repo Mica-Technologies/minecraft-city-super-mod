@@ -91,21 +91,12 @@ public class TileEntityZiplineCableRenderer
       draw(line, beads);
       return;
     }
-    int list = cache.get(origin, key);
-    if (list == CsmDisplayListCache.NO_LIST) {
+    if (!cache.call(origin, key)) {
       // A new landing replaces the old line outright.
       cache.invalidate(origin);
-      list = cache.allocate(origin, key);
-      if (list != CsmDisplayListCache.NO_LIST) {
-        GL11.glNewList(list, GL11.GL_COMPILE);
-        draw(line, beads);
-        GL11.glEndList();
-      }
-    }
-    if (list == CsmDisplayListCache.NO_LIST) {
+      int list = cache.begin(origin, key);
       draw(line, beads);
-    } else {
-      GL11.glCallList(list);
+      cache.end(list);
     }
   }
 

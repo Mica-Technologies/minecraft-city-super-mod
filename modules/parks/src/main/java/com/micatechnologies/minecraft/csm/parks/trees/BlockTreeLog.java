@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.parks.trees;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmExtendedBlockState;
+import com.micatechnologies.minecraft.csm.codeutils.CsmUnlistedProperty;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTrafficPoleBystander;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -21,7 +22,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.common.property.ExtendedBlockState;
 import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 
@@ -40,9 +40,7 @@ import net.minecraftforge.common.property.IUnlistedProperty;
  * <p>Broken by a player, it fells whatever of the tree it alone held up, and the leaves that
  * leaves stranded ({@link TreeFelling}); broken while sneaking, only this block goes.</p>
  *
- * <p>One class for every wood and width; the constructor arguments ride past {@code super()} the
- * way {@code BlockTrafficPolePedestal}'s do, because the registry name is read from the
- * superclass constructor.</p>
+ * <p>One class for every wood and width.</p>
  *
  * @since 2026.9
  */
@@ -53,31 +51,9 @@ public class BlockTreeLog extends AbstractBlock implements ICsmTrafficPoleBystan
       EnumFacing.Axis.class);
 
   /** The connection mask ({@link TreeLogConnections}), for the client model. */
-  public static final IUnlistedProperty<Long> CONNECTIONS = new IUnlistedProperty<Long>() {
-    @Override
-    public String getName() {
-      return "connections";
-    }
+  public static final IUnlistedProperty<Long> CONNECTIONS =
+      new CsmUnlistedProperty<>("connections", Long.class, Long::toHexString);
 
-    @Override
-    public boolean isValid(Long value) {
-      return value != null;
-    }
-
-    @Override
-    public Class<Long> getType() {
-      return Long.class;
-    }
-
-    @Override
-    public String valueToString(Long value) {
-      return Long.toHexString(value);
-    }
-  };
-
-  private static final ThreadLocal<Object[]> PENDING = new ThreadLocal<>();
-
-  private final String registryName;
   private final TreeWood wood;
   private final TreeLogWidth width;
 
@@ -90,22 +66,19 @@ public class BlockTreeLog extends AbstractBlock implements ICsmTrafficPoleBystan
    * @param width        the width
    */
   public BlockTreeLog(String registryName, TreeWood wood, TreeLogWidth width) {
-    super(stash(registryName, wood, width), SoundType.WOOD, "axe", 0, 2.0F, 5.0F, 0.0F,
-        width == TreeLogWidth.FULL ? 255 : 0);
+    super(checkedName(registryName, wood, width), Material.WOOD, SoundType.WOOD, "axe", 0, 2.0F,
+        5.0F, 0.0F, width == TreeLogWidth.FULL ? 255 : 0);
     this.wood = wood;
     this.width = width;
-    this.registryName = registryName;
-    PENDING.remove();
     setDefaultState(blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Y));
   }
 
-  private static Material stash(String registryName, TreeWood wood, TreeLogWidth width) {
+  private static String checkedName(String registryName, TreeWood wood, TreeLogWidth width) {
     if (!registryName.equals(name(wood, width))) {
       throw new IllegalArgumentException(
           registryName + " is not the registry name of " + wood + " " + width);
     }
-    PENDING.set(new Object[]{registryName});
-    return Material.WOOD;
+    return registryName;
   }
 
   /** The registry name of a wood's log of a width: {@code tree_log_<wood>_<width>}. */
@@ -119,14 +92,6 @@ public class BlockTreeLog extends AbstractBlock implements ICsmTrafficPoleBystan
 
   public TreeLogWidth getWidth() {
     return width;
-  }
-
-  @Override
-  public String getBlockRegistryName() {
-    if (registryName != null) {
-      return registryName;
-    }
-    return (String) PENDING.get()[0];
   }
 
   // --- state ---
