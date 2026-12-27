@@ -121,6 +121,11 @@ public class TileEntitySignalBackplateRenderer
     @Nullable
     final SignalHeadPitch.Pose pitch;
     final float headYOffset;
+    /** Where an add-on plate takes over from this one; see {@link BackplateAddOnTrim}. */
+    final float cut;
+    /** The model drawn, without what an add-on plate covers. Built when it is first needed. */
+    @Nullable
+    private IBakedModel model;
 
     HeadScan(IBlockAccess world, BlockPos pos, IBlockState state, int stamp, long tick) {
       this.state = state;
@@ -153,6 +158,20 @@ public class TileEntitySignalBackplateRenderer
       headFacing = theHeadFaces;
       pitch = pose;
       headYOffset = yOffset;
+      cut = BackplateAddOnTrim.findCut(world, pos, facing, isHorizontal(), tilt, spanOffset, pose);
+    }
+
+    private boolean isHorizontal() {
+      return renderState.getValue(AbstractBlockSignalBackplate.MODEL_VARIANT).isHorizontal();
+    }
+
+    IBakedModel model() {
+      if (model == null) {
+        model = BackplateAddOnTrim.trim(
+            Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(renderState),
+            renderState, facing, isHorizontal(), cut);
+      }
+      return model;
     }
   }
 
@@ -196,9 +215,7 @@ public class TileEntitySignalBackplateRenderer
     // The plate is drawn from the untilted model and turned here. The tilted variants stay in
     // getActualState -- they are how the tilt reaches this renderer -- but they no longer choose
     // geometry, so a tilt is now an exact transform rather than a model authored to approximate one.
-    final EnumFacing facing = scan.facing;
     final IBlockState renderState = scan.renderState;
-    final TrafficSignalBodyTilt tilt = scan.tilt;
 
     // The light is baked into the compiled vertices, so a change in it has to compile a new list.
     // Day and night do not need this -- those move the lightmap texture under a fixed coordinate --
@@ -211,6 +228,7 @@ public class TileEntitySignalBackplateRenderer
     key = key * 31L + Math.round(spanOffset.x * 64.0);
     key = key * 31L + Math.round(spanOffset.z * 64.0);
     key = key * 31L + combinedLight;
+    key = key * 31L + Float.floatToIntBits(scan.cut);
 
     GlStateManager.pushMatrix();
     GlStateManager.disableLighting();
@@ -229,11 +247,11 @@ public class TileEntitySignalBackplateRenderer
     bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
     if (!DISPLAY_LISTS.call(pos, key)) {
       int displayList = DISPLAY_LISTS.begin(pos, key);
-      emit(te, pos, renderState, rise);
+      emit(te, pos, scan, rise);
       DISPLAY_LISTS.end(displayList);
     }
 
-    emitRetroreflection(te, pos, renderState, rise, partialTicks, facing, tilt);
+    emitRetroreflection(te, pos, scan, rise, partialTicks);
 
     GlStateManager.enableLighting();
     GlStateManager.popMatrix();
@@ -266,9 +284,8 @@ public class TileEntitySignalBackplateRenderer
    * {@code glColor} rather than on the vertices.
    */
   private void emitRetroreflection(TileEntitySignalBackplate te, BlockPos pos,
-      IBlockState renderState, float rise, float partialTicks, EnumFacing facing,
-      TrafficSignalBodyTilt tilt) {
-    final float strength = glowStrength(te, pos, facing, tilt, partialTicks);
+      HeadScan scan, float rise, float partialTicks) {
+    final float strength = glowStrength(te, pos, scan.facing, scan.tilt, partialTicks);
     if (strength < GLOW_CUTOFF) {
       return;
     }
@@ -298,8 +315,7 @@ public class TileEntitySignalBackplateRenderer
 
     GlStateManager.pushMatrix();
     GlStateManager.translate(0.0, rise / MODEL_UNITS_PER_BLOCK, 0.0);
-    emitGlow(Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(renderState),
-        renderState, facing, strength);
+    emitGlow(scan.model(), scan.renderState, scan.facing, strength);
     GlStateManager.popMatrix();
 
     GlStateManager.doPolygonOffset(0.0f, 0.0f);
@@ -518,9 +534,9 @@ public class TileEntitySignalBackplateRenderer
    * <p>Emitted relative to the block's own corner, so the list stays valid wherever the camera is
    * and only the translate above has to change per frame.
    */
-  private void emit(TileEntitySignalBackplate te, BlockPos pos, IBlockState actual, float rise) {
+  private void emit(TileEntitySignalBackplate te, BlockPos pos, HeadScan scan, float rise) {
     final BlockRendererDispatcher dispatcher = Minecraft.getMinecraft().getBlockRendererDispatcher();
-    final IBakedModel model = dispatcher.getModelForState(actual);
+    final IBakedModel model = scan.model();
 
     final Tessellator tessellator = Tessellator.getInstance();
     final BufferBuilder buffer = tessellator.getBuffer();
@@ -547,7 +563,7 @@ public class TileEntitySignalBackplateRenderer
     // keeps its depth. (An isolated plate with no neighbours looked fine either way -- which is why
     // it is a useless control, and why this was checked on a mounted one.)
     dispatcher.getBlockModelRenderer()
-        .renderModelFlat(te.getWorld(), model, actual, pos, buffer, false,
+        .renderModelFlat(te.getWorld(), model, scan.renderState, pos, buffer, false,
             MathHelper.getPositionRandom(pos));
     buffer.setTranslation(0.0, 0.0, 0.0);
     tessellator.draw();

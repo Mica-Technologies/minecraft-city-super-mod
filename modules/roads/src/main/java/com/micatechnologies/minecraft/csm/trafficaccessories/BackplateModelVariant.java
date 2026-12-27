@@ -61,7 +61,12 @@ public enum BackplateModelVariant implements IStringSerializable {
    * @return {@link #H_NONE} for a horizontal variant, {@link #V_NONE} otherwise.
    */
   public BackplateModelVariant untilted() {
-    return name.startsWith("h_") ? H_NONE : V_NONE;
+    return isHorizontal() ? H_NONE : V_NONE;
+  }
+
+  /** Whether this is the plate of a head lying on its side. */
+  public boolean isHorizontal() {
+    return name.startsWith("h_");
   }
 
   /**
