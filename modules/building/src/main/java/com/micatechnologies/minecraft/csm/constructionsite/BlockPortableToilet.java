@@ -71,6 +71,8 @@ public class BlockPortableToilet extends BlockSiteFacingProp {
    */
   public BlockPortableToilet() {
     super("portable_toilet", Material.WOOD, SoundType.WOOD, "axe", LOWER_BOX);
+    // A boolean property's own default is true, which made a placed toilet its own upper half
+    setDefaultState(getDefaultState().withProperty(UPPER, false));
   }
 
   @Override
@@ -102,11 +104,6 @@ public class BlockPortableToilet extends BlockSiteFacingProp {
     return state.getValue(UPPER) ? UPPER_BOX : LOWER_BOX;
   }
 
-  /**
-   * Needs room for its upper half.
-   *
-   * @since 1.0
-   */
   /** Never pushed: a piston would take one half and lose the other. */
   @Override
   @Nonnull
@@ -115,6 +112,11 @@ public class BlockPortableToilet extends BlockSiteFacingProp {
     return EnumPushReaction.BLOCK;
   }
 
+  /**
+   * Needs room for its upper half.
+   *
+   * @since 1.0
+   */
   @Override
   public boolean canPlaceBlockAt(World worldIn, @Nonnull BlockPos pos) {
     return super.canPlaceBlockAt(worldIn, pos)
