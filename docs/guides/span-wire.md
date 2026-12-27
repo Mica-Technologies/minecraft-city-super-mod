@@ -40,7 +40,9 @@ Span strung: 4 hangers, 0.85 block sag at midspan.
 ```
 
 **Read the hanger count.** That is how many mounts the span adopted. If it is lower than the number
-of mounts you placed, one of them is not under the wire — check its height.
+of mounts you placed, one of them is not under the wire — check its height. A mount that already
+hangs from another span stays on that one; the message names it. Give each cable its own mount where
+two of them cross.
 
 !!! tip "Adding a mount later means re-stringing"
 

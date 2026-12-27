@@ -26,7 +26,13 @@ from it and to its left, right or both (`AdBoardAlign`), and it holds the board'
 Done sends `AdBoardConfigPacket`; the server finds the controller from the block clicked, clamps
 everything, and `AdBoards.resize` builds or trims the board, naming whatever is in the way.
 Breaking any block of a board takes the whole board down (`AdBoards.onBlockGone`, from
-`breakBlock`, so explosions and `/fill` do it too).
+`breakBlock`, so explosions and `/fill` do it too). Parts in a chunk that is not loaded stay
+behind; when one of them is next broken, or clicked by a player who may build there, and its
+connected blocks are all loaded and hold no controller, they all go (`AdBoards.clearOrphans`).
+
+A resize is refused if the player may not build on any block it adds: spawn protection is asked
+directly, and claim mods through one multi-block place event (`CsmBlockPlacing`), raised before
+anything else about the board changes.
 
 **No tile entity on the parts.** A part finds its board through its neighbours: its metadata is
 facing (2 bits) and a 2-bit **tag** that every block of one board shares and that no touching
@@ -37,7 +43,8 @@ any block to the controller. All four tags taken is refused with a message.
 
 **Survival.** A board built to size costs one of its own item per block, taken as it grows,
 given back as it shrinks, dropped in full when a survival player breaks it; nothing is dropped
-otherwise. A kiosk (`AdBoardKind.isFixedSize`) is one item, bought whole at the Fabricator (sheet
+otherwise. Both count the blocks that are really there, not the size the tile entity says, and an
+item copied from a board (ctrl + middle click) keeps its ads but always places one block. A kiosk (`AdBoardKind.isFixedSize`) is one item, bought whole at the Fabricator (sheet
 metal x2, LED module, sign blank) and given back whole.
 
 ## Drawing: one quad per board
@@ -62,6 +69,8 @@ arbitrary image would need its position in the board as block state.
   allocates a plain texture with its top mip level and greatest LOD at 0, so both are raised
   first, or the mipmaps are never sampled -- which made the LED grid alias into bands and ad text
   crawl at a distance. A resource reload re-uploads every texture, so the prepared set is reset.
+  Past 192 MB of them, textures no board has drawn for 15 s are freed, longest unused first
+  (`IdleBudget`): a screen shuffling every ad would otherwise end up holding all of them.
 - **Render range is the long range plus the board's own size.** The game measures a tile
   entity's distance to its position alone, the board's bottom corner; without the size a 40-block
   billboard's face vanished while most of it was in range. `isGlobalRenderer` is true for the same
@@ -134,7 +143,16 @@ A server offers the PNGs in `config/csm/ads/` (`ServerAds`), switched by `allowS
 `config/csm_signage.cfg`; a client can refuse them with `acceptServerAds`. On joining, a client is
 sent the catalogue (`ServerAdPackets.Catalogue`: id, name, SHA-256, size); it asks for an ad only
 when a board on its screen shows it (`ServerAdImages.shown`), one download at a time, in 30 KB
-chunks, and caches it as `csm_ad_cache/<sha256>.png`. Until then the board shows the house ad.
+chunks, and caches it as `csm_ad_cache/<sha256>.png`. Until then the board shows the house ad; a
+rotating board asks two seconds before an ad is due. The cache is kept under 256 MB, the ads used
+longest ago going first (`AdImageCache`).
+
+A worker thread reads, checks and decodes; only the upload is on the client thread, and no copy of
+the pixels is kept. `AdDownloadQueue` (pure Java) holds the timing: requests at least 300 ms apart,
+a refusal asked again a second later and given up on after three, and a download asked for again
+only when **no piece** has come for 30 s, so a slow line is not started over. The server sends at
+most four chunks a tick to a player, and only while the connection takes them (`ServerAdSync`), so
+a large ad does not hold up the keep-alive behind it.
 
 Nothing on either side is trusted:
 
@@ -173,7 +191,8 @@ cells and has no collision, so a row hangs over a concourse and people walk unde
 - **Custom designs** (`FlagDesign`, pure Java): `ground;shape:colour;shape:colour`, up to 8
   shapes, colours by dye name or `#RRGGBB`, e.g. `blue;stripe_top:white;circle:#FFCC00`. Each
   shape is a test of a point on the cloth, so a design is rasterised by asking each pixel; the
-  client makes a 48 x 80 texture per design in sight (`FlagTextures`, at most 64 kept).
+  client makes a 48 x 80 texture per design in sight (`FlagTextures`; past 64, those out of sight
+  for a second go).
 - **Drawing** (`TileEntityHangingFlagRenderer`): one texture bind and 30 quads straight from the
   tessellator, both sides (the back is the front mirrored). The cloth sways slowly, more at the
   foot, each flag out of step by its position. On the Low performance preset, and past 48
@@ -188,7 +207,8 @@ cells and has no collision, so a row hangs over a concourse and people walk unde
   `spacing` blocks apart (2 to 10) to the user's right, facing the user, each showing the next
   preset in catalogue order, and remembers where the next row starts. Sneak-use in the air steps
   the count, on a block the spacing; used on a flag, the next row starts from that flag. A small
-  flag in the other hand hangs small flags. A cell that is not free is skipped with its preset.
+  flag in the other hand hangs small flags. A cell that is not free is skipped with its preset;
+  a row that runs out of flags is carried on by the next from the flag it stopped at.
 - **Adding a preset**: a code in `EXTRA` (a flag flag-icons has) or an entry in `LIVERIES` (a
   drawn one) in `gen_hanging_flags.py`, then re-run. New ones go after the existing cells of
   their group; the sheet has room for 239.

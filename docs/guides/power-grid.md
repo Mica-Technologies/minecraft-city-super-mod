@@ -42,7 +42,7 @@ it:
 
 | Block | What it does |
 |---|---|
-| **IE/IF Producer** | An endless power source. While it has a **redstone** signal, it pushes up to 10,000 FE into every FE block touching one of its faces. **Sneak + right-click** to change how often: every 1, 10, 20 ... up to 200 ticks, then back to 1. Chat says the new rate |
+| **IE/IF Producer** | An endless power source. While it has a **redstone** signal, it pushes up to 10,000 FE into every FE block touching one of its faces. **Sneak + right-click** to change how often: every 1, 10, 20 ... up to 200 ticks, then back to 1. Chat says the new rate. A machine that pulls gets the same, and nothing without the signal |
 | **IE/IF to Redstone Converter** | Takes FE from whatever touches it, uses 6 FE every 2 seconds, and gives off a full **redstone** signal while it has the power to. When the power stops, so does the signal |
 
 **Wiring them.** Energy moves only between blocks that **touch**: the poles, arms and insulators are

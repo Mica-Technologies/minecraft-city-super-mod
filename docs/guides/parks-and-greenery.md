@@ -49,7 +49,8 @@ without felling it.
 ## The Tree Planting Tool
 
 Right-click the ground to plant a whole tree of the selected species. **Sneak and right-click** to
-change species.
+change species. In survival the tool wears out: each log it places uses one of its 512 uses, and it
+needs a second between trees. In creative it never wears.
 
 In the open, the tree **leans and reaches the way you are looking**. Stand on the sidewalk, face
 the road and plant, and the tree arches out over the road. Leaning trees keep their canopy above
@@ -126,6 +127,8 @@ and off the sidewalk without filling those spaces with barrier blocks first:
 The last line of the reply is `CSMTREE` and a JSON report for scripts: what was planted, trimmed
 or had no room, and for each tree a `spot` that plants that same tree again. At most 256 trees a
 call. Chunks a tree reaches into are loaded for the call; chunks never generated are not.
+In chat, or from a command block, a report too long for one message goes to the server log instead,
+and the reply says so; the server console always gets it whole.
 
 ## Around street trees
 
@@ -230,7 +233,9 @@ A line may rise or run level: the trolley pulls itself along.
 **Right-click the launch anchor with an empty hand.** You hang from a trolley and run down the
 line, faster on a steep line (up to about 14 blocks a second), and brake to a walk before the
 landing, where you are set down on the floor facing on. You can't let go until you are over the
-landing. If someone is ahead of you, wait until they are clear.
+landing. If someone is ahead of you, wait until they are clear. The anchor also refuses if
+something has been built across the line, or the floor under the landing has gone, since it was
+strung; if the landing anchor itself has gone, the line comes down.
 
 Right-clicking a landing anchor tells you where its line comes from.
 

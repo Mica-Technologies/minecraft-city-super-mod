@@ -1011,7 +1011,11 @@ with blocks over its wheels stays stuck, and its collision holds it in every dir
   - in no block but with blocks directly above (the air pocket under a road it fell through, or
     a hole): it climbs up through them to the first clear height on top. This also takes a
     vehicle in a parking garage up to the deck above, which is what the key is for;
-  - nothing above: it says the vehicle isn't stuck.
+  - nothing within 6 blocks above (`MAX_HEADROOM`): it says the vehicle isn't stuck, so a press
+    under a bridge, in a tunnel or in a tall hall does not put the vehicle on its roof.
+
+  The key is answered at most once a second for each vehicle: a press reads every block the
+  vehicle's boxes cover at up to 512 heights.
 - **The move.** It is IV's own server movement: the position moves, the server's sync total
   (`serverDeltaM`) takes the move, and every client gets the `PacketVehicleServerMovement` IV sends
   each tick, so clients slide the vehicle up with their usual correction. A load mounted on a

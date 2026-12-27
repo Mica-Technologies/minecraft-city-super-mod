@@ -223,7 +223,8 @@ Two moves, and nothing else:
 **The rate limit is what stops a frequent route holding a corridor open permanently**, and it is
 counted in whole cycles because that is the only unit a coordinated corridor understands. A grant
 lasts as long as the call does and spends a budget that does not refill until the call drops, so a
-bus parked in a detection zone cannot sit on a green.
+bus parked in a detection zone cannot sit on a green. Only green time past the phase's normal
+maximum is spent.
 
 Railroad and emergency preemption still win: a preempt drives the signal outright, and priority
 only ever adjusts a ceiling inside normal service.

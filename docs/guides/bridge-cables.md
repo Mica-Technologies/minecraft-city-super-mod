@@ -1,7 +1,7 @@
 # Bridge Cables
 
-Stay cables, suspension main cables, hangers and rope, strung between anchor blocks at any length
-and angle. They come with **CSM: Roads & Traffic** and sit in the **Traffic Accessories** tab,
+Stay cables, suspension main cables, hangers and rope, strung between anchor blocks at any
+angle, up to 512 blocks apart. They come with **CSM: Roads & Traffic** and sit in the **Traffic Accessories** tab,
 right after the span wire tool. Use them for a cable-stayed bridge, a suspension bridge or the
 hangers of a tied arch.
 
@@ -28,7 +28,8 @@ Hold the **Bridge Cable Tool**:
 1. **Right-click the anchor** that should own the cable. Chat confirms the start and the kind of
    cable you are about to string.
 2. **Right-click the anchor or block** the cable runs to. Chat says what was strung and how long it
-   is.
+   is. If the first anchor is more than 512 blocks away, or its area is no longer loaded, the tool
+   says so and you start again.
 
 The tool strings one of five presets. **Sneak + right-click** anything that is not an anchor, or
 sneak + use the tool in the air, to step to the next one:

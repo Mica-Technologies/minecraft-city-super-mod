@@ -221,8 +221,7 @@ of the run, however many blocks it covers.
   right-click to place a block against it instead.
 - **Redstone closes it, and taking the signal away opens it**, like a motorised shade. It acts only
   when the signal changes, so a blind you closed by hand is not opened by something nearby.
-- A blind closed by a signal that goes away while the world is closed stays closed after you load
-  it again, until you click it.
+- A joined blind with more than one signal opens when the last of them goes away.
 
 ### Flooring
 

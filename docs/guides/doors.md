@@ -43,7 +43,7 @@ on a Custom Door, whose movement is set in the Door Workshop.
 **Right-click** either half to open or shut it, and its pair with it.
 
 **Redstone** to either half holds the door (and its pair) open while it is powered, and shuts it
-when the signal stops. Use a pressure plate for a door that opens as you walk up, or a lever for a
+when the last signal stops. Use a pressure plate for a door that opens as you walk up, or a lever for a
 door that stays open.
 
 ## The Door Closer
@@ -85,8 +85,12 @@ usual, so nobody is locked in.
 
 - **Only the player who put up the keypad** can set its code or link it to a different door. Anyone
   can type the code.
+- **A door can have more than one keypad**, for example one on each side. It stays locked until the
+  last one is gone.
+- **A door locked by another player's keypad** does not accept your keypads, buttons or control
+  stations. Its owner and server operators can still link more to it.
 - **Five wrong codes** in a row lock that player out of that keypad for thirty seconds.
-- **Breaking the keypad unlocks the door.**
+- **Breaking the last keypad unlocks the door.**
 
 !!! note "A lock stops hands, not wiring"
 
@@ -141,7 +145,7 @@ door taller than that still works.
 
 **Right-click** any block of the door, or give any block of it a **redstone** signal, and the whole
 door moves. Only the moment a signal turns on counts. A button opens the door rather than opening
-it and shutting it again, and a lever works it on every flip.
+it and shutting it again, and a lever works it each time you turn it on.
 
 Like a one-button opener, a click starts a door that is at rest, stops a door that is moving, and
 reverses a door that is stopped part-way.

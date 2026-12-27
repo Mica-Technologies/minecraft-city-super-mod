@@ -55,7 +55,8 @@ groups pushing different aspects at the same signal would just fight.
 ### Setting one up
 
 **1. Place the controller** somewhere near the lanes. Right-click it and press **Add Group** once
-per lane group you want.
+per lane group you want, up to 16. When they don't all fit on the screen, scroll with the mouse
+wheel or the **Up** and **Down** buttons.
 
 **2. Set each group's aspects** — one cell per slot. `Off` leaves those signals dark in that slot.
 

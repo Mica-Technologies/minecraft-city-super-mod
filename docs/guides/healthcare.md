@@ -126,7 +126,8 @@ more panels side by side. A device can also link straight to a panel, as a room 
    picked, a dome light picks itself), then **sneak + right-click each device** in that room.
 
 The action bar confirms each pick and link. Your pick lasts until you pick another block or log
-out. A device that was calling before you linked it keeps its call, and its room lights up as soon
+out. Sneak + right-click something already linked to your pick to **unlink** it; breaking a block
+unlinks it too, which frees its room on the panel. A device that was calling before you linked it keeps its call, and its room lights up as soon
 as the link is made.
 
 ### The station monitors

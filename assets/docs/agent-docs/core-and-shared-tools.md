@@ -123,8 +123,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   `--unordered-sounds` and `--unordered-hidden` waive the four differences the split legitimately
   causes
 - `check_reobf_refs.py` -- disassembles release jars and fails if they name a Minecraft member by its dev
-  (MCP) name where the previous release did not: the reobfuscation gap a dev client and a green build
-  both miss, and that crashed the first real launcher test of the module jars. Run it before tagging a release
+  (MCP) name: the reobfuscation gap a dev client and a green build both miss, and that crashed the
+  first real launcher test of the module jars. The pull request and release builds run it; with
+  `--baseline` it reports only what is new since those jars
+- `run_generator_checks.py` -- runs the `--check` of every generator that has one and works offline
+  (`--list` prints which, and why the rest are left out; name some to run only those; `--jobs` to
+  hold it back), for the "Check Asset Generators" workflow. A new generator with a `--check` is
+  picked up by itself; one whose check downloads something goes in its `SKIPPED` table
 - `build_emissive_glow_demo.py --instance run-xxxxxx [--create]` -- the emissive glow demo
   (#425) in a flat world named "Emissive Glow 425", at midnight with no light placed: follows
   every texture in the modules' `assets/csm/emissive/<modid>.txt` lists to the blockstates that

@@ -143,7 +143,10 @@ phase itself via a `permissivePhase` field (the opposing-through phase number; *
 the legacy behavior). This is functionally a `PPLT FYA` overlap whose *protected phase is this phase*.
 (A future refactor can promote this to a first-class typed-overlap table — see §5.)
 
-- **Data:** `permissivePhase` (int, default 0) on `TrafficSignalProgrammedPhase`.
+- **Data:** `permissivePhase` (int, default 0) on `TrafficSignalProgrammedPhase`. The template also
+  puts the ring order, each phase's ring, barrier and movement and the exclusion mask back to
+  standard; overlaps, preempts, coordination and priority plans stay. A phase that is enabled but
+  in neither ring sequence is named in the import's reply (`findWarning`), as it is never served.
 - **Auto-template (`loadStandardEightPhase`):** populates the standard NEMA opposing-through pairing —
   left 1↔thru 2, left 5↔thru 6, left 3↔thru 4, left 7↔thru 8 (`fyaPairs` in the plan; the left and
   the through it crosses share a ring and barrier, and the same-approach through is the *other*
@@ -168,6 +171,11 @@ the legacy behavior). This is functionally a `PPLT FYA` overlap whose *protected
   head (not only `permissivePhase > 0`), a protected-only left can never show red-on-3-section with
   green-on-add-on. Managing both lenses together is what fixes the "red arrow lit with the green
   arrow" compound-head bug.
+- **Right-turn compound heads** follow the same rule. A head served by a RIGHT phase, or riding a
+  THROUGH, shows its add-on **GREEN** with the 3-section lens **OFF**, then the lens **YELLOW** and
+  **RED** with the add-on red. A right that rides a through keeps its green arrow; for a flashing
+  one use an overlap with permissive phases. A plain vehicle overlap over a compound left or right
+  head drives both halves the same way.
 
 **GUI:** the MAP screen gains an **`FYA`** column showing the permissive phase (`--` or `P6`),
 `ph.permPhase` action, cycling 0…8.
@@ -1242,7 +1250,8 @@ place.
 
 A grant lasts as long as the call does and spends an extension budget that **does not refill until
 the call drops** — otherwise a bus sitting in a detection zone holds a green indefinitely on one
-call. A fresh call is granted only if `mayGrant(currentCycle, lastGrantCycle)` allows it.
+call. Only green held past the phase's normal maximum is spent, in game ticks, and it is taken off
+when that green ends: a green that ends within its maximum costs nothing. A fresh call is granted only if `mayGrant(currentCycle, lastGrantCycle)` allows it.
 
 The rate limit is counted in whole cycles because that is the only unit that means anything to a
 coordinated corridor. Free operation has no cycle number, so the limit does not apply there and the
@@ -1295,7 +1304,8 @@ is read as the first of `priorities`). `logic/AdvancedPlanJson` is the mapper (G
   preempt trigger becomes THROUGH as on the panel, and a phase's ring follows the sequence it is
   in. The import is atomic — it works on a copy, and any problem (bad JSON, an unknown enum, a
   phase out of range or listed twice, a fractional time) throws `PlanFormatException` naming the
-  field, with nothing changed.
+  field, with nothing changed. A plan holds at most 32 overlaps and 32 preempts
+  (`MAX_OVERLAPS`, `MAX_PREEMPTS`); a longer list is refused, and the panel's add buttons stop there.
 - **Applying it** (`TileEntityTrafficSignalController.importAdvancedPlanJson`) swaps the program
   in, clears an ADVANCED fault, then restarts the runtime through the same changeover clearance
   as an NBT rewrite (`restartAdvancedRuntime`; a faulted or non-ADVANCED controller resets as a

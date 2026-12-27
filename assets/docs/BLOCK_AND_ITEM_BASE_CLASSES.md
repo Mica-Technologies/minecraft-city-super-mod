@@ -181,6 +181,25 @@ public interface ICsmRetiringBlock {
 
 On random ticks, the old block is automatically replaced with the new one, preserving facing.
 
+### Thin Blocks That Answer "Full Cube" (`leavesRoomInCell`)
+
+Poles, signal heads, wires and the like return `true` from `getBlockIsFullCube` because things
+attach to them: torches, crosswalk heads, mount kits. Vanilla also takes such a block for solid
+rock: it pushes a player out of the cell beside the pole, suffocates them and shades the blocks
+round it. `AbstractBlock.leavesRoomInCell(state)` separates the two. Return `true` for a block that
+is smaller than its cell, and it is no longer a *normal* cube (`isNormalCube`, `isBlockNormalCube`,
+`causesSuffocation`) while its faces still carry what stands on it and redstone still passes through
+it. `AbstractBlockTrafficPole` and `AbstractBlockControllableSignal` do; the few of their subclasses
+that fill the cell say `false` again. A new thin block with nothing attached to it should simply
+return `false` from `getBlockIsFullCube`.
+
+### Boxes and the Actual State
+
+`AbstractBlockRotatableNSEWUD.getBoundingBox` works the actual state out before asking
+`getBlockBoundingBox`, on every collision and ray trace. A block whose actual state looks at its
+neighbours and whose box does not depend on them returns `false` from
+`boundingBoxNeedsActualState()`; the traffic poles do, except the two families with a wider base.
+
 ### Snow Accumulation Opt-out (ICsmNoSnowAccumulation)
 
 Vanilla's snow-layer placement gates on the block below reporting a solid UP face via
@@ -401,7 +420,9 @@ Bits 0-2 = FACING (0-5), Bit 3 = POWERED flag. Fits in 4 bits.
 
 ### Behavior
 
-Automatically updates `POWERED` when adjacent redstone power changes via `neighborChanged()`.
+Updates `POWERED` when adjacent redstone power changes (`neighborChanged()`), and reads it as the
+block goes in (`getStateForPlacement()`, and `onBlockAdded()` for commands and pasted structures),
+since placing a block does not notify the block itself.
 
 ## AbstractBlockSetBasic (Block Set Generator)
 

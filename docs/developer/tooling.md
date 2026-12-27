@@ -10,20 +10,15 @@ Each has an IntelliJ run configuration, and per-tool documentation in `dev-env-u
 | Tool | What it does |
 |---|---|
 | **Block Item Integrity** | Checks every block has the blockstate, model, texture and lang entry it needs |
-| **Bounding Box Extraction** | Reads bounding boxes out of models and writes them into the block classes |
+| **Bounding Box Extraction** | Works out bounding boxes from models; with `--write` it puts them into the block classes you name |
 | **Batch Rename** | Renames blocks across sources and assets together |
-| **Lang File Sort** | Sorts the lang files |
+| **Lang File Sort** | Sorts the lang files by key, each comment staying above its entry |
 | **Signal Light Atlas** (`ImageTilerTool`) | Builds the signal light texture atlas |
 | **Model to OglData** | Converts a Blockbench model to vertex data |
 | **Registry Consistency** | Cross-checks registrations |
 | **Resource Usage / Texture Audit** | Finds unused and missing resources |
 | **Forge Blockstate Validator** | Validates the blockstate JSON |
 | **Dynmap Renderdata** (`DynmapRenderdataTool`) | Writes the `csm-models.txt` and `csm-texture.txt` that let a [Dynmap](https://github.com/webbukkit/dynmap) web map draw CSM blocks, into `dev-env-utils/dynmapRenderdataOutput/` (gitignored). It expands every blockstate variant, resolves its models and leaves out the faces Dynmap would reject, including the ones its own face check rejects by mistake, so the server log stays quiet. Run it with a 4 GB heap (IntelliJ: **Generate Dynmap Renderdata**). Details in `dev-env-utils/docs/DynmapRenderdataTool.md` |
-
-!!! danger "Bounding Box Extraction rewrites the whole repo"
-
-    It rewrites the bounding boxes of **every mapped block**, not just the one you are working on.
-    Diff-check afterwards and revert unrelated files.
 
 !!! note "Compile the integrity tool before running it"
 
@@ -67,6 +62,7 @@ In `dev-env-utils/scripts/`, run directly. Pillow required for the image ones.
 | `gen_wiki_reference.py` | Rebuilds `docs/reference/` for this site; `--check` fails if it is out of date, and runs on every pull request |
 | `audit_fabricator_costs.py` | What every block costs in the Fabricator, without launching the game |
 | `audit_obj_models.py` | The OBJ faults that only show up in game — coplanar overlapping faces, faces on a block boundary, inconsistent winding, open boundary edges |
+| `run_generator_checks.py` | Whether every generator's output still matches the tree: runs each offline `--check`, `--list` for what it skips. Runs on pull requests that touch assets or scripts |
 | `preview_block_model.py` | Renders a model against its texture offline, with Minecraft's winding and UV origin, so stretched UVs and transparent bleed are caught without launching |
 
 ### Modules

@@ -96,7 +96,7 @@ power: take it away and they light.
 
 Stretchers (raised and lowered, two blocks long: leave the block in front of one clear), a stair chair, backboards, supply shelving, oxygen cylinders, a
 medication safe, a decontamination sink, an eyewash station and the Star of Life. The **first aid
-cabinet** gives each player one first aid kit a day.
+cabinet** gives each player one first aid kit a day. Another cabinet gives another.
 
 ## Community warning and dispatch
 

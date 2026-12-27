@@ -31,9 +31,10 @@ since it is fitted and worked from inside the shop: its hood and guides go on th
 Sneak while placing to put them on the other side, for any kind. A block added to a door joins it
 whichever side it is placed from. Blocks of one kind hung the same way are one door, of up to
 256 blocks in any shape. Right-click any block of it, or give any block of it a redstone
-signal, and the whole door opens or closes. Only the rising edge of a signal counts, so a button
-opens the door rather than opening it and closing it again at once, and a lever works it on every
-flip. As with the blinds, what was powered is remembered only while the world is loaded.
+signal, and the whole door opens or closes. The door has one signal, however many of its blocks are
+powered, and only the moment it starts counts: a button opens the door rather than opening it and
+closing it again at once, and a lever works it each time it is turned on. What was powered is kept in the
+world's save (`DoorPower`), so a steady signal does not move a door after a restart.
 
 A door hangs just behind the wall, past the opening's inside face (z -2.5..-0.5 of 16 with the
 inside to the north, so outside its own block's cell), with its tracks on the wall beside the

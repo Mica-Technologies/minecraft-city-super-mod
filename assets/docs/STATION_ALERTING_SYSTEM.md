@@ -47,8 +47,13 @@ again. It restarts the alert once and stops, but keep them apart.
 
 - **The controller keeps the list; devices are dumb blocks.** A device's only state is `active`,
   in metadata, so a light's model and a relay's power read it with no tile entity. The controller
-  sets it when the sequence changes step and at no other time, skipping devices in unloaded
-  chunks, so an idle station costs nothing (its tile entity pauses ticking when idle).
+  sets it when the sequence changes step and at no other time, so an idle station costs nothing
+  (its tile entity pauses ticking when idle). A device in an unloaded chunk is remembered (`u`) and
+  set within a second of loading, or a light the reset missed would stay lit until the next call.
+- **Unlinking** is a sneak-click with the linker on the device, with the controller selected
+  (`ILinkedDeviceController.unlink`). The device is turned off first.
+- **A controller placed beside a signal that is already on** notes it and does not dispatch
+  (`onBlockAdded`): only a signal that comes on does. The siren controller does the same.
 - **Tones play from each speaker's position** with `World.playSound`, not a moving sound, since a
   call is short and a speaker does not move.
 - **Clicking, not a screen.** The plan called for a GUI; five zones cycle fine by click, and a GUI

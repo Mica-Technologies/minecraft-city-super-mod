@@ -58,6 +58,8 @@ Press **Buy** or **Sell**.
 - A sale goes through only if the whole lot fits in your inventory; if it doesn't, you get "No
   room in your inventory" and pay nothing.
 - With emeralds, the price is taken from the emeralds you carry loose.
+- If the price or the item changed after you opened the counter, the trade is refused; look again
+  and press the button once more.
 - You can't trade with your own shop.
 - Creative players pay like anyone else.
 
@@ -78,7 +80,10 @@ with a sneak + right-click, but only the owner can ever collect a till.
 **Breaking a shop:** only someone who may manage it can break it; anyone else makes no progress.
 An owner who breaks a shop with money in its till collects it automatically; an admin has to wait
 until the owner has collected it. A shop with anything in its till can't be made a server shop.
-Shops resist explosions.
+Shops resist explosions, and the Wither can't destroy them.
+
+**Copying a shop** in creative (Ctrl + pick block) gives you a shop of your own with no stock and an
+empty till. Only an operator's copy keeps the item, prices and switches.
 
 ## The pawn shop
 
@@ -119,7 +124,7 @@ over it stay with you.
 
 - **Sneak + right-click** an unclaimed bin with an empty hand to **claim** it. From then on,
   anything a hopper feeds it is pawned and paid to you, even while you're offline (you're paid when
-  you next log in). Sneak-click your own bin again to release it.
+  you next log in or open a pawn counter). Sneak-click your own bin again to release it.
 - Items the bin refuses stay in the hopper.
 - A server can turn hopper feeding off.
 
@@ -156,7 +161,8 @@ from then on: a later CSM version never rewrites it. It has three parts:
 - `blocked`: items a pawn shop never takes.
 
 Keys are `modid:item` (every subtype) or `modid:item@meta`. Values are in money. Values don't look
-at NBT, so every potion is worth the same unless you set otherwise. After editing the file, run
+at NBT, so every brewed potion is worth the same unless you set otherwise; a water bottle, or any
+potion with no effect, is worth its glass bottle. After editing the file, run
 `/csmpawn reload`. `set` and `block` rewrite the file for you, dropping any comments you added.
 
 ## SUM money or emeralds

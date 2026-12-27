@@ -234,7 +234,8 @@ blocks. It works in three steps:
 
 In the open the tree leans and reaches the way the player looks (the yaw, not the nearest
 facing). Stand on a sidewalk facing the road and the tree arches over the road. Sneak and
-right-click to change species. The preset is the tool's `csm_tree_preset` NBT ordinal, so **add
+right-click to change species. In survival the tool wears by one for each log placed (512 in all)
+and has a one-second cooldown; the tree that breaks it is still planted whole. The preset is the tool's `csm_tree_preset` NBT ordinal, so **add
 presets at the end** of `TreePreset`.
 
 ### Growing into the room there is
@@ -528,7 +529,11 @@ from the server, many trees to a call, with the clearances as rules (issue #278)
 - **Output**: a human line, then `CSMTREE {json}`: `planted`, `trimmed` (`[x,y,z,cells]`),
   `noroom`, `skippedUnloaded`, and per tree its base, seed, yaw, replay `spot`, result, block count, trimmed
   count and bounding box (`cells` adds every block). Plain text, not lang keys, for scripts.
-- At most 256 trees a call, so one command cannot stall the server for long.
+  For a player or a command block, a report over about 30,000 bytes goes to the server log and a
+  note is sent instead: a longer chat message disconnects the player. The console and scripts'
+  connections always get the whole line.
+- At most 256 trees a call, so one command cannot stall the server for long. The tries of `best=`
+  at one spot share what they read of the world.
 
 The tool and the command share `TreePlanter`: what a tree grows through, the world as a
 `TreeSpace`, and placing a plan.
@@ -544,7 +549,8 @@ Broken by a player, a tree log fells what it alone held up (`BlockTreeLog.remove
   diagonals, as the kit draws them), the connected logs are searched. A piece is held up if any of its logs stands on
   something solid that is not part of a tree, or is joined to a vanilla log; otherwise it falls,
   dropping its logs unless the player is in creative. Cut the trunk and the tree comes down; cut
-  a limb and only the limb goes. A log touching a wall does not hold anything up: the generator
+  a limb and only the limb goes. A log or leaf the player may not change (spawn protection, the
+  world border) stays. A log touching a wall does not hold anything up: the generator
   keeps logs off walls, and a limb resting on a roof stands on it anyway.
 - **Leaves.** The leaves joined, through leaves, to what went are kept if they are within
   `LEAF_REACH` (8) steps through leaves of a remaining log, or stand straight on one through
@@ -1122,7 +1128,8 @@ tracks are out of scope: the RCMC mod already does rides on track.
   one class, `BlockZiplineAnchor`, told apart by registry name. Each is a bracket with a crossed
   cable eye and no facing, so it reads the same whichever way a line leaves. Set it on a post, a
   wall top or a platform edge. Its `TileEntityZiplineAnchor` keeps the other end (`zL`, a packed
-  position). Breaking either end takes the line down (`Ziplines.unlink`).
+  position). Breaking either end takes the line down (`Ziplines.unlink`). If the other end was not
+  loaded at the time, its line is taken down when someone next tries to ride it.
 - **Stringing.** The Zipline Linker: click a launch anchor, then a landing anchor. The selection is
   kept on the stack's NBT, not the item, so two players linking at once do not cross. Sneak-click
   an anchor to take its line down. `/csmzipline link <launch xyz> <landing xyz>`,
@@ -1141,7 +1148,9 @@ tracks are out of scope: the RCMC mod already does rides on track.
   ride at most).
 - **Riding.** Right-click a launch anchor with an empty hand. `EntityZiplineTrolley`
   (`csm:zipline_trolley`, registered through Core's `CsmEntities`) carries the rider, hanging,
-  not sitting. Each server tick `ZiplineRide.next` moves it on:
+  not sitting. The ride is refused if something solid has been built across the line since it was
+  strung, or its landing floor has gone (`Ziplines.checkRide`, which passes over parts of the line
+  that are not loaded). Each server tick `ZiplineRide.next` moves it on:
   - gravity along the cable (14 blocks/s²) against air drag, capped at `zipline.maxSpeed`
     (14 blocks/s);
   - never slower than the trolley's own pull, `zipline.minSpeed` (3), so a level or rising line

@@ -102,11 +102,14 @@ One block, `escalator_cell`, for every cell of every run. **Block state**: `faci
 run climbs, or runs from the first landing to the second) and `motion` (`RunMotion`: `forward`,
 `backward`, `stopped`, and `static` for a landing), both in metadata, so the ride handler and the
 model read no tile entity for them. **Tile entity** (`TileEntityEscalatorCell`): the run's two
-landings (`lo`, `hi`) and packed options (`op`, `EscalatorOptions.pack`, 15 bits: the three top bits, steep and speed, were added
+landings (`lo`, `hi`, and as offsets from the cell `dl`, `dh`) and packed options (`op`, `EscalatorOptions.pack`, 15 bits: the three top bits, steep and speed, were added
 after the first release and read as 1 in 2 at normal speed when clear, so older runs keep their
 layout and pace), its shape
 (`sh`), balustrade sides (`sd`), the replaced block and whether a module was spent on it (`pd`).
-Never ticked; `getBakedModelKey` is the look, so a sync that changes nothing drawn rebuilds
+The offsets win when both are there, so a run copied with `/clone` or a world editor is a run of its
+own; it used to name the original, and breaking the copy took the original down. A cell that does not
+stand in the run it names (`inOwnRun`: a copy from before the offsets, or a turned one) acts on
+nothing and is broken alone. Never ticked; `getBakedModelKey` is the look, so a sync that changes nothing drawn rebuilds
 nothing.
 
 **Collision** (`CellGeometry.boxesNear`): a level cell is a full block. A sloped cell is columns
@@ -129,7 +132,8 @@ its run incomplete. Pick-block gives the planner.
 
 - A cell's tile entity holds two positions and packed options whatever the length, and it is drawn
   by the baked model, so a long run costs a client the same a cell as a short one.
-- `EscalatorRuns.verify`, on every cell's random tick, looks only at the cells next to it
+- `EscalatorRuns.verify`, on every cell's random tick (which runs nothing else: vanilla's would run
+  `updateTick`, the whole run's redstone, from every cell), looks only at the cells next to it
   (`EscalatorPlanner.neighbours`). It used to plan and read the whole run from every cell, which
   grew with the square of the length. A run with a cell missing always has a cell beside the gap.
 - `MAX_LENGTH` is 256 because a run is built and changed only whole, and a server at view distance 10
@@ -233,9 +237,10 @@ blue concrete.
 
 `EscalatorBuildPacket` (Building channel, appended): two positions and the packed options, fixed
 size. On the server, on the main thread: `allowEdit`; a planner held whose first landing is the
-one sent; `canPlayerReach` to either landing; options that unpack (any bit past the layout, or a
+one sent; `canPlayerReach` to any cell of the run; options that unpack (any bit past the layout, or a
 value past an enum, is refused); the plan and the full world check again with the server's
-probe; and, outside creative, the modules carried.
+probe; outside creative, the modules carried; and a Forge block place event for every cell, so a
+claim mod can refuse the run ("protected") before anything is placed.
 
 ## Traps
 

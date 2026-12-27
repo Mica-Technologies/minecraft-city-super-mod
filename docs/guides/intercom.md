@@ -107,7 +107,7 @@ reception can play FM in a basement that has none.
 
 ## Who may use it
 
-Anyone can page and change the settings, until you press **Open to Everyone** to change it to
+Anyone can page, and anyone who may build there can change the settings, until you press **Open to Everyone** to change it to
 **Locked**. A locked intercom works only for the person who placed it and for server operators.
 
 ## If something doesn't work

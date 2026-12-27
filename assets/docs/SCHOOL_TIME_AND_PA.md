@@ -132,8 +132,9 @@ Right-click the controller to open it. Up to 12 bells, six a page:
 
 Days are game days and every day is the same: Minecraft has no weekday to set a weekend by.
 
-Nothing is sent until Save (the whole schedule; the server sorts it by time) or Ring now. The
-screen is open to every player, as the other config screens are; the packet checks reach.
+Nothing is sent until Save (the whole schedule; the server sorts it by time) or Ring now. Ringing
+needs only reach, like a button; saving also needs the player to be allowed to build there
+(`CsmPacketUtils.mayEdit`).
 
 ### Tones
 
@@ -212,7 +213,7 @@ Ring now is held to one every two seconds a controller on the server.
 | Packet | Direction | Bounds |
 |---|---|---|
 | `BellScheduleUpdatePacket` | client to server | at most 12 bells, text 480 bytes each, action and tone checked; `canPlayerReach` first, on the main thread |
-| `BellAnnouncePacket` | server to client | text 480 bytes, cleaned again on decode; the handler speaks at most one a second |
+| `BellAnnouncePacket` | server to client | text 480 bytes, cleaned again on decode; spoken through `CsmTts.sayFromServer`, at most four in five seconds with the TTS module's |
 
 Both are appended to Technology's channel after the speaker's ambient packet.
 

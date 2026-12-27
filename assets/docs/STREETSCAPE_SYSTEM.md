@@ -47,9 +47,12 @@ anywhere. A part stores nothing: it finds its root by scanning the few cells a r
   back and the player is told where it was blocked.
 - Breaking **any** cell removes the unit and drops one item. `DEMOLISHING` stops the parts'
   removal from starting a second demolition.
-- `mayBreakUnit(world, root, player)` is asked from every cell. Mailboxes use it for owner-only
-  breaking. A part also delegates hardness and explosion resistance to its root, since a part
-  blown up would take the unit with it.
+- `mayBreakUnit(world, root, player)` is asked from every cell. Mailboxes and meters use it for
+  owner-only breaking. `prepareBreak` runs after it, on the server, and can still refuse.
+- `isUnitProtected(world, root)` says whether anything but an allowed player may destroy the unit
+  now. While it is true the unit survives explosions, and `canEntityDestroy` keeps out the Wither
+  and the dragon, which ignore blast resistance. A part asks its root for all of these, since a
+  part destroyed would take the unit with it.
 - Facing north, a wider unit grows to the placing player's right (-x), a deeper one away from them
   (+z), a taller one up. `gen_streetscape_utility.py` writes each spec (unit box, label position)
   from the same elements as the model, so the box and the model cannot disagree. A unit bigger
@@ -97,7 +100,15 @@ layout and writes it into the tab line, and places the stickers' decals 0.2 px p
   always notifies the neighbours, with no remembered last output, and schedules one block update
   at the next expiry, capped at 400 ticks, because the world keeps one pending update per block.
 - **Owner settings** (rate, minutes per block, maximum, collect or sink, a station's spaces) are
-  per meter, clamped to the caps in Core's `CsmConfig` `parking` category.
+  per meter, clamped to the caps in Core's `CsmConfig` `parking` category. `setTimes` holds the
+  length of a block to `capMinutes` as well as the maximum, on load too.
+- **Takings belong to the owner.** While a meter holds any, only its owner or an operator can break
+  it and nothing else can destroy it (`holdsTakings`). Emeralds drop with the meter; money goes to
+  the owner's wallet if they are online (`ParkingPayments.payOwner`). If it cannot be paid, the
+  break is refused unless the player sneaks. Only a payment that was really made is added to the
+  takings: a creative player parks free and leaves none. A meter copied with its contents starts
+  with empty takings, and its settings come along only when an operator places it
+  (`onlyOpsCanSetNbt`).
 - **SUM.** `ParkingPaymentSum` reaches SUM's economy by **reflection**, through Core's shared
   bridge `codeutils/economy/CsmSumEconomy` (the shops use the same one; see `SHOP_SYSTEM.md`).
   CSM never depends on SUM and must not. The handle is acquired in `FMLServerStartedEvent`, not
@@ -128,11 +139,14 @@ layout and writes it into the tab line, and places the stickers' decals 0.2 px p
   within five ticks, as it always did after a load (the hold times were never saved, so the old
   bit only ever outlived a load under redstone, which lifts it again at once). The gate gives out
   no redstone or comparator signal. Saved on the tile entity: `md` the mode, `al` the arm
-  length (3 to 6 blocks). A click with an empty hand cycles the length, a sneak-click the mode:
+  length (3 to 6 blocks), `ow` who placed it. A click with an empty hand cycles the length, a
+  sneak-click the mode, both for the owner or an operator only; a gate placed before `ow` existed
+  has no owner and anyone may change it:
   - **Automatic**: lifts for anything in the lane (the arm's cells and a block either side, two
     high): a player, a mob, a vehicle; holds 3 s after it clears.
   - **Ticket**: lifts only for a ticket issued or paid at a machine beside it, for 10 s, and stays
-    up while the car is in the lane.
+    up while anything is in the lane (`holdsUp`), so it never comes down on a slow car. A second
+    car close behind the first is held up with it.
   - **Redstone only.** Redstone lifts the arm in every mode.
   The server decides every five ticks; nothing else runs.
 - **Ticket dispenser** (`parking_ticket_dispenser`) and **exit pay kiosk**
@@ -215,8 +229,8 @@ For example `/setblock ~ ~ ~ csm:ev_charger_pedestal 6` (facing north, charging)
   the same layout it draws the door decal from, so the numbers on the doors are the doors the
   Java picks.
 - **Owners.** The placer owns every compartment, and hands one out by name (online players, or
-  names in the profile cache only; any other name would make the cache ask Mojang on the server
-  thread) or frees it for the next player to claim. Only the owner or an operator takes out; the
+  players who have been on this server, from Forge's `UsernameCache`; the profile cache would ask
+  Mojang on the server thread) or frees it for the next player to claim. Only the owner or an operator takes out; the
   placer or an operator manages and breaks.
 - **The screen's mode travels in the GUI id**: `34 | compartment << 8 | mode << 16`, with modes
   FREE (claim button), POST (one slot) and OPEN (the compartment's slots). The server decides
@@ -228,6 +242,7 @@ For example `/setblock ~ ~ ~ csm:ev_charger_pedestal 6` (facing north, charging)
 - **Automation.** A one-compartment box exposes an insert-only `IItemHandler` (posting goes
   through `post`, so the owner is told). Extraction always returns empty. Multi-compartment
   boxes expose nothing, since they couldn't tell which compartment an item was for.
+- **Copies.** A mailbox copied with its contents (creative Ctrl + pick block) starts empty.
 - **Flag.** The curbside `FLAG` is actual state from the first mail bit. `getBakedModelKey`
   returns that bit, so a sync rebuilds the chunk only when the flag changes.
 

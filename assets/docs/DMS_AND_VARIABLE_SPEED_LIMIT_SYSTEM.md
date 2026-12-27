@@ -38,7 +38,9 @@ It **reuses the PCMS tile entity wholesale**: `TileEntityOverheadMessageSign` ex
 `TileEntityPortableMessageSign` and only overrides `getRenderBoundingBox()` to expand the
 render volume (roughly 9 blocks wide × 5 tall × 5 deep around the block, since the housing
 is far larger than one block). It inherits the PCMS page model — up to 8 pages, each three
-lines of up to 16 characters, plus a cycle speed in seconds. The trailer/flasher/color/angle
+lines of up to 16 characters, plus a cycle speed in seconds. The page showing comes from the
+world's total time (`TileEntityPortableMessageSign.pageAt`), so every player sees the same one and it
+stops with the game. The trailer/flasher/color/angle
 fields exist on the parent TE but are unused here aside from housing color.
 
 ### Rendering (`TileEntityOverheadMessageSignRenderer`)
@@ -55,7 +57,8 @@ Dimensions are in model units (16 = 1 block), drawn after a `scale(0.0625, ...)`
 - Text: three lines rendered with `CsmFontRenderer.electronicSign()` at
   `TEXT_SCALE = 1.55`, in amber `TEXT_COLOR_AMBER = 0xFFAA00`. The text pass forces the
   lightmap to fullbright (240/240) so the LEDs glow at night instead of dimming with world
-  light. Empty pages/lines are skipped.
+  light. Empty pages/lines are skipped. The font draws ASCII and Latin-1, so German, Spanish and
+  Swedish letters show; other accented letters are drawn without the accent.
 
 > Note: the shipped housing is considerably larger than the early plan's 96×40×20 sketch;
 > the renderer constants above are authoritative.
@@ -66,7 +69,8 @@ A page editor: prev/next page, three text fields (16-char max, force-uppercased 
 add/remove page (1–8 pages), a cycle-speed stepper (1–10 s), and a housing-color cycle
 button. Save sends a **`TileEntityPortableMessageSignUpdatePacket`** (the PCMS packet,
 reused) carrying all pages, `FLASHER_NONE`, the cycle speed, zero color/angle, and the
-housing color NBT.
+housing color NBT. The packet, `setData` and `readNBT` all hold a line to `MAX_LINE_BYTES` (64 bytes
+of UTF-8, which fits 16 characters of any script) and a sign to 8 pages.
 
 ---
 
@@ -330,8 +334,8 @@ wire formats decode safely.
 ### Packet security
 
 `TileEntityVariableSpeedLimitUpdateHandler` schedules the mutation on the server thread and
-gates it on **`CsmPacketUtils.canPlayerReach(player, message.getPos())`** before touching the
-tile entity — a player who cannot reach the block cannot edit its value. The handler applies
+gates it on **`CsmPacketUtils.mayEdit(player, message.getPos())`** before touching the
+tile entity — a player who cannot reach the block, or may not build there, cannot edit its value. The handler applies
 `setFullScreen` first when the TE is a `TileEntityOverheadSpeedLimit`, then calls the
 clamping `setData(...)` for the common fields.
 

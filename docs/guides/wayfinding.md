@@ -25,7 +25,7 @@ sign is laid out across the whole rectangle: one long legend, one pictogram, one
 ## The editor
 
 **Right-click a panel with an empty hand** to open the editor. Every change shows on the panel at
-once; there is nothing to save. It has two pages, **Text** and **Style and mount**, and **Done**
+once, and typing as soon as you pause; there is nothing to save. It has two pages, **Text** and **Style and mount**, and **Done**
 closes it.
 
 !!! tip "Turning the arrow without the editor"

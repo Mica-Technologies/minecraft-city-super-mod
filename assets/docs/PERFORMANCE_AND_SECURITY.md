@@ -847,12 +847,17 @@ Each rule below exists because breaking it once produced a confident wrong answe
   renderer only when the glow moves or changes faster than a block update.
 - **Cache through `CsmDisplayListCache`,** and release a position from the tile entity's
   `invalidate()` and `onChunkUnload()`. `CsmClientLifecycleHandler` clears every cache on
-  disconnect.
+  disconnect, and whenever the block atlas is stitched again (a resource pack change), since a
+  compiled list keeps the old texture coordinates. A renderer that keeps a list, sprite or baked
+  model of its own compares `CsmClientLifecycleHandler.getAtlasGeneration()`, as the crane head and
+  the shop shelves do.
 - **Geometry that does not depend on the position goes in `CsmSharedDisplayLists`**, keyed on
   the appearance fields packed into a `long`: one list per look, replayed under every copy's own
   transform. A list shared between positions must not bake a position's light into its vertices,
   so the geometry is fullbright or the lightmap is set as GL state before the call. The emergency
   light went from 16.6 to 1.4 microseconds a light this way, with no position cache involved.
+  A store holding more than 512 lists releases those not drawn for three minutes, so ask for the
+  list every frame and never call a shared list from inside a list that is kept.
   `/csm renderpass skip sharedBakesPerFrame` draws every such renderer per frame, for an A/B.
 - **Many pieces of text a block? One flat list holding their geometry, not calls to them.** When
   a block places dozens of shared lists (a flight board's rows), the cost is the push, translate,
@@ -1073,27 +1078,36 @@ Every handler follows these, most of them through `codeutils/CsmPacketUtils`:
   `readBoundedCount` reject a negative, over-limit or lying length before allocating; throwing in
   `fromBytes` disconnects the sender, which is the right outcome. Limits in use: fire alarm sound
   channel and resource 256, positions 4,096; APS positions 1,024; TTS text 4,096, voice 128;
-  message sign pages 16; guide sign JSON 8 KB. `CsmPacketUtilsTest` covers the helpers.
+  message sign pages 16; guide sign JSON 32,000 bytes. `CsmPacketUtilsTest` covers the helpers.
+- **Strings are written with the reader's limit.** `writeBoundedString` cuts text to the same byte
+  limit `readBoundedString` enforces, so a long stored text cannot disconnect the players it is
+  sent to. Setters and NBT loading use `truncateUtf8` with that limit.
 - **The first line of every client-to-server task is `canPlayerReach(player, pos)`** -- the chunk
   must already be loaded (a packet must never force-load one) and the player within 8 blocks. The
-  fare gate and vending machine keep their own stricter 6-block checks.
+  fare gate and vending machine keep their own stricter 6-block checks. `mayEdit(player, pos)` is
+  the same test plus not a spectator, allowed to build, outside spawn protection and inside the
+  world border: use it where a packet changes a block's settings.
 - **Permissions mirror the in-world gating:**
 
   | Packet | Check |
   |---|---|
-  | Signal controller config and set-value, advanced controller config | operator (level 2) or creative, via `isOperatorOrCreative` -- the same gate as the controller's GUI |
-  | Every other config screen: thermostat, signal head, crosswalk, blankout box, lane control, guide and street sign, speed limit, message sign, TTS, fire alarm panel | reach only -- these GUIs are open to every player in the world |
+  | Signal controller config, set-value and paste, advanced controller config and plan import | `mayEdit`, and operator (level 2) or creative via `isOperatorOrCreative` -- the same gate as the controller's GUI |
+  | Signs and signals: signal head, crosswalk, blankout box, lane control, guide and street sign, route and mile marker, speed limit, message sign, span wire mount, wayfinding panel; advertising board, hanging flag; TTS; venue scoreboards, ribbon text, banners and marquees (reach to the nearest point of a big board, `VenuePackets.canReach`) | `mayEdit` -- the GUIs are open to every player who may build there |
+  | Intercom settings, bell schedule, standing radio, computer notepad text | `mayEdit`; paging, ringing a bell now and shutting a computer down need only reach |
+  | Exit sign; fire alarm panel settings (voice message, glitch flag) | `mayEdit` |
+  | Fire alarm panel keys (ACK, silence, resound, reset, drill) | reach only: anyone at the panel may work the alarm |
+  | Building's: crane head, address plaque, setting a door keypad's code | `mayEdit`; entering a code on a keypad needs only reach |
+  | Every other config screen: thermostat | `mayEdit` -- open to every player who may build there |
   | Remote annunciator keys | reach to the annunciator (its panel may be far off), the block must be an annunciator, its linked panel already loaded, and only ACK, silence, resound, reset and drill |
-  | Computer notepad, fare gate, fare vending | reach only |
+  | Transit's config screens: split-flap board, bus arrival board, conveyor filter, tags and warning device, fare gate mode | `mayEdit` (the fare gate also keeps its 6 blocks) |
+  | Fare vending | reach only (6 blocks): any visitor may buy a ticket |
 
-- **Stored text is capped server-side.** The computer notepad truncates at 16,000 characters, and
-  the client text area stops at the same limit.
+- **Stored text is capped server-side.** The computer notepad truncates at 2,000 characters
+  (`TileEntityComputer.MAX_NOTEPAD_CHARS`), and the client text area stops at the same limit.
 - **Enum ordinals from the wire are null-checked** after lookup.
-- **World saved data is broadcast whole.** `CitySuperModVariables` sends the full NBT to every
-  player on each change; keep anything added there small.
-- **Server-to-client input is not trusted either.** The TTS invoke handler drives the client's
-  operating-system speech synthesiser, so it is length-bounded on decode and rate-limited to one
-  invoke per second.
+- **Server-to-client input is not trusted either.** A server's announcements (the TTS module,
+  bells) drive the player's own speech synthesiser, so they are length-bounded on decode and go
+  through `CsmTts.sayFromServer`, which lets four through in any five seconds.
 
 ## Tile entity data
 

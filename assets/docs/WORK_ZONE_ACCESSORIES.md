@@ -163,6 +163,8 @@ Right-clicking any barricade:
 | an empty hand | cycles the warning lights: none → left only → right only → both ends |
 | sneak | takes the mounted sign off and hands it back |
 
+Breaking a barricade drops the sign with it, except in creative.
+
 **Any sign in the mod can be mounted**, with no curated list. `TileEntityBarricade` stores the
 sign's *registry name*, not an index, and `TileEntityBarricadeRenderer` reads the panel's shape
 and sprite straight off that sign block's own baked model. A sign added to the mod later works

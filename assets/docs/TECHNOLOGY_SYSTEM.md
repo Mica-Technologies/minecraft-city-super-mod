@@ -511,7 +511,9 @@ hears it on their own radio, or else from the nearest receiving radio within 16 
 (one another player carries, or one standing), so a radio on a desk or on a partner's belt is
 heard by the people round it. Half duplex: a talking player's radios hear nothing, and a talker
 never hears themselves. The server cuts a transmission at the time-out (config, 60 s), ends one
-whose frames stop for 10 ticks, and drops bytes past twice the real rate.
+whose frames stop for 10 ticks, and drops bytes past twice the real rate. That budget, and the
+5 ticks that must pass before a player's next transmission starts, are in a `TalkLimit` kept for
+each player rather than in the transmission: a client decides when its transmissions end.
 
 **Coverage and repeaters.** `RadioCoverage.signal` is pure arithmetic (tested): radio to radio,
 1 at the radio falling straight to 0 at the pair's range (the mean of both makes' ranges, config:
@@ -525,7 +527,9 @@ repeaters in a dimension are linked**, as a trunked system's sites are. The repe
 
 **Receiving.** `RadioAudioOut` is the radios' speaker: **one Java Sound line mixed on its own
 thread, no OpenAL source taken** (the game, LDEncore's stations and vehicle mods share those), as
-the TTS module's voice takes none. A transmission is a `StreamVoice`: two frames of jitter buffer,
+the TTS module's voice takes none. If no line opens (the chosen device, then the default), what
+was playing is dropped and the next thing after 5 s, or after another device is chosen, tries
+again. A transmission is a `StreamVoice`: two frames of jitter buffer,
 a 300 Hz-3 kHz band-pass, hiss and 50 ms drop-outs as the signal fades past its last quarter, and
 a short noise burst for the squelch tail. The client thread sets each voice's gain (radio volume
 x Master x Voice/Speech x config, then distance squared over 16 blocks for a radio not one's own)

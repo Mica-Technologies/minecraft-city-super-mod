@@ -33,6 +33,8 @@ for good. A slope turned round becomes the matching piece of the other slope.
 ## What the belts do
 
 - Items ride along at a steady speed and wait at a closed end. They never despawn while riding.
+- When the end of a line is blocked, items queue back along it, up to eight on a belt, and hoppers
+  stop feeding it. Belts wait for a gap before putting more on a full carousel.
 - A belt that runs into a **chest, barrel, hopper or any inventory** puts items into it, only as
   many as fit; the rest wait.
 - **Hoppers, droppers and pipes** can feed a belt from above, behind or a side. A hopper *under*

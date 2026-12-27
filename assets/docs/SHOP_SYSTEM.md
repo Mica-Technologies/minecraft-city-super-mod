@@ -59,6 +59,12 @@ left it, never reinterpreted.
 Each trade checks everything it can before anything moves, then moves the payment, then moves the
 goods. If the goods can't move after all, the payment goes back.
 
+**The terms shown are the terms charged.** The shop's sync carries its offer (`TradeOffer`: the
+item, the currency, the amounts and prices, as one short text). The counter screen sends the offer
+it is showing with each Buy or Sell, and the server refuses the trade, with "The price or the item
+has changed", unless the shop would still write the same one. Without it, an owner who changed the
+price or the item just before a click would have the customer charged what they never saw.
+
 **Buy** (the customer buys a sale's worth):
 1. Is the shop decorative or not set up?
 2. Is the buyer its owner?
@@ -115,10 +121,16 @@ A permissions mod can grant or refuse each node, since they go through vanilla's
 
 **Breaking:**
 - Only those who may manage a shop can break it. Others get no break progress.
-- Shops have a blast resistance of 2000.
+- Shops have a blast resistance of 2000, and the Wither and the dragon, which ignore blast
+  resistance, can't destroy them (`canEntityDestroy`).
 - The two-block shops run their checks in `onBlockHarvested` too, because vanilla calls it before
   `removedByPlayer`, and the tall base class clears the other half there. Without that, a refused
   creative break of the upper half still dropped the shop's contents.
+
+**Copies:** a shop item copied with its contents (creative Ctrl + pick block) places an empty shop
+of the placer's own. Stock, till and owner never come along (`TileEntityShop.resetPlaced`); the
+item, prices and switches do only when an operator places it (`onlyOpsCanSetNbt`), and the server
+and unlimited switches only if that operator may use them.
 
 **Hoppers:** they can put matching items into stock, but never take anything out. A two-block
 shop (the cooler, the vending machine) holds its shop in the lower half, so a hopper feeds it
@@ -138,7 +150,8 @@ entity.
   screen from the server only when there's a server-side container; a bare `GuiScreen` opened that
   way would also take the player's inventory window id.
 - **`ShopActionPacket`** (client to server): every button. The server checks reach and the
-  player's rights, and the shop clamps every number.
+  player's rights (a setting also needs `CsmPacketUtils.mayEdit`, so not in adventure mode or
+  spawn protection), and the shop clamps every number.
 - **`ShopStatusPacket`** (server to one client): the player's balance (money or emeralds held),
   the exact stock, the till, and which switches they may use. It's sent as a screen opens and
   after every trade. The shop's own sync never carries the stock or the till.
@@ -167,7 +180,8 @@ of the glass) and `size` tall.
   - The gap matters as much as the fit: two items touching at one plane fight too.
 - **Cost:** the item's model is looked up once per change of template and kept on the tile
   entity. A plain item's whole shelf is then compiled into one display list (`CsmDisplayListCache`
-  "shop goods"), keyed by the template stack and how many places are filled, and replayed every
+  "shop goods"), keyed by the shop's goods revision (a number that changes when a sync brings a
+  different template) and how many places are filled, and replayed every
   frame. The atlas and item lighting are set outside the list, under the rules in
   `TRAFFIC_SIGNAL_SYSTEM.md` ("Display lists: one texture, no cached state").
 - **Enchanted items** (anything with a glint: enchanted books and tools, potions) are two lists
@@ -180,7 +194,7 @@ of the glass) and `size` tall.
   own placing applies to whichever matrix is current. All the shelf's bases are drawn before its
   glints, not item by item; with the EQUAL depth test each glint still lands only on its own
   item's surface. A model whose quads switch lighting or shading as they draw (Forge's emissive
-  items) is drawn vanilla's way, every frame.
+  items), with a glint or without, is drawn vanilla's way, every frame.
 - **What can't be cached:** a built-in renderer (a chest, a banner, a shield, a skull, another
   mod's item renderer) is drawn item by item, once a place: it binds its own textures (a banner's
   pattern texture is made on demand, a skull's skin arrives from the network), sets cached GL

@@ -24,7 +24,8 @@ added or removed (`WayfindingPanels.refresh`, a flood over the plane of the pane
 so a cell's baked model draws its own share of the sign without looking at the rest of the panel.
 The airport panel kept no place; a cell read without one is queued and placed at the end of the
 tick it loads in (`WayfindingPanels.Ticker`), since walking a panel while its chunk loads would
-load chunks.
+load chunks. No panel lookup reads a chunk that is not loaded: a cell there counts as not joined,
+and a wall there as no wall.
 
 ## Drawing
 
@@ -134,8 +135,9 @@ An empty-handed click opens the editor (`WayfindingPanelGui`, GUI id 46, Core's
 four lines, each line's size, and its left and right icons picked from a grid of the real icons)
 and **Style and mount** (pictogram, arrow, scheme, icon style, mount, drop, panel scale, border,
 both sides, lit, the legend's text size, the block's presets, and the custom colours as hex
-fields). Every change is sent at once on Core's channel (`WayfindingPanelPacket`, the sign as its
-own NBT), and the server reads it as it reads a `/blockdata`: cleaned, clamped, checked for reach
+fields). A button's change is sent at once and typing after a quarter of a second without a key (or
+when the screen closes), since each edit writes and syncs every cell of the panel. It goes on
+Core's channel (`WayfindingPanelPacket`, the sign as its own NBT), and the server reads it as it reads a `/blockdata`: cleaned, clamped, checked for reach
 and edit rights. A preset rewrites the words (lines, line icons, pictogram, scheme, its arrow if
 it has one) and drops custom colours, keeping the mount, scale and the rest.
 

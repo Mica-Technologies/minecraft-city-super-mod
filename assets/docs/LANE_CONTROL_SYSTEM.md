@@ -81,7 +81,11 @@ A full cabinet block holding **groups**. Each `LaneControlGroup` is:
 
 - a list of linked signal positions,
 - **one aspect per time-of-day slot** (four, from `TrafficTimeOfDaySchedule`),
-- a clearance interval, default `DEFAULT_CLEARANCE` = 60 ticks (3 s).
+- a clearance interval, default `DEFAULT_CLEARANCE` = 60 ticks (3 s), at most `MAX_CLEARANCE`
+  (5 minutes).
+
+A controller takes up to `MAX_GROUPS` (16) groups, because every change sends all of them to each
+player nearby. One saved with more keeps them.
 
 The group, not the signal, is the unit of configuration. A reversible lane is a group — every
 signal over those lanes changes together — and half a lane changing direction is not a state
@@ -229,6 +233,9 @@ aspect cell per slot, the clearance, the linked signal count, and add/remove.
 > **A GUI built from a tile entity's list has to notice the list changing.** `initGui` runs on open
 > only, and a group added on the server arrives later as a sync — so the table rebuilds whenever the
 > group count no longer matches the count it was built for (`builtForGroups`).
+
+The table shows as many rows as fit between the title and the footer. With more groups than that,
+the mouse wheel and the footer's *Up* and *Down* buttons move through them.
 
 ---
 

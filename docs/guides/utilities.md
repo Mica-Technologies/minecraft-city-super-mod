@@ -33,6 +33,7 @@ each kind, with its balcony and a name band.
   the tank draws the tops of its legs so you can see where they go.
 - **Right-click a tank** to change the town on its band (sneak to go back).
 - Breaking any part of a tank removes the whole tank.
+- Two tanks of the same size need a gap between them; one touching another won't place.
 
 **Ground storage tanks** stack a layer at a time; place a layer on a layer of the same size to
 make it taller.

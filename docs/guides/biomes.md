@@ -89,7 +89,8 @@ You can add these options:
 
 Other commands:
 
-- `/csm biome undo` puts back what your last paint changed.
+- `/csm biome undo` puts back what your last paint changed. If that paint is still running, it stops
+  it first. Columns painted over since then stay as they are.
 - `/csm biome info` says what biome you are standing in.
 - `/csm biome list [climate]` lists the biome ids.
 

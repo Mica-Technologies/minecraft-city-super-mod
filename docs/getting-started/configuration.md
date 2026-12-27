@@ -408,6 +408,7 @@ after it.
 | `hornHearingRange` | `I:` | `32` | 8–256 | How far, in blocks, a player hears a horn, bell or sounder, and sees its strobe flash, from the nearest one sounding |
 | `voiceEvacHearingRange` | `I:` | `48` | 8–256 | How far, in blocks, a player hears the voice evacuation message and the storm warning from the nearest speaker |
 | `keepAlarmingPanelsLoaded` | `B:` | `true` | | Whether a panel in alarm, or running the storm warning, keeps its own chunk loaded until it is reset, so a large building's far end keeps sounding with no player near the panel. Each such panel holds one Forge chunk loading ticket for one chunk |
+| `alarmAnnouncements` | `S:` | `EVERYONE` | `EVERYONE`, `NEARBY`, `OFF` | Who is told in chat that a panel went into alarm, started a drill or was reset. `NEARBY` is the players within 128 blocks of it |
 
 Forge limits how many chunk loading tickets one mod may hold: `maximumTicketCount` for
 `csm_lifesafety` in `config/forgeChunkLoading.cfg`, 200 by default. A panel past the limit sounds

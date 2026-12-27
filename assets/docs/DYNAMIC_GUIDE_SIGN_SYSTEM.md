@@ -38,7 +38,7 @@ GuideSignData                 (root: color, post, border, corner style, min widt
 | `GuideSignData` | Root document | `VERSION = 1`, `MAX_PANELS = 4`. Defaults: GREEN, OVERHEAD post, border 1, ROUND corners, `minWidth = 32`, `minHeight = 16`. Sizes are sign pixels (16 px = 1 block); `minWidth` clamps to `MAX_MIN_WIDTH = 480` (30 blocks) and `minHeight` to `MAX_MIN_HEIGHT = 240` (15 blocks) — min-height surplus centers the content vertically. `toJson()` / `fromJson()` via Gson; `fromJson` is defensive (null/empty → fresh default, repairs null lists, never throws). `copy()` = round-trip through JSON. The element `textScale` (0.5–6.0) also sizes shields and arrows, and the APL band scales with lane pitch, never past the panel's largest text scale (so arrows keep their 1.0 proportion to the legend over real lanes, #266), so gigantic signs stay proportionate. The exit tab scales with the top panel's largest text scale too (never below 1), keeping its 0.8 cap ratio to the legend. `autoFit` (default false) uniformly scales ALL content — text, shields, arrows, spacing, dividers, and the exit tab — to fill the min box (renderer `computeContentScale`, capped 8x; every content metric multiplies `contentScale` in compute AND render). The TE render bbox covers ±15 blocks; keep it in sync with these maxima. |
 | `GuideSignPanel` | One stacked sign section | `MAX_ROWS = 6`. Holds an optional `ExitTabData`; `enableExitTab()` / `disableExitTab()`. `aplLanes` (0 = off, clamped 0–`MAX_APL_LANES = 8`) turns on an arrow-per-lane band under the panel's rows; `aplExitLanes` (clamped 0–`aplLanes`) marks the rightmost lanes EXIT ONLY. Both absent in older JSON → 0, so existing signs gain no band; lowering `aplLanes` re-clamps `aplExitLanes`. |
 | `GuideSignRow` | A horizontal line of elements | `MAX_ELEMENTS = 6` (5 until the bike destination signs, whose rows run arrow, bicycle, destination, fill, distance and one more). `verticalSpacing` clamped 0–16. `alignment` is a `RowAlignment` ordinal (default CENTER). `yellowPatch` (default false) renders the row on a MUTCD "EXIT ONLY"-style yellow band spanning the sign, with dark text and dark-tinted arrows. Element reorder via `moveElementUp/Down`. |
-| `GuideSignElement` | Polymorphic cell | Type constants `TYPE_TEXT=0`, `TYPE_SHIELD=1`, `TYPE_ARROW=2`, `TYPE_DIVIDER=3`, `TYPE_SPACING=4`, `TYPE_SYMBOL=5` (types are stored by number: a new one takes the next; a type this version does not know loads, draws nothing and takes no width). Factory methods `createText/createShield/createArrow/createDivider/createSpacing/createFill/createSymbol`. `textScale` clamped 0.5–6.0 (it also sizes shields, arrows and symbols), `spacingWidth` clamped 1–32. Shields also carry `shieldBack` (white backing plate behind the shield, `SHIELD_BACK_MARGIN = 0.75` past the graphic; absent in old JSON → off). A SPACING element with `fill` set takes its row's leftover width (see Fill spaces); a SYMBOL carries `symbolType`. Both are boxed and left `null` unless set, so Gson writes nothing for them and an existing sign's JSON is byte for byte what it was (the update packet caps it at 8 KB). |
+| `GuideSignElement` | Polymorphic cell | Type constants `TYPE_TEXT=0`, `TYPE_SHIELD=1`, `TYPE_ARROW=2`, `TYPE_DIVIDER=3`, `TYPE_SPACING=4`, `TYPE_SYMBOL=5` (types are stored by number: a new one takes the next; a type this version does not know loads, draws nothing and takes no width). Factory methods `createText/createShield/createArrow/createDivider/createSpacing/createFill/createSymbol`. `textScale` clamped 0.5–6.0 (it also sizes shields, arrows and symbols), `spacingWidth` clamped 1–32. Shields also carry `shieldBack` (white backing plate behind the shield, `SHIELD_BACK_MARGIN = 0.75` past the graphic; absent in old JSON → off). A SPACING element with `fill` set takes its row's leftover width (see Fill spaces); a SYMBOL carries `symbolType`. Both are boxed and left `null` unless set, so Gson writes nothing for them and an existing sign's JSON is byte for byte what it was. |
 | `GuideSignSymbolType` | Legend symbol | 1 value, BICYCLE (the MUTCD bicycle symbol of the D1/D2 bike destination signs) — **append-only: ordinals are serialized**. Carries its `(atlasCol, atlasRow)` and its `aspect` (width / height): the cell holds the symbol stretched square and the renderer draws it back at its own proportions. Written by `gen_guide_sign_symbols.py`, whose `--check` compares the aspect with the drawing's. |
 | `GuideSignColor` | FHWA sign colors | 11 values with normalized RGB floats: GREEN, BLUE, BROWN, YELLOW, WHITE, BLACK, PURPLE, then RED, ORANGE, FLUORESCENT_YELLOW_GREEN, CORAL (appended for #291) — **append-only: ordinals are serialized** (`signColor`, an exit tab's `color`). An out-of-range index reads as GREEN (`GuideSignColor.DEFAULT`), is repaired in the document by `fromJson` and the setters (`sanitize`), and is logged once. `isLight()` (dark legend) is YELLOW, WHITE, ORANGE, FLUORESCENT_YELLOW_GREEN and CORAL, as the MUTCD letters them; `getShortName()` is what a narrow GUI button shows. |
 | `GuideSignShieldType` | Route shield marker | 67 values: 8 generic (INTERSTATE, INTERSTATE_BUSINESS, US_ROUTE, STATE_SQUARE, STATE_CIRCLE, COUNTY_ROUTE, TOLL, BLANK_CUSTOM), the 50 states, DC, 6 Canadian provinces (ON, QC, NB, NS, NL, PE) and the two Alto markers — **append-only: ordinals are serialized**. Each carries its `(atlasCol, atlasRow)` and where its route number goes: colour, cap height, maximum width and centre (see Rendering Proportions). |
@@ -274,8 +274,8 @@ textured quads from a pre-generated glyph atlas:
   left-aligned with capitals vertically centered on `centerY`, in the TESR's un-mirrored pixel
   space (+X reader-right, u0 = glyph left edge).
 - **Generation:** dev-env-utils `GuideSignFontAtlasTool` renders
-  `assets/csm/fonts/highway_gothic_wide.ttf` (already shipped for the static sign-texture
-  pipeline) at whatever point size makes 'H' exactly 40px tall. Glyph set: A–Z a–z 0–9 and
+  `assets/csm/fonts/highway_gothic_wide.ttf` (shipped by Core, since every module's
+  signs and boards draw with it) at whatever point size makes 'H' exactly 40px tall. Glyph set: A–Z a–z 0–9 and
   ` -.,'"/&():;?!+#%`. Rerun it after changing the font or glyph set; it rewrites both outputs.
 
 The exit tab is **flush-mounted**: its background starts at the sign border's outer edge
@@ -369,19 +369,31 @@ when content overflows.
 Paste deserializes it back (the Paste button is disabled while the clipboard is empty). This lets a
 player duplicate a sign's layout across blocks within a session.
 
-Save sends a `DynamicGuideSignUpdatePacket(pos, data.toJson())`; Cancel closes without sending.
+Save sends a `DynamicGuideSignUpdatePacket(pos, data.toJson())`; Cancel closes without sending. A
+sign over `DynamicGuideSignUpdatePacket.MAX_JSON_BYTES` (32,000 bytes; a full 4 x 6 x 6 sign in plain
+letters is about 27,000) is not sent: the editor stays open and says so in its title line.
+
+Each text field writes back only to the element or exit tab it was opened for, and `initGui` drops
+the fields of the tab it replaces, so changing the selection, pasting or applying a template never
+puts one field's text into another element.
 
 ### Server apply
 
 `DynamicGuideSignUpdateHandler` runs `Side.SERVER`. It schedules work on the server thread and:
 
-1. Rejects the packet if the player cannot reach the position
-   (`CsmPacketUtils.canPlayerReach` — the project's standard reach/bounds convention).
-2. Rejects if the JSON exceeds `MAX_JSON_LENGTH = 8192` (8 KB cap) — bounds the NBT payload and
-   prevents oversized/abusive data.
-3. Looks up the TE, and if it is a `TileEntityDynamicGuideSign`, calls `setSignDataJson(json)`,
-   which stores the JSON, invalidates the cache, and `markDirtySync`s the block so the change
+1. Rejects the packet if the player may not edit there (`CsmPacketUtils.mayEdit`: reach, build
+   permission, spawn protection). The packet itself refuses to decode a document over
+   `MAX_JSON_BYTES`.
+2. Looks up the TE, and if it is a `TileEntityDynamicGuideSign`, calls
+   `setSignData(GuideSignData.fromJson(json))`, which stores the document **as the server reads
+   it**, not the client's text, invalidates the cache, and `markDirtySync`s the block so the change
    propagates to clients.
+
+`GuideSignData.fromJson` holds everything to what the editor allows, because Gson writes the fields
+past the setters: missing panels, rows and elements are dropped, the lists are cut to 4 / 6 / 6, and
+every number goes through its setter's clamp (a NaN scale becomes 1). A crafted document, or one
+set by a command, therefore cannot crash the clients that draw it. An element type this version
+does not know is left as it is.
 
 ---
 

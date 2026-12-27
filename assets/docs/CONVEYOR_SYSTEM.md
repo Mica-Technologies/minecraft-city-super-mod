@@ -86,7 +86,10 @@ would be routed twice.
 An item touches up to four blocks' collision boxes. Only the cell at `floor(prevPos)` (where the
 item started the tick) acts on it, so it is moved once a tick. The item's `lifespan` is held back
 while it rides (`lifespan++`), so items do not despawn on a long line; they despawn normally once
-off it.
+off it. Vanilla saves an item's age as a short, so once a minute a riding item older than 12000
+ticks has its age set back to 0 and its lifespan shortened to match (`ConveyorTransport.trimAge`);
+otherwise a bag on a carousel for half an hour would come back from a restart with a negative age
+and lie for most of an hour after it left the belt.
 
 ## Lines and motion
 
@@ -100,6 +103,16 @@ an action: stopping is immediate; starting from rest with a warning device on th
 device's warning time (4 s default) while it warns. The result is written to every driven cell's
 meta (`facing | stopped << 2 | reversed << 3`), so motion survives a restart and costs nothing
 to read.
+
+**A line that only loaded is left as it was saved until all of it is there.** A stopped or reversed
+cell, a warning device and a status panel ask for their line as they load (`requestOnLoad`). If the
+flood meets an unloaded position beside the line, the lever that stops or reverses it may be there,
+so the line is neither started nor turned round; it is looked at again when that position loads
+(`ConveyorStartSequence.waitsForRest`, `WorldLines.waiting`). Stopping never waits, and a change of
+power, a mode or a block still acts at once on the part that is loaded.
+
+**A carousel runs one way** (`IConveyorBlock.reversible`), so on a reversed line it runs forward,
+and it counts as agreeing with either direction (`ConveyorStartSequence.withOneWay`).
 
 Pieces that do not vote (`IConveyorBlock.votes`): unpowered pieces (gravity rollers, chute), and
 those whose redstone is their own (`ConveyorType.ownsRedstone`): accumulation zones, the gates
@@ -128,6 +141,7 @@ piece's roof, and is lost. Every collision box (`ConveyorCollision`) and every s
   (`ConveyorCell.TOP`) under the cell above, and that hair is inside a full block under the slope.
   `ConveyorItemCollision` tells vanilla that an item a conveyor has hold of is inside nothing, so
   that block, a hopper over a slope, a lift's panel or a column by a carousel never throws it off.
+  The query names no entity, so it answers only for a box of exactly an item's or a bag's size.
 - An item off a belt's end rests its back on the belt; `ConveyorTransport.tipOff` keeps it going until
   it falls.
 - A piece of carousel joined on all four sides turns items at the corner of an island
@@ -156,6 +170,13 @@ suitcase stands 14/16 on the belt, so what spans a belt starts at 24/16 (`OVER` 
 - At an exit into a block with an item handler, the item is inserted, and only as much as fits; the
   rest waits on the belt (`ConveyorGrid.insert` returns what it took).
 - At an open end the item drops off; at a solid block it waits at the end.
+- **A backed-up line queues back.** Items may overlap, so nothing stopped them gathering without
+  end in the last cell of a blocked line. Once 8 are on a cell (`ConveyorMotion.MAX_ITEMS`) that is
+  stopped, or where one has been kept waiting, the cell before holds its own and a hopper's insert
+  is refused (`ConveyorMotion.isFull`). Items only passing through never fill a cell, so a busy
+  line or a loop runs as before. A belt feeding a carousel holds while 8 ride the piece it feeds;
+  a carousel's own pieces never refuse each other. A router waits with its item like any cell, so
+  one blocked branch in the end holds up the line before it.
 - Only the server inserts or routes. The client predicts motion and receives each router's choice in
   `ConveyorRoutePacket` (S2C), so a split or a divert is never guessed.
 - Items are entities the whole time, so a chunk unload, a restart or breaking a belt leaves them
@@ -174,7 +195,9 @@ Photo-eyes and accumulation zones need to know what is in a cell without an enti
 item step marks its cell (`mark`), and a step that crosses into a new cell counts an entry
 (`entered`). Living entities mark the cell they stand in, on the server. A cell is occupied if it was
 marked in the last tick. The index is a `HashMap<Long, Cell>` per `World` (client and server each
-their own), pruned every 200 ticks and dropped with the world. Reads are two map lookups.
+their own), pruned every 200 ticks and dropped with the world. Reads are two map lookups. It also
+counts the items on each cell and whether one was kept waiting there (`count`), for the limit
+above: last tick's count, plus what has come on since.
 
 ## Accumulation zones
 
@@ -198,7 +221,9 @@ front of it. The logic is `PhotoEyeLogic` (pure, tested):
 Sneak-click with an empty hand cycles the mode; a click without sneaking adds a second to the jam
 time (and selects JAM). Output: weak power 15 on every side but the belt cell it watches (a belt in STOP mode would
 stop on its own eye and hold the item in the beam for good), with neighbours told only on a
-change.
+change. The output is saved (`eo`), so an eye that was on when its chunk unloaded tells its
+neighbours if the beam is clear when it loads. It is sent to clients only when an accumulation
+zone stands beside the eye: a zone's power decides on both sides whether its item waits.
 No beam is drawn. Wired to a belt it gives accumulation by redstone; wired to a warning device in an
 items mode it lights or sounds it.
 
@@ -219,7 +244,7 @@ seconds. Items mode warns while items are on the belt cells near it, or while th
 (a photo-eye wired to it). It changes its block state's `lit` only on a change: the light is a
 model swap and an animated texture with an emissive `_e` companion (listed in
 `emissive/csm_transit.txt`), not a renderer, and nothing is sent each tick. Settings GUI id 84,
-`ConveyorWarningPacket` (C2S, reach-checked, values clamped).
+`ConveyorWarningPacket` (C2S, `mayEdit`, values clamped).
 
 ## Gates: swing-arm, pop-up and right-angle transfer
 
@@ -253,8 +278,8 @@ bag too). `ConveyorItemKey.destination` carries it to the routers; tooltips show
   (`IConveyorBlock.onCarried`, server only, once: it skips an item already tagged with it), and
   on the stack in the hand of a player who right-clicks it.
 - **Reader** (`TAG_READER`): a diverter whose `destinations` (up to 8) send matching items off.
-- GUI 85 (`GuiConveyorTags`), `ConveyorTagPacket` (C2S): text bounded on the wire, reach and block
-  checked, and only valid codes kept (`BagTags.parseList`).
+- GUI 85 (`GuiConveyorTags`), `ConveyorTagPacket` (C2S): text bounded on the wire, `mayEdit` and
+  the block checked, and only valid codes kept (`BagTags.parseList`).
 
 ## Line status panel
 
@@ -271,7 +296,7 @@ lines within 24 blocks.
 ## Filters
 
 `ConveyorFilter`: up to 9 entries, each an item (id + meta or any meta), an ore name, or a mod id.
-GUI id 83 (`GuiConveyorFilter`), `ConveyorFilterPacket` (C2S): the server checks reach, the tile
+GUI id 83 (`GuiConveyorFilter`), `ConveyorFilterPacket` (C2S): the server checks `mayEdit`, the tile
 entity, the entry count and string lengths, that each item exists, and computes the ore names
 itself.
 
@@ -284,8 +309,8 @@ turned to the way it is moving, instead of a small spinning item. It rides belts
 
 ## Cost
 
-Per item on a belt, per tick: one `ConveyorMotion.step` (a few comparisons) and one occupancy-index
-write, on both sides. No packets, except a router's choice (one small packet per routed item). Per
+Per item on a belt, per tick: one `ConveyorMotion.step` (a few comparisons) and two occupancy-index
+writes, on both sides. No packets, except a router's choice (one small packet per routed item). Per
 line change: one flood. Per photo-eye: two map reads every 2 ticks. Per warning device: a small check
 every 10 ticks. Models are multipart (frame, rails by `sides`, belt surface by motion), so a belt's 96
 states share a handful of small baked models; the moving belt is an animated texture whose slats move
