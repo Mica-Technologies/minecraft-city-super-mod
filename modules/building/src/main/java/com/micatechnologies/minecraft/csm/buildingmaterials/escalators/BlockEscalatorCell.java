@@ -282,7 +282,8 @@ public class BlockEscalatorCell extends AbstractBlock implements ICsmTileEntityP
   @Override
   public void randomTick(@Nonnull World worldIn, @Nonnull BlockPos pos,
       @Nonnull IBlockState state, @Nonnull Random random) {
-    super.randomTick(worldIn, pos, state, random);
+    // Not super's, which runs updateTick: every cell's random tick would then look at the whole
+    // run's redstone. verify looks again when it needs to.
     if (!worldIn.isRemote) {
       EscalatorRuns.verify(worldIn, pos);
     }

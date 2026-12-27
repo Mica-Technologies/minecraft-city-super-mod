@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials.escalators;
 
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import net.minecraft.util.IStringSerializable;
 
@@ -25,7 +26,7 @@ public enum RunMotion implements IStringSerializable {
   @Override
   @Nonnull
   public String getName() {
-    return name().toLowerCase();
+    return name().toLowerCase(Locale.ROOT);
   }
 
   /** +1 toward the second landing, -1 toward the first, 0 not moving. */

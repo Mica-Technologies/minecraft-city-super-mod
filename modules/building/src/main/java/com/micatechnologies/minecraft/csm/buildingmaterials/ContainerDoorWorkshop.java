@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmSlotItemHandler;
 import javax.annotation.Nonnull;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -7,7 +8,6 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * The Door Workshop's slots and the player's inventory, kept in step between server and client.
@@ -41,22 +41,24 @@ public class ContainerDoorWorkshop extends Container {
   public ContainerDoorWorkshop(InventoryPlayer playerInventory, TileEntityDoorWorkshop workshop) {
     this.workshop = workshop;
     ItemStackHandler inv = workshop.getInventory();
+    Runnable changed = workshop::markDirty;
     for (int i = 0; i < 3; i++) {
-      addSlotToContainer(new SlotItemHandler(inv, i, MATERIAL_X, MATERIAL_Y[i]) {
+      addSlotToContainer(new CsmSlotItemHandler(inv, i, MATERIAL_X, MATERIAL_Y[i], changed) {
         @Override
         public boolean isItemValid(@Nonnull ItemStack stack) {
           return TileEntityDoorWorkshop.isMaterial(stack);
         }
       });
     }
-    addSlotToContainer(new SlotItemHandler(inv, TileEntityDoorWorkshop.EDIT, RIGHT_X, EDIT_Y) {
+    addSlotToContainer(new CsmSlotItemHandler(inv, TileEntityDoorWorkshop.EDIT, RIGHT_X, EDIT_Y,
+        changed) {
       @Override
       public boolean isItemValid(@Nonnull ItemStack stack) {
         return stack.getItem() instanceof ItemCustomDoor;
       }
     });
-    addSlotToContainer(new SlotItemHandler(inv, TileEntityDoorWorkshop.OUTPUT, RIGHT_X,
-        OUTPUT_Y) {
+    addSlotToContainer(new CsmSlotItemHandler(inv, TileEntityDoorWorkshop.OUTPUT, RIGHT_X,
+        OUTPUT_Y, changed) {
       @Override
       public boolean isItemValid(@Nonnull ItemStack stack) {
         return false;

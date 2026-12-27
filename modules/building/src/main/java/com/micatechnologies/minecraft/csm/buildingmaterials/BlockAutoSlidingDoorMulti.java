@@ -224,13 +224,8 @@ public class BlockAutoSlidingDoorMulti extends BlockAutoSlidingDoor {
   }
 
   @Override
-  boolean held(World world, BlockPos lowerPos) {
-    for (BlockPos p : run(world, lowerPos)) {
-      if (DoorLocks.holds(world, p)) {
-        return true;
-      }
-    }
-    return false;
+  protected List<BlockPos> leaves(World world, BlockPos lowerPos) {
+    return run(world, lowerPos);
   }
 
   @Override

@@ -5,10 +5,13 @@ import io.netty.buffer.ByteBuf;
 import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -20,7 +23,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * stand within reach of a landing; the options must unpack (every choice a value that exists,
  * and a slope and speed its kind may have: no steep walkway, no express escalator); the plan is
  * made and checked against the world again (every cell loaded, never loaded to look, and
- * editable by this player); and a survival player must carry the modules. The Building module's channel.
+ * editable by this player); a survival player must carry the modules; and a block place event is
+ * posted for every cell, so a claim or another protection can refuse the run. The Building module's
+ * channel.
  *
  * @version 1.0
  * @since 2026.12
@@ -108,6 +113,16 @@ public class EscalatorBuildPacket implements IMessage {
       int have = EscalatorRuns.modulesCarried(player);
       if (have < need) {
         say(player, new TextComponentTranslation("csm.escalator.err.modules", need, have));
+        return;
+      }
+    }
+    EnumHand hand = player.getHeldItemMainhand() == held ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
+    for (RunPlan.Cell cell : plan.cells()) {
+      if (ForgeEventFactory.onPlayerBlockPlace(player,
+          BlockSnapshot.getBlockSnapshot(player.world, cell.pos), EnumFacing.UP, hand)
+          .isCanceled()) {
+        say(player, new TextComponentTranslation("csm.escalator.err.protected",
+            EscalatorPlanner.fmt(cell.pos)));
         return;
       }
     }

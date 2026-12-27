@@ -3,7 +3,10 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.api.CsmDoorControl;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -216,9 +219,43 @@ public class BlockFoldingGrillePocket extends AbstractBlock implements ICsmTileE
   @SuppressWarnings("deprecation")
   public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn,
       BlockPos fromPos) {
-    if (!worldIn.isRemote && BlockFoldingGrille.risingEdge(worldIn, pos)) {
+    if (!worldIn.isRemote && DoorPower.look(worldIn, pos, () -> device(worldIn, pos))
+        == CsmRedstoneEdge.Change.RISING) {
       commandRun(worldIn, pos, BlockGarageDoor.Command.TOGGLE);
     }
+  }
+
+  /** Every block that can take the signal of the run this pocket's grille belongs to. */
+  private static List<BlockPos> device(World world, BlockPos pos) {
+    BlockPos cell = grilleOf(world, pos);
+    if (cell != null) {
+      return ((BlockFoldingGrille) world.getBlockState(cell).getBlock()).device(world, cell);
+    }
+    List<BlockPos> out = new ArrayList<>();
+    addColumn(world, pos, out);
+    return out;
+  }
+
+  /** Adds the pocket at {@code pos} and those of its column above and below it to {@code out}. */
+  static void addColumn(World world, BlockPos pos, List<BlockPos> out) {
+    EnumFacing f = world.getBlockState(pos).getValue(FACING);
+    out.add(pos);
+    for (EnumFacing way : new EnumFacing[]{EnumFacing.UP, EnumFacing.DOWN}) {
+      for (int i = 1; i < BlockFoldingGrille.MAX_HEIGHT; i++) {
+        BlockPos p = pos.offset(way, i);
+        IBlockState s = world.getBlockState(p);
+        if (!(s.getBlock() instanceof BlockFoldingGrillePocket) || s.getValue(FACING) != f) {
+          break;
+        }
+        out.add(p);
+      }
+    }
+  }
+
+  @Override
+  public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(worldIn, pos, state);
+    DoorPower.placed(worldIn, pos);
   }
 
   /**
@@ -229,6 +266,7 @@ public class BlockFoldingGrillePocket extends AbstractBlock implements ICsmTileE
    */
   @Override
   public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    DoorPower.forget(worldIn, pos);
     if (state.getValue(MOVING)) {
       TileEntity te = worldIn.getTileEntity(pos);
       if (te instanceof TileEntityFoldingGrille) {

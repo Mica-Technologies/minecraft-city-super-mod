@@ -151,14 +151,37 @@ public class CustomDoorBakedModel implements IBakedModel {
         continue;
       }
       TextureAtlasSprite sprite = CustomDoorMaterials.sprite(material);
+      int tint = CustomDoorMaterials.tint(material);
       Vector3f from = new Vector3f(b.x0, b.y0, b.z0);
       Vector3f to = new Vector3f(b.x1, b.y1, b.z1);
       for (EnumFacing face : EnumFacing.values()) {
         BlockPartFace part = new BlockPartFace(null, -1, "", new BlockFaceUV(uv(face, b), 0));
-        out.add(BAKERY.makeBakedQuad(from, to, part, sprite, face, rotation, null, false, true));
+        BakedQuad quad = BAKERY.makeBakedQuad(from, to, part, sprite, face, rotation, null, false,
+            true);
+        colour(quad, tint);
+        out.add(quad);
       }
     }
     return out;
+  }
+
+  /**
+   * Bakes a material's colour (0xRRGGBB) into a new quad's vertices. Not a tint index: a door's
+   * parts can each have a colour of their own, and the moving-door renderer has no block to ask.
+   */
+  private static void colour(BakedQuad quad, int rgb) {
+    if (rgb == 0xFFFFFF) {
+      return;
+    }
+    int[] data = quad.getVertexData();
+    int size = quad.getFormat().getIntegerSize();
+    for (int i = quad.getFormat().getColorOffset() / 4; i < data.length; i += size) {
+      // A vertex colour is stored red first, in the low byte.
+      int r = (data[i] & 0xFF) * (rgb >> 16 & 0xFF) / 255;
+      int g = (data[i] >> 8 & 0xFF) * (rgb >> 8 & 0xFF) / 255;
+      int b = (data[i] >> 16 & 0xFF) * (rgb & 0xFF) / 255;
+      data[i] = data[i] & 0xFF000000 | b << 16 | g << 8 | r;
+    }
   }
 
   /** The automatic door decal's texture, stitched by {@link CustomDoorRenderer.Events}. */

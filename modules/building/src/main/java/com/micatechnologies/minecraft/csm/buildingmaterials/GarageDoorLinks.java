@@ -1,8 +1,12 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -69,7 +73,8 @@ public final class GarageDoorLinks {
 
   /**
    * The player sneak-clicked a door or an opener: finish the link they started, if they started
-   * one.
+   * one. A door locked by another player's keypad is refused: a control opens a door past its lock,
+   * so linking one would be a way round the code. An operator may link to any door.
    *
    * @param player the player
    * @param world  the world
@@ -88,10 +93,47 @@ public final class GarageDoorLinks {
     if (!world.isRemote) {
       TileEntity te = world.getTileEntity(p.control);
       if (te instanceof TileEntityGarageDoorControl) {
+        if (!mayLink(player, world, target)) {
+          player.sendStatusMessage(new TextComponentTranslation("gui.csm.garage.link_not_owner"),
+              true);
+          return true;
+        }
         ((TileEntityGarageDoorControl) te).setTarget(target);
         player.sendStatusMessage(new TextComponentTranslation("gui.csm.garage.link_done"), true);
       }
     }
     return true;
+  }
+
+  private static boolean mayLink(EntityPlayer player, World world, BlockPos target) {
+    if (player.canUseCommand(2, "")) {
+      return true;
+    }
+    for (BlockPos leaf : leaves(world, target)) {
+      // The first test clears a lock whose keypad has gone, which must not keep anyone out.
+      if (DoorLocks.holds(world, leaf)
+          && DoorLocks.get(world).isAnothers(leaf, player.getUniqueID())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** The leaves a control linked to {@code target} would open, where each one's lock is kept. */
+  private static List<BlockPos> leaves(World world, BlockPos target) {
+    IBlockState state = world.getBlockState(target);
+    if (state.getBlock() instanceof BlockBuildingDoor) {
+      return ((BlockBuildingDoor) state.getBlock()).leaves(world, target);
+    }
+    if (state.getBlock() instanceof BlockCathedralDoor) {
+      List<BlockPos> out = new ArrayList<>(2);
+      out.add(target);
+      BlockPos other = ((BlockCathedralDoor) state.getBlock()).partnerMaster(world, target, state);
+      if (other != null) {
+        out.add(other);
+      }
+      return out;
+    }
+    return Collections.singletonList(target);
   }
 }

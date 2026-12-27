@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmFenceJoins;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmFence;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import java.util.List;
+import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -46,7 +47,9 @@ import net.minecraft.world.World;
  * nearest the point clicked. Clicking a railing with the same railing adds the nearest edge it
  * does not have yet. Either way, a level cell that the new edge leaves as an open outside corner
  * (one edge, the same railing turning away from it on the cell inward) gets its turn too, so a
- * deck's end run placed between two side runs closes both corners.</p>
+ * deck's end run placed between two side runs closes both corners. Every edge is one railing: in
+ * survival each turn takes one from the stack, or is left open if there is none to take, and a
+ * broken cell drops one for each edge it has.</p>
  *
  * <p><b>Collision</b>: a guard collides along each edge as tall as a fence, so it keeps players
  * from stepping off a landing; a wall handrail only where its rail is. Each edge's collision is a
@@ -324,7 +327,10 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
       EntityLivingBase placer, ItemStack stack) {
     super.onBlockPlacedBy(world, pos, state, placer, stack);
     if (!world.isRemote) {
-      closeCorners(world, pos);
+      boolean pays = placer instanceof EntityPlayer
+          && !((EntityPlayer) placer).capabilities.isCreativeMode;
+      // The stack still holds the railing being placed.
+      closeCorners(world, pos, pays ? stack : null, 1);
     }
   }
 
@@ -333,11 +339,14 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
    * cell beside it, wherever one is a corner cell missing its turn. A railing is placed on one
    * edge, so a run of the same railing ended beside a perpendicular run would otherwise leave the
    * corner cell open across the end.
+   *
+   * @param payment the stack each turn takes a railing from, or null if they are free
+   * @param keep    how many to leave in it
    */
-  private void closeCorners(World world, BlockPos pos) {
-    closeCorner(world, pos);
+  private void closeCorners(World world, BlockPos pos, @Nullable ItemStack payment, int keep) {
+    closeCorner(world, pos, payment, keep);
     for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
-      closeCorner(world, pos.offset(side));
+      closeCorner(world, pos.offset(side), payment, keep);
     }
   }
 
@@ -345,9 +354,9 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
    * Gives {@code pos} the edge that turns its corner, if it is a corner cell missing one: a level
    * cell with one edge, whose neighbour inward from that edge has the same railing on an edge
    * perpendicular to it, where this cell's run does not go on past that edge. A sloped cell is
-   * left alone, since a corner cell is level.
+   * left alone, since a corner cell is level, and so is a corner there is no railing to pay for.
    */
-  private void closeCorner(World world, BlockPos pos) {
+  private void closeCorner(World world, BlockPos pos, @Nullable ItemStack payment, int keep) {
     IBlockState state = world.getBlockState(pos);
     if (state.getBlock() != this) {
       return;
@@ -377,6 +386,12 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
       if (past.getBlock() == this && past.getValue(edge(side))) {
         continue;  // the run goes on: not a corner
       }
+      if (payment != null) {
+        if (payment.getCount() <= keep) {
+          return;
+        }
+        payment.shrink(1);
+      }
       world.setBlockState(pos, state.withProperty(edge(turn), true), 3);
       return;
     }
@@ -394,21 +409,28 @@ public class BlockStairRailing extends AbstractBlock implements ICsmFence {
       EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
     ItemStack held = player.getHeldItem(hand);
     if (player.isSneaking() || held.isEmpty() || Block.getBlockFromItem(held.getItem()) != this
-        || getMetaFromState(state) == 15) {
+        || getMetaFromState(state) == 15 || !player.capabilities.allowEdit) {
       return false;
     }
     if (!world.isRemote) {
       EnumFacing add = nearest(hitX, hitZ, state);
       world.setBlockState(pos, state.withProperty(edge(add), true), 3);
-      closeCorners(world, pos);
+      boolean pays = !player.capabilities.isCreativeMode;
+      if (pays) {
+        held.shrink(1);
+      }
+      closeCorners(world, pos, pays ? held : null, 0);
       SoundType sound = getSoundType(state, world, pos, player);
       world.playSound(null, pos, sound.getPlaceSound(), SoundCategory.BLOCKS,
           (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
-      if (!player.capabilities.isCreativeMode) {
-        held.shrink(1);
-      }
     }
     return true;
+  }
+
+  /** One railing for each edge, as each edge took one. */
+  @Override
+  public int quantityDropped(IBlockState state, int fortune, @Nonnull Random random) {
+    return Math.max(1, Integer.bitCount(getMetaFromState(state)));
   }
 
   // endregion

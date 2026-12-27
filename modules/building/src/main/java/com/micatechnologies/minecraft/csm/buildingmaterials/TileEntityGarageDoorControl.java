@@ -54,13 +54,13 @@ public class TileEntityGarageDoorControl extends AbstractTileEntity {
     // A keypad locks the door it is linked to, and no longer the one it was linked to before.
     boolean keypad = isKeypad();
     if (keypad && this.target != null) {
-      DoorLocks.get(world).unlock(this.target);
+      DoorLocks.get(world).unlock(this.target, pos);
     }
     this.target = target.toImmutable();
     Block door = world.getBlockState(this.target).getBlock();
     if (keypad && (door instanceof BlockBuildingDoor || door instanceof BlockCathedralDoor
         || door instanceof CsmDoorControl.Door && ((CsmDoorControl.Door) door).isLockable())) {
-      DoorLocks.get(world).lock(this.target, pos);
+      DoorLocks.get(world).lock(this.target, pos, owner);
     }
     markDirtySync(world, pos, true);
   }
@@ -72,8 +72,8 @@ public class TileEntityGarageDoorControl extends AbstractTileEntity {
   }
 
   /**
-   * A keypad that loads names itself on its door's lock if the lock was saved before locks named
-   * their keypad, so {@link DoorLocks#holds} can later tell whether it is still there. Its own
+   * A keypad that loads names itself and its owner on its door's lock, if the lock was saved before
+   * locks named them, so {@link DoorLocks#holds} can later tell whether it is still there. Its own
    * block is in a chunk being loaded; the door's is not looked at.
    */
   @Override
@@ -82,7 +82,7 @@ public class TileEntityGarageDoorControl extends AbstractTileEntity {
       // On the server thread even when an async world editor loads the chunk (#375)
       CsmServerThread.runOnLoad(this, () -> {
         if (target != null && isKeypad()) {
-          DoorLocks.get(world).adopt(target, pos);
+          DoorLocks.get(world).adopt(target, pos, owner);
         }
       });
     }
@@ -96,22 +96,30 @@ public class TileEntityGarageDoorControl extends AbstractTileEntity {
   }
 
   /**
-   * The keypad is going: it unlocks the door it locked. Called for keypads only, from
-   * {@link BlockGarageDoorControl#breakBlock}, where the world already holds whatever replaced the
-   * keypad -- so asking the world whether this is a keypad would always say no, and a broken
-   * keypad left its door locked for good.
+   * The keypad is going, and its lock with it; another keypad on the door still locks it. Called
+   * for keypads only, from {@link BlockGarageDoorControl#breakBlock}, where the world already holds
+   * whatever replaced the keypad -- so asking the world whether this is a keypad would always say
+   * no, and a broken keypad left its door locked for good.
    *
    * @since 1.0
    */
   void removed() {
     if (target != null) {
-      DoorLocks.get(world).unlock(target);
+      DoorLocks.get(world).unlock(target, pos);
     }
   }
 
   void setOwner(UUID owner) {
     this.owner = owner;
+    nameOwner();
     markDirtySync(world, pos, true);
+  }
+
+  /** Puts a new owner on the lock too, if this keypad is locking a door. */
+  private void nameOwner() {
+    if (target != null && isKeypad()) {
+      DoorLocks.get(world).adopt(target, pos, owner);
+    }
   }
 
   /**
@@ -227,6 +235,7 @@ public class TileEntityGarageDoorControl extends AbstractTileEntity {
     }
     if (owner == null) {
       owner = player.getUniqueID();
+      nameOwner();
     }
     code = digits;
     markDirtySync(world, pos, true);

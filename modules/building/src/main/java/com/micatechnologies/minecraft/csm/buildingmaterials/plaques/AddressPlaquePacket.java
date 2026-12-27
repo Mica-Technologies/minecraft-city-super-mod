@@ -69,13 +69,10 @@ public class AddressPlaquePacket implements IMessage {
       }
       player.server.addScheduledTask(() -> {
         BlockPos target = message.pos;
-        if (!CsmPacketUtils.canPlayerReach(player, target) || !player.capabilities.allowEdit) {
+        if (!CsmPacketUtils.mayEdit(player, target)) {
           return;
         }
         World world = player.world;
-        if (!world.isBlockModifiable(player, target)) {
-          return;
-        }
         TileEntity te = world.getTileEntity(target);
         if (!(world.getBlockState(target).getBlock() instanceof BlockAddressPlaque)
             || !(te instanceof TileEntityAddressPlaque)) {

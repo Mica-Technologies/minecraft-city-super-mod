@@ -147,13 +147,14 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
    */
   private void coiling(TileEntityGarageDoor te, double moved, TextureAtlasSprite curtain,
       TextureAtlasSprite bar, double z0, double z1, double barZ0, double barZ1) {
-    int width = te.getWidth();
+    int first = -te.getBefore();
+    int end = first + te.getWidth();
     int height = te.getHeight();
     double length = height - moved;
     // Lit from the open cell beside the curtain: a garage door's is the garage behind the wall; a
     // shutter's own cell keeps the light out while it moves, so the street in front of it.
     double lightZ = z1 > 0 ? 1.5 : z1;
-    for (int i = 0; i < width; i++) {
+    for (int i = first; i < end; i++) {
       for (int k = 0; k < Math.ceil(length - 1e-6); k++) {
         double m0 = k;
         double m1 = Math.min(k + 1, length);
@@ -198,7 +199,8 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
    */
   private void sectional(TileEntityGarageDoor te, double moved, TextureAtlasSprite face,
       TextureAtlasSprite faceTop, TextureAtlasSprite back, TextureAtlasSprite backTop) {
-    int width = te.getWidth();
+    int first = -te.getBefore();
+    int end = first + te.getWidth();
     int height = te.getHeight();
     int sections = height * 2;
     for (int k = 0; k < sections; k++) {
@@ -217,7 +219,7 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
       float vHigh = vLow - 0.5F;
       TextureAtlasSprite f = top ? faceTop : face;
       TextureAtlasSprite bk = top ? backTop : back;
-      for (int i = 0; i < width; i++) {
+      for (int i = first; i < end; i++) {
         int lm = light(i + 0.5, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
         // Street face: u = x across the door.
         panel(f, i, i + 1, a[0] + ny, a[1] + nz, b[0] + ny, b[1] + nz, ny, nz, 0F, 1F, vLow,

@@ -80,7 +80,10 @@ public final class EscalatorPlanner {
 
     Space space(BlockPos pos);
 
-    /** Whether the player may change this block (spawn protection, adventure mode, a claim). */
+    /**
+     * Whether the player may change this block, as far as the world itself says (spawn protection,
+     * adventure mode). A claim is asked by the block place event as the run is built.
+     */
     boolean mayEdit(BlockPos pos);
   }
 
@@ -228,6 +231,13 @@ public final class EscalatorPlanner {
   /** Which way the second lane lies from the first. */
   private static EnumFacing across(EnumFacing facing, EscalatorOptions options) {
     return options.laneLeft() ? facing.rotateYCCW() : facing.rotateY();
+  }
+
+  /** Whether a run between these landings has a cell at {@code pos}. */
+  public static boolean contains(BlockPos low, BlockPos high, EscalatorOptions options,
+      BlockPos pos) {
+    // Any cell of a run has one beside it, since a run is at least three long.
+    return !neighbours(low, high, options, pos).isEmpty();
   }
 
   /**

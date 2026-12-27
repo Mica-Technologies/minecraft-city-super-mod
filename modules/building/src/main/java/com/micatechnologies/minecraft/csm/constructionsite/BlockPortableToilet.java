@@ -6,6 +6,7 @@ import java.util.Random;
 import javax.annotation.Nonnull;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.EnumPushReaction;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -105,9 +106,18 @@ public class BlockPortableToilet extends BlockSiteFacingProp {
    *
    * @since 1.0
    */
+  /** Never pushed: a piston would take one half and lose the other. */
+  @Override
+  @Nonnull
+  @SuppressWarnings("deprecation")
+  public EnumPushReaction getPushReaction(@Nonnull IBlockState state) {
+    return EnumPushReaction.BLOCK;
+  }
+
   @Override
   public boolean canPlaceBlockAt(World worldIn, @Nonnull BlockPos pos) {
     return super.canPlaceBlockAt(worldIn, pos)
+        && !worldIn.isOutsideBuildHeight(pos.up())
         && worldIn.getBlockState(pos.up()).getBlock().isReplaceable(worldIn, pos.up());
   }
 

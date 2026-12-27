@@ -2,12 +2,9 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -57,10 +54,6 @@ public class BlockGarageDoorOpener extends AbstractBlock {
   /** The motor housing, with the door to the north. */
   private static final AxisAlignedBB MOTOR_NORTH =
       new AxisAlignedBB(3 / 16.0, 4 / 16.0, 3 / 16.0, 13 / 16.0, 11 / 16.0, 15 / 16.0);
-
-  /** Which openers were last seen powered, per world, to act only on a rising edge. */
-  private static final Map<World, Set<BlockPos>> POWERED =
-      Collections.synchronizedMap(new WeakHashMap<>());
 
   /**
    * Constructs a {@link BlockGarageDoorOpener}.
@@ -177,15 +170,21 @@ public class BlockGarageDoorOpener extends AbstractBlock {
     if (worldIn.isRemote) {
       return;
     }
-    boolean powered = worldIn.isBlockPowered(pos);
-    Set<BlockPos> seen = POWERED.computeIfAbsent(worldIn, w -> new HashSet<>());
-    boolean was = seen.contains(pos);
-    if (powered && !was) {
-      seen.add(pos.toImmutable());
+    if (DoorPower.look(worldIn, pos, Collections::emptyList) == CsmRedstoneEdge.Change.RISING) {
       operate(worldIn, pos, state, BlockGarageDoor.Command.TOGGLE);
-    } else if (!powered && was) {
-      seen.remove(pos);
     }
+  }
+
+  @Override
+  public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(worldIn, pos, state);
+    DoorPower.placed(worldIn, pos);
+  }
+
+  @Override
+  public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    DoorPower.forget(worldIn, pos);
+    super.breakBlock(worldIn, pos, state);
   }
 
   // --- shape ------------------------------------------------------------------------------------

@@ -1,9 +1,15 @@
 package com.micatechnologies.minecraft.csm.buildingmaterials;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -13,8 +19,10 @@ import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
- * Which doors are locked -- linked to a keypad -- in one world, and by which keypad. A locked door
- * opens from outside only with the keypad's code, and from inside as ever.
+ * Which doors are locked -- linked to a keypad -- in one world, and by which keypads. A locked door
+ * opens from outside only with a keypad's code, and from inside as ever. A door may have several
+ * keypads, one each side of it say, and is locked while any of them is linked to it. Each keypad's
+ * owner is kept with it, so that nobody else can link a control of their own to the door.
  *
  * <p>Kept here, in the world's saved data, rather than on the door: a door's two halves have used
  * all eight of their state bits, and a lock is rare enough that a tile entity on every door to
@@ -41,8 +49,11 @@ public class DoorLocks extends WorldSavedData {
   /** How far round the door, in chunks, a lock with no known keypad needs loaded to be judged. */
   static final int UNKNOWN_KEYPAD_CHUNK_REACH = 1;
 
-  /** Door (lower half) to the keypad that locks it, both as {@link BlockPos#toLong()}. */
-  private final Map<Long, Long> locked = new HashMap<>();
+  /**
+   * Door (lower half) to the keypads that lock it and each one's owner, positions as
+   * {@link BlockPos#toLong()}. An owner is null if it is not known; a door here has a keypad.
+   */
+  private final Map<Long, Map<Long, UUID>> locked = new HashMap<>();
 
   /**
    * For the world's storage, which constructs it by name.
@@ -79,46 +90,94 @@ public class DoorLocks extends WorldSavedData {
   }
 
   /**
-   * The keypad that locks a door.
+   * The keypads that lock a door.
    *
-   * @return its position as {@link BlockPos#toLong()}, {@link #UNKNOWN_KEYPAD} for a lock saved
-   *     before locks named their keypad, or null if the door is not locked
+   * @return their positions as {@link BlockPos#toLong()}, {@link #UNKNOWN_KEYPAD} for a lock saved
+   *     before locks named their keypad; empty if the door is not locked
    */
-  Long keypadOf(BlockPos lowerPos) {
-    return locked.get(lowerPos.toLong());
+  Set<Long> keypadsOf(BlockPos lowerPos) {
+    return Collections.unmodifiableSet(
+        locked.getOrDefault(lowerPos.toLong(), Collections.emptyMap()).keySet());
   }
 
-  void lock(BlockPos lowerPos, BlockPos keypad) {
-    Long previous = locked.put(lowerPos.toLong(), keypad.toLong());
-    if (previous == null || previous != keypad.toLong()) {
-      markDirty();
-    }
+  void lock(BlockPos lowerPos, BlockPos keypad, @Nullable UUID owner) {
+    locked.computeIfAbsent(lowerPos.toLong(), d -> new HashMap<>()).put(keypad.toLong(), owner);
+    markDirty();
   }
 
+  /** The door has gone, and every lock on it with it. */
   void unlock(BlockPos lowerPos) {
     if (locked.remove(lowerPos.toLong()) != null) {
       markDirty();
     }
   }
 
-  /**
-   * A keypad that has just loaded names itself on its door's lock, if that lock was saved before
-   * locks named their keypad. From then on the lock can be judged by its keypad alone.
-   *
-   * @since 1.1
-   */
-  void adopt(BlockPos lowerPos, BlockPos keypad) {
-    Long current = locked.get(lowerPos.toLong());
-    if (current != null && current == UNKNOWN_KEYPAD) {
-      locked.put(lowerPos.toLong(), keypad.toLong());
+  /** One keypad has gone, or been linked elsewhere: the others still lock the door. */
+  void unlock(BlockPos lowerPos, BlockPos keypad) {
+    remove(lowerPos.toLong(), keypad.toLong());
+  }
+
+  private void remove(long door, long keypad) {
+    Map<Long, UUID> keypads = locked.get(door);
+    if (keypads != null && keypads.containsKey(keypad)) {
+      keypads.remove(keypad);
+      if (keypads.isEmpty()) {
+        locked.remove(door);
+      }
       markDirty();
     }
   }
 
   /**
+   * A keypad that has just loaded puts itself and its owner on its door's lock, if the door is
+   * locked and they are not there: a lock saved by an older version named one keypad or none, and
+   * no owner. A door that is not locked is not locked by this.
+   *
+   * @since 1.1
+   */
+  void adopt(BlockPos lowerPos, BlockPos keypad, @Nullable UUID owner) {
+    Map<Long, UUID> keypads = locked.get(lowerPos.toLong());
+    if (keypads == null) {
+      return;
+    }
+    boolean named = keypads.containsKey(keypad.toLong());
+    if (keypads.containsKey(UNKNOWN_KEYPAD)) {
+      keypads.remove(UNKNOWN_KEYPAD);
+      markDirty();
+    }
+    if (!named || owner != null && !owner.equals(keypads.get(keypad.toLong()))) {
+      keypads.put(keypad.toLong(), owner);
+      markDirty();
+    }
+  }
+
+  /**
+   * Whether a door is locked by someone else's keypad, and by none of this player's: they may not
+   * link a control to it, which would open it past the lock. A keypad with no known owner does not
+   * count.
+   *
+   * @param lowerPos the door's lower half
+   * @param player   the player
+   *
+   * @return whether the door is another player's
+   */
+  boolean isAnothers(BlockPos lowerPos, UUID player) {
+    Map<Long, UUID> keypads = locked.get(lowerPos.toLong());
+    if (keypads == null || keypads.containsValue(player)) {
+      return false;
+    }
+    for (UUID owner : keypads.values()) {
+      if (owner != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Whether a door's lock still stops someone from outside. Called only as it is about to: a
    * click on the shut door from outside, or someone outside in a locked sensor door's zone. A lock
-   * whose keypad is gone is cleared here, and the answer is then no.
+   * whose keypads are all gone is cleared here, and the answer is then no.
    *
    * @param world    the world, server side
    * @param lowerPos the door's lower half
@@ -129,15 +188,12 @@ public class DoorLocks extends WorldSavedData {
    */
   public static boolean holds(World world, BlockPos lowerPos) {
     DoorLocks locks = get(world);
-    Long keypad = locks.keypadOf(lowerPos);
-    if (keypad == null) {
-      return false;
+    for (long keypad : new ArrayList<>(locks.keypadsOf(lowerPos))) {
+      if (stale(keypad, lowerPos, world::isBlockLoaded, k -> linkedKeypadAt(world, k, lowerPos))) {
+        locks.remove(lowerPos.toLong(), keypad);
+      }
     }
-    if (stale(keypad, lowerPos, world::isBlockLoaded, k -> linkedKeypadAt(world, k, lowerPos))) {
-      locks.unlock(lowerPos);
-      return false;
-    }
-    return true;
+    return locks.isLocked(lowerPos);
   }
 
   /**
@@ -188,50 +244,79 @@ public class DoorLocks extends WorldSavedData {
 
   // Positions are stored as pairs of ints: 1.12's long array tag cannot be read back. "l" holds
   // the doors alone, as every version has written it, so a world opened in an older version keeps
-  // its locks; "k" holds door and keypad, two pairs to an entry.
+  // its locks; "k" holds door and keypad, two pairs to an entry, an entry a keypad; "o" holds door,
+  // keypad and the four ints of the keypad's owner.
   private static final String KEY_DOORS = "l";
   private static final String KEY_KEYPADS = "k";
+  private static final String KEY_OWNERS = "o";
 
   @Override
   public void readFromNBT(@Nonnull NBTTagCompound nbt) {
     locked.clear();
     int[] a = nbt.getIntArray(KEY_DOORS);
     for (int i = 0; i + 1 < a.length; i += 2) {
-      locked.put(join(a[i], a[i + 1]), UNKNOWN_KEYPAD);
+      named(locked, join(a[i], a[i + 1])).put(UNKNOWN_KEYPAD, null);
     }
     int[] k = nbt.getIntArray(KEY_KEYPADS);
     for (int i = 0; i + 3 < k.length; i += 4) {
-      locked.put(join(k[i], k[i + 1]), join(k[i + 2], k[i + 3]));
+      Map<Long, UUID> keypads = named(locked, join(k[i], k[i + 1]));
+      long keypad = join(k[i + 2], k[i + 3]);
+      if (keypad != UNKNOWN_KEYPAD) {
+        keypads.remove(UNKNOWN_KEYPAD);
+      }
+      keypads.put(keypad, null);
     }
+    int[] o = nbt.getIntArray(KEY_OWNERS);
+    for (int i = 0; i + 7 < o.length; i += 8) {
+      Map<Long, UUID> keypads = locked.get(join(o[i], o[i + 1]));
+      long keypad = join(o[i + 2], o[i + 3]);
+      if (keypads != null && keypads.containsKey(keypad)) {
+        keypads.put(keypad, new UUID(join(o[i + 4], o[i + 5]), join(o[i + 6], o[i + 7])));
+      }
+    }
+  }
+
+  private static Map<Long, UUID> named(Map<Long, Map<Long, UUID>> doors, long door) {
+    return doors.computeIfAbsent(door, d -> new HashMap<>());
   }
 
   @Override
   @Nonnull
   public NBTTagCompound writeToNBT(@Nonnull NBTTagCompound compound) {
-    int[] doors = new int[locked.size() * 2];
-    int known = 0;
-    for (long keypad : locked.values()) {
-      if (keypad != UNKNOWN_KEYPAD) {
-        known++;
-      }
-    }
-    int[] keypads = new int[known * 4];
-    int i = 0;
-    int j = 0;
-    for (Map.Entry<Long, Long> e : locked.entrySet()) {
+    List<Integer> doors = new ArrayList<>();
+    List<Integer> keypads = new ArrayList<>();
+    List<Integer> owners = new ArrayList<>();
+    for (Map.Entry<Long, Map<Long, UUID>> e : locked.entrySet()) {
       long door = e.getKey();
-      doors[i++] = (int) (door >> 32);
-      doors[i++] = (int) door;
-      if (e.getValue() != UNKNOWN_KEYPAD) {
-        keypads[j++] = (int) (door >> 32);
-        keypads[j++] = (int) door;
-        keypads[j++] = (int) (e.getValue() >> 32);
-        keypads[j++] = (int) (long) e.getValue();
+      split(doors, door);
+      for (Map.Entry<Long, UUID> k : e.getValue().entrySet()) {
+        long keypad = k.getKey();
+        if (keypad == UNKNOWN_KEYPAD && e.getValue().size() == 1) {
+          continue; // "l" alone says that
+        }
+        split(keypads, door);
+        split(keypads, keypad);
+        if (k.getValue() != null) {
+          split(owners, door);
+          split(owners, keypad);
+          split(owners, k.getValue().getMostSignificantBits());
+          split(owners, k.getValue().getLeastSignificantBits());
+        }
       }
     }
-    compound.setIntArray(KEY_DOORS, doors);
-    compound.setIntArray(KEY_KEYPADS, keypads);
+    compound.setIntArray(KEY_DOORS, ints(doors));
+    compound.setIntArray(KEY_KEYPADS, ints(keypads));
+    compound.setIntArray(KEY_OWNERS, ints(owners));
     return compound;
+  }
+
+  private static void split(List<Integer> out, long value) {
+    out.add((int) (value >> 32));
+    out.add((int) value);
+  }
+
+  private static int[] ints(List<Integer> values) {
+    return values.stream().mapToInt(Integer::intValue).toArray();
   }
 
   private static long join(int high, int low) {

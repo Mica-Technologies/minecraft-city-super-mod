@@ -11,11 +11,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  *
  * <p>The conventions every CSM packet follows (see "Network safety" in
  * {@code assets/docs/PERFORMANCE_AND_SECURITY.md}): the work is scheduled onto the server thread;
- * its first check is that the player can reach the block they clicked; the head is found from
- * that block the same way the GUI found it; a non-finite float is refused outright rather than
+ * its first check is that the player can reach the block they clicked and may build there;
+ * the head is found from that block the same way the GUI found it; a non-finite float is refused outright rather than
  * clamped, since a NaN clamps to NaN; and the ordinals and every range are clamped again by the
- * tile entity, whatever the client sent. A configuration GUI checks reach only, as the in-world
- * gate for opening it is reach.</p>
+ * tile entity, whatever the client sent.</p>
  *
  * @version 1.0
  * @since 2026.9
@@ -27,7 +26,7 @@ public class CraneHeadConfigPacketHandler implements
   public IMessage onMessage(CraneHeadConfigPacket message, MessageContext ctx) {
     EntityPlayerMP player = ctx.getServerHandler().player;
     player.server.addScheduledTask(() -> {
-      if (!CsmPacketUtils.canPlayerReach(player, message.getPos())) {
+      if (!CsmPacketUtils.mayEdit(player, message.getPos())) {
         return;
       }
       if (!Float.isFinite(message.getSlew()) || !Float.isFinite(message.getTrolley())

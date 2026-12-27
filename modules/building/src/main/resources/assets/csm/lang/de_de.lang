@@ -94,6 +94,7 @@ gui.csm.garage.keypad_no_code=Für dieses Codeschloss ist noch kein Code gesetzt
 gui.csm.garage.keypad_set=Code Setzen
 gui.csm.garage.keypad_wrong=Falscher Code
 gui.csm.garage.link_done=Verbunden
+gui.csm.garage.link_not_owner=Von einem anderen Spieler verschlossen: nur dieser kann ein Bedienelement damit verbinden
 gui.csm.garage.link_start=Jetzt mit leerer Hand geduckt auf die Tür, das Garagentor oder den Antrieb klicken
 gui.csm.garage.not_linked=Nicht verbunden: dies geduckt anklicken, dann eine Tür
 gui.csm.garage.not_owner=Das kann nur der Besitzer dieses Codeschlosses

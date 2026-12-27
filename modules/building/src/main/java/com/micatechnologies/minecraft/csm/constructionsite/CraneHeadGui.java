@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.constructionsite;
 
 import com.micatechnologies.minecraft.csm.buildingmaterials.CsmBuilding;
 import java.io.IOException;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
@@ -127,7 +128,7 @@ public class CraneHeadGui extends GuiScreen implements GuiSlider.ISlider {
 
   private String modelLabel() {
     return I18n.format("gui.csm.crane.model") + ": "
-        + I18n.format("gui.csm.crane.model." + model.name().toLowerCase());
+        + I18n.format("gui.csm.crane.model." + model.name().toLowerCase(Locale.ROOT));
   }
 
   private String liveryLabel() {

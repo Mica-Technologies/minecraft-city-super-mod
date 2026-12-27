@@ -3,16 +3,12 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.BlockUtils;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.function.Function;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -136,9 +132,6 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
 
   private static final AxisAlignedBB CLOSED_NORTH = new AxisAlignedBB(0, 0, 1 - LEAF, 1, 1, 1);
 
-  /** Which leaves were last seen powered, per world, by master, to act only when it changes. */
-  private static final Map<World, Set<BlockPos>> POWERED =
-      Collections.synchronizedMap(new WeakHashMap<>());
   /** Set while a leaf's other cells are being taken away, so their breaking does not recurse. */
   private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
   /** Set from onBlockHarvested: a survival player broke the cell, so a removed head drops. */
@@ -443,6 +436,7 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
         boolean head = this instanceof BlockCathedralDoorArch;
         if (!head) {
           DoorLocks.get(worldIn).unlock(master);
+          DoorPower.forget(worldIn, master);
         }
         Block headBlock = null;
         for (BlockPos cell : leafCells(was, master, state)) {
@@ -614,22 +608,33 @@ public class BlockCathedralDoor extends AbstractBlock implements ICsmTileEntityP
       return;
     }
     BlockPos master = master(worldIn::getBlockState, pos, state);
-    boolean powered = false;
-    for (BlockPos cell : leafCells(worldIn::getBlockState, master, state)) {
-      if (worldIn.isBlockPowered(cell)) {
-        powered = true;
-        break;
+    boolean powered = powered(worldIn, master, state);
+    if (!DoorPower.get(worldIn).set(master, powered)) {
+      return;
+    }
+    if (!powered) {
+      // The other leaf's own signal still holds the pair open.
+      BlockPos other = partnerMaster(worldIn, master, state);
+      if (other != null) {
+        IBlockState theirs = worldIn.getBlockState(other);
+        if (theirs.getBlock() instanceof BlockCathedralDoor
+            && ((BlockCathedralDoor) theirs.getBlock()).powered(worldIn, other, theirs)) {
+          return;
+        }
       }
     }
-    Set<BlockPos> seen = POWERED.computeIfAbsent(worldIn, w -> new HashSet<>());
-    if (powered != seen.contains(master)) {
-      if (powered) {
-        seen.add(master.toImmutable());
-      } else {
-        seen.remove(master);
+    setOpen(worldIn, master, powered);
+  }
+
+  /** Whether any cell of the leaf at {@code master} is powered; never loads a chunk to ask. */
+  private boolean powered(World world, BlockPos master, IBlockState state) {
+    boolean last = DoorPower.get(world).wasPowered(master);
+    for (BlockPos cell : leafCells(world::getBlockState, master, state)) {
+      if (CsmChunks.isBlockPoweredIfLoaded(world, cell, last)) {
+        return true;
       }
-      setOpen(worldIn, master, powered);
     }
+    return false;
   }
 
   @Override

@@ -119,6 +119,12 @@ public class EscalatorCellModel extends BakedModelWrapper<IBakedModel> {
     return false;
   }
 
+  /** The one Forge's block renderer asks; the wrapper would otherwise pass it to the base model. */
+  @Override
+  public boolean isAmbientOcclusion(@Nonnull IBlockState state) {
+    return false;
+  }
+
   @Override
   @Nonnull
   public List<BakedQuad> getQuads(@Nullable IBlockState state, @Nullable EnumFacing side,

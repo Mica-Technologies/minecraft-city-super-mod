@@ -3,8 +3,10 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 import com.micatechnologies.minecraft.csm.api.CsmDoorControl;
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlock;
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
+import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -112,9 +114,20 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
 
   private static final Material GRILLE_STEEL = new Material(MapColor.IRON);
 
-  /** Which blocks were last seen powered, per world, to act only on a rising edge. */
-  private static final Map<World, Set<BlockPos>> POWERED =
+  /**
+   * Where each moving block asked about this tick has its base and its run's pockets, per world.
+   * Collision asks for every entity near a moving grille, several times a tick, and following a
+   * long run each time is hundreds of block reads.
+   */
+  private static final Map<World, TickRuns> TICK_RUNS =
       Collections.synchronizedMap(new WeakHashMap<>());
+
+  /** One world's answers for one tick. */
+  private static final class TickRuns {
+
+    private long tick = Long.MIN_VALUE;
+    private final Map<BlockPos, BlockPos[]> runs = new HashMap<>();
+  }
 
   private static final ThreadLocal<String> PENDING_REGISTRY_NAME = new ThreadLocal<>();
 
@@ -285,9 +298,20 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
    * half's own tile entity, in the pocket at either end of the run. True when no half claims it.
    */
   private boolean covered(World world, BlockPos pos) {
-    BlockPos base = bottom(world, pos);
-    Run run = run(world, base);
-    for (BlockPos pocket : new BlockPos[]{run.pocketA, run.pocketB}) {
+    TickRuns seen = TICK_RUNS.computeIfAbsent(world, w -> new TickRuns());
+    if (seen.tick != world.getTotalWorldTime()) {
+      seen.tick = world.getTotalWorldTime();
+      seen.runs.clear();
+    }
+    // The base, then the run's two pockets.
+    BlockPos[] found = seen.runs.computeIfAbsent(pos.toImmutable(), p -> {
+      BlockPos b = bottom(world, p);
+      Run run = run(world, b);
+      return new BlockPos[]{b, run.pocketA, run.pocketB};
+    });
+    BlockPos base = found[0];
+    for (int i = 1; i < found.length; i++) {
+      BlockPos pocket = found[i];
       if (pocket == null) {
         continue;
       }
@@ -579,7 +603,8 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
   }
 
   /**
-   * A redstone signal arriving -- the rising edge only -- moves the whole run.
+   * A redstone signal arriving -- the rising edge only -- moves the whole run. The run and its
+   * pockets have one signal however many of their blocks are powered ({@link DoorPower}).
    *
    * @since 1.0
    */
@@ -590,24 +615,43 @@ public class BlockFoldingGrille extends AbstractBlock implements CsmDoorControl.
     if (worldIn.isRemote) {
       return;
     }
-    if (risingEdge(worldIn, pos)) {
+    if (DoorPower.look(worldIn, pos, () -> device(worldIn, bottom(worldIn, pos)))
+        == CsmRedstoneEdge.Change.RISING) {
       commandRun(worldIn, pos, BlockGarageDoor.Command.TOGGLE);
     }
   }
 
-  /** Whether {@code pos} has just become powered, remembering it either way. */
-  static boolean risingEdge(World world, BlockPos pos) {
-    boolean powered = world.isBlockPowered(pos);
-    Set<BlockPos> seen = POWERED.computeIfAbsent(world, w -> new HashSet<>());
-    boolean was = seen.contains(pos);
-    if (powered && !was) {
-      seen.add(pos.toImmutable());
-      return true;
+  /**
+   * Every block that can take the signal of the run the bottom-course block {@code base} is in:
+   * the grille's, and those of the pocket column at either end.
+   */
+  List<BlockPos> device(World world, BlockPos base) {
+    Run run = run(world, base);
+    List<BlockPos> out = new ArrayList<>();
+    for (BlockPos cell : run.cells) {
+      int h = height(world, cell);
+      for (int j = 0; j < h; j++) {
+        out.add(cell.up(j));
+      }
     }
-    if (!powered && was) {
-      seen.remove(pos);
+    for (BlockPos pocket : new BlockPos[]{run.pocketA, run.pocketB}) {
+      if (pocket != null) {
+        BlockFoldingGrillePocket.addColumn(world, pocket, out);
+      }
     }
-    return false;
+    return out;
+  }
+
+  @Override
+  public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(worldIn, pos, state);
+    DoorPower.placed(worldIn, pos);
+  }
+
+  @Override
+  public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+    DoorPower.forget(worldIn, pos);
+    super.breakBlock(worldIn, pos, state);
   }
 
   // --- the door controls --------------------------------------------------------------------------
