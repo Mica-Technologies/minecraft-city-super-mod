@@ -36,8 +36,8 @@ jobs:
           python-version: '3.13'
 
       # Pinned: another Pillow can draw or compress an image differently.
-      - name: Install Pillow and numpy
-        run: pip install pillow==12.1.1 numpy==2.5.0
+      - name: Install the Python packages
+        run: pip install pillow==12.1.1 numpy==2.5.0 fonttools==4.63.0
 
       - name: Run every generator check
         run: python dev-env-utils/scripts/run_generator_checks.py

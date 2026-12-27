@@ -6,7 +6,8 @@
     python dev-env-utils/scripts/run_generator_checks.py --list          # what runs, and what cannot
 
 A generator whose table has fallen behind the committed files deletes the newer edits the next
-time someone runs it; a ``--check`` nobody runs does not prevent that. Needs Pillow and numpy.
+time someone runs it; a ``--check`` nobody runs does not prevent that. Needs Pillow, numpy and
+fontTools.
 Several generators draw text in Windows fonts, so run it on Windows. It keeps the machine busy:
 use ``--jobs`` to hold it back.
 """
@@ -38,6 +39,8 @@ SKIPPED = {
     "gen_official_faces": DRAWINGS,
     "gen_push_button_plates": DRAWINGS,
     "gen_road_markers": DRAWINGS,
+    "gen_road_paint": DRAWINGS,
+    "gen_road_reflectors": DRAWINGS,
     "gen_route_markers": DRAWINGS,
 }
 

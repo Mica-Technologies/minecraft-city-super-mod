@@ -109,8 +109,12 @@ public class BlockUtilityBoxPart extends AbstractBlock
     BlockPos root = BlockUtilityBox.findRoot(world, pos);
     if (root != null) {
       BlockUtilityBox box = (BlockUtilityBox) world.getBlockState(root).getBlock();
-      if (!box.mayBreakUnit(world, root, player)
-          || (!world.isRemote && !box.prepareBreak(world, root, player))) {
+      if (!box.mayBreakUnit(world, root, player)) {
+        return false;
+      }
+      if (!world.isRemote && !box.prepareBreak(world, root, player)) {
+        // Only the server knows of this refusal, so the client has already cleared the cell.
+        world.notifyBlockUpdate(pos, state, state, 2);
         return false;
       }
       if (!world.isRemote) {

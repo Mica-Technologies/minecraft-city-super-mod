@@ -1,5 +1,6 @@
 package com.micatechnologies.minecraft.csm.transit.conveyor;
 
+import com.micatechnologies.minecraft.csm.codeutils.CsmChunks;
 import com.micatechnologies.minecraft.csm.codeutils.CsmServerThread;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -369,7 +370,9 @@ public final class ConveyorLines {
       if (te instanceof TileEntityConveyor) {
         modes[i] = ((TileEntityConveyor) te).getMode();
       }
-      powered[i] = world.isBlockPowered(pos);
+      // Never loads the chunk past the edge: a cell there keeps the power it last saw.
+      powered[i] = CsmChunks.isBlockPoweredIfLoaded(world, pos,
+          te instanceof TileEntityConveyor && ((TileEntityConveyor) te).isPowered());
       if (block.drivenByLine(state)) {
         ConveyorStartSequence.Motion m = block.motionOf(state);
         if (block.reversible()) {

@@ -5,6 +5,7 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.CsmRedstoneEdge;
 import com.micatechnologies.minecraft.csm.codeutils.ICsmTileEntityProvider;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -494,8 +495,9 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
   }
 
   /**
-   * Breaking the anchor mid-move ends the move for the rest of the door at once, so nothing is
-   * left stuck moving with no one to finish it.
+   * Breaking the anchor mid-move ends the move for the rest of the door at once, and breaking
+   * another block ends it for any part that cuts off from the anchor, so nothing is left stuck
+   * moving with no one to finish it.
    *
    * @since 1.0
    */
@@ -512,6 +514,51 @@ public class BlockGarageDoor extends AbstractBlock implements ICsmTileEntityProv
       }
     }
     super.breakBlock(worldIn, pos, state);
+    if (state.getValue(MOTION).moving() && !worldIn.isRemote) {
+      finishCutOff(worldIn, pos, state.getValue(FACING));
+    }
+  }
+
+  /**
+   * Ends the move of every part of a moving door that a broken block has cut off from the anchor.
+   *
+   * @param world  the world
+   * @param broken where the block was
+   * @param f      the door's facing
+   */
+  private void finishCutOff(World world, BlockPos broken, EnumFacing f) {
+    List<Set<BlockPos>> cutOff = new ArrayList<>();
+    boolean opening = false;
+    for (EnumFacing way : new EnumFacing[]{f.rotateY(), f.rotateYCCW(), EnumFacing.UP,
+        EnumFacing.DOWN}) {
+      BlockPos next = broken.offset(way);
+      if (!same(world, next, f) || !world.getBlockState(next).getValue(MOTION).moving()) {
+        continue;
+      }
+      Set<BlockPos> part = door(world, next, f, true);
+      TileEntityGarageDoor anchor = null;
+      for (BlockPos p : part) {
+        TileEntity te = world.getTileEntity(p);
+        if (te instanceof TileEntityGarageDoor) {
+          anchor = (TileEntityGarageDoor) te;
+          break;
+        }
+      }
+      if (anchor == null) {
+        cutOff.add(part);
+      } else {
+        opening = anchor.endsOpen();
+      }
+    }
+    Motion to = opening ? Motion.OPEN : Motion.CLOSED;
+    for (Set<BlockPos> part : cutOff) {
+      for (BlockPos p : part) {
+        IBlockState s = world.getBlockState(p);
+        if (s.getBlock() == this && s.getValue(MOTION).moving()) {
+          world.setBlockState(p, s.withProperty(MOTION, to), 3);
+        }
+      }
+    }
   }
 
   @Override
