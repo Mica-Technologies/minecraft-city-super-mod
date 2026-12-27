@@ -55,12 +55,6 @@ public final class CsmEmeralds {
     return true;
   }
 
-  /**
-   * The most emeralds a till or a meter holds. Saved counts are held to it when they are read, so
-   * a tag with an absurd number cannot make handing them out run for hours.
-   */
-  public static final long MAX_HELD = 1_000_000L;
-
   /** Up to this many (a player's whole inventory) are handed out loose, more in blocks. */
   private static final int MAX_LOOSE = 36 * 64;
 
@@ -69,6 +63,13 @@ public final class CsmEmeralds {
 
   /** The most stacks one {@link #give} hands over. */
   private static final int MAX_STACKS_PER_GIVE = 256;
+
+  /**
+   * The most emeralds a till or a meter holds: what one {@link #give} hands over in blocks, so
+   * breaking a full one drops no more stacks than that either. Saved counts are held to it when
+   * they are read.
+   */
+  public static final long MAX_HELD = (long) MAX_STACKS_PER_GIVE * 64 * PER_BLOCK;
 
   /** A saved or added-up count, held to what a till may hold. */
   public static long clampHeld(long count) {
@@ -111,7 +112,7 @@ public final class CsmEmeralds {
    * would take more than its limit of stacks.
    */
   static long deliverable(long count) {
-    return Math.max(0, Math.min((long) MAX_STACKS_PER_GIVE * 64 * PER_BLOCK, count));
+    return Math.max(0, Math.min(MAX_HELD, count));
   }
 
   /**
