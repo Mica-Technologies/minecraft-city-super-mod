@@ -95,6 +95,17 @@ public final class TreePlan {
     trimmed += n;
   }
 
+  /** How many logs the tree has, which is what planting it costs in survival. */
+  public int countLogs() {
+    int logs = 0;
+    for (Part part : parts.values()) {
+      if (part.kind == Kind.LOG) {
+        logs++;
+      }
+    }
+    return logs;
+  }
+
   /** How many cells the tree was pruned back from, because something was in the way. */
   public int getTrimmed() {
     return trimmed;

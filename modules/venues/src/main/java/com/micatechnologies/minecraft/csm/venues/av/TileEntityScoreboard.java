@@ -280,9 +280,9 @@ public class TileEntityScoreboard extends AbstractTileEntity {
   }
 
   /**
-   * A redstone level at one of the board's cells: a rising edge starts or stops the clock.
+   * The board's redstone level, over all its cells: a rising edge starts or stops the clock.
    *
-   * @param on whether that cell is powered
+   * @param on whether any cell is powered
    */
   public void redstone(boolean on) {
     if (on && !powered) {
@@ -292,6 +292,11 @@ public class TileEntityScoreboard extends AbstractTileEntity {
       powered = false;
       markDirty();
     }
+  }
+
+  /** Whether any of the board's cells had redstone power when last asked. */
+  public boolean isPowered() {
+    return powered;
   }
 
   private void sync() {

@@ -133,8 +133,7 @@ public class TileEntityVenueSignRenderer extends TileEntitySpecialRenderer<TileE
     } else {
       quad(buf, 0f, 0f, w, h, 0xECECE4);
       quad(buf, 0f, 0f, w, 8f, VenueColours.rgb(te.colour()));
-      String[] yards = words(te.line(2));
-      int n = Math.min(3, yards.length);
+      int n = Math.min(3, te.yards().length);
       for (int k = 0; k < n; k++) {
         float u = teeU(k, n, w);
         quad(buf, u - 0.95f, 9.85f, u + 0.95f, 11.35f, 0x30302E);

@@ -6,6 +6,7 @@ import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import com.micatechnologies.minecraft.csm.venues.av.IVenueTextHolder;
 import com.micatechnologies.minecraft.csm.venues.av.TileEntityScoreboard;
 import com.micatechnologies.minecraft.csm.venues.av.VenueColours;
+import java.util.Locale;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
@@ -29,6 +30,8 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
   public static final int NO_OUTLINE = VenueColours.COUNT;
 
   private String text = "HOME";
+  private String capitalsOf;
+  private String capitals = "";
   private int height = 5;
   private int width = 40;
   private int colour = VenueColours.WHITE;
@@ -36,6 +39,15 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
 
   public String getText() {
     return text;
+  }
+
+  /** The words as painted, in capitals: asked for each frame, worked out when they change. */
+  String getCapitals() {
+    if (!text.equals(capitalsOf)) {
+      capitalsOf = text;
+      capitals = text.toUpperCase(Locale.ROOT);
+    }
+    return capitals;
   }
 
   public int getHeight() {
@@ -122,19 +134,19 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
 
   @Override
   public void applyText(String[] lines, int[] choices) {
-    if (lines.length > 0) {
+    if (IVenueTextHolder.given(lines, 0)) {
       text = TileEntityScoreboard.clean(lines[0], MAX_TEXT);
     }
-    if (lines.length > 1) {
+    if (IVenueTextHolder.given(lines, 1)) {
       height = number(lines[1], 1, 9, height);
     }
-    if (lines.length > 2) {
+    if (IVenueTextHolder.given(lines, 2)) {
       width = number(lines[2], 4, 48, width);
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       colour = VenueColours.clamp(choices[0]);
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       outline = Math.max(0, Math.min(NO_OUTLINE, choices[1]));
     }
     if (world != null) {
@@ -166,6 +178,12 @@ public class TileEntityEndZoneLettering extends AbstractTileEntity implements IV
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

@@ -40,7 +40,8 @@ import net.minecraft.world.World;
  *
  * <p>A full lane is 20 lane blocks (the foul line to the head pin is 60 ft, 18.29 m) after five
  * approach blocks. The markings ({@code mark}) are actual state, found by reading at most 24
- * blocks along the lane when its chunk section is built.</p>
+ * blocks along the lane when its chunk section is built; {@code VenueRunRenderUpdater} has the
+ * sections along the lane built again when a block of it comes or goes.</p>
  *
  * <p><b>Metadata</b>: bits 0-1 the facing (S 0, W 1, N 2, E 3), the way the bowler faces: towards
  * the pins; bit 2 the right half (looking down the lane); bit 3, lanes only, the bumpers. Placed by
@@ -92,8 +93,8 @@ public class BlockBowlingLane extends BlockVenue {
   /** The kind, for the base constructor, which builds the block state before fields are set. */
   private static final ThreadLocal<Kind> PENDING = new ThreadLocal<>();
 
-  /** How far a lane block looks back for the foul line. */
-  private static final int REACH = 24;
+  /** How far a lane block looks back for the foul line, and so how far a change can show. */
+  public static final int REACH = 24;
 
   private PropertyInteger mark;
   private final Kind kind;

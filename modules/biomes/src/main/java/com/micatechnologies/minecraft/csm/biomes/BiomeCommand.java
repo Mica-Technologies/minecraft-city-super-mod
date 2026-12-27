@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.command.CommandBase;
@@ -30,7 +31,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
  * /csm biome set &lt;biome&gt; radius &lt;blocks&gt;             a square around you
  * /csm biome set &lt;biome&gt; &lt;x1&gt; &lt;z1&gt; &lt;x2&gt; &lt;z2&gt;          a box of columns (inclusive)
  *     ... [replace &lt;biome|#type&gt;] [clearsnow]
- * /csm biome undo                                   your last paint
+ * /csm biome undo                                   your last paint (stops it if still running)
  * /csm biome info                                   the biome you stand in
  * /csm biome list [climate]                         the CSM city biomes
  * </pre>
@@ -59,7 +60,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
     if (args.length == 0) {
       throw new WrongUsageException("/csm biome " + usage());
     }
-    switch (args[0].toLowerCase()) {
+    switch (args[0].toLowerCase(Locale.ROOT)) {
       case "set":
         set(server, sender, Arrays.copyOfRange(args, 1, args.length));
         break;
@@ -70,7 +71,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
         info(sender);
         break;
       case "list":
-        list(sender, args.length > 1 ? args[1].toLowerCase() : null);
+        list(sender, args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null);
         break;
       default:
         throw new WrongUsageException("/csm biome " + usage());
@@ -95,7 +96,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
     int maxX;
     int maxZ;
     int next;
-    String area = args[1].toLowerCase();
+    String area = args[1].toLowerCase(Locale.ROOT);
     if (area.equals("here")) {
       minX = at.getX() & ~15;
       minZ = at.getZ() & ~15;
@@ -106,7 +107,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
       if (args.length < 3) {
         throw new WrongUsageException("/csm biome set <biome> radius <blocks>");
       }
-      int r = CommandBase.parseInt(args[2], 0, 2048);
+      int r = CommandBase.parseInt(args[2], 0, BiomePainter.MAX_RADIUS);
       minX = at.getX() - r;
       maxX = at.getX() + r;
       minZ = at.getZ() - r;
@@ -130,7 +131,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
     String replaceName = null;
     boolean clearSnow = false;
     for (int i = next; i < args.length; i++) {
-      String a = args[i].toLowerCase();
+      String a = args[i].toLowerCase(Locale.ROOT);
       if (a.equals("replace") && i + 1 < args.length) {
         String what = args[++i];
         if (what.startsWith("#")) {
@@ -168,6 +169,23 @@ final class BiomeCommand implements CommandCsm.Subcommand {
 
   private static void undo(MinecraftServer server, ICommandSender sender)
       throws CommandException {
+    // A paint still running is the last one: stop it and take back what it did, rather than undo
+    // the paint before it.
+    BiomePainter.Job running = BiomePainter.cancelPaint(owner(sender));
+    if (running != null) {
+      String name = BiomePainter.nameOf(running.biome);
+      if (running.undo.isEmpty()) {
+        BiomePainter.message(sender, TextFormatting.GREEN,
+            String.format("Stopped the %s paint before it changed any biome.", name));
+        return;
+      }
+      BiomePainter.submit(new BiomePainter.Job(running.world, sender, owner(sender), 0, 0, 0, 0,
+          null, null, false, BiomePainter.UndoRecord.of(running)));
+      BiomePainter.message(sender, TextFormatting.GRAY, String.format(
+          "Stopped the %s paint; undoing the %d chunks it had changed%s...", name,
+          running.undo.size(), running.undoOverflow ? " (the rest are too many to undo)" : ""));
+      return;
+    }
     BiomePainter.UndoRecord record = BiomePainter.takeUndo(owner(sender));
     if (record == null) {
       throw new CommandException("Nothing to undo: no finished paint of yours is remembered"
@@ -175,7 +193,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
     }
     WorldServer world = server.getWorld(record.dimension);
     BiomePainter.submit(new BiomePainter.Job(world, sender, owner(sender), 0, 0, 0, 0, null,
-        null, false, record.ids));
+        null, false, record));
     BiomePainter.message(sender, TextFormatting.GRAY, String.format(
         "Undoing the %s paint (%d chunks)...", record.description, record.ids.size()));
   }
@@ -212,7 +230,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
 
   private static Biome biome(String arg) throws CommandException {
     String id = arg.contains(":") ? arg : "csm:" + arg;
-    Biome b = ForgeRegistries.BIOMES.getValue(new ResourceLocation(id.toLowerCase()));
+    Biome b = ForgeRegistries.BIOMES.getValue(new ResourceLocation(id.toLowerCase(Locale.ROOT)));
     if (b == null) {
       throw new CommandException("No biome called \"" + arg + "\". Try /csm biome list.");
     }
@@ -246,7 +264,7 @@ final class BiomeCommand implements CommandCsm.Subcommand {
     if (args.length == 1) {
       return CommandBase.getListOfStringsMatchingLastWord(args, "set", "undo", "info", "list");
     }
-    String sub = args[0].toLowerCase();
+    String sub = args[0].toLowerCase(Locale.ROOT);
     if (sub.equals("list") && args.length == 2) {
       return CommandBase.getListOfStringsMatchingLastWord(args, CsmBiomes.getEnabledClimates());
     }

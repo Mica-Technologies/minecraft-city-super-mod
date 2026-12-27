@@ -86,7 +86,8 @@ public class BlockFieldScoreboard extends BlockVenueUnit implements ICsmTileEnti
       BlockPos cell) {
     TileEntity te = world.getTileEntity(master);
     if (te instanceof TileEntityFieldScoreboard) {
-      ((TileEntityFieldScoreboard) te).redstone(world.isBlockPowered(cell));
+      TileEntityFieldScoreboard board = (TileEntityFieldScoreboard) te;
+      board.redstone(isUnitPowered(world, master, state, cell, board.isPowered()));
     }
   }
 

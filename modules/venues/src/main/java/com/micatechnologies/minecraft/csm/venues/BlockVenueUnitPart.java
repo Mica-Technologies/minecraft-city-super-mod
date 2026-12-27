@@ -26,6 +26,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.world.BlockEvent;
 
 /**
  * An invisible cell of a {@link BlockVenueUnit} ({@code venue_unit_part}, hidden), as
@@ -92,10 +94,12 @@ public class BlockVenueUnitPart extends AbstractBlock {
       return ORPHAN_BOX;
     }
     IBlockState s = source.getBlockState(master);
-    AxisAlignedBB cell = new AxisAlignedBB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-        pos.getY() + 1.5, pos.getZ() + 1);
-    return BlockVenueUnit.share(((BlockVenueUnit) s.getBlock()).worldBoxes(master,
-        s.getValue(BlockVenueUnit.FACING)), cell).offset(-pos.getX(), -pos.getY(), -pos.getZ());
+    if (!(s.getBlock() instanceof BlockVenueUnit)) {
+      return ORPHAN_BOX; // gone since: chunks are built on other threads
+    }
+    AxisAlignedBB share = ((BlockVenueUnit) s.getBlock()).partShare(master,
+        s.getValue(BlockVenueUnit.FACING), pos);
+    return share != null ? share : ORPHAN_BOX;
   }
 
   @Override
@@ -120,12 +124,21 @@ public class BlockVenueUnitPart extends AbstractBlock {
 
   // --- breaking ------------------------------------------------------------------------------
 
-  /** Breaking a part breaks the unit from its master, so the unit's one item drops. */
+  /**
+   * Breaking a part breaks the unit from its master, so the unit's one item drops. The master may
+   * stand where the player may not build, so the break is asked for there too.
+   */
   @Override
   public boolean removedByPlayer(@Nonnull IBlockState state, World world, @Nonnull BlockPos pos,
       @Nonnull EntityPlayer player, boolean willHarvest) {
     BlockPos master = BlockVenueUnit.findMaster(world, pos);
     if (master != null && !world.isRemote) {
+      if (!world.isBlockModifiable(player, master) || MinecraftForge.EVENT_BUS.post(
+          new BlockEvent.BreakEvent(world, master, world.getBlockState(master), player))) {
+        // the client has already taken the cell away
+        world.notifyBlockUpdate(pos, state, state, 2);
+        return false;
+      }
       world.destroyBlock(master, !player.capabilities.isCreativeMode);
     }
     return super.removedByPlayer(state, world, pos, player, willHarvest);

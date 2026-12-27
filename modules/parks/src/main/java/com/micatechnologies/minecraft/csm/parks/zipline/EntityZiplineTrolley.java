@@ -74,7 +74,9 @@ public class EntityZiplineTrolley extends Entity implements IEntityAdditionalSpa
   // region Starting a ride
 
   /**
-   * Clips a player onto a launch anchor's line, if it has one and the start is clear.
+   * Clips a player onto a launch anchor's line, if it has one, the start is clear of other riders
+   * and nothing has been built across the line since it was strung. A line whose landing has gone is
+   * taken down.
    *
    * @return whether they are riding
    *
@@ -86,8 +88,17 @@ public class EntityZiplineTrolley extends Entity implements IEntityAdditionalSpa
     }
     TileEntityZiplineAnchor anchor = (TileEntityZiplineAnchor) Ziplines.anchorAt(world, launch);
     ZiplineLine line = anchor == null ? null : anchor.line();
+    if (line != null && Ziplines.landingLost(world, line)) {
+      anchor.setLink(null);
+      line = null;
+    }
     if (line == null) {
       player.sendStatusMessage(new TextComponentTranslation("csm.zipline.no_line"), true);
+      return false;
+    }
+    TextComponentTranslation refused = Ziplines.checkRide(world, line);
+    if (refused != null) {
+      player.sendStatusMessage(refused, true);
       return false;
     }
     for (EntityZiplineTrolley t : riding()) {

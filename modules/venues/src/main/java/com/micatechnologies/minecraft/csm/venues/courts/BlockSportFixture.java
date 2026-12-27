@@ -53,16 +53,19 @@ public class BlockSportFixture extends BlockVenue {
     TOE_BOARD(1, Material.WOOD, SoundType.WOOD, box(5, 0, 5, 11, 1, 11), false),
     /** A pool's end wall tile with the lane's target: bit 2 the stem 12 px from the left edge
      * rather than 4, bit 3 the top tile (the cross bar and the stem below it). */
-    WALL_TARGET(4, Material.ROCK, SoundType.STONE, box(0, 0, 0, 16, 16, 16), true, null, true),
+    WALL_TARGET(4, Material.ROCK, SoundType.STONE, box(0, 0, 0, 16, 16, 16), true,
+        "csm.venues.pool.target.", true),
     /** A touch pad on a pool's end wall: bits 2-3 the piece as the swimmer sees it (0 whole,
      * 1 a gap in the middle, 2 a gap at the left edge, 3 a gap at the right edge). */
-    TOUCHPAD(4, Material.ROCK, SoundType.STONE, box(0, 0, 0, 16, 16, 16), true, null, true),
+    TOUCHPAD(4, Material.ROCK, SoundType.STONE, box(0, 0, 0, 16, 16, 16), true,
+        "csm.venues.pool.touchpad.", true),
     /** A lane rope's length at the water line: bits 2-3 its colour (0 blue, 1 green, 2 yellow,
      * 3 red); the facing says where it runs (see the class comment). */
     LANE_ROPE(4, Material.CLOTH, SoundType.CLOTH, box(0, 0, 0, 16, 1, 16), false,
         "csm.venues.pool.rope."),
     /** A pool ladder (variant 0) or grab rails alone (1), standing on the deck at the edge. */
-    POOL_LADDER(2, Material.IRON, SoundType.METAL, box(1, 0, 0, 15, 14, 4), false),
+    POOL_LADDER(2, Material.IRON, SoundType.METAL, box(1, 0, 0, 15, 14, 4), false,
+        "csm.venues.pool.ladder."),
     /** A golf flagstick in the cup below: bits 2-3 the flag (0 red, 1 white, 2 blue, 3
      * yellow). */
     FLAGSTICK(4, Material.WOOD, SoundType.WOOD, box(7, 0, 7, 9, 16, 9), false,

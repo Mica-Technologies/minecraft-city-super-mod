@@ -479,10 +479,12 @@ public final class TreeBatch {
   public Grown grow(Spot spot, BlockPos base, long seed, TreeSpace space) {
     String headingSpec = spot.heading != null ? spot.heading : heading;
     int clear = spot.trunkClear != null ? spot.trunkClear : trunkClear;
-    Grown pick = grow(spot.preset, headingSpec, base, seed, space, clear);
+    // Nothing is placed between tries, so they share what each learned of the world
+    TreeSpace seen = space.cached();
+    Grown pick = grow(spot.preset, headingSpec, base, seed, seen, clear);
     int tries = spot.seed != null ? 1 : best;
     for (int i = 1; i < tries; i++) {
-      Grown g = grow(spot.preset, headingSpec, base, trySeed(seed, i), space, clear);
+      Grown g = grow(spot.preset, headingSpec, base, trySeed(seed, i), seen, clear);
       if (g.betterThan(pick)) {
         pick = g;
       }

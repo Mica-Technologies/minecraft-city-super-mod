@@ -136,7 +136,9 @@ public final class BranchCutting {
           : TreeFelling.Kind.LOG;
       Set<BlockPos> gone = Collections.singleton(pos);
       for (BlockPos p : TreeFelling.orphanedLeaves(cells, gone)) {
-        world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+        if (world.isBlockModifiable(player, p)) {
+          world.setBlockState(p, Blocks.AIR.getDefaultState(), 3);
+        }
       }
     }
     if (drops) {

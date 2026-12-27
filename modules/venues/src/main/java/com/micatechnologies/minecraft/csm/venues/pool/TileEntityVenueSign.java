@@ -22,6 +22,8 @@ import net.minecraft.util.math.AxisAlignedBB;
 public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTextHolder {
 
   private final String[] lines = new String[MAX_LINES];
+  private String yardsOf;
+  private String[] yards = new String[0];
   private int colour = -1;
   private int textVersion;
   /** The text version the renderer's list was compiled for (client). */
@@ -61,6 +63,17 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
     }
     BlockVenueSign.Style st = style();
     return st == null || i >= st.defaults.length ? "" : st.defaults[i];
+  }
+
+  /** A golf sign's yards from each tee: asked for each frame, split when the line changes. */
+  String[] yards() {
+    String s = line(2);
+    if (!s.equals(yardsOf)) {
+      yardsOf = s;
+      String t = s.trim();
+      yards = t.isEmpty() ? new String[0] : t.split("\\s+");
+    }
+    return yards;
   }
 
   /** The sign's colour (a venue colour). */
@@ -134,9 +147,11 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
   public void applyText(String[] in, int[] choices) {
     int n = lineCount();
     for (int i = 0; i < in.length && i < n; i++) {
-      lines[i] = TileEntityScoreboard.clean(in[i], maxLength(i));
+      if (in[i] != null) {
+        lines[i] = TileEntityScoreboard.clean(in[i], maxLength(i));
+      }
     }
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(choices, 0)) {
       colour = VenueColours.clamp(choices[0]);
     }
     sync();
@@ -171,6 +186,12 @@ public class TileEntityVenueSign extends AbstractTileEntity implements IVenueTex
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

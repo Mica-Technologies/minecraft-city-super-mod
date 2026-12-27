@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.util.math.BlockPos;
@@ -71,6 +72,19 @@ class TreeReplayTest {
         }
       }
     }
+  }
+
+  @Test
+  void triesAtOneSpotReadEachCellOnce() {
+    Map<BlockPos, Integer> reads = new HashMap<>();
+    TreeSpace counted = rel -> {
+      reads.merge(rel.toImmutable(), 1, Integer::sum);
+      return TIGHT.at(rel);
+    };
+    TreeBatch batch = parse(TreePreset.values()[0].id, at(BASE), "seed=7", "best=8", "dry");
+    TreeBatch.Grown shared = grow(batch, counted);
+    assertTrue(reads.values().stream().allMatch(n -> n == 1));
+    assertEquals(blocks(shared.plan), blocks(grow(batch, TIGHT).plan));
   }
 
   @Test

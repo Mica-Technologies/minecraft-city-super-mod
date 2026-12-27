@@ -161,14 +161,16 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
 
   @Override
   public void applyText(String[] lines, int[] choices) {
-    text = TileEntityScoreboard.clean(lines.length > 0 ? lines[0] : "", MAX_TEXT);
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(lines, 0)) {
+      text = TileEntityScoreboard.clean(lines[0], MAX_TEXT);
+    }
+    if (IVenueTextHolder.given(choices, 0)) {
       foreground = VenueColours.clamp(choices[0]);
     }
-    if (choices.length > 1) {
+    if (IVenueTextHolder.given(choices, 1)) {
       background = VenueColours.clamp(choices[1]);
     }
-    if (choices.length > 2) {
+    if (IVenueTextHolder.given(choices, 2)) {
       speed = Math.max(0, Math.min(SPEEDS.length - 1, choices[2]));
     }
     if (world != null) {
@@ -209,19 +211,24 @@ public class TileEntityRibbonText extends AbstractTileEntity implements IVenueTe
 
   // --- rendering -----------------------------------------------------------------------------
 
-  /** The run, from this cell to the far end, whatever it was when last walked. */
+  /**
+   * The run, from this cell to the far end. It is walked here because the renderer, which also
+   * walks it, is not called while the box it had is out of view.
+   */
   @Override
   public AxisAlignedBB getRenderBoundingBox() {
     EnumFacing right = getFacing().rotateYCCW();
-    BlockPos end = pos.offset(right, Math.max(0, run - 1));
+    BlockPos end = pos.offset(right, Math.max(0, runCells() - 1));
     return new AxisAlignedBB(Math.min(pos.getX(), end.getX()), pos.getY(),
         Math.min(pos.getZ(), end.getZ()), Math.max(pos.getX(), end.getX()) + 1, pos.getY() + 1,
         Math.max(pos.getZ(), end.getZ()) + 1);
   }
 
+  /** The range plus the run's length: the game measures to this cell alone. */
   @Override
   public double getMaxRenderDistanceSquared() {
-    return CsmPerformance.capRenderDistanceSq(128.0 * 128.0);
+    double r = 128.0 + runCells();
+    return CsmPerformance.capRenderDistanceSq(r * r);
   }
 
   /** Nothing a baked model draws comes from here. */

@@ -32,20 +32,50 @@ public class TileEntityPlanter extends AbstractTileEntity {
   public static final String NBT_PLANT = "plant";
   public static final String NBT_VARIANT = "variant";
 
-  /** The plant's registry name, or null when empty. */
-  @Nullable
-  private String plant;
-  private int variant;
+  /**
+   * One plant and the state its name resolves to. A new plant is a new object, so a chunk builder
+   * still resolving the old one writes into the old object and cannot mark the new one resolved.
+   */
+  private static final class Planted {
 
-  /** The plant's state, resolved from the name on first use; see {@link #getPlantState()}. */
-  @Nullable
-  private volatile IBlockState resolved;
-  private volatile boolean isResolved;
+    /** The plant's registry name, or null when empty. */
+    @Nullable
+    final String name;
+    final int variant;
+    /** Resolved from the name on first use; see {@link #getPlantState()}. */
+    @Nullable
+    private volatile IBlockState resolved;
+    private volatile boolean isResolved;
+
+    Planted(@Nullable String name, int variant) {
+      this.name = name;
+      this.variant = variant;
+    }
+
+    Planted(@Nullable String name, int variant, @Nullable IBlockState resolved) {
+      this(name, variant);
+      this.resolved = resolved;
+      this.isResolved = true;
+    }
+
+    @Nullable
+    IBlockState state() {
+      if (!isResolved) {
+        resolved = name == null ? null
+            : PlanterPlants.resolve(new PlantId(name.substring(0, name.indexOf(':')),
+                name.substring(name.indexOf(':') + 1), variant));
+        isResolved = true;
+      }
+      return resolved;
+    }
+  }
+
+  private volatile Planted planted = new Planted(null, 0);
 
   @Override
   public void readNBT(NBTTagCompound compound) {
-    plant = null;
-    variant = 0;
+    String plant = null;
+    int variant = 0;
     if (compound.hasKey(NBT_PLANT, Constants.NBT.TAG_STRING)) {
       String text = compound.getString(NBT_PLANT).trim();
       if (!text.isEmpty()) {
@@ -61,15 +91,15 @@ public class TileEntityPlanter extends AbstractTileEntity {
     if (plant != null && compound.hasKey(NBT_VARIANT, Constants.NBT.TAG_ANY_NUMERIC)) {
       variant = PlantId.clampMeta(compound.getInteger(NBT_VARIANT));
     }
-    isResolved = false;
-    resolved = null;
+    planted = new Planted(plant, variant);
   }
 
   @Override
   public NBTTagCompound writeNBT(NBTTagCompound compound) {
-    if (plant != null) {
-      compound.setString(NBT_PLANT, plant);
-      compound.setInteger(NBT_VARIANT, variant);
+    Planted now = planted;
+    if (now.name != null) {
+      compound.setString(NBT_PLANT, now.name);
+      compound.setInteger(NBT_VARIANT, now.variant);
     }
     return compound;
   }
@@ -77,17 +107,17 @@ public class TileEntityPlanter extends AbstractTileEntity {
   /** The planted plant's registry name, or null when empty. */
   @Nullable
   public String getPlant() {
-    return plant;
+    return planted.name;
   }
 
   /** The planted plant's metadata. */
   public int getVariant() {
-    return variant;
+    return planted.variant;
   }
 
   /** Whether anything is stored, plantable or not. */
   public boolean hasPlant() {
-    return plant != null;
+    return planted.name != null;
   }
 
   /**
@@ -97,14 +127,7 @@ public class TileEntityPlanter extends AbstractTileEntity {
    */
   @Nullable
   public IBlockState getPlantState() {
-    if (!isResolved) {
-      String name = plant;
-      resolved = name == null ? null
-          : PlanterPlants.resolve(new PlantId(name.substring(0, name.indexOf(':')),
-              name.substring(name.indexOf(':') + 1), variant));
-      isResolved = true;
-    }
-    return resolved;
+    return planted.state();
   }
 
   /**
@@ -115,15 +138,11 @@ public class TileEntityPlanter extends AbstractTileEntity {
    */
   public void setPlant(@Nullable IBlockState state) {
     if (state == null) {
-      plant = null;
-      variant = 0;
+      planted = new Planted(null, 0, null);
     } else {
       PlantId id = PlanterPlants.idOf(state);
-      plant = id.getName();
-      variant = id.getMeta();
+      planted = new Planted(id.getName(), id.getMeta(), state);
     }
-    resolved = state;
-    isResolved = true;
     if (world != null && !world.isRemote) {
       markDirtySync(world, pos, world.getBlockState(pos), false);
     }
@@ -131,15 +150,13 @@ public class TileEntityPlanter extends AbstractTileEntity {
 
   /** Empties the planter without telling anyone: the block is about to go. */
   void clearSilently() {
-    plant = null;
-    variant = 0;
-    resolved = null;
-    isResolved = true;
+    planted = new Planted(null, 0, null);
   }
 
   /** The chunk section rebuilds on a sync only when the plant changed. */
   @Override
   protected long getBakedModelKey() {
-    return plant == null ? 0L : plant.hashCode() * 31L + variant + 1L;
+    Planted now = planted;
+    return now.name == null ? 0L : now.name.hashCode() * 31L + now.variant + 1L;
   }
 }

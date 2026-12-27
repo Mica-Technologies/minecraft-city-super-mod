@@ -14,6 +14,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
  * most {@link IVenueTextHolder#MAX_LINES} lines of at most 128 bytes and
  * {@link IVenueTextHolder#MAX_CHOICES} choices are read; the holder cleans and clamps them.
  *
+ * <p>Only what the player changed is sent, or two people at one board would undo each other: a
+ * {@code null} line and a choice of {@link IVenueTextHolder#UNCHANGED} are left as they are. On
+ * the wire a bit mask says which follow.</p>
+ *
  * @since 2026.10
  */
 public class VenueTextPacket implements IMessage {
@@ -40,30 +44,48 @@ public class VenueTextPacket implements IMessage {
     if (n > IVenueTextHolder.MAX_LINES) {
       throw new IndexOutOfBoundsException("too many lines: " + n);
     }
+    int sent = buf.readUnsignedByte();
     lines = new String[n];
     for (int i = 0; i < n; i++) {
-      lines[i] = CsmPacketUtils.readBoundedString(buf, MAX_WIRE);
+      if ((sent >> i & 1) != 0) {
+        lines[i] = CsmPacketUtils.readBoundedString(buf, MAX_WIRE);
+      }
     }
     int c = buf.readUnsignedByte();
     if (c > IVenueTextHolder.MAX_CHOICES) {
       throw new IndexOutOfBoundsException("too many choices: " + c);
     }
+    sent = buf.readUnsignedByte();
     choices = new int[c];
     for (int i = 0; i < c; i++) {
-      choices[i] = buf.readUnsignedByte();
+      choices[i] = (sent >> i & 1) != 0 ? buf.readUnsignedByte() : IVenueTextHolder.UNCHANGED;
     }
   }
 
   @Override
   public void toBytes(ByteBuf buf) {
     buf.writeLong(pos.toLong());
+    int sent = 0;
+    for (int i = 0; i < lines.length; i++) {
+      sent |= IVenueTextHolder.given(lines, i) ? 1 << i : 0;
+    }
     buf.writeByte(lines.length);
+    buf.writeByte(sent);
     for (String line : lines) {
-      VenuePackets.writeString(buf, line);
+      if (line != null) {
+        CsmPacketUtils.writeBoundedString(buf, line, MAX_WIRE);
+      }
+    }
+    sent = 0;
+    for (int i = 0; i < choices.length; i++) {
+      sent |= IVenueTextHolder.given(choices, i) ? 1 << i : 0;
     }
     buf.writeByte(choices.length);
+    buf.writeByte(sent);
     for (int c : choices) {
-      buf.writeByte(c);
+      if (c >= 0) {
+        buf.writeByte(c);
+      }
     }
   }
 

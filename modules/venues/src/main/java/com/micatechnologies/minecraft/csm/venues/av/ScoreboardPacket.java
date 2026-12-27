@@ -101,13 +101,13 @@ public class ScoreboardPacket implements IMessage {
     if (action != APPLY) {
       return;
     }
-    VenuePackets.writeString(buf, home);
-    VenuePackets.writeString(buf, away);
+    CsmPacketUtils.writeBoundedString(buf, home, MAX_WIRE);
+    CsmPacketUtils.writeBoundedString(buf, away, MAX_WIRE);
     buf.writeShort(homeScore);
     buf.writeShort(awayScore);
     buf.writeShort(homeShots);
     buf.writeShort(awayShots);
-    VenuePackets.writeString(buf, period);
+    CsmPacketUtils.writeBoundedString(buf, period, MAX_WIRE);
     buf.writeInt(clock);
     buf.writeInt(length);
     buf.writeByte(mode);

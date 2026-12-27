@@ -110,8 +110,10 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
 
   @Override
   public void applyText(String[] lines, int[] choices) {
-    text = TileEntityScoreboard.clean(lines.length > 0 ? lines[0] : "", MAX);
-    if (choices.length > 0) {
+    if (IVenueTextHolder.given(lines, 0)) {
+      text = TileEntityScoreboard.clean(lines[0], MAX);
+    }
+    if (IVenueTextHolder.given(choices, 0)) {
       ink = VenueColours.clamp(choices[0]);
     }
     textVersion++;
@@ -144,6 +146,12 @@ public class TileEntityOutfieldMarker extends AbstractTileEntity implements IVen
   }
 
   // --- rendering -----------------------------------------------------------------------------
+
+  /** Nothing a baked model draws comes from here. */
+  @Override
+  protected long getBakedModelKey() {
+    return 0L;
+  }
 
   @Override
   public AxisAlignedBB getRenderBoundingBox() {

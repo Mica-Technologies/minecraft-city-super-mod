@@ -4,8 +4,13 @@ import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.codeutils.RotationUtils;
 import com.micatechnologies.minecraft.csm.venues.BlockVenue;
 import com.micatechnologies.minecraft.csm.venues.VenuesSounds;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
@@ -36,9 +41,10 @@ import net.minecraft.world.World;
  *
  * <p><b>Ticketed</b> (metadata bit 2) it is locked both ways, its indicator red, until a ticket
  * is scanned: a click on it with an unscanned {@link ItemVenueTicket} (its own reader), or a scan
- * at a {@link BlockTicketScanner} beside it. Then it opens for three seconds, or until the person
- * has gone through, for one way as above. A creative player's sneak-click with an empty hand
- * switches between free and ticketed.</p>
+ * at a {@link BlockTicketScanner} beside it. Then it opens one way as above for one person: it
+ * shuts as soon as a player who came in from the front has cleared the arm, or after three seconds
+ * with nobody in it. A creative player's sneak-click with an empty hand switches between free and
+ * ticketed.</p>
  *
  * <p><b>Metadata</b>: bits 0-1 the facing (S 0, W 1, N 2, E 3), towards the people coming in;
  * bit 2 ticketed; bit 3 open (the server's, set and cleared as people pass). Placed by hand it
@@ -56,6 +62,26 @@ public class BlockStadiumTurnstile extends BlockVenue {
   /** How long a scanned ticket holds it open with nobody in it, in ticks. */
   static final int SCAN_OPEN_TICKS = 60;
   private static final int RECHECK_TICKS = 5;
+  /** The longest a scanned ticket holds it open for a player who stands in it, in ticks. */
+  private static final int SCAN_HOLD_TICKS = 200;
+
+  /**
+   * The ticketed turnstiles a scan has opened, by world and position. Server thread only, and not
+   * saved: one loaded open starts its time again.
+   */
+  private static final Map<World, Map<BlockPos, Passage>> PASSAGES = new WeakHashMap<>();
+
+  /** One ticket's opening. */
+  private static final class Passage {
+
+    private final long openedAt;
+    /** The players seen in the front half, whose way out at the back uses the ticket up. */
+    private final Set<Integer> entered = new HashSet<>();
+
+    private Passage(long openedAt) {
+      this.openedAt = openedAt;
+    }
+  }
 
   private static final AxisAlignedBB CABINET = BlockConcourseRun.box(0.5, 0, 1, 5, 16, 15);
   private static final AxisAlignedBB ARM = BlockConcourseRun.box(5, 0, 7, 16, 24, 9);
@@ -112,6 +138,10 @@ public class BlockStadiumTurnstile extends BlockVenue {
     return dx * pass.getXOffset() + dz * pass.getZOffset();
   }
 
+  private static AxisAlignedBB arm(BlockPos pos, EnumFacing facing) {
+    return RotationUtils.rotateBoundingBoxByFacing(ARM, facing).offset(pos);
+  }
+
   @Override
   @SuppressWarnings("deprecation")
   public void addCollisionBoxToList(@Nonnull IBlockState state, @Nonnull World world,
@@ -122,7 +152,7 @@ public class BlockStadiumTurnstile extends BlockVenue {
     addCollisionBoxToList(pos, entityBox, collidingBoxes,
         RotationUtils.rotateBoundingBoxByFacing(CABINET, facing));
     boolean locked = state.getValue(TICKETED) && !state.getValue(OPEN);
-    AxisAlignedBB arm = RotationUtils.rotateBoundingBoxByFacing(ARM, facing).offset(pos);
+    AxisAlignedBB arm = arm(pos, facing);
     // One way: the arm stops whoever stands past it (coming back) and gives way to whoever
     // comes from the front. It is never there for someone already overlapping it: the server
     // sends a player back if a move ends inside a box they were not in before, which is what
@@ -137,14 +167,57 @@ public class BlockStadiumTurnstile extends BlockVenue {
 
   @Override
   public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
-    if (world.isRemote || !(entity instanceof EntityLivingBase) || state.getValue(OPEN)) {
+    if (world.isRemote || !(entity instanceof EntityLivingBase)) {
       return;
     }
-    if (state.getValue(TICKETED) || progress(entity, pos, state.getValue(FACING)) > 0.0) {
+    if (state.getValue(TICKETED)) {
+      if (state.getValue(OPEN) && entity instanceof EntityPlayer) {
+        pass(world, pos, state, entity);
+      }
+      return;
+    }
+    if (state.getValue(OPEN) || progress(entity, pos, state.getValue(FACING)) > 0.0) {
       return;
     }
     // someone walking in from the front: the arms index round
     open(world, pos, state, RECHECK_TICKS);
+  }
+
+  /** Follows a player through an open ticketed turnstile, and shuts it behind them. */
+  private void pass(World world, BlockPos pos, IBlockState state, Entity player) {
+    EnumFacing facing = state.getValue(FACING);
+    Passage passage = passage(world, pos);
+    if (progress(player, pos, facing) <= 0.0) {
+      passage.entered.add(player.getEntityId());
+    } else if (passage.entered.contains(player.getEntityId())
+        && !player.getEntityBoundingBox().intersects(arm(pos, facing))) {
+      shut(world, pos, state);
+    }
+  }
+
+  private static Passage passage(World world, BlockPos pos) {
+    return PASSAGES.computeIfAbsent(world, w -> new HashMap<>())
+        .computeIfAbsent(pos.toImmutable(), p -> new Passage(world.getTotalWorldTime()));
+  }
+
+  private static void forget(World world, BlockPos pos) {
+    Map<BlockPos, Passage> here = PASSAGES.get(world);
+    if (here != null) {
+      here.remove(pos);
+    }
+  }
+
+  private static void shut(World world, BlockPos pos, IBlockState state) {
+    forget(world, pos);
+    world.setBlockState(pos, state.withProperty(OPEN, false), 3);
+  }
+
+  @Override
+  public void breakBlock(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull IBlockState state) {
+    if (!world.isRemote) {
+      forget(world, pos);
+    }
+    super.breakBlock(world, pos, state);
   }
 
   /**
@@ -167,6 +240,19 @@ public class BlockStadiumTurnstile extends BlockVenue {
     if (world.isRemote || !state.getValue(OPEN)) {
       return;
     }
+    if (state.getValue(TICKETED)) {
+      // An update left from the last ticket may come early, so the time is asked for, not assumed.
+      long open = world.getTotalWorldTime() - passage(world, pos).openedAt;
+      if (open >= 0 && open < SCAN_OPEN_TICKS) {
+        world.scheduleUpdate(pos, this, (int) (SCAN_OPEN_TICKS - open));
+      } else if (open >= 0 && open < SCAN_HOLD_TICKS && !world.getEntitiesWithinAABB(
+          EntityPlayer.class, new AxisAlignedBB(pos)).isEmpty()) {
+        world.scheduleUpdate(pos, this, RECHECK_TICKS);
+      } else {
+        shut(world, pos, state);
+      }
+      return;
+    }
     if (!world.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(pos)).isEmpty()) {
       world.scheduleUpdate(pos, this, RECHECK_TICKS);
       return;
@@ -179,6 +265,8 @@ public class BlockStadiumTurnstile extends BlockVenue {
     if (!state.getValue(TICKETED) || state.getValue(OPEN)) {
       return false;
     }
+    forget(world, pos);
+    passage(world, pos);
     open(world, pos, state, SCAN_OPEN_TICKS);
     return true;
   }
@@ -198,6 +286,7 @@ public class BlockStadiumTurnstile extends BlockVenue {
           return true;
         }
         boolean ticketed = !state.getValue(TICKETED);
+        forget(world, pos);
         world.setBlockState(pos, state.withProperty(TICKETED, ticketed).withProperty(OPEN, false),
             3);
         player.sendStatusMessage(new TextComponentTranslation(ticketed

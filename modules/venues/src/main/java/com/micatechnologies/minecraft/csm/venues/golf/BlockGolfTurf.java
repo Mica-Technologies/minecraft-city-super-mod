@@ -8,8 +8,11 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -20,6 +23,9 @@ import net.minecraft.world.World;
  * block's position: a stripe is a block wide on a green, its collar and a cup, two on a fairway
  * and a tee, so neighbouring blocks with the same cut and direction always make one pattern. The
  * rough is not striped.
+ *
+ * <p>Placed by hand it is fairway, mown the way the placer looks; a sneak-click with an empty hand
+ * steps the cut.</p>
  *
  * @since 2026.10
  */
@@ -63,7 +69,7 @@ public class BlockGolfTurf extends BlockArenaFloorBase {
 
   @Override
   public int damageDropped(IBlockState state) {
-    return getMetaFromState(state);
+    return 0;
   }
 
   @Override
@@ -71,7 +77,22 @@ public class BlockGolfTurf extends BlockArenaFloorBase {
   @SuppressWarnings("deprecation")
   public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing,
       float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer) {
-    return getStateFromMeta(meta);
+    return getDefaultState().withProperty(ACROSS,
+        placer.getHorizontalFacing().getAxis() == EnumFacing.Axis.X);
+  }
+
+  @Override
+  public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
+      EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
+    if (!player.isSneaking() || !player.getHeldItem(hand).isEmpty()) {
+      return false;
+    }
+    if (!world.isRemote) {
+      int cut = (state.getValue(CUT) + 1) % (CUP + 1);
+      world.setBlockState(pos, state.withProperty(CUT, cut), 3);
+      player.sendStatusMessage(new TextComponentTranslation("csm.venues.golf.cut." + cut), true);
+    }
+    return true;
   }
 
   @Override

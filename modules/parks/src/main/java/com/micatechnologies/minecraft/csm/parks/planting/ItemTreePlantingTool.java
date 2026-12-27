@@ -34,14 +34,23 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * is nothing planted. Sneak and right-click to change species. Clicking a ground cover plants
  * through it, on the ground below.</p>
  *
+ * <p>In survival the tool wears by one for each log it places and needs a moment between trees, so
+ * it is not an endless source of wood. Creative players use it freely.</p>
+ *
  * @since 2026.9
  */
 public class ItemTreePlantingTool extends AbstractItem {
 
   private static final String NBT_PRESET = "csm_tree_preset";
 
+  /** Logs one tool can place in survival. */
+  private static final int LOGS = 512;
+
+  /** Ticks between trees in survival. */
+  private static final int COOLDOWN = 20;
+
   public ItemTreePlantingTool() {
-    super(0, 1);
+    super(LOGS, 1);
   }
 
   @Override
@@ -108,6 +117,10 @@ public class ItemTreePlantingTool extends AbstractItem {
       return EnumActionResult.FAIL;
     }
     TreePlanter.place(world, base, plan);
+    if (!player.capabilities.isCreativeMode) {
+      player.getCooldownTracker().setCooldown(this, COOLDOWN);
+      stack.damageItem(plan.countLogs(), player);
+    }
     if (plan.getTrimmed() > 0) {
       player.sendStatusMessage(new TextComponentTranslation("csm.parks.planting.trimmed",
           new TextComponentTranslation(preset.getTranslationKey()), plan.getTrimmed()), true);

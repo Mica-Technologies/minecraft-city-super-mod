@@ -70,6 +70,7 @@ public class CsmVenuesClientProxy extends CsmVenuesCommonProxy {
   public void preInit(FMLPreInitializationEvent event) {
     super.preInit(event);
     LineArtModels.register();
+    VenueRunRenderUpdater.register();
   }
 
   @Override
