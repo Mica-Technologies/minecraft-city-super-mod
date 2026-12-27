@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import com.micatechnologies.minecraft.csm.CsmConfig;
+import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -70,7 +71,7 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
 
     @Override
     public String getName() {
-      return this.toString().toLowerCase();
+      return this.toString().toLowerCase(Locale.ROOT);
     }
   }
 
@@ -228,6 +229,18 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
     return true;
   }
 
+  /** A pole is thinner than its cell: a player beside it is not inside a solid block. */
+  @Override
+  protected boolean leavesRoomInCell(IBlockState state) {
+    return true;
+  }
+
+  /** The box of a pole does not depend on its mounts; the ones with a base override this. */
+  @Override
+  protected boolean boundingBoxNeedsActualState() {
+    return false;
+  }
+
   /**
    * Retrieves whether the block connects to redstone.
    *
@@ -379,15 +392,16 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
    */
   public static boolean isMountableAdjacent(IBlockAccess worldIn, BlockPos pos,
       Class<?>[] ignoreBlock) {
-    ResourceLocation registryName = worldIn.getBlockState(pos).getBlock().getRegistryName();
+    IBlockState state = worldIn.getBlockState(pos);
+    ResourceLocation registryName = state.getBlock().getRegistryName();
     if (registryName != null
         && CsmConfig.getTrafficPoleIgnoreBlockIds().contains(registryName)) {
       return false;
     }
-    if (isIgnoredForItsState(worldIn, pos)) {
+    if (isIgnoredForItsState(worldIn, pos, state)) {
       return false;
     }
-    if (isFlatOverlayAt(worldIn, pos)) {
+    if (isFlatOverlayAt(worldIn, pos, state)) {
       return false;
     }
     return BlockUtils.getIsBlockToSide(worldIn, pos, ignoreBlock);
@@ -412,11 +426,11 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
    *
    * @param worldIn the world/block access
    * @param pos     the adjacent position to test
+   * @param state   the block state there
    *
    * @return {@code true} if the block there is a flat overlay
    */
-  private static boolean isFlatOverlayAt(IBlockAccess worldIn, BlockPos pos) {
-    IBlockState state = worldIn.getBlockState(pos);
+  private static boolean isFlatOverlayAt(IBlockAccess worldIn, BlockPos pos, IBlockState state) {
     if (state.getMaterial() == Material.AIR) {
       return false;
     }
@@ -468,11 +482,13 @@ public abstract class AbstractBlockTrafficPole extends AbstractBlockRotatableNSE
    *
    * @param worldIn the world/block access
    * @param pos     the adjacent position to test
+   * @param state   the block state there
    *
    * @return {@code true} if this particular block, in its current state, should be ignored
    */
-  private static boolean isIgnoredForItsState(IBlockAccess worldIn, BlockPos pos) {
-    Block block = worldIn.getBlockState(pos).getBlock();
+  private static boolean isIgnoredForItsState(IBlockAccess worldIn, BlockPos pos,
+      IBlockState state) {
+    Block block = state.getBlock();
     return block instanceof ICsmTrafficPoleStateIgnored
         && ((ICsmTrafficPoleStateIgnored) block).isIgnoredForTrafficPole(worldIn, pos);
   }

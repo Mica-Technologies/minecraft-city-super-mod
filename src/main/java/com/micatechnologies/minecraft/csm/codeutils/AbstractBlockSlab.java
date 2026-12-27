@@ -85,6 +85,7 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
     AbstractBlockSlab.this.setLightOpacity(lightOpacity);
     CsmRegistry.registerBlock(AbstractBlockSlab.this);
     if (!AbstractBlockSlab.this.isDouble()) {
+      final Block singleSlab = this;
       final String doubleSlabRegistryName = AbstractBlockSlab.this.getBlockRegistryName() +
           DOUBLE_VARIANT_POSTFIX;
       Double doubleSlabVariant = new Double(material, soundType, harvestToolClass, harvestLevel,
@@ -93,6 +94,11 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
         @Override
         public String getBlockRegistryName() {
           return doubleSlabRegistryName;
+        }
+
+        @Override
+        Block getSingleSlab() {
+          return singleSlab;
         }
       };
       CsmRegistry.registerItem(
@@ -105,7 +111,7 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
         .withProperty(VARIANT, Variant.DEFAULT);
 
     if (!AbstractBlockSlab.this.isDouble()) {
-      iblockstate.withProperty(HALF, BlockSlab.EnumBlockHalf.BOTTOM);
+      iblockstate = iblockstate.withProperty(HALF, BlockSlab.EnumBlockHalf.BOTTOM);
     }
     AbstractBlockSlab.this.setDefaultState(iblockstate);
     AbstractBlockSlab.this.useNeighborBrightness = !AbstractBlockSlab.this.isDouble();
@@ -255,6 +261,16 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
   }
 
   /**
+   * The single slab this block is or is made of. Only the single slab has an item, so what a
+   * double drops and what picking one gives both come from here.
+   *
+   * @return this block, or for a double the slab it is two of
+   */
+  Block getSingleSlab() {
+    return this;
+  }
+
+  /**
    * Overridden method from {@link BlockSlab} which gets the item dropped from the slab block.
    *
    * @param state   the slab block state
@@ -268,10 +284,7 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
    */
   @Override
   public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-    return Item.getItemFromBlock(CsmRegistry.getBlocksMap()
-        .get(AbstractBlockSlab.this.getRegistryName() != null ?
-            AbstractBlockSlab.this.getRegistryName().toString() :
-            AbstractBlockSlab.this.getTranslationKey()));
+    return Item.getItemFromBlock(getSingleSlab());
   }
 
   /**
@@ -288,10 +301,7 @@ public abstract class AbstractBlockSlab extends BlockSlab implements IHasModel, 
    */
   @Override
   public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state) {
-    return new ItemStack(CsmRegistry.getBlocksMap()
-        .get(AbstractBlockSlab.this.getRegistryName() != null ?
-            AbstractBlockSlab.this.getRegistryName().toString() :
-            AbstractBlockSlab.this.getTranslationKey()));
+    return new ItemStack(getSingleSlab());
   }
 
   /**

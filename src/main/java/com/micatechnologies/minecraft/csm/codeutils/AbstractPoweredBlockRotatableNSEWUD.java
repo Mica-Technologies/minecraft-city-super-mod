@@ -181,8 +181,28 @@ public abstract class AbstractPoweredBlockRotatableNSEWUD extends AbstractBlock 
   @Override
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
       BlockPos fromPos) {
-    int powered = world.getRedstonePowerFromNeighbors(pos);
-    world.setBlockState(pos, state.withProperty(POWERED, powered > 0), 3);
+    updatePowered(state, world, pos);
+  }
+
+  /**
+   * Reads the power as the block goes in: placing a block notifies its neighbours and not itself,
+   * and a command or a pasted structure never asks {@link #getStateForPlacement}.
+   */
+  @Override
+  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+    super.onBlockAdded(world, pos, state);
+    if (!world.isRemote) {
+      updatePowered(state, world, pos);
+    }
+  }
+
+  /** Stores whether the block is powered, when that has changed and the blocks around are loaded. */
+  private static void updatePowered(IBlockState state, World world, BlockPos pos) {
+    boolean was = state.getValue(POWERED);
+    boolean powered = CsmChunks.isBlockPoweredIfLoaded(world, pos, was);
+    if (powered != was) {
+      world.setBlockState(pos, state.withProperty(POWERED, powered), 3);
+    }
   }
 
   /**
@@ -212,7 +232,8 @@ public abstract class AbstractPoweredBlockRotatableNSEWUD extends AbstractBlock 
       int meta,
       EntityLivingBase placer) {
     return this.getDefaultState()
-        .withProperty(FACING, EnumFacing.getDirectionFromEntityLiving(pos, placer));
+        .withProperty(FACING, EnumFacing.getDirectionFromEntityLiving(pos, placer))
+        .withProperty(POWERED, CsmChunks.isBlockPoweredIfLoaded(worldIn, pos));
   }
 
   /**

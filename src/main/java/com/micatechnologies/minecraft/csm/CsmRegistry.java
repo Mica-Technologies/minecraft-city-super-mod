@@ -114,6 +114,51 @@ public class CsmRegistry {
     return ITEMS.get(CsmConstants.MOD_NAMESPACE + ":" + itemId);
   }
 
+  /** What failed to build or register so far, one line each. */
+  private static final List<String> FAILURES = new ArrayList<>();
+
+  /** The first failure's cause, attached to the exception {@link #throwOnFailures} raises. */
+  private static Throwable firstFailure;
+
+  /**
+   * Notes that a block, item or tile entity could not be built or registered. The loading phase
+   * carries on so that every failure is found, and {@link #throwOnFailures} then stops the game.
+   *
+   * @param what  the thing that failed
+   * @param cause why
+   */
+  public static void reportFailure(String what, Throwable cause) {
+    Throwable root = cause;
+    while (root.getCause() != null && root.getCause() != root) {
+      root = root.getCause();
+    }
+    FAILURES.add(what + ": " + root);
+    if (firstFailure == null) {
+      firstFailure = cause;
+    }
+  }
+
+  /**
+   * Stops loading if anything failed. A game that started with blocks missing would drop them, or
+   * their saved contents, from every world opened in it.
+   *
+   * @param phase what was being registered, for the message
+   *
+   * @throws IllegalStateException listing every failure, if there was one
+   */
+  public static void throwOnFailures(String phase) {
+    if (FAILURES.isEmpty()) {
+      return;
+    }
+    String message = FAILURES.size() + " of the mod's " + phase + " could not be registered; the"
+        + " game stops here so that no world is opened without them:\n  "
+        + String.join("\n  ", FAILURES);
+    Throwable cause = firstFailure;
+    FAILURES.clear();
+    firstFailure = null;
+    throw new IllegalStateException(message, cause);
+  }
+
   public static List<ICsmTileEntityProvider> getTileEntityProviders() {
     return Collections.unmodifiableList(TILE_ENTITY_PROVIDERS);
   }

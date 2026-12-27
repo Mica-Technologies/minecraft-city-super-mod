@@ -217,4 +217,14 @@ class RoadSurfaceHeightTest {
     assertTrue(RoadSurfaceHeight.markingLift(1) > RoadSurfaceHeight.markingLift(0));
     assertTrue(RoadSurfaceHeight.markingLift(1) < 1.0 / 32.0);
   }
+
+  @Test
+  void onlyAStackAcrossASectionEdgeNeedsItsTopRedrawn() {
+    // the surface at y, its first block at y + 1 and the rest of the stack up to y + 3
+    assertEquals(false, RoadSurfaceHeight.isStackInNextSection(12));
+    assertEquals(true, RoadSurfaceHeight.isStackInNextSection(13));
+    assertEquals(true, RoadSurfaceHeight.isStackInNextSection(14));
+    assertEquals(false, RoadSurfaceHeight.isStackInNextSection(15));
+    assertEquals(false, RoadSurfaceHeight.isStackInNextSection(64));
+  }
 }

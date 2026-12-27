@@ -1,9 +1,11 @@
 package com.micatechnologies.minecraft.csm.codeutils.light;
 
 import com.micatechnologies.minecraft.csm.codeutils.AbstractBlockRotatableNSEWUD;
+import java.util.Random;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.block.SoundType;
+import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
@@ -31,8 +33,30 @@ public class BlockLightupAir extends AbstractBlockRotatableNSEWUD {
   /** The registered instance, set by its constructor (Core's hidden tab builds exactly one). */
   private static BlockLightupAir instance;
 
+  /**
+   * Its own material: water, rain, farmland, paths and cactus ask the material, not the box, and a
+   * solid one stopped or ruined them with nothing to see. Not {@link Material#AIR}, since the
+   * placing code has to tell light-up air from air.
+   */
+  private static final Material MATERIAL = new Material(MapColor.AIR) {
+    @Override
+    public boolean isSolid() {
+      return false;
+    }
+
+    @Override
+    public boolean blocksLight() {
+      return false;
+    }
+
+    @Override
+    public boolean blocksMovement() {
+      return false;
+    }
+  }.setReplaceable();
+
   public BlockLightupAir() {
-    super(Material.ROCK, SoundType.STONE, "pickaxe", 1, 2F, 10F, 1F, 0);
+    super(MATERIAL, SoundType.STONE, "pickaxe", 1, 2F, 10F, 1F, 0);
     instance = this;
   }
 
@@ -69,6 +93,12 @@ public class BlockLightupAir extends AbstractBlockRotatableNSEWUD {
   @Override
   public boolean isReplaceable(IBlockAccess blockAccess, BlockPos pos) {
     return true;
+  }
+
+  /** Drops nothing: water flowing into the cell washes it away. */
+  @Override
+  public int quantityDropped(Random random) {
+    return 0;
   }
 
   @Override

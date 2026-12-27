@@ -9,7 +9,6 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
-import net.minecraft.world.World;
 
 /**
  * Abstract block class which provides the same common methods and properties as
@@ -121,25 +120,5 @@ public abstract class AbstractBlockRoadSurfaceRotatableNSEW extends AbstractBloc
     AxisAlignedBB box = super.getBoundingBox(state, source, pos);
     double offset = getRoadSurfaceOffset(source, pos);
     return offset == 0.0 ? box : box.offset(0.0, offset, 0.0);
-  }
-
-  /**
-   * Overridden method from {@link Block} which redraws the block when the surface below it
-   * changes.
-   *
-   * @param state   the block state
-   * @param world   the world the block is in
-   * @param pos     the block position
-   * @param blockIn the neighbor block
-   * @param fromPos the neighbor block position
-   *
-   * @see AbstractBlockRoadSurface#neighborChanged(IBlockState, World, BlockPos, Block, BlockPos)
-   * @since 1.0
-   */
-  @Override
-  public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn,
-      BlockPos fromPos) {
-    super.neighborChanged(state, world, pos, blockIn, fromPos);
-    RoadSurfaceHeight.markSurfaceRenderUpdate(world, pos, fromPos);
   }
 }

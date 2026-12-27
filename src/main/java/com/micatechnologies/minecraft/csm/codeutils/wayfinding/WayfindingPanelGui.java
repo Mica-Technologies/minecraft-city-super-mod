@@ -4,6 +4,7 @@ import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingSign.Align;
 import com.micatechnologies.minecraft.csm.codeutils.wayfinding.WayfindingSign.IconStyle;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -28,9 +29,9 @@ import org.lwjgl.opengl.GL11;
  * the icons left and right of it (a click opens the {@link IconPicker}), the line count and the
  * alignment. <b>Style</b>: the pictogram, arrow, colour scheme and custom colours ({@code #RRGGBB},
  * empty for the scheme's), icon style, mount, drop, panel scale, border, both sides, lit, the
- * legend's text size and the block's presets. Every change is sent at once
- * ({@link WayfindingPanelPacket}), so the sign in the world updates while the screen is open; Tab
- * moves between the fields, Enter or Done closes it.
+ * legend's text size and the block's presets. A button's change is sent at once and typing once it
+ * pauses ({@link WayfindingPanelPacket}), so the sign in the world updates while the screen is open;
+ * Tab moves between the fields, Enter or Done closes it.
  *
  * @since 2026.10
  */
@@ -65,6 +66,12 @@ public class WayfindingPanelGui extends GuiScreen {
   private static final float[] PANEL_SCALES = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
   private static final int[] DROPS = {0, 2, 4, 6, 8, 12, 16};
 
+  /**
+   * How long typing must pause before it is sent, in ticks: each edit writes every cell of the
+   * panel and is synced to everyone near it, too much to do for each key.
+   */
+  private static final int TYPING_PAUSE = 5;
+
   private final BlockPos cell;
   private final AbstractTileEntityWayfindingPanel controller;
   private final WayfindingPreset[] presets;
@@ -73,6 +80,8 @@ public class WayfindingPanelGui extends GuiScreen {
   private WayfindingSign sign;
   private boolean stylePage;
   private int preset = -1;
+  /** Ticks until what was typed is sent, or 0 when nothing is waiting. */
+  private int sendIn;
 
   private final GuiTextField[] lines = new GuiTextField[WayfindingSign.MAX_LINES];
   private GuiTextField background;
@@ -270,6 +279,10 @@ public class WayfindingPanelGui extends GuiScreen {
   @Override
   public void onGuiClosed() {
     Keyboard.enableRepeatEvents(false);
+    // also closed by losing the connection, when there is nobody to send to
+    if (sendIn > 0 && mc.getConnection() != null) {
+      send();
+    }
   }
 
   @Override
@@ -360,6 +373,8 @@ public class WayfindingPanelGui extends GuiScreen {
           preset = (preset + 1) % presets.length;
           sign = presets[preset].applyTo(sign);
           send();
+          // the fields hold the words from before the preset, and would write them back
+          Arrays.fill(lines, null);
           initGui();
           return;
         default:
@@ -425,7 +440,7 @@ public class WayfindingPanelGui extends GuiScreen {
           b.line(i, field.getText());
         }
         sign = b.build();
-        send();
+        sendIn = TYPING_PAUSE;
         return;
       }
     }
@@ -446,9 +461,13 @@ public class WayfindingPanelGui extends GuiScreen {
     for (GuiTextField f : fields()) {
       f.updateCursorCounter();
     }
+    if (sendIn > 0 && --sendIn == 0) {
+      send();
+    }
   }
 
   private void send() {
+    sendIn = 0;
     CsmNetwork.CORE.sendToServer(new WayfindingPanelPacket(cell, sign));
   }
 

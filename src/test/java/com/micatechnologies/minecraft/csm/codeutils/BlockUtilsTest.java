@@ -3,6 +3,7 @@ package com.micatechnologies.minecraft.csm.codeutils;
 import static org.junit.jupiter.api.Assertions.*;
 
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -95,5 +96,23 @@ class BlockUtilsTest {
     assertEquals(EnumFacing.UP, BlockUtils.getRelativeFacing(EnumFacing.DOWN, EnumFacing.SOUTH));
     assertEquals(EnumFacing.NORTH, BlockUtils.getRelativeFacing(EnumFacing.DOWN, EnumFacing.UP));
     assertEquals(EnumFacing.SOUTH, BlockUtils.getRelativeFacing(EnumFacing.DOWN, EnumFacing.DOWN));
+  }
+
+  @Test
+  void clipToBlockKeepsThePartInsideTheBlock() {
+    AxisAlignedBB clipped =
+        BlockUtils.clipToBlock(new AxisAlignedBB(0.2, -0.5, 0.25, 0.8, 1.75, 1.5));
+    assertEquals(new AxisAlignedBB(0.2, 0.0, 0.25, 0.8, 1.0, 1.0), clipped);
+  }
+
+  @Test
+  void clipToBlockLeavesASlabOfABoxOutsideTheBlock() {
+    // Pushed out behind, and in front: a slab at that face, not an inside-out box.
+    AxisAlignedBB behind =
+        BlockUtils.clipToBlock(new AxisAlignedBB(0.2, 0.0, 1.1, 0.8, 1.0, 1.6));
+    assertEquals(new AxisAlignedBB(0.2, 0.0, 0.875, 0.8, 1.0, 1.0), behind);
+    AxisAlignedBB ahead =
+        BlockUtils.clipToBlock(new AxisAlignedBB(0.2, 0.0, -0.9, 0.8, 1.0, -0.1));
+    assertEquals(new AxisAlignedBB(0.2, 0.0, 0.0, 0.8, 1.0, 0.125), ahead);
   }
 }

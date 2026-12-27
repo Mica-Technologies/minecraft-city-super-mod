@@ -13,6 +13,7 @@ import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 
@@ -28,7 +29,8 @@ import net.minecraft.world.World;
  * <p>When the rider gets off, the game puts them in the first free space it finds around the seat,
  * which from inside a portable toilet could be out through the back wall. The seat moves them on
  * its next update to where the block says they leave (its door), after the game has placed
- * them.</p>
+ * them. If that is blocked it tries beside the seat, then on top of it, and it leaves a rider alone
+ * who has been moved elsewhere (a teleport gets them off the seat first).</p>
  *
  * <p>Core registers it ({@code csm:seat}), so a module never touches a Forge registry; a module's
  * block calls {@link #sit}.</p>
@@ -50,6 +52,15 @@ public class EntityCsmSeat extends Entity {
   /** A rider who has just got off and is still to be moved to the exit. */
   @Nullable
   private Entity leaving;
+
+  /**
+   * How far from the seat a rider who got off can still be: the game puts them at most a block
+   * and a half away along each axis and two up. Farther off, something has moved them.
+   */
+  private static final double LEAVING_RANGE = 3.0;
+
+  /** The highest a rider steps up when let out: onto a slab or a carpet, not a full block. */
+  private static final double EXIT_STEP = 0.6;
   /** How high above the seat's own position the rider sits; synced, since the client places the
    *  rider too. */
   private static final DataParameter<Float> RIDER_OFFSET =
@@ -187,7 +198,7 @@ public class EntityCsmSeat extends Entity {
       return;
     }
     if (leaving != null) {
-      leaving.setPositionAndUpdate(exitX, exitY, exitZ);
+      letOut(leaving);
       leaving = null;
     }
     boolean blockGone = anchor == null || world.getBlockState(anchor).getBlock() != anchorBlock;
@@ -195,6 +206,82 @@ public class EntityCsmSeat extends Entity {
       removePassengers();
       setDead();
     }
+  }
+
+  /** Moves a rider who has just got off to the exit, if they are still here to be moved. */
+  private void letOut(Entity rider) {
+    if (rider.world != world || !rider.isEntityAlive() || rider.isRiding()
+        || rider.getDistanceSq(this) > LEAVING_RANGE * LEAVING_RANGE || anchor == null) {
+      return;
+    }
+    Vec3d exit = findExit(world, anchor, exitX, exitY, exitZ, rider.width,
+        Math.max(rider.height, 1.8F));
+    if (exit != null) {
+      rider.setPositionAndUpdate(exit.x, exit.y, exit.z);
+    }
+  }
+
+  /**
+   * Where a rider can be let out: the block's exit if there is room there, else either side of
+   * the seat where there is a floor, else on top of the seat. Never the side away from the exit,
+   * which may be through the wall the seat backs onto.
+   *
+   * @param world  the world
+   * @param anchor the block sat on
+   * @param exitX  the block's exit, x
+   * @param exitY  the block's exit, y
+   * @param exitZ  the block's exit, z
+   * @param width  the rider's width
+   * @param height the rider's height
+   *
+   * @return the feet position, or {@code null} if none of them has room
+   */
+  @Nullable
+  static Vec3d findExit(World world, BlockPos anchor, double exitX, double exitY, double exitZ,
+      double width, double height) {
+    Vec3d found = roomAt(world, exitX, exitY, exitZ, width, height, EXIT_STEP);
+    if (found != null) {
+      return found;
+    }
+    double cx = anchor.getX() + 0.5;
+    double cz = anchor.getZ() + 0.5;
+    double dx = exitX - cx;
+    double dz = exitZ - cz;
+    EnumFacing out = Math.abs(dx) > Math.abs(dz)
+        ? (dx > 0 ? EnumFacing.EAST : EnumFacing.WEST)
+        : (dz > 0 ? EnumFacing.SOUTH : EnumFacing.NORTH);
+    for (EnumFacing side : new EnumFacing[]{out.rotateY(), out.rotateYCCW()}) {
+      double x = cx + side.getXOffset();
+      double z = cz + side.getZOffset();
+      found = roomAt(world, x, exitY, z, width, height, EXIT_STEP);
+      if (found != null && !world.getCollisionBoxes(null,
+          box(found.x, found.y - 1.1, found.z, width, 1.1)).isEmpty()) {
+        return found;
+      }
+    }
+    return roomAt(world, cx, anchor.getY(), cz, width, height, 1.5);
+  }
+
+  /** The position itself if a rider fits there, else on top of what is in it, up to a step. */
+  @Nullable
+  private static Vec3d roomAt(World world, double x, double y, double z, double width,
+      double height, double step) {
+    List<AxisAlignedBB> in = world.getCollisionBoxes(null, box(x, y, z, width, height));
+    if (in.isEmpty()) {
+      return new Vec3d(x, y, z);
+    }
+    double top = y;
+    for (AxisAlignedBB b : in) {
+      top = Math.max(top, b.maxY);
+    }
+    return top - y <= step
+        && world.getCollisionBoxes(null, box(x, top, z, width, height)).isEmpty()
+        ? new Vec3d(x, top, z) : null;
+  }
+
+  private static AxisAlignedBB box(double x, double y, double z, double width, double height) {
+    double r = width / 2;
+    return new AxisAlignedBB(x - r, y, z - r, x + r, y + height, z + r);
   }
 
   @Override

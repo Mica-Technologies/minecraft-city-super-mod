@@ -15,9 +15,11 @@ import java.util.Set;
 import java.util.function.Function;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import javax.vecmath.Matrix4f;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.resources.IResourceManager;
@@ -32,6 +34,7 @@ import net.minecraftforge.client.model.obj.OBJModel;
 import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * Loads CSM's {@code .obj} models, in place of Forge's {@link OBJLoader}, so that their bakes can
@@ -542,6 +545,17 @@ public final class CsmObjModelLoader implements ICustomModelLoader {
       List<BakedQuad> quads = originalModel.getQuads(state, side, rand);
       // Forge's OBJ bake hands back the same list for every state that carries no OBJ state.
       return ownQuads != null && quads == ownQuads ? ownQuadsUnshaded : quads;
+    }
+
+    /**
+     * Forge's OBJ bake answers with itself, and an item is drawn from the model answered here, so
+     * its icon would be drawn from the unpacked quads: name this model instead.
+     */
+    @Override
+    @Nonnull
+    public Pair<? extends IBakedModel, Matrix4f> handlePerspective(
+        @Nonnull ItemCameraTransforms.TransformType type) {
+      return Pair.of(this, originalModel.handlePerspective(type).getRight());
     }
 
     private void build() {

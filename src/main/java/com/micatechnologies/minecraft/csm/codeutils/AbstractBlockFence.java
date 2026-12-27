@@ -35,23 +35,6 @@ public abstract class AbstractBlockFence extends BlockFence implements IHasModel
   /**
    * Constructs an {@link AbstractBlockFence} instance.
    *
-   * @param material The material of the fence block.
-   *
-   * @since 1.0
-   */
-  public AbstractBlockFence(Material material) {
-    super(material, material.getMaterialMapColor());
-    AbstractBlockFence.this.setTranslationKey(AbstractBlockFence.this.getBlockRegistryName());
-    AbstractBlockFence.this.setRegistryName(CsmConstants.MOD_NAMESPACE,
-        AbstractBlockFence.this.getBlockRegistryName());
-    CsmRegistry.registerBlock(AbstractBlockFence.this);
-    CsmRegistry.registerItem(new ItemBlock(AbstractBlockFence.this).setRegistryName(
-        Objects.requireNonNull(AbstractBlockFence.this.getRegistryName())));
-  }
-
-  /**
-   * Constructs an {@link AbstractBlockFence} instance.
-   *
    * @param material         The material of the fence block.
    * @param soundType        The sound type of the fence block.
    * @param harvestToolClass The harvest tool class of the fence block.

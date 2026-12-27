@@ -6,8 +6,8 @@ import net.minecraft.block.Block;
 
 /**
  * A subsystem's own pricing rule for the blocks in one creative tab, asked by
- * {@link CsmFabricatorCosts} once the tab-independent rules (structural members, road signs,
- * building materials, mounting hardware, optical devices) have all declined.
+ * {@link CsmFabricatorCosts} before its own rules, which go by the display name (structural
+ * members, mounting hardware, optical devices) and the tab.
  *
  * <p>This is what keeps the equipment branches out of Core. Pricing fire alarm appliances means
  * knowing that a detector is not a pull station, and pricing signal equipment means knowing a
@@ -30,10 +30,10 @@ public interface ICsmFabricatorCostRule {
    * Returns the ingredients needed to fabricate one of the given block, or {@code null} if this
    * rule has no specific price for it.
    *
-   * <p>{@code null} means "no opinion", not "not fabricable": the block then falls through to the
-   * generic equipment cost that {@link CsmFabricatorCosts} applies to any block in a tab whose
-   * rule is absent or silent. A rule must therefore return {@code null} exactly where it wants
-   * that generic cost, and never as a way of hiding a block from the Fabricator.
+   * <p>{@code null} means "no opinion", not "not fabricable": the block is then priced as if the
+   * tab had no rule, by the last word of its display name (a pole, a bracket, a camera) and
+   * otherwise at a generic cost. A rule must therefore return {@code null} exactly where it wants
+   * that, and never as a way of hiding a block from the Fabricator.
    *
    * @param block        the block to price
    * @param registryName the block's registry name, for display-name lookups through

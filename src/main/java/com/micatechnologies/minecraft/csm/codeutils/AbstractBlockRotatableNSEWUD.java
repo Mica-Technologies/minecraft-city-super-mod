@@ -212,6 +212,17 @@ public abstract class AbstractBlockRotatableNSEWUD extends AbstractBlock {
   }
 
   /**
+   * Whether {@link #getBlockBoundingBox} reads properties that only the actual state has. The box
+   * is asked for on every collision, ray trace and path check, so a block whose actual state looks
+   * at its neighbours and whose box does not use it returns {@code false}.
+   *
+   * @return {@code true} to work the actual state out before asking for the box
+   */
+  protected boolean boundingBoxNeedsActualState() {
+    return true;
+  }
+
+  /**
    * Overridden method from {@link Block} which retrieves the bounding box of the block from
    * {@link #getBlockBoundingBox(IBlockState, IBlockAccess, BlockPos)} and rotates as necessary.
    *
@@ -234,7 +245,8 @@ public abstract class AbstractBlockRotatableNSEWUD extends AbstractBlock {
       // already holds another block: reading that block's state would read our properties off
       // a state that has none of them, so fall back to the state we were given.
       IBlockState here = source.getBlockState(pos);
-      IBlockState actualState = here.getBlock() == this ? here.getActualState(source, pos) : state;
+      IBlockState actualState = here.getBlock() != this ? state
+          : boundingBoxNeedsActualState() ? here.getActualState(source, pos) : here;
 
       // Rotate the bounding box based on the facing direction if FACING property is present
       if (actualState.getPropertyKeys().contains(FACING)) {

@@ -3,9 +3,11 @@ package com.micatechnologies.minecraft.csm;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.config.Configuration;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * The configuration for the mod.
@@ -264,6 +266,10 @@ public class CsmConfig {
   private static int fireAlarmHornRange = FIELD_DEFAULT_FIRE_ALARM_HORN_RANGE;
   private static int fireAlarmVoiceRange = FIELD_DEFAULT_FIRE_ALARM_VOICE_RANGE;
   private static boolean fireAlarmKeepLoaded = FIELD_DEFAULT_FIRE_ALARM_KEEP_LOADED;
+  private static final String FIELD_DEFAULT_FIRE_ALARM_ANNOUNCEMENTS = "EVERYONE";
+  private static final String[] FIELD_VALUES_FIRE_ALARM_ANNOUNCEMENTS = {"OFF", "NEARBY",
+      "EVERYONE"};
+  private static String fireAlarmAnnouncements = FIELD_DEFAULT_FIRE_ALARM_ANNOUNCEMENTS;
 
   private static final String CATEGORY_PERFORMANCE = "performance";
   private static final String CATEGORY_PERFORMANCE_DESCRIPTION =
@@ -504,9 +510,9 @@ public class CsmConfig {
     parkingCapEmeralds = config.getInt("capEmeraldsPerBlock", CATEGORY_PARKING,
         FIELD_DEFAULT_PARKING_CAP_EMERALDS, 1, 4096,
         "The most emeralds an owner may charge per block of time.");
-    parkingCapMoney = config.get(CATEGORY_PARKING, "capMoneyPerBlock",
+    parkingCapMoney = getDoubleClamped(CATEGORY_PARKING, "capMoneyPerBlock",
         FIELD_DEFAULT_PARKING_CAP_MONEY,
-        "The most money an owner may charge per block of time.", 0.01, 1000000.0).getDouble();
+        "The most money an owner may charge per block of time.", 0.01, 1000000.0);
     parkingEmeraldsPerBlock = config.getInt("defaultEmeraldsPerBlock", CATEGORY_PARKING,
         FIELD_DEFAULT_PARKING_EMERALDS_PER_BLOCK, 1, 4096,
         "Emeralds a new meter charges per block of time.");
@@ -516,19 +522,19 @@ public class CsmConfig {
     parkingMaxMinutes = config.getInt("defaultMaxMinutes", CATEGORY_PARKING,
         FIELD_DEFAULT_PARKING_MAX_MINUTES, 1, 525600,
         "The most time a new meter sells ahead, in minutes.");
-    parkingMoneyPerBlock = config.get(CATEGORY_PARKING, "defaultMoneyPerBlock",
+    parkingMoneyPerBlock = getDoubleClamped(CATEGORY_PARKING, "defaultMoneyPerBlock",
         FIELD_DEFAULT_PARKING_MONEY_PER_BLOCK,
         "Money a new meter charges per block of time, in the economy's currency.", 0.01,
-        1000000.0).getDouble();
+        1000000.0);
     config.setCategoryComment(CATEGORY_SHOPS, CATEGORY_SHOPS_DESCRIPTION);
     shopsDecorativeOnly = config.getBoolean("decorativeOnly", CATEGORY_SHOPS,
         FIELD_DEFAULT_SHOPS_DECORATIVE_ONLY,
         "Make every shop decorative: shops still show their item and price, but nothing can be "
             + "bought or sold. Owners can also make a single shop decorative.");
-    shopsMaxMoneyPrice = config.get(CATEGORY_SHOPS, "maxMoneyPrice",
+    shopsMaxMoneyPrice = getDoubleClamped(CATEGORY_SHOPS, "maxMoneyPrice",
         FIELD_DEFAULT_SHOPS_MAX_MONEY_PRICE,
         "The most money a shop may ask or pay per trade, in the economy's currency.", 0.01,
-        1000000000.0).getDouble();
+        1000000000.0);
     shopsMaxEmeraldPrice = config.getInt("maxEmeraldPrice", CATEGORY_SHOPS,
         FIELD_DEFAULT_SHOPS_MAX_EMERALD_PRICE, 1, 2304,
         "The most emeralds a shop may ask or pay per trade (the buyer must carry them).");
@@ -541,36 +547,35 @@ public class CsmConfig {
     config.setCategoryComment(CATEGORY_PAWN, CATEGORY_PAWN_DESCRIPTION);
     pawnEnabled = config.getBoolean("enabled", CATEGORY_PAWN, FIELD_DEFAULT_PAWN_ENABLED,
         "Whether the pawn shop blocks buy anything. Off, they still quote prices.");
-    pawnPayoutFraction = config.get(CATEGORY_PAWN, "payoutFraction",
+    pawnPayoutFraction = getDoubleClamped(CATEGORY_PAWN, "payoutFraction",
         FIELD_DEFAULT_PAWN_PAYOUT_FRACTION,
-        "The share of an item's value a pawn shop pays for it.", 0.0, 1.0).getDouble();
-    pawnResaleMarkup = config.get(CATEGORY_PAWN, "resaleMarkup",
+        "The share of an item's value a pawn shop pays for it.", 0.0, 1.0);
+    pawnResaleMarkup = getDoubleClamped(CATEGORY_PAWN, "resaleMarkup",
         FIELD_DEFAULT_PAWN_RESALE_MARKUP,
         "A reselling pawn counter's price over an item's value. Kept above payoutFraction, so "
-            + "buying back and pawning again never makes money.", 1.0, 100.0).getDouble();
-    pawnDefaultValue = config.get(CATEGORY_PAWN, "defaultValue",
+            + "buying back and pawning again never makes money.", 1.0, 100.0);
+    pawnResaleMarkup = resaleMarkupFor(pawnPayoutFraction, pawnResaleMarkup);
+    pawnDefaultValue = getDoubleClamped(CATEGORY_PAWN, "defaultValue",
         FIELD_DEFAULT_PAWN_DEFAULT_VALUE,
         "The value of an item with no entry in pawn_values.json and no recipe to work one out "
             + "from (creative-only items, other mods' raw materials). 0 refuses such items.",
-        0.0, 1000000.0).getDouble();
-    pawnMoneyPerEmerald = config.get(CATEGORY_PAWN, "moneyPerEmerald",
+        0.0, 1000000.0);
+    pawnMoneyPerEmerald = getDoubleClamped(CATEGORY_PAWN, "moneyPerEmerald",
         FIELD_DEFAULT_PAWN_MONEY_PER_EMERALD,
         "Without the economy mod, how much value one emerald pays for. A remainder is kept for "
-            + "each player and paid once it reaches a whole emerald.", 0.01, 1000000.0)
-        .getDouble();
-    pawnSmeltFuelCost = config.get(CATEGORY_PAWN, "smeltFuelCost",
+            + "each player and paid once it reaches a whole emerald.", 0.01, 1000000.0);
+    pawnSmeltFuelCost = getDoubleClamped(CATEGORY_PAWN, "smeltFuelCost",
         FIELD_DEFAULT_PAWN_SMELT_FUEL_COST,
-        "Value added to an item for each smelt in the cheapest way to make it.", 0.0, 1000.0)
-        .getDouble();
-    pawnEnchantValuePerLevel = config.get(CATEGORY_PAWN, "enchantValuePerLevel",
+        "Value added to an item for each smelt in the cheapest way to make it.", 0.0, 1000.0);
+    pawnEnchantValuePerLevel = getDoubleClamped(CATEGORY_PAWN, "enchantValuePerLevel",
         FIELD_DEFAULT_PAWN_ENCHANT_VALUE_PER_LEVEL,
         "Value added to an item (or an enchanted book) per enchantment level on it.", 0.0,
-        1000000.0).getDouble();
-    pawnMaxPayoutPerDay = config.get(CATEGORY_PAWN, "maxPayoutPerDay",
+        1000000.0);
+    pawnMaxPayoutPerDay = getDoubleClamped(CATEGORY_PAWN, "maxPayoutPerDay",
         FIELD_DEFAULT_PAWN_MAX_PAYOUT_PER_DAY,
         "The most one player may be paid by pawn shops in a real-time day (the server's date), "
             + "in money; an emerald payout counts at moneyPerEmerald. 0 for no limit.", 0.0,
-        1000000000.0).getDouble();
+        1000000000.0);
     pawnAllowCreative = config.getBoolean("allowCreative", CATEGORY_PAWN,
         FIELD_DEFAULT_PAWN_ALLOW_CREATIVE,
         "Whether players in creative mode may pawn items. Off by default: a creative player "
@@ -612,13 +617,11 @@ public class CsmConfig {
         FIELD_DEFAULT_ZIPLINE_MAX_LENGTH, 4, 512,
         "The longest line, in blocks from anchor to anchor, the linker or /csmzipline link will "
             + "string. Lines already strung keep working if this is lowered.");
-    ziplineMaxSpeed = config.get(CATEGORY_ZIPLINE, "maxSpeed", FIELD_DEFAULT_ZIPLINE_MAX_SPEED,
-        "The fastest a rider goes, in blocks a second. 14 is about 31 mph.", 2.0, 40.0)
-        .getDouble(FIELD_DEFAULT_ZIPLINE_MAX_SPEED);
-    ziplineMinSpeed = config.get(CATEGORY_ZIPLINE, "minSpeed", FIELD_DEFAULT_ZIPLINE_MIN_SPEED,
+    ziplineMaxSpeed = getDoubleClamped(CATEGORY_ZIPLINE, "maxSpeed", FIELD_DEFAULT_ZIPLINE_MAX_SPEED,
+        "The fastest a rider goes, in blocks a second. 14 is about 31 mph.", 2.0, 40.0);
+    ziplineMinSpeed = getDoubleClamped(CATEGORY_ZIPLINE, "minSpeed", FIELD_DEFAULT_ZIPLINE_MIN_SPEED,
         "The trolley's own pull, in blocks a second: the slowest a rider goes outside the brake "
-            + "zone, and the speed of a level or rising line.", 0.5, 10.0)
-        .getDouble(FIELD_DEFAULT_ZIPLINE_MIN_SPEED);
+            + "zone, and the speed of a level or rising line.", 0.5, 10.0);
     config.setCategoryComment(CATEGORY_FIRE_ALARMS, CATEGORY_FIRE_ALARMS_DESCRIPTION);
     fireAlarmHornRange = config.getInt("hornHearingRange", CATEGORY_FIRE_ALARMS,
         FIELD_DEFAULT_FIRE_ALARM_HORN_RANGE, 8, 256,
@@ -635,6 +638,13 @@ public class CsmConfig {
             + "when no player is near the panel. Each such panel holds one Forge chunk loading "
             + "ticket for one chunk, within the limits in config/forgeChunkLoading.cfg. Off, a "
             + "panel whose chunk unloads goes quiet until a player comes back near it.");
+    fireAlarmAnnouncements = config.getString("alarmAnnouncements", CATEGORY_FIRE_ALARMS,
+        FIELD_DEFAULT_FIRE_ALARM_ANNOUNCEMENTS,
+        "Who is told in chat, with the panel's coordinates, that a fire alarm control panel has "
+            + "gone into alarm, started a drill or been reset: OFF (nobody), NEARBY (players "
+            + "within 128 blocks of the panel) or EVERYONE (every player, in every dimension). A "
+            + "panel announces at most one alarm every 30 seconds.",
+        FIELD_VALUES_FIRE_ALARM_ANNOUNCEMENTS);
     config.setCategoryComment(CATEGORY_PERFORMANCE, CATEGORY_PERFORMANCE_DESCRIPTION);
     performanceMode = config.getString(FIELD_KEY_PERFORMANCE_MODE, CATEGORY_PERFORMANCE,
         FIELD_DEFAULT_PERFORMANCE_MODE, FIELD_DESCRIPTION_PERFORMANCE_MODE,
@@ -711,6 +721,39 @@ public class CsmConfig {
   }
 
   /**
+   * Reads a decimal setting and keeps it in its range. Forge writes the range into the file's
+   * comment but, unlike the whole number settings, hands back whatever the file says.
+   */
+  private static double getDoubleClamped(String category, String key, double defaultValue,
+      String comment, double min, double max) {
+    double set = config.get(category, key, defaultValue, comment, min, max).getDouble();
+    double value = clampSetting(set, defaultValue, min, max);
+    if (Double.compare(value, set) != 0) {
+      LogManager.getLogger().warn("csm.cfg: {}.{} is {}, outside {} to {}; using {}", category, key,
+          set, min, max, value);
+    }
+    return value;
+  }
+
+  /** A setting held to its range; the default when it is not a number. */
+  static double clampSetting(double set, double defaultValue, double min, double max) {
+    return Double.isNaN(set) ? defaultValue : Math.max(min, Math.min(max, set));
+  }
+
+  /**
+   * The resale markup to use: never under what a pawn shop pays, or buying an item back and pawning
+   * it again would make money.
+   */
+  static double resaleMarkupFor(double payoutFraction, double resaleMarkup) {
+    if (resaleMarkup >= payoutFraction) {
+      return resaleMarkup;
+    }
+    LogManager.getLogger().warn("csm.cfg: pawn resaleMarkup {} is under payoutFraction {}; using"
+        + " the latter", resaleMarkup, payoutFraction);
+    return payoutFraction;
+  }
+
+  /**
    * Parses an array of user-supplied block id strings into a {@link ResourceLocation} set.
    * Bare names (no colon) are treated as {@code minecraft:<name>}. Invalid or empty entries are
    * logged and skipped; existence of the target block is not verified here (the caller checking
@@ -763,7 +806,7 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getChainsawBrushPiles() {
-    String v = chainsawBrushPiles == null ? "" : chainsawBrushPiles.trim().toUpperCase();
+    String v = chainsawBrushPiles == null ? "" : chainsawBrushPiles.trim().toUpperCase(Locale.ROOT);
     for (String allowed : FIELD_VALUES_CHAINSAW_BRUSH_PILES) {
       if (allowed.equals(v)) {
         return v;
@@ -834,6 +877,17 @@ public class CsmConfig {
   }
 
   /**
+   * Who is told in chat that a fire alarm control panel went into alarm or was reset.
+   *
+   * @return {@code OFF}, {@code NEARBY} or {@code EVERYONE}, as written in the file
+   *
+   * @since 2026.12
+   */
+  public static String getFireAlarmAnnouncements() {
+    return fireAlarmAnnouncements;
+  }
+
+  /**
    * The HVAC lightweight mode: {@code OFF}, {@code ON} or {@code AUTO}, upper case. Read by the
    * HVAC module's simulation once a second.
    *
@@ -842,7 +896,7 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getHvacLightweightMode() {
-    String v = hvacLightweightMode == null ? "" : hvacLightweightMode.trim().toUpperCase();
+    String v = hvacLightweightMode == null ? "" : hvacLightweightMode.trim().toUpperCase(Locale.ROOT);
     for (String allowed : FIELD_VALUES_HVAC_LIGHTWEIGHT_MODE) {
       if (allowed.equals(v)) {
         return v;
@@ -951,7 +1005,7 @@ public class CsmConfig {
    * @since 2026.10
    */
   public static String getPerformanceModeName() {
-    String v = performanceMode == null ? "" : performanceMode.trim().toUpperCase();
+    String v = performanceMode == null ? "" : performanceMode.trim().toUpperCase(Locale.ROOT);
     for (String allowed : FIELD_VALUES_PERFORMANCE_MODE) {
       if (allowed.equals(v)) {
         return v;
@@ -973,7 +1027,7 @@ public class CsmConfig {
     if (config == null || mode == null) {
       return false;
     }
-    String upper = mode.trim().toUpperCase();
+    String upper = mode.trim().toUpperCase(Locale.ROOT);
     for (String allowed : FIELD_VALUES_PERFORMANCE_MODE) {
       if (allowed.equals(upper)) {
         config.get(CATEGORY_PERFORMANCE, FIELD_KEY_PERFORMANCE_MODE,
@@ -1005,7 +1059,7 @@ public class CsmConfig {
 
   /** CUSTOM only: {@code FULL}, {@code CONE} or {@code LENS}, upper case; {@code FULL} if not. */
   public static String getCustomStrobeDetail() {
-    String v = customStrobeDetail == null ? "" : customStrobeDetail.trim().toUpperCase();
+    String v = customStrobeDetail == null ? "" : customStrobeDetail.trim().toUpperCase(Locale.ROOT);
     for (String allowed : FIELD_VALUES_STROBE_DETAIL) {
       if (allowed.equals(v)) {
         return v;
@@ -1041,7 +1095,7 @@ public class CsmConfig {
 
   /** Minutes a newly placed parking meter sells per block. */
   public static int getParkingMinutesPerBlock() {
-    return parkingMinutesPerBlock;
+    return Math.min(parkingMinutesPerBlock, parkingCapMinutes);
   }
 
   /** The most time a newly placed parking meter sells ahead, in minutes. */

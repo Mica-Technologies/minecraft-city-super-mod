@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.Item;
@@ -130,8 +131,8 @@ public class CsmFabricatorGui extends GuiScreen {
     searchField.setMaxStringLength(48);
     searchField.setFocused(true);
 
-    categoryButton = new GuiButton(BUTTON_ID_CATEGORY, panelX + 182, panelY + 19, 88, 16,
-        categoryLabel());
+    categoryButton = new GuiButton(BUTTON_ID_CATEGORY, panelX + 182, panelY + 19,
+        CATEGORY_BUTTON_W, 16, categoryButtonText());
     this.buttonList.add(categoryButton);
 
     quantityButton = new GuiButton(BUTTON_ID_QUANTITY, panelX + 274, panelY + 19, 38, 16,
@@ -183,30 +184,38 @@ public class CsmFabricatorGui extends GuiScreen {
     categories.addAll(seenCategories.keySet());
   }
 
-  /** Turns a tab id such as "tabtrafficsignals" into "Traffic Signals" for display. */
+  /** What every CSM creative tab's name starts with. */
+  private static final String TAB_NAME_PREFIX = "CSM: ";
+
+  /** The category button's width. */
+  private static final int CATEGORY_BUTTON_W = 88;
+
+  /** The creative tab's own name, without the "CSM: " every one of them starts with. */
   private static String prettyCategory(String tabId) {
     if (tabId == null) {
       return CATEGORY_ALL;
     }
-    String base = tabId.startsWith("tab") ? tabId.substring(3) : tabId;
-    switch (base) {
-      case "buildingmaterials": return "Building Materials";
-      case "furniture": return "Furniture";
-      case "gaming": return "Gaming";
-      case "hvac": return "HVAC";
-      case "lifesafety": return "Life Safety";
-      case "lighting": return "Lighting";
-      case "novelties": return "Novelties";
-      case "powergrid": return "Power Grid";
-      case "roadsigns": return "Road Signs";
-      case "technology": return "Technology";
-      case "trafficaccessories": return "Traffic Accessories";
-      case "trafficpoles": return "Traffic Poles";
-      case "workzone": return "Work Zone";
-      case "trafficsignals": return "Traffic Signals";
-      case "utilities": return "Utilities";
-      default: return base;
+    String name = I18n.format("itemGroup." + tabId);
+    return name.startsWith(TAB_NAME_PREFIX) ? name.substring(TAB_NAME_PREFIX.length()) : name;
+  }
+
+  /** The category button's text: the category, cut to the button's width. */
+  private String categoryButtonText() {
+    String label = categoryLabel();
+    int room = CATEGORY_BUTTON_W - 8;
+    if (this.fontRenderer.getStringWidth(label) <= room) {
+      return label;
     }
+    return this.fontRenderer.trimStringToWidth(label,
+        room - this.fontRenderer.getStringWidth("...")).trim() + "...";
+  }
+
+  /** Moves the category filter on by {@code step} places, round past either end. */
+  private void stepCategory(int step) {
+    categoryIndex = Math.floorMod(categoryIndex + step, Math.max(1, categories.size()));
+    categoryButton.displayString = categoryButtonText();
+    scroll = 0;
+    applyFilter();
   }
 
   private String categoryLabel() {
@@ -430,6 +439,11 @@ public class CsmFabricatorGui extends GuiScreen {
   protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
     super.mouseClicked(mouseX, mouseY, mouseButton);
     searchField.mouseClicked(mouseX, mouseY, mouseButton);
+    if (mouseButton == 1 && categoryButton.mousePressed(this.mc, mouseX, mouseY)) {
+      categoryButton.playPressSound(this.mc.getSoundHandler());
+      stepCategory(-1);
+      return;
+    }
     if (mouseButton != 0) {
       return;
     }
@@ -480,10 +494,7 @@ public class CsmFabricatorGui extends GuiScreen {
       return;
     }
     if (button.id == BUTTON_ID_CATEGORY) {
-      categoryIndex = (categoryIndex + 1) % Math.max(1, categories.size());
-      categoryButton.displayString = categoryLabel();
-      scroll = 0;
-      applyFilter();
+      stepCategory(isShiftKeyDown() ? -1 : 1);
       return;
     }
     if (button.id == BUTTON_ID_QUANTITY) {

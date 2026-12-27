@@ -64,8 +64,9 @@ public final class CsmLightupAir {
    * A fixture's column projection, Lighting's rule: turning on, it places one light-up air in the
    * lowest air cell of the column below the fixture (offset by {@code xOffset}, {@code zOffset}),
    * down to {@link #COLUMN_DEPTH}, unless that is the cell straight under it or the column already
-   * holds one; turning off, it removes the first light-up air in the column. A column in an
-   * unloaded chunk is left alone.
+   * holds one; turning off, it removes the light-up air the column meets first, unless a solid
+   * block comes before it (that one is another storey's) or another lit fixture still relies on it
+   * ({@link #claimedBySource}). A column in an unloaded chunk is left alone.
    *
    * @param on      {@code true} to light, {@code false} to remove
    * @param world   the world
@@ -116,22 +117,23 @@ public final class CsmLightupAir {
     }
     // Remove light
     else {
-      for (int findy = -1; findy >= -COLUMN_DEPTH; findy--) {
-        final int yWithOffset = pos.getY() + findy;
-        BlockPos test = new BlockPos(xWithOffset, yWithOffset, zWithOffset);
-        // Verify the position is in a loaded chunk before accessing block state
-        if (!world.isBlockLoaded(test)) {
-          continue;
-        }
-        IBlockState bs = world.getBlockState(test);
-        // stop removing light once hit block
-        if (bs.getBlock() == lightupAir) {
-          world.setBlockToAir(test);
-          break;
-        }
-      }
+      removeUnclaimed(world,
+          firstBelow(world, xWithOffset, pos.getY() - 1, zWithOffset, COLUMN_DEPTH));
     }
     return false;
+  }
+
+  /**
+   * Removes a light-up air unless a lit fixture above it still relies on it.
+   *
+   * @return {@code true} if it was removed
+   */
+  private static boolean removeUnclaimed(World world, @Nullable BlockPos cell) {
+    if (cell == null || claimedBySource(world, cell)) {
+      return false;
+    }
+    world.setBlockToAir(cell);
+    return true;
   }
 
   /** The longest beam {@link #projectBeam} follows, in blocks. */
@@ -159,10 +161,21 @@ public final class CsmLightupAir {
   @Nullable
   public static List<BlockPos> beamPath(World world, BlockPos pos, double dx, double dy, double dz,
       int range) {
+    List<BlockPos> path = new ArrayList<>();
+    return walkBeam(world, pos, dx, dy, dz, range, path) ? path : null;
+  }
+
+  /**
+   * Follows a beam, adding every cell it passes to {@code path}.
+   *
+   * @return whether it met something in range; if not, {@code path} holds the cells up to there
+   */
+  private static boolean walkBeam(World world, BlockPos pos, double dx, double dy, double dz,
+      int range, List<BlockPos> path) {
     Block lightupAir = block();
     double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (lightupAir == null || len < 1e-9) {
-      return null;
+      return false;
     }
     dx /= len;
     dy /= len;
@@ -180,7 +193,6 @@ public final class CsmLightupAir {
     double tMaxX = tDeltaX / 2;
     double tMaxY = tDeltaY / 2;
     double tMaxZ = tDeltaZ / 2;
-    List<BlockPos> path = new ArrayList<>();
     BlockPos.MutableBlockPos test = new BlockPos.MutableBlockPos();
     while (true) {
       double t;
@@ -198,18 +210,18 @@ public final class CsmLightupAir {
         tMaxZ += tDeltaZ;
       }
       if (t > range) {
-        return null;
+        return false;
       }
       if (y < 0 || y > 255) {
-        return null;
+        return false;
       }
       test.setPos(x, y, z);
       if (!world.isBlockLoaded(test)) {
-        return null;
+        return false;
       }
       IBlockState state = world.getBlockState(test);
       if (state.getBlock() != lightupAir && !state.getBlock().isAir(state, world, test)) {
-        return path;
+        return true;
       }
       path.add(test.toImmutable());
     }
@@ -303,9 +315,11 @@ public final class CsmLightupAir {
   /**
    * A beam's projection, the floodlights' rule: turning on, it places light-up air in the beam's
    * {@link #beamLights} that are still air; turning off, it removes every light-up air along the
-   * beam up to what it lights, and the first one down the column under each row cell. Called on a
-   * state change and from the heal only, never on a tick, as the column projection is. A beam
-   * that reaches an unloaded chunk, or meets nothing within {@code range}, places nothing.
+   * beam up to what it lights, and the first one down the column under each row cell, except those
+   * another lit fixture relies on ({@link #claimedBySource}). Called on a state change and from the
+   * heal only, never on a tick, as the column projection is. A beam that reaches an unloaded
+   * chunk, or meets nothing within {@code range}, places nothing, but still clears what it passes:
+   * the wall it used to light may be gone.
    *
    * @param on      {@code true} to light, {@code false} to remove
    * @param world   the world
@@ -325,8 +339,8 @@ public final class CsmLightupAir {
     if (lightupAir == null) {
       return 0;
     }
-    List<BlockPos> path = beamPath(world, pos, dx, dy, dz, range);
-    if (path == null) {
+    List<BlockPos> path = new ArrayList<>();
+    if (!walkBeam(world, pos, dx, dy, dz, range, path) && on) {
       return 0;
     }
     int changed = 0;
@@ -339,8 +353,7 @@ public final class CsmLightupAir {
       }
     } else {
       for (BlockPos cell : path) {
-        if (world.getBlockState(cell).getBlock() == lightupAir) {
-          world.setBlockToAir(cell);
+        if (world.getBlockState(cell).getBlock() == lightupAir && removeUnclaimed(world, cell)) {
           changed++;
         }
       }
@@ -349,8 +362,7 @@ public final class CsmLightupAir {
         for (int i = 1; i < targets.size(); i++) {
           BlockPos below = firstBelow(world, targets.get(i).getX(), targets.get(i).getY() - 1,
               targets.get(i).getZ(), COLUMN_DEPTH);
-          if (below != null) {
-            world.setBlockToAir(below);
+          if (removeUnclaimed(world, below)) {
             changed++;
           }
         }

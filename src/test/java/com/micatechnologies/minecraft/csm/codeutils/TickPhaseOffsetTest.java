@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -119,6 +120,19 @@ class TickPhaseOffsetTest {
     }
     assertTrue(distinctPhases(avenue, 20L) >= 15,
         "expected an avenue of controllers to spread, got " + distinctPhases(avenue, 20L));
+  }
+
+  @Test
+  void phaseOfSpreadsAGridAndStaysInThePeriod() {
+    Set<Integer> phases = new HashSet<>();
+    for (int x = 0; x < 20; x++) {
+      for (int z = 0; z < 20; z++) {
+        int phase = AbstractTickableTileEntity.phaseOf(new BlockPos(x * 4 - 40, 64, z * 4), 20);
+        assertTrue(phase >= 0 && phase < 20, "phase out of the period: " + phase);
+        phases.add(phase);
+      }
+    }
+    assertTrue(phases.size() >= 18, "expected nearly every phase, got " + phases.size());
   }
 
   @Test

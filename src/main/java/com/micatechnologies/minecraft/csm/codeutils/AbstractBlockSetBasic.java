@@ -46,9 +46,14 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
       int lightOpacity) {
     super(material, soundType, harvestToolClass, harvestLevel, hardness, resistance, lightLevel,
         lightOpacity);
-    this.fence = new BlockSetVariantFence();
-    this.slab = new BlockSetVariantSlab();
-    this.stairs = new BlockSetVariantStairs();
+    // The variants get the arguments themselves, not the fields read back: Block stores its
+    // resistance and light level already converted, and would convert them a second time.
+    this.fence = new BlockSetVariantFence(soundType, harvestToolClass, harvestLevel, hardness,
+        resistance, lightLevel, lightOpacity);
+    this.slab = new BlockSetVariantSlab(soundType, harvestToolClass, harvestLevel, hardness,
+        resistance, lightLevel, lightOpacity);
+    this.stairs = new BlockSetVariantStairs(soundType, harvestToolClass, harvestLevel, hardness,
+        resistance, lightLevel, lightOpacity);
   }
 
   /**
@@ -77,8 +82,10 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
      *
      * @since 1.0
      */
-    public BlockSetVariantFence() {
-      super(AbstractBlockSetBasic.this.material);
+    BlockSetVariantFence(SoundType soundType, String harvestToolClass, int harvestLevel,
+        float hardness, float resistance, float lightLevel, int lightOpacity) {
+      super(AbstractBlockSetBasic.this.material, soundType,
+          harvestToolClass, harvestLevel, hardness, resistance, lightLevel, lightOpacity);
     }
 
     /**
@@ -115,12 +122,10 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
      *
      * @since 1.0
      */
-    public BlockSetVariantSlab() {
-      super(AbstractBlockSetBasic.this.material, AbstractBlockSetBasic.this.blockSoundType,
-          AbstractBlockSetBasic.this.getHarvestTool(AbstractBlockSetBasic.this.getDefaultState()),
-          AbstractBlockSetBasic.this.getHarvestLevel(AbstractBlockSetBasic.this.getDefaultState()),
-          AbstractBlockSetBasic.this.blockHardness, AbstractBlockSetBasic.this.blockResistance,
-          AbstractBlockSetBasic.this.lightValue, AbstractBlockSetBasic.this.lightOpacity);
+    BlockSetVariantSlab(SoundType soundType, String harvestToolClass, int harvestLevel,
+        float hardness, float resistance, float lightLevel, int lightOpacity) {
+      super(AbstractBlockSetBasic.this.material, soundType,
+          harvestToolClass, harvestLevel, hardness, resistance, lightLevel, lightOpacity);
     }
 
     /**
@@ -143,12 +148,10 @@ public abstract class AbstractBlockSetBasic extends AbstractBlock implements IHa
      *
      * @since 1.0
      */
-    public BlockSetVariantStairs() {
-      super(AbstractBlockSetBasic.this, AbstractBlockSetBasic.this.blockSoundType,
-          AbstractBlockSetBasic.this.getHarvestTool(AbstractBlockSetBasic.this.getDefaultState()),
-          AbstractBlockSetBasic.this.getHarvestLevel(AbstractBlockSetBasic.this.getDefaultState()),
-          AbstractBlockSetBasic.this.blockHardness, AbstractBlockSetBasic.this.blockResistance,
-          AbstractBlockSetBasic.this.lightValue, AbstractBlockSetBasic.this.lightOpacity);
+    BlockSetVariantStairs(SoundType soundType, String harvestToolClass, int harvestLevel,
+        float hardness, float resistance, float lightLevel, int lightOpacity) {
+      super(AbstractBlockSetBasic.this, soundType,
+          harvestToolClass, harvestLevel, hardness, resistance, lightLevel, lightOpacity);
     }
 
     /**

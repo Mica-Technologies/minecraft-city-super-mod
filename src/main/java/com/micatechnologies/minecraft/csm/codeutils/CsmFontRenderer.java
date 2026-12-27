@@ -1,12 +1,17 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
+import com.micatechnologies.minecraft.csm.Csm;
+import java.awt.AWTError;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontFormatException;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.InputStream;
+import java.text.Normalizer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -23,18 +28,28 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GLContext;
 
+/**
+ * Draws text in the highway sign typeface, plain or as a dot matrix, from an atlas made the first
+ * time a sign needs it. The atlas holds printable ASCII and Latin-1 (the accented letters of German,
+ * Spanish, Swedish and their neighbours); any other accented letter is drawn as its plain letter,
+ * and a character with neither is a blank the width of a space.
+ */
 @SideOnly(Side.CLIENT)
 public final class CsmFontRenderer {
 
+  /** One past the last character in the atlas, which is 16 x 16 cells, one for each. */
+  private static final int GLYPHS = 256;
+
   public final int FONT_HEIGHT;
 
+  /** The atlas, or null when it could not be made: then no character has a glyph. */
   private ResourceLocation textureLocation;
-  private final float[] atlasCharWidths = new float[128];
-  private final float[] displayWidths = new float[128];
-  private final int cellW;
-  private final int cellH;
-  private final int atlasW;
-  private final int atlasH;
+  private final float[] atlasCharWidths = new float[GLYPHS];
+  private final float[] displayWidths = new float[GLYPHS];
+  private int cellW = 1;
+  private int cellH = 1;
+  private int atlasW = 1;
+  private int atlasH = 1;
 
   private static CsmFontRenderer highwayGothic;
   private static CsmFontRenderer electronicSign;
@@ -66,10 +81,7 @@ public final class CsmFontRenderer {
     this.FONT_HEIGHT = fontHeight;
 
     try {
-      InputStream is = Minecraft.getMinecraft().getResourceManager()
-          .getResource(fontResource).getInputStream();
-      Font font = Font.createFont(Font.TRUETYPE_FONT, is).deriveFont(renderSize);
-      is.close();
+      Font font = loadFont(fontResource).deriveFont(renderSize);
 
       BufferedImage tmp = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
       Graphics2D tg = tmp.createGraphics();
@@ -81,9 +93,10 @@ public final class CsmFontRenderer {
       int actualHeight = ascent + descent;
 
       int maxW = 0;
-      for (int i = 32; i < 127; i++) {
-        int w = fm.charWidth((char) i);
-        if (w > maxW) maxW = w;
+      for (int i = 0; i < GLYPHS; i++) {
+        if (inAtlas(font, i)) {
+          maxW = Math.max(maxW, fm.charWidth((char) i));
+        }
       }
 
       cellW = maxW + 2;
@@ -112,7 +125,10 @@ public final class CsmFontRenderer {
       }
       int fallbackW = widthCount > 0 ? widthSum / widthCount : maxW;
 
-      for (int i = 32; i < 127; i++) {
+      for (int i = 0; i < GLYPHS; i++) {
+        if (!inAtlas(font, i)) {
+          continue;
+        }
         char c = (char) i;
         int col = i % 16;
         int row = i / 16;
@@ -206,9 +222,53 @@ public final class CsmFontRenderer {
         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
       }
 
-    } catch (Exception e) {
-      throw new RuntimeException("Failed to load CSM font: " + fontResource, e);
+    } catch (Exception | LinkageError | AWTError | InternalError e) {
+      // A Java install with broken font support fails with an Error as often as an exception.
+      // Thrown from here it would end the game whenever a sign came into view, so signs go
+      // without their text instead; the renderer is kept, so this is tried and logged only once.
+      Csm.getLogger().error("Could not make the font " + fontResource
+          + "; signs that use it will show no text", e);
+      textureLocation = null;
+      java.util.Arrays.fill(atlasCharWidths, 0);
+      java.util.Arrays.fill(displayWidths, 0);
+      displayWidths[' '] = fontHeight / 4.0f;
     }
+  }
+
+  /** The font file, or Java's own sans serif when it is missing or not a font. */
+  private static Font loadFont(ResourceLocation fontResource) {
+    try (InputStream is = Minecraft.getMinecraft().getResourceManager()
+        .getResource(fontResource).getInputStream()) {
+      return Font.createFont(Font.TRUETYPE_FONT, is);
+    } catch (IOException | FontFormatException | RuntimeException e) {
+      Csm.getLogger().error("Could not load the font " + fontResource
+          + "; using a plain one instead", e);
+      return new Font(Font.SANS_SERIF, Font.PLAIN, 1);
+    }
+  }
+
+  /** Whether a character gets a cell: printable ASCII, and what the font has of Latin-1. */
+  private static boolean inAtlas(Font font, int c) {
+    return c >= 32 && c < 127 || c >= 160 && c < GLYPHS && font.canDisplay((char) c);
+  }
+
+  /** The atlas cell a character is drawn from, or -1 for a blank the width of a space. */
+  private int glyph(char c) {
+    if (c < GLYPHS && atlasCharWidths[c] > 0) {
+      return c;
+    }
+    char plain = plainLetter(c);
+    return plain < GLYPHS && atlasCharWidths[plain] > 0 ? plain : -1;
+  }
+
+  /** A letter without its accents, or the character itself if it has none. */
+  static char plainLetter(char c) {
+    return c < 128 ? c : Normalizer.normalize(String.valueOf(c), Normalizer.Form.NFD).charAt(0);
+  }
+
+  /** How far a glyph moves the text on, in display units. */
+  private float advance(int glyph) {
+    return displayWidths[glyph < 0 ? ' ' : glyph];
   }
 
   /**
@@ -350,10 +410,7 @@ public final class CsmFontRenderer {
     if (text == null) return 0;
     float width = 0;
     for (int i = 0; i < text.length(); i++) {
-      int c = text.charAt(i);
-      if (c >= 0 && c < 128) {
-        width += displayWidths[c];
-      }
+      width += advance(glyph(text.charAt(i)));
     }
     return Math.round(width);
   }
@@ -382,6 +439,9 @@ public final class CsmFontRenderer {
    * list, which must bind the atlas outside the list, every frame.
    */
   public void bindAtlas() {
+    if (textureLocation == null) {
+      return;
+    }
     Minecraft.getMinecraft().getTextureManager().bindTexture(textureLocation);
   }
 
@@ -399,13 +459,9 @@ public final class CsmFontRenderer {
 
     float curX = x;
     for (int i = 0; i < text.length(); i++) {
-      int c = text.charAt(i);
-      if (c < 32 || c >= 127) {
-        curX += displayWidths[' '];
-        continue;
-      }
-      if (atlasCharWidths[c] == 0) {
-        curX += displayWidths[' '];
+      int c = glyph(text.charAt(i));
+      if (c < 0) {
+        curX += advance(c);
         continue;
       }
 
@@ -456,13 +512,9 @@ public final class CsmFontRenderer {
     float bottom = oy + (y + FONT_HEIGHT) * scale;
     float curX = x;
     for (int i = 0; i < text.length(); i++) {
-      int c = text.charAt(i);
-      if (c < 32 || c >= 127) {
-        curX += displayWidths[' '];
-        continue;
-      }
-      if (atlasCharWidths[c] == 0) {
-        curX += displayWidths[' '];
+      int c = glyph(text.charAt(i));
+      if (c < 0) {
+        curX += advance(c);
         continue;
       }
 

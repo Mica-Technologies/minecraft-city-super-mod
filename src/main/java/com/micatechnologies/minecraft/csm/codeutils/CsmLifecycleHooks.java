@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * The registry of lifecycle clean-up hooks that Core's lifecycle handlers run.
@@ -22,6 +24,8 @@ import java.util.function.Consumer;
  * @since 2026.9
  */
 public final class CsmLifecycleHooks {
+
+  private static final Logger LOGGER = LogManager.getLogger();
 
   /**
    * The registered client-disconnect hooks, in registration order.
@@ -75,18 +79,24 @@ public final class CsmLifecycleHooks {
 
   /**
    * Runs every registered client-disconnect hook, in registration order. The hooks are
-   * independent of one another, so their relative order carries no meaning.
+   * independent of one another, so their relative order carries no meaning, and one that fails is
+   * logged and does not keep the rest from running.
    *
    * @since 1.0
    */
   public static void runClientDisconnect() {
     for (Runnable hook : CLIENT_DISCONNECT_HOOKS) {
-      hook.run();
+      try {
+        hook.run();
+      } catch (RuntimeException e) {
+        LOGGER.error("Disconnect clean-up {} failed", hook.getClass().getName(), e);
+      }
     }
   }
 
   /**
-   * Runs every registered player-logout hook, in registration order.
+   * Runs every registered player-logout hook, in registration order. One that fails is logged and
+   * does not keep the rest from running.
    *
    * @param playerId the unique id of the player who logged out
    *
@@ -94,7 +104,11 @@ public final class CsmLifecycleHooks {
    */
   public static void runPlayerLoggedOut(UUID playerId) {
     for (Consumer<UUID> hook : PLAYER_LOGGED_OUT_HOOKS) {
-      hook.accept(playerId);
+      try {
+        hook.accept(playerId);
+      } catch (RuntimeException e) {
+        LOGGER.error("Logout clean-up {} failed", hook.getClass().getName(), e);
+      }
     }
   }
 }

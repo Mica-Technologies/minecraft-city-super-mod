@@ -2,6 +2,8 @@ package com.micatechnologies.minecraft.csm.codeutils;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.netty.buffer.ByteBuf;
@@ -17,7 +19,7 @@ import org.junit.jupiter.api.Test;
  * actually present must be rejected <em>before</em> any array/collection is allocated. Rejection is
  * signalled by {@link IndexOutOfBoundsException}, which netty/FML treats as a malformed packet.
  *
- * <p>The validation helpers ({@code canPlayerReach}, {@code isOperatorOrCreative}) are not covered
+ * <p>The validation helpers ({@code canPlayerReach}, {@code mayEdit}, {@code isOperatorOrCreative}) are not covered
  * here because they require a live Minecraft server/player and belong to integration testing.</p>
  */
 class CsmPacketUtilsTest {
@@ -119,6 +121,57 @@ class CsmPacketUtilsTest {
     buf.writeBytes("short".getBytes(StandardCharsets.UTF_8));
     assertThrows(IndexOutOfBoundsException.class,
         () -> CsmPacketUtils.readBoundedString(buf, Integer.MAX_VALUE));
+  }
+
+  // endregion
+
+  // region writeBoundedString and truncateUtf8
+
+  /** A character outside the basic plane: two chars in Java, four bytes in UTF-8. */
+  private static final String WIDE = new String(Character.toChars(0x1F6A6));
+
+  private static String roundTrip(String value, int maxBytes) {
+    ByteBuf buf = Unpooled.buffer();
+    CsmPacketUtils.writeBoundedString(buf, value, maxBytes);
+    String out = CsmPacketUtils.readBoundedString(buf, maxBytes);
+    assertEquals(0, buf.readableBytes(), "all bytes consumed");
+    return out;
+  }
+
+  @Test
+  void writeBoundedStringIsReadBackWithTheSameLimit() {
+    assertEquals("h\u00e9llo", roundTrip("h\u00e9llo", 6));
+    assertEquals("h\u00e9ll", roundTrip("h\u00e9llo", 5));
+    assertEquals("a", roundTrip("a" + WIDE, 4));
+    assertEquals("a" + WIDE, roundTrip("a" + WIDE, 5));
+    assertEquals("", roundTrip(null, 8));
+    assertEquals("", roundTrip("abc", 0));
+  }
+
+  @Test
+  void truncateUtf8ReturnsTextThatFitsAsItIs() {
+    String text = "h\u00e9llo";
+    assertSame(text, CsmPacketUtils.truncateUtf8(text, 6));
+    assertEquals("", CsmPacketUtils.truncateUtf8(null, 6));
+    assertEquals("", CsmPacketUtils.truncateUtf8(text, -1));
+  }
+
+  @Test
+  void truncateUtf8KeepsTheLongestStartThatFits() {
+    // One, two, three and four byte characters, and half a surrogate pair at the end.
+    String text = "a\u00e9\u20ac" + WIDE + "\ud83d";
+    int total = text.getBytes(StandardCharsets.UTF_8).length;
+    for (int max = 0; max <= total; max++) {
+      String cut = CsmPacketUtils.truncateUtf8(text, max);
+      assertEquals(cut, text.substring(0, cut.length()));
+      assertFalse(cut.getBytes(StandardCharsets.UTF_8).length > max, "over " + max);
+      if (cut.length() < text.length()) {
+        int next = cut.length() + Character.charCount(text.codePointAt(cut.length()));
+        assertFalse(text.substring(0, next).getBytes(StandardCharsets.UTF_8).length <= max,
+            "cut too early at " + max);
+      }
+    }
+    assertSame(text, CsmPacketUtils.truncateUtf8(text, total));
   }
 
   // endregion
