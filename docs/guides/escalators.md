@@ -58,6 +58,9 @@ again for those. In survival you get the modules back when you do.
 
 Right-clicking a run with an empty hand reminds you of this.
 
+An operator can also build, change (width and slope included) and remove runs by command: see
+[`/csmescalator`](../getting-started/commands.md#csmescalator).
+
 ## How far apart the landings go
 
 The landings must line up along X or Z, and riders need **two clear blocks** above every part of

@@ -27,7 +27,7 @@ of the file names by module). Read the doc itself before changing its subsystem.
   rules, one cell block for every run (state, tile entity, collision), breaking a run whole and
   the random-tick check, redstone stop or reverse, the ride handler (motion not position, who
   moves whom), the baked model and the animated treads timed to the belt, the build packet's
-  checks, and the traps
+  checks, `/csmescalator`, and the traps
 - `assets/docs/INTERIOR_FINISHES.md` -- The Interior Finishes tab: window blinds, shades and
   curtains (their own block hung against any window, joining into one blind, click to cycle the
   whole blind, redstone to close it, light taken by state), flooring (overlays on any floor and

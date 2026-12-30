@@ -2,6 +2,7 @@ package com.micatechnologies.minecraft.csm.buildingmaterials;
 
 import com.micatechnologies.minecraft.csm.CsmNetwork;
 import com.micatechnologies.minecraft.csm.Tags;
+import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.CommandEscalator;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorBuildPacket;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorChangePacket;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorFabricatorRules;
@@ -21,6 +22,7 @@ import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.Logger;
@@ -121,6 +123,12 @@ public class CsmBuilding {
   @Mod.EventHandler
   public void serverAboutToStart(FMLServerAboutToStartEvent event) {
     MacawsMigrationHandler.reset();
+  }
+
+  /** {@code /csmescalator}: a run planned, built, changed and removed without the planner. */
+  @Mod.EventHandler
+  public void serverStarting(FMLServerStartingEvent event) {
+    event.registerServerCommand(new CommandEscalator());
   }
 
   @Mod.EventHandler

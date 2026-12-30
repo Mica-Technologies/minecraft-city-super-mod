@@ -62,6 +62,8 @@ public final class EscalatorPlanner {
   public static final int HEADROOM = 2;
 
   private static final String ERR = "csm.escalator.err.";
+  /** The problem of a block the player may not change. */
+  static final String PROTECTED = ERR + "protected";
 
   /** What a {@link Probe} finds at a block. */
   public enum Space {
@@ -296,33 +298,43 @@ public final class EscalatorPlanner {
    */
   @Nullable
   public static RunPlan.Problem check(RunPlan plan, Probe probe) {
+    List<RunPlan.Problem> found = problems(plan, probe, 1);
+    return found.isEmpty() ? null : found.get(0);
+  }
+
+  /** What {@link #check} finds wrong, up to {@code most} of them: a block at most once. */
+  public static List<RunPlan.Problem> problems(RunPlan plan, Probe probe, int most) {
+    List<RunPlan.Problem> found = new ArrayList<>();
     if (!plan.ok()) {
-      return plan.error();
+      found.add(plan.error());
+      return found;
     }
     for (RunPlan.Cell cell : plan.cells()) {
+      if (found.size() >= most) {
+        return found;
+      }
       Space space = probe.space(cell.pos);
-      if (space == Space.UNLOADED) {
-        return new RunPlan.Problem(ERR + "unloaded", cell.pos, fmt(cell.pos));
-      }
-      if (!probe.mayEdit(cell.pos)) {
-        return new RunPlan.Problem(ERR + "protected", cell.pos, fmt(cell.pos));
-      }
       boolean landing = !cell.shape.moving();
-      if (landing ? space != Space.FLOOR : space == Space.BLOCKED) {
-        return new RunPlan.Problem(ERR + (landing ? "landing" : "blocked"), cell.pos,
-            fmt(cell.pos));
+      if (space == Space.UNLOADED) {
+        found.add(new RunPlan.Problem(ERR + "unloaded", cell.pos, fmt(cell.pos)));
+      } else if (!probe.mayEdit(cell.pos)) {
+        found.add(new RunPlan.Problem(PROTECTED, cell.pos, fmt(cell.pos)));
+      } else if (landing ? space != Space.FLOOR : space == Space.BLOCKED) {
+        found.add(new RunPlan.Problem(ERR + (landing ? "landing" : "blocked"), cell.pos,
+            fmt(cell.pos)));
       }
     }
     for (BlockPos pos : plan.headroom()) {
-      Space space = probe.space(pos);
-      if (space == Space.UNLOADED) {
-        return new RunPlan.Problem(ERR + "unloaded", pos, fmt(pos));
+      if (found.size() >= most) {
+        return found;
       }
+      Space space = probe.space(pos);
       if (space != Space.CLEAR) {
-        return new RunPlan.Problem(ERR + "headroom", pos, fmt(pos));
+        found.add(new RunPlan.Problem(ERR + (space == Space.UNLOADED ? "unloaded" : "headroom"),
+            pos, fmt(pos)));
       }
     }
-    return null;
+    return found;
   }
 
   /** A position as the messages print it. */

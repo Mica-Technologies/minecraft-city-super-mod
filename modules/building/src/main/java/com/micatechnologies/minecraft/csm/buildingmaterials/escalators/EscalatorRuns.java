@@ -4,9 +4,14 @@ import com.micatechnologies.minecraft.csm.CsmRegistry;
 import com.micatechnologies.minecraft.csm.buildingmaterials.escalators.EscalatorPlanner.Space;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -58,6 +63,43 @@ public final class EscalatorRuns {
       public boolean mayEdit(BlockPos pos) {
         return world.isBlockModifiable(player, pos)
             && player.canPlayerEdit(pos, EnumFacing.UP, held);
+      }
+    };
+  }
+
+  /**
+   * The {@link EscalatorPlanner.Probe} of a command: no item held, and with no player nothing
+   * protected.
+   */
+  static EscalatorPlanner.Probe probe(World world, @Nullable EntityPlayer player) {
+    return new EscalatorPlanner.Probe() {
+      @Override
+      public Space space(BlockPos pos) {
+        return classify(world, pos);
+      }
+
+      @Override
+      public boolean mayEdit(BlockPos pos) {
+        return player == null || world.isBlockModifiable(player, pos);
+      }
+    };
+  }
+
+  /** The world as {@code probe} would find it with a run gone: {@link #replacedByRun}'s blocks. */
+  static EscalatorPlanner.Probe without(Map<BlockPos, IBlockState> under,
+      EscalatorPlanner.Probe probe) {
+    return new EscalatorPlanner.Probe() {
+      @Override
+      public Space space(BlockPos pos) {
+        IBlockState state = under.get(pos);
+        // A cell keeps only a plain floor block, or nothing.
+        return state == null ? probe.space(pos)
+            : state.getMaterial() == Material.AIR ? Space.CLEAR : Space.FLOOR;
+      }
+
+      @Override
+      public boolean mayEdit(BlockPos pos) {
+        return probe.mayEdit(pos);
       }
     };
   }
@@ -131,22 +173,47 @@ public final class EscalatorRuns {
   }
 
   /**
-   * Builds a checked plan: each cell placed facing the run's way, the floor block it replaces
-   * kept to put back, and, unless the player is in creative, an Escalator Module taken for it.
-   * The caller has already run {@link EscalatorPlanner#check} and counted the modules.
+   * Builds a checked plan for a player: unless they are in creative, an Escalator Module is taken
+   * for each cell. The caller has already run {@link EscalatorPlanner#check} and counted them.
    */
   public static void build(World world, EntityPlayer player, RunPlan plan) {
+    if (BlockEscalatorCell.instance() == null) {
+      return;
+    }
+    int paid = player.capabilities.isCreativeMode ? 0 : plan.cells().size();
+    if (paid > 0) {
+      takeModules(player, paid);
+    }
+    build(world, plan, paid);
+  }
+
+  /**
+   * Builds a checked plan: each cell placed facing the run's way, the floor block it replaces kept
+   * to put back.
+   *
+   * @param paid how many of its cells an Escalator Module was spent on, and drop one again
+   */
+  static void build(World world, RunPlan plan, int paid) {
+    place(world, plan, Collections.emptyMap(), paid);
+    refreshMotion(world, plan.low());
+  }
+
+  private static void place(World world, RunPlan plan, Map<BlockPos, IBlockState> under,
+      int paid) {
     BlockEscalatorCell block = BlockEscalatorCell.instance();
     if (block == null) {
       return;
     }
-    boolean paid = !player.capabilities.isCreativeMode;
-    if (paid) {
-      takeModules(player, plan.cells().size());
-    }
+    int n = 0;
     for (RunPlan.Cell cell : plan.cells()) {
-      IBlockState old = world.getBlockState(cell.pos);
-      IBlockState keep = classify(world, cell.pos) == Space.FLOOR ? old : null;
+      IBlockState keep = under.get(cell.pos);
+      boolean again = keep != null;
+      if (!again) {
+        IBlockState old = world.getBlockState(cell.pos);
+        keep = classify(world, cell.pos) == Space.FLOOR ? old : null;
+      } else if (keep.getMaterial() == Material.AIR) {
+        keep = null;
+      }
       IBlockState state = block.getDefaultState()
           .withProperty(BlockEscalatorCell.FACING, plan.facing())
           .withProperty(BlockEscalatorCell.MOTION,
@@ -154,10 +221,69 @@ public final class EscalatorRuns {
       world.setBlockState(cell.pos, state, 2);
       TileEntity te = world.getTileEntity(cell.pos);
       if (te instanceof TileEntityEscalatorCell) {
-        ((TileEntityEscalatorCell) te).setup(plan, cell, keep, paid);
+        ((TileEntityEscalatorCell) te).setup(plan, cell, keep, n++ < paid);
+        if (again) {
+          // The state may be what it was, and then no block update would carry the new cell.
+          ((TileEntityEscalatorCell) te).markDirtySync(world, cell.pos, true);
+        }
       }
     }
+  }
+
+  /**
+   * What the run {@code te} belongs to replaced, cell by cell (air where nothing), or {@code null}
+   * if a cell of it is missing or not loaded.
+   */
+  @Nullable
+  static Map<BlockPos, IBlockState> replacedByRun(World world, TileEntityEscalatorCell te) {
+    RunPlan plan = te.plan();
+    if (!plan.ok() || !te.inOwnRun()) {
+      return null;
+    }
+    Map<BlockPos, IBlockState> under = new LinkedHashMap<>();
+    for (RunPlan.Cell cell : plan.cells()) {
+      TileEntity other = world.isBlockLoaded(cell.pos) ? world.getTileEntity(cell.pos) : null;
+      if (!(other instanceof TileEntityEscalatorCell)
+          || !((TileEntityEscalatorCell) other).sameRun(te)) {
+        return null;
+      }
+      under.put(cell.pos, ((TileEntityEscalatorCell) other).replacedState());
+    }
+    return under;
+  }
+
+  /**
+   * Turns a run into another between the same landings (its width, slope or second lane), which the
+   * caller has checked against the world {@link #without} the old one. A cell both runs have never
+   * stops being a cell, so nothing attached to it comes off. The modules spent on the old run count
+   * towards the new, and what it has no cells for drop.
+   */
+  static void rebuild(World world, TileEntityEscalatorCell te, Map<BlockPos, IBlockState> under,
+      RunPlan plan) {
+    int paid = 0;
+    for (BlockPos pos : under.keySet()) {
+      TileEntity other = world.getTileEntity(pos);
+      paid += other instanceof TileEntityEscalatorCell
+          && ((TileEntityEscalatorCell) other).paid() ? 1 : 0;
+    }
+    BlockPos at = te.getPos();
+    tearingDown = true;
+    try {
+      place(world, plan, under, paid);
+      Set<BlockPos> kept = new HashSet<>();
+      for (RunPlan.Cell cell : plan.cells()) {
+        kept.add(cell.pos);
+      }
+      for (Map.Entry<BlockPos, IBlockState> old : under.entrySet()) {
+        if (!kept.contains(old.getKey())) {
+          world.setBlockState(old.getKey(), old.getValue(), 3);
+        }
+      }
+    } finally {
+      tearingDown = false;
+    }
     refreshMotion(world, plan.low());
+    dropModules(world, at, paid - plan.cells().size());
   }
 
   // --- changing -------------------------------------------------------------------------------
@@ -299,10 +425,14 @@ public final class EscalatorRuns {
     } finally {
       tearingDown = false;
     }
+    dropModules(world, broken, modules);
+  }
+
+  private static void dropModules(World world, BlockPos at, int modules) {
     Item module = moduleItem();
     while (module != null && modules > 0) {
       int n = Math.min(modules, 64);
-      Block.spawnAsEntity(world, broken, new ItemStack(module, n));
+      Block.spawnAsEntity(world, at, new ItemStack(module, n));
       modules -= n;
     }
   }
