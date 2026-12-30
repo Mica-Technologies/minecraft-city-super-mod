@@ -2323,6 +2323,15 @@ already relies on). A settled head draws nothing, and a head with no incandescen
 makes its `IncandescentFade.Tracker` (a transient field on the tile entity, client only, never
 saved).
 
+**A lit interior fades towards the visor's open end** (`innerFadeFor`, `RenderHelper.InnerFade`):
+the bulb's tint is at 60% beside the lens (`BESIDE_LENS`) and gone at the front edge. Lit evenly, a tunnel visor's
+inner wall was as bright from the cross street as a lens, and read as a green of their own at night
+(#468); light falls off along a real visor, and its bright part is behind the visor's near wall from
+the side. The fade is in the vertex colours, which need `GL_SMOOTH` (tile entities are drawn
+`GL_FLAT`, one colour a face), set round the passes and outside the display list; and all three passes that draw those faces (the display
+list, the fullbright wash and the incandescent fade) must take the same one. Louvered and
+programmable visors have none: the viewer's angle already dims theirs.
+
 Two rules keep it from fading at the wrong time:
 
 * A change first seen after `STALE_MILLIS` (250 ms) with no frame drawn is shown settled, so a

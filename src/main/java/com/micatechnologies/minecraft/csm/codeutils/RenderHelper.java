@@ -1,6 +1,7 @@
 package com.micatechnologies.minecraft.csm.codeutils;
 
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.util.ResourceLocation;
 
@@ -120,20 +121,34 @@ public class RenderHelper {
   private static void xFace(BufferBuilder buffer, float x, float y1, float y2, float za,
       float shiftA, float zb, float shiftB, float r, float g, float b, float a, int sky,
       int block) {
-    litVertex(buffer, x, y1 + shiftA, za, r, g, b, a, sky, block);
-    litVertex(buffer, x, y1 + shiftB, zb, r, g, b, a, sky, block);
-    litVertex(buffer, x, y2 + shiftB, zb, r, g, b, a, sky, block);
-    litVertex(buffer, x, y2 + shiftA, za, r, g, b, a, sky, block);
+    xFace(buffer, x, y1, y2, za, shiftA, 1f, zb, shiftB, 1f, r, g, b, a, sky, block);
+  }
+
+  /** As above, the colour scaled by {@code ka} at the {@code za} end and {@code kb} at the other. */
+  private static void xFace(BufferBuilder buffer, float x, float y1, float y2, float za,
+      float shiftA, float ka, float zb, float shiftB, float kb, float r, float g, float b, float a,
+      int sky, int block) {
+    litVertex(buffer, x, y1 + shiftA, za, r * ka, g * ka, b * ka, a, sky, block);
+    litVertex(buffer, x, y1 + shiftB, zb, r * kb, g * kb, b * kb, a, sky, block);
+    litVertex(buffer, x, y2 + shiftB, zb, r * kb, g * kb, b * kb, a, sky, block);
+    litVertex(buffer, x, y2 + shiftA, za, r * ka, g * ka, b * ka, a, sky, block);
   }
 
   /** A top or bottom face, from {@code za} to {@code zb}, each end with its own vertical shift. */
   private static void yFace(BufferBuilder buffer, float x1, float x2, float y, float za,
       float shiftA, float zb, float shiftB, float r, float g, float b, float a, int sky,
       int block) {
-    litVertex(buffer, x1, y + shiftA, za, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y + shiftA, za, r, g, b, a, sky, block);
-    litVertex(buffer, x2, y + shiftB, zb, r, g, b, a, sky, block);
-    litVertex(buffer, x1, y + shiftB, zb, r, g, b, a, sky, block);
+    yFace(buffer, x1, x2, y, za, shiftA, 1f, zb, shiftB, 1f, r, g, b, a, sky, block);
+  }
+
+  /** As above, the colour scaled by {@code ka} at the {@code za} end and {@code kb} at the other. */
+  private static void yFace(BufferBuilder buffer, float x1, float x2, float y, float za,
+      float shiftA, float ka, float zb, float shiftB, float kb, float r, float g, float b, float a,
+      int sky, int block) {
+    litVertex(buffer, x1, y + shiftA, za, r * ka, g * ka, b * ka, a, sky, block);
+    litVertex(buffer, x2, y + shiftA, za, r * ka, g * ka, b * ka, a, sky, block);
+    litVertex(buffer, x2, y + shiftB, zb, r * kb, g * kb, b * kb, a, sky, block);
+    litVertex(buffer, x1, y + shiftB, zb, r * kb, g * kb, b * kb, a, sky, block);
   }
 
   private static void litVertex(BufferBuilder buffer, double x, double y, double z,
@@ -156,8 +171,20 @@ public class RenderHelper {
       float alpha, float xOffset, float yOffset, float zOffset,
       float centerX, float centerY,
       int skyLight, int blockLight) {
+    addBoxesToBufferDualColorLit(boxes, buffer, outerR, outerG, outerB, innerR, innerG, innerB,
+        alpha, xOffset, yOffset, zOffset, centerX, centerY, skyLight, blockLight, null);
+  }
+
+  /** As above, its inner colour fading along the visor by {@code fade} (null: not at all). */
+  public static void addBoxesToBufferDualColorLit(List<Box> boxes, BufferBuilder buffer,
+      float outerR, float outerG, float outerB,
+      float innerR, float innerG, float innerB,
+      float alpha, float xOffset, float yOffset, float zOffset,
+      float centerX, float centerY,
+      int skyLight, int blockLight,
+      @Nullable InnerFade fade) {
     addVisorBoxes(boxes, buffer, false, outerR, outerG, outerB, innerR, innerG, innerB, alpha,
-        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight);
+        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight, fade);
   }
 
   /**
@@ -176,9 +203,23 @@ public class RenderHelper {
       float pivotZ, float tiltAngleDeg,
       float centerX, float centerY, float extraTiltAdjust,
       int skyLight, int blockLight) {
+    addTiltedBoxesToBufferDualColorLit(boxes, buffer, outerR, outerG, outerB, innerR, innerG,
+        innerB, alpha, xOffset, yOffset, zOffset, pivotZ, tiltAngleDeg, centerX, centerY,
+        extraTiltAdjust, skyLight, blockLight, null);
+  }
+
+  /** As above, its inner colour fading along the visor by {@code fade} (null: not at all). */
+  public static void addTiltedBoxesToBufferDualColorLit(List<Box> boxes, BufferBuilder buffer,
+      float outerR, float outerG, float outerB,
+      float innerR, float innerG, float innerB,
+      float alpha, float xOffset, float yOffset, float zOffset,
+      float pivotZ, float tiltAngleDeg,
+      float centerX, float centerY, float extraTiltAdjust,
+      int skyLight, int blockLight,
+      @Nullable InnerFade fade) {
     addVisorBoxes(boxes, buffer, false, outerR, outerG, outerB, innerR, innerG, innerB, alpha,
         xOffset, yOffset, zOffset, true, pivotZ, tiltAngleDeg, centerX, centerY, extraTiltAdjust,
-        skyLight, blockLight);
+        skyLight, blockLight, fade);
   }
 
   /**
@@ -193,8 +234,19 @@ public class RenderHelper {
       float alpha, float xOffset, float yOffset, float zOffset,
       float centerX, float centerY,
       int skyLight, int blockLight) {
+    addBoxesInnerFacesToBufferLit(boxes, buffer, innerR, innerG, innerB, alpha, xOffset, yOffset,
+        zOffset, centerX, centerY, skyLight, blockLight, null);
+  }
+
+  /** As above, its inner colour fading along the visor by {@code fade} (null: not at all). */
+  public static void addBoxesInnerFacesToBufferLit(List<Box> boxes, BufferBuilder buffer,
+      float innerR, float innerG, float innerB,
+      float alpha, float xOffset, float yOffset, float zOffset,
+      float centerX, float centerY,
+      int skyLight, int blockLight,
+      @Nullable InnerFade fade) {
     addVisorBoxes(boxes, buffer, true, innerR, innerG, innerB, innerR, innerG, innerB, alpha,
-        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight);
+        xOffset, yOffset, zOffset, false, 0f, 0f, centerX, centerY, 0f, skyLight, blockLight, fade);
   }
 
   /**
@@ -207,9 +259,55 @@ public class RenderHelper {
       float pivotZ, float tiltAngleDeg,
       float centerX, float centerY, float extraTiltAdjust,
       int skyLight, int blockLight) {
+    addTiltedBoxesInnerFacesToBufferLit(boxes, buffer, innerR, innerG, innerB, alpha, xOffset,
+        yOffset, zOffset, pivotZ, tiltAngleDeg, centerX, centerY, extraTiltAdjust, skyLight,
+        blockLight, null);
+  }
+
+  /** As above, its inner colour fading along the visor by {@code fade} (null: not at all). */
+  public static void addTiltedBoxesInnerFacesToBufferLit(List<Box> boxes, BufferBuilder buffer,
+      float innerR, float innerG, float innerB,
+      float alpha, float xOffset, float yOffset, float zOffset,
+      float pivotZ, float tiltAngleDeg,
+      float centerX, float centerY, float extraTiltAdjust,
+      int skyLight, int blockLight,
+      @Nullable InnerFade fade) {
     addVisorBoxes(boxes, buffer, true, innerR, innerG, innerB, innerR, innerG, innerB, alpha,
         xOffset, yOffset, zOffset, true, pivotZ, tiltAngleDeg, centerX, centerY, extraTiltAdjust,
-        skyLight, blockLight);
+        skyLight, blockLight, fade);
+  }
+
+  /**
+   * A fade of the inner colour along a visor's depth: strongest at {@code backZ}, beside the lens
+   * ({@link #BESIDE_LENS}, so that even there it stays clearly under the lens itself), and nothing at {@code frontZ}, the open end (both before the {@code zOffset}).
+   */
+  public static final class InnerFade {
+
+    /** How much of the inner colour is left right beside the lens. */
+    static final float BESIDE_LENS = 0.6f;
+
+    private final float backZ;
+    private final float frontZ;
+
+    public InnerFade(float backZ, float frontZ) {
+      this.backZ = backZ;
+      this.frontZ = frontZ;
+    }
+
+    /** The fade of a whole visor, from the lens at {@code backZ} to its furthest edge. */
+    public static InnerFade along(List<Box> visor, float backZ) {
+      float front = backZ;
+      for (Box box : visor) {
+        front = Math.min(front, box.from[2]);
+      }
+      return new InnerFade(backZ, front);
+    }
+
+    /** How much of the inner colour is left at {@code z}, 0..1. */
+    float at(float z) {
+      return backZ <= frontZ ? 1f
+          : BESIDE_LENS * Math.max(0f, Math.min(1f, (z - frontZ) / (backZ - frontZ)));
+    }
   }
 
   /** How far off the visor's centre line a tilted box is before its top or bottom faces inward. */
@@ -221,6 +319,8 @@ public class RenderHelper {
    *
    * @param innerFacesOnly whether to leave out every face that is not inner coloured
    * @param tilted         whether to tilt; without it the boxes' own extra tilt is ignored too
+   * @param fade           how the inner colour of the side faces fades along the visor, or null;
+   *                       {@code innerOnly} boxes (louver slats) keep theirs
    */
   private static void addVisorBoxes(List<Box> boxes, BufferBuilder buffer, boolean innerFacesOnly,
       float outerR, float outerG, float outerB,
@@ -228,7 +328,7 @@ public class RenderHelper {
       float alpha, float xOffset, float yOffset, float zOffset,
       boolean tilted, float pivotZ, float tiltAngleDeg,
       float centerX, float centerY, float extraTiltAdjust,
-      int sky, int block) {
+      int sky, int block, @Nullable InnerFade fade) {
     float tiltSlope = tilted ? (float) Math.tan(Math.toRadians(tiltAngleDeg)) : 0f;
     // Tilted, the top/bottom faces are only inner coloured when the box is clearly in the top or
     // bottom arc of the visor curve. Near the center, the visor's stepped-box geometry has
@@ -259,6 +359,8 @@ public class RenderHelper {
       }
 
       boolean all = box.innerOnly;
+      float k1 = fade == null || all ? 1f : fade.at(box.from[2]);
+      float k2 = fade == null || all ? 1f : fade.at(box.to[2]);
       boolean left = all || midX > cx;
       boolean right = all || midX < cx;
       boolean top = all || midY < cy - margin;
@@ -270,19 +372,23 @@ public class RenderHelper {
         zFace(buffer, x2, x1, y1, y2, z1, shift1, r, g, b, alpha, sky, block);
       }
       if (left || !innerFacesOnly) {
-        xFace(buffer, x1, y1, y2, z1, shift1, z2, shift2, left ? innerR : outerR,
+        xFace(buffer, x1, y1, y2, z1, shift1, left ? k1 : 1f, z2, shift2,
+            left ? k2 : 1f, left ? innerR : outerR,
             left ? innerG : outerG, left ? innerB : outerB, alpha, sky, block);
       }
       if (right || !innerFacesOnly) {
-        xFace(buffer, x2, y1, y2, z2, shift2, z1, shift1, right ? innerR : outerR,
+        xFace(buffer, x2, y1, y2, z2, shift2, right ? k2 : 1f, z1, shift1,
+            right ? k1 : 1f, right ? innerR : outerR,
             right ? innerG : outerG, right ? innerB : outerB, alpha, sky, block);
       }
       if (top || !innerFacesOnly) {
-        yFace(buffer, x1, x2, y2, z2, shift2, z1, shift1, top ? innerR : outerR,
+        yFace(buffer, x1, x2, y2, z2, shift2, top ? k2 : 1f, z1, shift1,
+            top ? k1 : 1f, top ? innerR : outerR,
             top ? innerG : outerG, top ? innerB : outerB, alpha, sky, block);
       }
       if (bottom || !innerFacesOnly) {
-        yFace(buffer, x1, x2, y1, z1, shift1, z2, shift2, bottom ? innerR : outerR,
+        yFace(buffer, x1, x2, y1, z1, shift1, bottom ? k1 : 1f, z2, shift2,
+            bottom ? k2 : 1f, bottom ? innerR : outerR,
             bottom ? innerG : outerG, bottom ? innerB : outerB, alpha, sky, block);
       }
     }
