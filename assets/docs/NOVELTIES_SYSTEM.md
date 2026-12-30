@@ -949,9 +949,17 @@ about them is in `SHOP_SYSTEM.md`.
   only at the bottom of a stack, the top cap only at its head, uprights and end panels only at a
   run's ends. It joins and stacks with any gondola, whatever its stock, so canned goods beside
   cereal over snacks is one run; two runs set back to back make an island gondola. Stocked with
-  canned goods, cereal, snacks, bottled drinks, household, health and beauty, or empty. A stock
+  canned goods, cereal, snacks, bottled drinks, household, health and beauty, toys, books and
+  magazines, school and office, electronics accessories, home goods, kitchen, sports and luggage,
+  pet supplies, or empty (the last eight departments are drawn as small pictures, `_good`). A stock
   group's side on the block's edge is left off: an end panel covers it there, and the next
   block's stock continues it anywhere else.
+- **Double-sided gondola** (`BlockGondolaDouble`, `gondola_double_*`, every stock the gondola has):
+  an island one block thick, the pegboard down its middle and the same stock on both faces. The
+  generator draws one half (`double_parts`) and the multipart draws each part twice, the second
+  half a turn round with `left` and `right` swapped (`both_sides`). It joins and stacks with other
+  double-sided gondolas facing either way along the row, never with one-sided ones, whose back is
+  at the block's edge (`BlockGondola.joins`).
 - **Produce.** `BlockMarketRun` is a `BlockResidentialStorage` run that joins any block of its
   *group*, not only itself. The produce stand (group `produce_stand`) is oak with its bed tilted
   22.5 degrees towards the shopper, the produce crates' own beds (`furniture/produce/bed_*`) on
@@ -1217,7 +1225,7 @@ bins and seasonal tables, and a small apparel corner. Three new classes (the dep
 its tile entity and the fitting room) and one new property (the gondola's tags); everything else
 is on the classes the tab already had.
 
-- **End caps** (`end_cap_*`, stocked the six ways the gondola is) close the end of a gondola run:
+- **End caps** (`end_cap_*`, stocked every way the gondola is) close the end of a gondola run:
   placed against a run's end and facing out, a pegboard back against the run and deeper shelves
   (stock about 11 px deep against the gondola's 8) with the gondola's price strips, a base deck and a
   WEEKLY SPECIAL header on posts over the head of a stack. They are `BlockGondola`s drawn

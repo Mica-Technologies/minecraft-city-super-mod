@@ -1409,6 +1409,8 @@ def cost_for(registry, info, ancestors):
             return ("SHEET_METAL x2", "CONTROL_BOARD", "LED_MODULE")
         if registry.startswith("bakery_case_"):
             return ("planks x2", "glass_pane x3", "LED_MODULE")
+        if registry.startswith("gondola_double_"):
+            return ("SHEET_METAL x3", "FASTENER_KIT x2")
         if registry.startswith("gondola_shelf_"):
             return ("SHEET_METAL x2", "FASTENER_KIT")
         if registry.startswith("produce_stand_"):

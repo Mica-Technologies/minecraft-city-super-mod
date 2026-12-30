@@ -5,6 +5,7 @@ import static com.micatechnologies.minecraft.csm.furniture.residential.BlockBook
 
 import com.micatechnologies.minecraft.csm.codeutils.CsmBlockStateContainer;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockGondola;
+import com.micatechnologies.minecraft.csm.furniture.market.BlockGondolaDouble;
 import javax.annotation.Nonnull;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -55,6 +56,7 @@ public class BlockShopGondola extends AbstractBlockShopShelving {
       EnumFacing side) {
     IBlockState other = world.getBlockState(pos.offset(side));
     return (other.getBlock() instanceof BlockGondola
+        && !(other.getBlock() instanceof BlockGondolaDouble)
         || other.getBlock() instanceof BlockShopGondola) && other.getValue(FACING) == facing;
   }
 }

@@ -3,7 +3,7 @@
 gen_furniture_market.py -- the Market & Store tab in the Furniture & Novelties module: the
 refrigerated displays of a grocery store (glass-door reach-in coolers and freezers, the open
 multideck dairy case, the island freezer, the ice cream dipping cabinet and the deli and bakery
-service cases), all stocked, lit and holding things; gondola shelving stocked six ways and bare;
+service cases), all stocked, lit and holding things; gondola shelving stocked fourteen ways and bare, one-sided and double-sided;
 the produce stand, the hanging produce scale and the bulk bins; the checkout lane (belt counter,
 scanner counter, bagging end), the POS terminal and the old cash register, the receipt printer,
 the card terminal on its stand, the self-checkout kiosk, the customer service desk, the candy
@@ -917,6 +917,229 @@ STOCK = {
               (_c(col_packs, (200, 170, 70), WHITE), _t(top_boxes, (200, 170, 70)), 3),
               (_c(col_packs, (60, 130, 80), (60, 130, 80)), _t(top_boxes, WHITE), 3)],
 }
+
+
+# --- the big-box departments' stock (#459): each product a small picture, its rows from the top,
+# a letter a colour (small: a shade darker, a dot: nothing there)
+def _art(rows, **colours):
+    """A front drawer and its height in px from the picture's rows: two texels to the pixel, the
+    colours by capital letter."""
+    if any(len(r) != 8 for r in rows):
+        raise ValueError("a product's rows are 8 texels: %r" % (rows,))
+
+    def draw(px, x0, ht, rng):
+        for dy, row in enumerate(reversed(rows[-ht:])):
+            for dx, ch in enumerate(row):
+                if ch != ".":
+                    col = colours[ch.upper()]
+                    put(px, x0 + dx, 31 - dy, shade(col, 0.78) if ch.islower() else col)
+    return draw, len(rows) / 2.0
+
+
+def _good(rows, top, **colours):
+    """A column of STOCK: its picture, its top drawer and its height."""
+    draw, high = _art(rows, **colours)
+    return (lambda px, x0, rng, ht: draw(px, x0, ht, rng)), top, high
+
+
+def top_layers(px, x0, col, rng):
+    """Folded cloth from above, two deep: a soft fold's shadow at each stack's edge."""
+    for y in range(32):
+        for dx in range(8):
+            put(px, x0 + dx, y, shade(col, 0.7 if dx == 7 or y % 11 == 10
+                                      else 1.04 - 0.05 * ((dx + y) % 3)))
+
+
+SKIN = (238, 196, 156)
+PLUSH = (176, 124, 76)
+GREY = (120, 124, 132)
+DARK = (62, 66, 74)
+STEEL_C = (168, 174, 182)
+NAVY = (30, 46, 92)
+MINT = (150, 212, 186)
+SAND = (214, 190, 150)
+SKY = (120, 184, 226)
+
+STOCK.update({
+    # toys: a doll and a car boxed behind their windows, teddies, balls, board games, bricks
+    "toys": [_good(["PPPPPPPp", "PWWWWWPp", "PWYYYWPp", "PWSSSWPp", "PWTTTWPp", "PWTTTWPp",
+                    "PWSWSWPp", "PWWWWWPp", "PYYYYYPp", "PPPPPPPp"], _t(top_boxes, PINK),
+                   P=PINK, W=(250, 236, 244), Y=YELLOW, S=SKIN, T=TEAL),
+             _good([".BB..BB.", ".BbBBbB.", ".BBBBBB.", ".BKBBKB.", ".BBKKBB.", "BBBBBBBB",
+                    "BbBCCBbB", ".BBCCBB.", ".BBBBBB.", ".Bb..bB."],
+                   _t(top_rounds, PLUSH, (150, 100, 60)), B=PLUSH, K=BLACK, C=CREAM),
+             _good(["BBBBBBBb", "BWWWWWBb", "BWWRRWBb", "BWRRRRBb", "BWKWWKBb", "BYYYYYBb",
+                    "BBBBBBBb", "BBBBBBBb"], _t(top_boxes, BLUE),
+                   B=BLUE, W=SKY, R=RED, K=BLACK, Y=YELLOW),
+             _good(["GGGGGGGg", "GWYWRWGg", "GGGGGGGg", "OOOOOOOo", "OWBWBWOo", "OOOOOOOo",
+                    "TTTTTTTt", "TYYYYYTt", "TTTTTTTt"], _t(top_boxes, GREEN),
+                   G=GREEN, W=WHITE, Y=YELLOW, R=RED, O=ORANGE, B=BLACK, T=TEAL)],
+    "toys_b": [_good(["RRR..BBB", "RWr..BYb", "Rrr..Bbb", "YYY..GGG", "YRy..GWg", "Yyy..Ggg"],
+                     _t(top_rounds, RED, (170, 34, 34)), R=RED, B=BLUE, W=WHITE, Y=YELLOW, G=GREEN),
+               _good(["WWWWWWW.", "YYYYYYY.", "YRRYBBY.", "YRRYBBY.", "YYYYYYY.", "YGGYRRY.",
+                      "YGGYRRY.", "YYYYYYY."], _t(top_plain, WHITE), W=WHITE, Y=YELLOW, R=RED,
+                     B=BLUE, G=GREEN),
+               _good(["PPPPPPPp", "PWWRWWPp", "PPPPPPPp", "RRRRRRRr", "RWBWBWRr", "RRRRRRRr",
+                      "BBBBBBBb", "BYYYYYBb"], _t(top_boxes, PURPLE), P=PURPLE, W=WHITE, R=RED,
+                     B=BLUE, Y=YELLOW),
+               _good(["GGGGGGGg", "GWWWWWGg", "GWOOWWGg", "GWOOOOGg", "GWKWKWGg", "GGGGGGGg",
+                      "GYYYYGGg"], _t(top_boxes, GREEN), G=GREEN, W=CREAM, O=ORANGE, K=BLACK,
+                     Y=YELLOW)],
+    # books and magazines, faces out, and a run of spines
+    "books": [_good(["RRRRRRR.", "RYYYYYR.", "RRRRRRR.", "RRYYRRR.", "RYYYYRR.", "RYYYYRR.",
+                     "RRYYRRR.", "RRRRRRR.", "RWWWWRR.", "RRRRRRR."], _t(top_boxes, CREAM),
+                    R=(150, 34, 40), Y=(238, 204, 110), W=WHITE),
+              _good(["NNNNNNN.", "NWNNNWN.", "NNNNNNN.", "NNNWNNN.", "NNWWWNN.", "NWWWWWN.",
+                     "TTTTTTT.", "TTTTTTT.", "TWWWTTT.", "TTTTTTT."], _t(top_boxes, CREAM),
+                    N=NAVY, W=WHITE, T=TEAL),
+              _good(["RBG.YPT.", "RBGWYPTO", "RBGWYPTO", "WBGWRPTO", "RBGWYPWO", "RWGWYPTO",
+                     "RBGWYWTO", "RBGWYPTO"], _t(top_boxes, CREAM), R=RED, B=BLUE, G=GREEN,
+                    W=CREAM, Y=YELLOW, P=PURPLE, T=TEAL, O=ORANGE),
+              _good(["YYYYYYY.", "YRRRRRY.", "YYYYYYY.", "YYSSSYY.", "YYSSSYY.", "YYKKKYY.",
+                     "YKKKKKY.", "WKKKKKW.", "WWWRRRW.", "YYYYYYY."], _t(top_plain, WHITE),
+                    Y=(250, 214, 80), R=RED, S=SKIN, K=BLUE, W=WHITE)],
+    "books_b": [_good(["PPPPPPP.", "PWWWWWP.", "PPPPPPP.", "PPSSSPP.", "PPSSSPP.", "PRRRRRP.",
+                       "PRRRRRP.", "PPPPPPP."], _t(top_plain, WHITE), P=SKY, W=WHITE, S=SKIN,
+                      R=RED),
+                _good(["GGGGGGG.", "GYGGGYG.", "GGYYYGG.", "GGYYYGG.", "GGGYGGG.", "GGGGGGG.",
+                       "GWWWWWG.", "GGGGGGG."], _t(top_boxes, CREAM), G=(34, 92, 62), Y=YELLOW,
+                      W=WHITE),
+                _good(["OGRWBYPT", "OGRWBYPT", "OGRKBYPT", "OWRKBYPT", "OGRKBWPT", "OGRKBYPT",
+                       "OGRKBYPT"], _t(top_boxes, CREAM), O=ORANGE, G=GREEN, R=RED, W=WHITE,
+                      K=BLACK, B=BLUE, Y=YELLOW, P=PURPLE, T=TEAL),
+                _good(["OOOOOOO.", "OKKKKKO.", "OOOOOOO.", "OOKOKOO.", "OKKKKKO.", "OOKKKOO.",
+                       "OOOKOOO.", "OOOOOOO."], _t(top_boxes, CREAM), O=ORANGE, K=BLACK)],
+    # school and office: notebooks, binders by the spine, pencils in packs, paper
+    "office": [_good(["KRRRRRR.", "RRWWWRR.", "KRWWWRR.", "RRRRRRR.", "KRRRRRR.", "RRRRRRR.",
+                      "KRRRRRR.", "RRRRRRR.", "KRRRRRR."], _t(top_boxes, WHITE), K=SILVER, R=RED,
+                     W=WHITE),
+               _good(["BBKKWWGG", "BWKWWBGW", "BWKWWBGW", "BBKKWWGG", "BBKKWWGG", "BBKKWWGG",
+                      "BSKSWSGS", "BBKKWWGG", "BBKKWWGG", "BBKKWWGG"], _t(top_boxes, WHITE),
+                     B=BLUE, K=DARK, W=(222, 224, 228), G=GREEN, S=SILVER),
+               _good(["..KKK...", "WWWWWWW.", "WYYOYYW.", "WYYOYYW.", "WYYOYYW.", "WYYOYYW.",
+                      "WPPPPPW.", "BBBBBBB.", "BWWWWWB."], _t(top_plain, WHITE), K=GREY, W=WHITE,
+                     Y=YELLOW, O=ORANGE, P=PINK, B=BLUE),
+               _good(["KBBBBBB.", "BBWWWBB.", "KBWWWBB.", "BBBBBBB.", "KBBBBBB.", "BBBBBBB.",
+                      "KBBBBBB.", "BBBBBBB.", "KBBBBBB."], _t(top_boxes, WHITE), K=SILVER, B=TEAL,
+                     W=WHITE)],
+    "office_b": [_good(["WWWWWWWw", "BBBBBBBb", "BWWBBBBb", "WWWWWWWw", "BBBBBBBb", "BWWBBBBb",
+                        "WWWWWWWw", "BBBBBBBb"], _t(top_plain, WHITE), W=WHITE, B=BLUE),
+                 _good(["Y.R.B.G.", "YKRKBKG.", "YKRKBKG.", "SSSSSSS.", "SWWWWWS.", "SSSSSSS.",
+                        "SSSSSSS."], _t(top_plain, DARK), Y=YELLOW, R=RED, B=BLUE, G=GREEN,
+                       K=BLACK, S=GREY, W=WHITE),
+                 _good(["RRKKYYPP", "RWKWYWPW", "RWKWYWPW", "RRKKYYPP", "RRKKYYPP", "RSKSYSPS",
+                        "RRKKYYPP", "RRKKYYPP"], _t(top_boxes, WHITE), R=RED, K=DARK, Y=YELLOW,
+                       P=PURPLE, W=WHITE, S=SILVER),
+                 _good(["OOOOOOOo", "OWWWWWOo", "OWGGGWOo", "OWWWWWOo", "OOOOOOOo", "OOOOOOOo"],
+                       _t(top_boxes, ORANGE), O=ORANGE, W=WHITE, G=GREY)],
+    # electronics accessories: blister cards on pegs, headphones, cables, a speaker's box
+    "electronics": [_good(["...SS...", "KKKSSKK.", "KWWWWWK.", "KWDDDWK.", "KWDWDWK.", "KWBWBWK.",
+                           "KWBWBWK.", "KWWWWWK.", "KCCCCCK.", "KKKKKKK."], _t(top_boxes, DARK),
+                          S=SILVER, K=DARK, W=(224, 230, 236), D=BLACK, B=BLUE, C=SKY),
+                    _good(["...SS...", "WWWSSWW.", "WGGGGGW.", "WGKKKGW.", "WGKGKGW.", "WGKKKGW.",
+                           "WGGKGGW.", "WGGKKGW.", "WRRRRRW.", "WWWWWWW."], _t(top_boxes, WHITE),
+                          S=SILVER, W=WHITE, G=(206, 214, 222), K=BLACK, R=RED),
+                    _good(["OOOOOOOo", "OKKKKKOo", "OKGGGKOo", "OKGKGKOo", "OKGGGKOo", "OKKKKKOo",
+                           "OWWWWOOo", "OOOOOOOo"], _t(top_boxes, ORANGE), O=ORANGE, K=BLACK,
+                          G=GREY, W=WHITE),
+                    _good(["...SS...", "GGGSSGG.", "GWWWWWG.", "GWWKWWG.", "GWKKKWG.", "GWKKKWG.",
+                           "GWSWSWG.", "GWWWWWG.", "GYYYYGG.", "GGGGGGG."], _t(top_boxes, GREEN),
+                          S=SILVER, G=GREEN, W=(226, 234, 230), K=DARK, Y=YELLOW)],
+    "electronics_b": [_good(["BBBBBBBb", "BWWWWWBb", "BWKKKWBb", "BWKSKWBb", "BWKKKWBb",
+                             "BWWWWWBb", "BBBBBBBb"], _t(top_boxes, BLUE), B=BLUE, W=WHITE,
+                            K=BLACK, S=SKY),
+                      _good(["YYYY.YYY", "YKKY.YKK", "YKKY.YKK", "YYYY.YYY", "RRRR.RRR", "YYYY.YYY",
+                             "YYYY.YYY"], _t(top_plain, DARK), Y=(214, 178, 90), K=BLACK, R=DARK),
+                      _good(["WWWWWWWw", "WWKKKWWw", "WKWWWKWw", "WKWWWKWw", "WKKWKKWw", "WWWWWWWw",
+                             "WPPPWWWw", "WWWWWWWw"], _t(top_boxes, WHITE), W=WHITE, K=DARK,
+                            P=PURPLE),
+                      _good(["KKKKKKKk", "KRRRRRKk", "KKKKKKKk", "KSSSSSKk", "KSKSKSKk", "KKKKKKKk"],
+                            _t(top_boxes, DARK), K=DARK, R=RED, S=SILVER)],
+    # home goods: towels folded in stacks, pillows, storage bins
+    "homegoods": [_good(["TTTTTTT.", "Ttttttt.", "WWWWWWW.", "Wwwwwww.", "SSSSSSS.", "Sssssss.",
+                         "TTTTTTT.", "Ttttttt.", "WWWWWWW.", "Wwwwwww."], _t(top_layers, TEAL),
+                        T=TEAL, W=WHITE, S=SAND),
+                  _good([".WWWWWW.", "WWWWWWWw", "WWWWWWWw", "WWwWWWWw", ".wwwwww.", ".BBBBBB.",
+                         "BBBBBBBb", "BBbBBBBb", "BBBBBBBb", ".bbbbbb."], _t(top_layers, WHITE),
+                        W=WHITE, B=SKY),
+                  _good(["GGGGGGGG", "gCCCCCCg", ".CCCCCC.", ".CSCCSC.", ".CCCCCC.", ".CCCCCC.",
+                         "GGGGGGGG", "gCCCCCCg", ".CSCCSC.", ".CCCCCC."], _t(top_plain, GREY),
+                        G=GREY, C=(196, 212, 224), S=WHITE),
+                  _good(["PPPPPPP.", "Ppppppp.", "GGGGGGG.", "Ggggggg.", "PPPPPPP.", "Ppppppp.",
+                         "GGGGGGG.", "Ggggggg."], _t(top_layers, (204, 150, 160)),
+                        P=(214, 160, 170), G=(120, 128, 140))],
+    "homegoods_b": [_good(["NNNNNNNN", "nLLLLLLn", ".LLWWLL.", ".LLLLLL.", ".LLLLLL.", ".LLLLLL.",
+                           ".llllll."], _t(top_plain, NAVY), N=NAVY, L=(96, 130, 180), W=WHITE),
+                    _good(["BBBBBBBB", "bCcCcCcb", "BcCcCcCB", "bCcCcCcb", "BcCcCcCB", "bbbbbbbb"],
+                          _t(top_layers, CREAM), B=BROWN, C=SAND),
+                    _good(["MMMMMMM.", "Mmmmmmm.", "WWWWWWW.", "Wwwwwww.", "MMMMMMM.", "Mmmmmmm.",
+                           "WWWWWWW.", "Wwwwwww."], _t(top_layers, MINT), M=MINT, W=WHITE),
+                    _good([".OOOOOO.", "OOOOOOOo", "OOoOOOOo", "OOOOOOOo", "OOOOOOOo", ".oooooo."],
+                          _t(top_layers, ORANGE), O=(214, 130, 70))],
+    # the kitchen: pans hung on their pegs, a toaster and a kettle, plates and mugs
+    "kitchen": [_good(["...K....", "...K....", "...K....", "...K....", ".KKKKKK.", "KKRRRRKK",
+                       "KRRRRRRK", "KRRRRRRK", "KRRRRRRK", "KKRRRRKK", ".KKKKKK."],
+                      _t(top_plain, DARK), K=DARK, R=RED),
+                _good([".DD.DD..", ".DD.DD..", "SSSSSSS.", "SSSSSSSK", "SSSSSSSK", "SSSSSSSS",
+                       "sSSSSSs.", "KKKKKKK."], _t(top_plain, STEEL_C), D=BROWN, S=STEEL_C,
+                      K=BLACK),
+                _good(["WWWWWWWW", ".wwwwww.", "WWWWWWWW", ".wwwwww.", "BBBBBBBB", ".bbbbbb.",
+                       "WWWWWWWW", ".wwwwww.", "BBBBBBBB", ".bbbbbb."], _t(top_rounds, WHITE, WHITE),
+                      W=WHITE, B=SKY),
+                _good(["..KKK...", ".K...K..", "..RRR.K.", ".RRRRRK.", ".RrRRRK.", "RRrRRRR.",
+                       "RRRRRRR.", "RRRRRRR.", "KKKKKKK."], _t(top_plain, RED), K=BLACK, R=RED)],
+    "kitchen_b": [_good(["RRR.YYY.", "RRRrYYYy", "RRR.YYY.", "rrr.yyy.", "BBB.GGG.", "BBBbGGGg",
+                         "BBB.GGG.", "bbb.ggg."], _t(top_rounds, RED, (170, 34, 34)), R=RED, Y=YELLOW,
+                        B=BLUE, G=GREEN),
+                  _good(["..KK....", "SSSSSSS.", "SSSSSSSS", "SsSSSSS.", "SSSSSSS.", "SSSSSSS.",
+                         "sssssss."], _t(top_plain, STEEL_C), K=BLACK, S=STEEL_C),
+                  _good(["MMMMMMMm", "MWWWWWMm", "MWKKKWMm", "MWKSKWMm", "MWKKKWMm", "MWWWWWMm",
+                         "MMMMMMMm"], _t(top_boxes, MINT), M=MINT, W=WHITE, K=DARK, S=SILVER),
+                  _good(["CCCCCCCC", ".cccccc.", "CCCCCCCC", ".cccccc.", "CCCCCCCC", ".cccccc."],
+                        _t(top_rounds, CREAM, CREAM), C=CREAM)],
+    # sports and luggage: balls, mats rolled up, suitcases, weights
+    "sports": [_good(["..OOOO..", ".OOkOOO.", "OOOkOOOO", "kkkkkkkk", "OOOkOOOO", ".OOkOOO.",
+                      "..OOOO.."], _t(top_rounds, ORANGE, BLACK), O=ORANGE, K=BLACK),
+               _good([".PP..TT.", "PpPPTtTT", "PPpPTTtT", ".PP..TT.", ".GG..BB.", "GgGGBbBB",
+                      "GGgGBBbB", ".GG..BB.", ".PP..TT.", "PpPPTtTT", "PPpPTTtT", ".PP..TT."],
+                     _t(top_plain, PURPLE), P=PURPLE, T=TEAL, G=GREEN, B=BLUE),
+               _good(["..KKKK..", "..K..K..", ".NNNNNN.", ".NnNNnN.", ".NnNNnN.", ".NnNNnN.",
+                      ".NnNNnN.", ".NnNNnN.", ".NnNNnN.", ".NnNNnN.", ".NNNNNN.", ".K....K."],
+                     _t(top_boxes, NAVY), K=BLACK, N=(48, 72, 134)),
+               _good(["..WWWW..", ".WKWWWW.", "WWWWKKWW", "WKWWKKWK", "WWWWWWWW", ".WKKWWK.",
+                      "..WWWW.."], _t(top_rounds, WHITE, BLACK), W=WHITE, K=BLACK)],
+    "sports_b": [_good(["KK....KK", "KKSSSSKK", "KK....KK", "........", "RR....RR", "RRSSSSRR",
+                        "RR....RR"], _t(top_plain, DARK), K=DARK, S=SILVER, R=RED),
+                 _good(["YYYYYYYy", "YWWWWWYy", "YWGGWWYy", "YWGGWGYy", "YWWWWWYy", "YYYYYYYy",
+                        "YYYYYYYy"], _t(top_boxes, YELLOW), Y=YELLOW, W=WHITE, G=LIME),
+                 _good(["..KKKK..", "RRRRRRRR", "RrrrrrrR", "RrrWWrrR", "RrrrrrrR", "RRRRRRRR",
+                        ".K....K."], _t(top_plain, RED), K=BLACK, R=RED, W=WHITE),
+                 _good([".GG..PP.", "GgGGPpPP", "GGgGPPpP", ".GG..PP.", ".BB..OO.", "BbBBOoOO",
+                        "BBbBOOoO", ".BB..OO."], _t(top_plain, TEAL), G=GREEN, P=PINK, B=BLUE,
+                       O=ORANGE)],
+    # pet supplies: sacks of food with a paw, tins, chews and a bed
+    "pets": [_good([".RRRRR..", "RRRRRRR.", "RWWWWWR.", "RWKWKWR.", "RWWKWWR.", "RWKKKWR.",
+                    "RWWWWWR.", "RRRRRRR.", "RYYYYYR.", "RRRRRRR."], _t(top_bags, RED), R=RED,
+                   W=WHITE, K=BROWN, Y=YELLOW),
+             _good([".BBBBB..", "BBBBBBB.", "BWWWWWB.", "BWOWOWB.", "BWOOOWB.", "BWWOWWB.",
+                    "BWWWWWB.", "BBBBBBB.", "BSSSSSB.", "BBBBBBB."], _t(top_bags, BLUE), B=BLUE,
+                   W=WHITE, O=ORANGE, S=SKY),
+             _good(["SS.SS.SS", "GG.GG.GG", "YY.YY.YY", "Gg.Gg.Gg", "SS.SS.SS", "PP.PP.PP",
+                    "WW.WW.WW", "Pp.Pp.Pp"], _t(top_cans), S=SILVER, G=GREEN, Y=YELLOW, P=PURPLE,
+                   W=WHITE),
+             _good(["...SS...", "TTTSSTT.", "TWWWWWT.", "TCWWWCT.", "TCCCCCT.", "TCWWWCT.",
+                    "TWWWWWT.", "TYYYYTT.", "TTTTTTT."], _t(top_boxes, TEAL), S=SILVER, T=TEAL,
+                   W=WHITE, C=SAND, Y=YELLOW)],
+    "pets_b": [_good([".GGGGGG.", "GGGGGGGG", "GCCCCCCG", "GcCCCCcG", "GGGGGGGG", "gggggggg"],
+                     _t(top_layers, CREAM), G=GREY, C=CREAM),
+               _good([".GGGGG..", "GGGGGGG.", "GWWWWWG.", "GWKWKWG.", "GWWKWWG.", "GWKKKWG.",
+                      "GWWWWWG.", "GGGGGGG."], _t(top_bags, GREEN), G=GREEN, W=WHITE, K=BROWN),
+               _good(["SS.SS.SS", "RR.RR.RR", "WW.WW.WW", "Rr.Rr.Rr", "SS.SS.SS", "BB.BB.BB",
+                      "YY.YY.YY", "Bb.Bb.Bb"], _t(top_cans), S=SILVER, R=RED, W=WHITE, B=BLUE,
+                     Y=YELLOW),
+               _good(["OOOOOOOo", "OWWWWWOo", "OWKKWKOo", "OWKKKKOo", "OWKWKWOo", "OOOOOOOo"],
+                     _t(top_boxes, ORANGE), O=ORANGE, W=WHITE, K=DARK)],
+})
 
 
 def stock_sheets(kind):
@@ -2833,6 +3056,19 @@ GONDOLA_KINDS = [
      "hushåll"),
     ("health", "health", "health_b", "Health & Beauty", "Drogerie", "cuidado personal",
      "hälsa & skönhet"),
+    ("toys", "toys", "toys_b", "Toys", "Spielwaren", "juguetes", "leksaker"),
+    ("books", "books", "books_b", "Books & Magazines", "Bücher & Zeitschriften",
+     "libros y revistas", "böcker & tidskrifter"),
+    ("office", "office", "office_b", "School & Office", "Schule & Büro", "papelería",
+     "skola & kontor"),
+    ("electronics", "electronics", "electronics_b", "Electronics Accessories",
+     "Elektronikzubehör", "accesorios de electrónica", "elektroniktillbehör"),
+    ("homegoods", "homegoods", "homegoods_b", "Home Goods", "Heimtextilien & Aufbewahrung",
+     "artículos para el hogar", "heminredning"),
+    ("kitchen", "kitchen", "kitchen_b", "Kitchen", "Küche", "cocina", "kök"),
+    ("sports", "sports", "sports_b", "Sports & Luggage", "Sport & Gepäck",
+     "deportes y equipaje", "sport & resväskor"),
+    ("pets", "pets", "pets_b", "Pet Supplies", "Tierbedarf", "mascotas", "djurtillbehör"),
     ("empty", None, None, "Empty", "Leer", "vacía", "tom"),
 ]
 
@@ -2847,6 +3083,42 @@ def gondola_parts(above, below, seed):
         stacked += stock_row(0, 16, 0.5, 7.25, 15, heights(below), seed + 2, "stock_b")
     return {"body": body, "plinth": plinth, "stacked": stacked, "top": GONDOLA_TOP,
             "left": GONDOLA_END, "right": mirror_x(GONDOLA_END)}
+
+
+# The double-sided gondola: a block with the pegboard down its middle and stock on both faces, so
+# a row two blocks of one-sided shelving thick is one. Only its front half is drawn here; the
+# blockstate draws it a second time turned half round.
+DOUBLE_PEG = [el([0, 0, 7.625], [16, 16, 8], "peg", ("north",))]
+DOUBLE_SHELF = [el([0, 7.5, 0.75], [16, 8, 7.625], "shelf", ("up", "down")),
+                strip_el(0, 16, 7, 8, 0.5, 0.75)]
+DOUBLE_DECK = [el([0, 2, 0.5], [16, 2.5, 7.625], "shelf", ("up",)),
+               el([0, 0, 0.25], [16, 2.5, 0.5], "kick", ("north",)),
+               strip_el(0, 16, 1.5, 2.5, 0, 0.25)]
+DOUBLE_STACKED = [el([0, 0, 0.75], [16, 0.5, 7.625], "shelf", ("up", "down")),
+                  strip_el(0, 16, -0.25, 0.5, 0.5, 0.75)]
+DOUBLE_TOP = [el([0, 15.5, 7.25], [16, 16, 8], "shelf", ("north", "up"))]
+DOUBLE_END = [el([0, 0, 7.25], [1, 16, 8], "kick", ("west", "north")),
+              el([0, 0, 0], [0.5, 16, 7.25], "shelf", ("west", "east", "north"))]
+
+
+def double_parts(above, below, seed):
+    body = DOUBLE_PEG + DOUBLE_SHELF
+    plinth = list(DOUBLE_DECK)
+    stacked = list(DOUBLE_STACKED)
+    if above:
+        body = body + stock_row(0, 16, 8, 1, 7.625, heights(above), seed, "stock_a")
+        plinth += stock_row(0, 16, 2.5, 0.75, 7.625, heights(below), seed + 1, "stock_b")
+        stacked += stock_row(0, 16, 0.5, 1, 7.625, heights(below), seed + 2, "stock_b")
+    return {"body": body, "plinth": plinth, "stacked": stacked, "top": DOUBLE_TOP,
+            "left": DOUBLE_END, "right": mirror_x(DOUBLE_END)}
+
+
+def both_sides(rules):
+    """A faced piece's rules, each part drawn again half a turn round: its left end is then at
+    the run's right, so the two swap what they wait for."""
+    swap = {"left": "right", "right": "left"}
+    return rules + [(part, {swap.get(k, k): v for k, v in when.items()}, (r + 180) % 360)
+                    for part, when, r in rules]
 
 
 GONDOLA_RULES = R.faced([("body", {}), ("plinth", {"down": "false"}), ("stacked", {"down": "true"}),
@@ -3678,6 +3950,7 @@ TAG_RULES = [("tags", {"tags": "sale|talker"}), ("tags_plinth", {"tags": "sale|t
                                                                   "down": "false"}),
              ("tags_stacked", {"tags": "sale|talker", "down": "true"}),
              ("talker", {"tags": "talker"})]
+DOUBLE_TAGS = shelf_tags(0.5, 7, 0, 1.5, 0.5, -0.25, "tag_sale")
 TAG_PARTS = ("tags", "tags_plinth", "tags_stacked", "talker")
 
 # End caps: a gondola turned to close the end of a run (or an island's two), deeper than the
@@ -4248,6 +4521,7 @@ def corner_parts(spec):
 #   tall_run: two blocks, joins left/right (body/end parts per half), lit parts swap textures
 #   run: one block joining left/right (body/left/right), optional lit parts
 #   gondola: the gondola's parts and rules
+#   gondola_double: the same for the double-sided one, its half drawn on both faces
 #   single: one model turned by facing
 #   tall: two blocks cut in halves (forge variants facing x upper)
 #   counter: rests on what is under it
@@ -4317,6 +4591,15 @@ add("gondola_shelf", "gondola",
     "Shelving",
     "Joins and stacks with any gondola, whatever its stock: uprights only at run ends, base deck "
     "at the bottom of a stack, top cap at its head; back to back makes an island")
+
+add("gondola_double", "gondola_double",
+    [fin(v, stock_tex(a, b) if a else {}, *n) for v, a, b, *n in GONDOLA_KINDS],
+    ("Double-Sided Gondola", "Doppelseitige Gondel", "Góndola de dos caras",
+     "Dubbelsidig gondol"),
+    {"particle": "shelf", "java": 'new BlockGondolaDouble("%s")'},
+    "Shelving",
+    "One block thick with the same stock on both faces; joins and stacks with any double-sided "
+    "gondola, as the one-sided does; a click with an empty hand hangs tags on both faces")
 
 add("produce_stand", "run",
     [fin(v, dict(OAK, produce=PRODUCE_TEX % bed), *n) for v, bed, *n in PRODUCE_KINDS],
@@ -5296,6 +5579,20 @@ def base_models():
                 out.append(("gondola_%s_item" % v, geometry(item, p)))
             for part, geo in GONDOLA_TAGS.items():
                 out.append(("gondola_%s" % part, geometry(geo, "shelf")))
+        elif kind == "gondola_double":
+            shared = double_parts(None, None, 0)
+            for part in ("top", "left", "right"):
+                out.append(("%s_%s" % (piece, part), geometry(shared[part], p)))
+            for v, above, below, *_n in GONDOLA_KINDS:
+                parts = double_parts(above, below, 800 + hash_seed(v) % 97)
+                for part in ("body", "plinth", "stacked"):
+                    out.append(("%s_%s_%s" % (piece, v, part), geometry(parts[part], p)))
+                half = (parts["body"] + parts["plinth"] + parts["top"] + parts["left"]
+                        + parts["right"])
+                out.append(("%s_%s_item" % (piece, v),
+                            geometry_turned(half + quarter(quarter(half)), p)))
+            for part, geo in DOUBLE_TAGS.items():
+                out.append(("%s_%s" % (piece, part), geometry(geo, "shelf")))
         elif kind == "endcap":
             shared = {"top": ENDCAP_TOP, "left": ENDCAP_END, "right": mirror_x(ENDCAP_END)}
             for part, geo in shared.items():
@@ -5543,6 +5840,14 @@ def generate(assets):
                 copy_model(blk % part, "gondola_%s" % part, ftex)
             copy_model(item, "gondola_%s_item" % v, ftex)
             state = multipart_state(reg, GONDOLA_RULES + R.faced(TAG_RULES))
+        elif kind == "gondola_double":
+            v = reg[len(piece) + 1:]
+            for part in ("body", "plinth", "stacked"):
+                copy_model(blk % part, "%s_%s_%s" % (piece, v, part), ftex)
+            for part in ("top", "left", "right") + TAG_PARTS:
+                copy_model(blk % part, "%s_%s" % (piece, part), ftex)
+            copy_model(item, "%s_%s_item" % (piece, v), ftex)
+            state = multipart_state(reg, both_sides(GONDOLA_RULES + R.faced(TAG_RULES)))
         elif kind == "endcap":
             v = reg[len("end_cap_"):]
             for part in ("body", "plinth", "stacked"):

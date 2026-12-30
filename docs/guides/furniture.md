@@ -39,8 +39,10 @@ panels only at the ends:
 - **Whiteboards**, chalkboards and cork boards join into one long board.
 - **Lockers**, wardrobes and closets join into a row.
 - **Gondola shelving** in the store joins and stacks with any other gondola, whatever it's
-  stocked with, so canned goods beside cereal over snacks is one run. Two runs back to back make an
-  island. **End caps** close the end of a run.
+  stocked with, so canned goods beside cereal over snacks is one run. Stack it as high as you like:
+  the base deck shows only at the bottom and the top cap only at the top. Two runs back to back make
+  an island, or use the **Double-Sided Gondola**, stocked on both faces in a row one block thick (it
+  joins only with other double-sided ones). **End caps** close the end of a run.
 - **Store counters** join into one lane or counter: the checkout pieces, the produce stand, the
   coffee station, the pharmacy counters, the clothes rails and more. **Rugs**, bath mats and
   **string lights** join too.

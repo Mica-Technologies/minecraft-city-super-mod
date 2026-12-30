@@ -1,0 +1,83 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "kick": "csm:blocks/furniture/market/steel_grey",
+    "shelf": "csm:blocks/furniture/market/steel_white",
+    "particle": "#shelf"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7.25
+      ],
+      "to": [
+        1,
+        16,
+        8
+      ],
+      "faces": {
+        "west": {
+          "texture": "#kick",
+          "uv": [
+            7.25,
+            0,
+            8,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#kick",
+          "uv": [
+            15,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.2
+      ],
+      "to": [
+        0.5,
+        16,
+        7.25
+      ],
+      "faces": {
+        "west": {
+          "texture": "#shelf",
+          "uv": [
+            0,
+            0,
+            7.25,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#shelf",
+          "uv": [
+            8.75,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#shelf",
+          "uv": [
+            15.5,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}
