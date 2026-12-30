@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "csm:blocks/wallfinish/wall_paint_grey"
+  }
+}

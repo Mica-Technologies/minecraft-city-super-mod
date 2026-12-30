@@ -248,7 +248,10 @@ Three ways to floor a room:
 
 A thin finish hung on the face of any wall, whatever it is built of:
 
-- **Painted Drywall** in White, Off-White, Greige, Light Grey, Pale Blue and Sage
+- **Painted Drywall** in White, Off-White, Greige, Light Grey, Pale Blue and Sage.
+  Each also comes as a full **block** in the same paint. A picture, horn strobe or pull station
+  takes the thin finish's place on the wall, so build the wall behind it of the block and the
+  paint runs on round it.
 - **Ceramic Wall Tile** (White Subway, Green Subway, White Square)
 - **Acoustic Wall Panel** (Grey, Blue, Charcoal)
 - **Beadboard (White)** and **Wood Slat Wall (Oak)**

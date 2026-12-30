@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "normal": {
+      "model": "csm:wallfinish/wall_paint_grey_full"
+    },
+    "inventory": {
+      "model": "csm:wallfinish/wall_paint_grey_full"
+    }
+  }
+}

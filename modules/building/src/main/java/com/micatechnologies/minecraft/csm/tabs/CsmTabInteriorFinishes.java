@@ -12,6 +12,7 @@ import com.micatechnologies.minecraft.csm.buildingmaterials.BlockRoomPlate;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWallStripe;
 import com.micatechnologies.minecraft.csm.buildingmaterials.wayfinding.BlockWayfindingPanelGeneric;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWallFinish;
+import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWallFinishBlock;
 import com.micatechnologies.minecraft.csm.buildingmaterials.BlockWindowTreatment;
 import com.micatechnologies.minecraft.csm.codeutils.BlockFactory;
 import com.micatechnologies.minecraft.csm.codeutils.BlockRotatableNSEWUDFactory;
@@ -210,6 +211,12 @@ public class CsmTabInteriorFinishes extends CsmTab {
     initTabBlock(new BlockWallFinish("wall_panel_blue")); // Accent Wall Panel (Blue)
     initTabBlock(new BlockWallFinish("wall_panel_green")); // Accent Wall Panel (Green)
     initTabBlock(new BlockWallFinish("wall_panel_yellow")); // Accent Wall Panel (Yellow)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_white_full")); // Painted Drywall Block (White)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_offwhite_full")); // Painted Drywall Block (Off-White)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_greige_full")); // Painted Drywall Block (Greige)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_grey_full")); // Painted Drywall Block (Light Grey)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_blue_full")); // Painted Drywall Block (Pale Blue)
+    initTabBlock(new BlockWallFinishBlock("wall_paint_sage_full")); // Painted Drywall Block (Sage)
     initTabBlock(new BlockCornerGuard("corner_guard_steel")); // Corner Guard (Stainless)
     initTabBlock(new BlockCornerGuard("corner_guard_white")); // Corner Guard (White Vinyl)
     initTabBlock(new BlockWallStripe("wall_stripe_blue")); // Wayfinding Stripe (Blue)

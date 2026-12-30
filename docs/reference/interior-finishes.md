@@ -2,7 +2,7 @@
 
 The surfaces that go on last: ceiling finishes, and the floor and wall finishes that join them.
 
-!!! info "128 blocks in this tab"
+!!! info "134 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -97,6 +97,12 @@ The surfaces that go on last: ceiling finishes, and the floor and wall finishes 
 | Painted Drywall (Pale Blue) | `csm:wall_paint_blue` |  |  |  |  |
 | Painted Drywall (Sage) | `csm:wall_paint_sage` |  |  |  |  |
 | Painted Drywall (White) | `csm:wall_paint_white` |  |  |  |  |
+| Painted Drywall Block (Greige) | `csm:wall_paint_greige_full` | 1.5 | 10 | pickaxe | 0 |
+| Painted Drywall Block (Light Grey) | `csm:wall_paint_grey_full` | 1.5 | 10 | pickaxe | 0 |
+| Painted Drywall Block (Off-White) | `csm:wall_paint_offwhite_full` | 1.5 | 10 | pickaxe | 0 |
+| Painted Drywall Block (Pale Blue) | `csm:wall_paint_blue_full` | 1.5 | 10 | pickaxe | 0 |
+| Painted Drywall Block (Sage) | `csm:wall_paint_sage_full` | 1.5 | 10 | pickaxe | 0 |
+| Painted Drywall Block (White) | `csm:wall_paint_white_full` | 1.5 | 10 | pickaxe | 0 |
 | Perforated Metal Ceiling Tile (Silver) | `csm:ceiling_perforated_silver` |  |  |  |  |
 | Perforated Metal Ceiling Tile (White) | `csm:ceiling_perforated_white` |  |  |  |  |
 | Polished Concrete | `csm:polished_concrete` | 2 | 10 | pickaxe | 1 |
