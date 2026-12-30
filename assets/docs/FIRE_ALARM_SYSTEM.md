@@ -611,6 +611,8 @@ click on it would:
   `status <panel x y z>` (counts, missing devices, how many are unloaded, the NAC boosters and
   the appliances on them) and
   `prune <panel x y z>` (unlinks the missing ones, as a sneak-click on the panel does).
+  `sound <panel x y z> [index]` reads or selects the voice evac message (`setSoundIndex`, which
+  syncs to the clients); it is refused in alarm, and on a booster, whose message is its panel's.
   `alarm|drill|ack|silence|resound|reset <panel x y z>` (`alarm` takes an optional zone) call the same panel methods the
   config packet handler does (`setAlarmState`, `startDrill`, `acknowledge`, `setAudibleSilence`),
   and `trigger <device x y z>` calls the device's `activateLinkedPanel` with no player, so a

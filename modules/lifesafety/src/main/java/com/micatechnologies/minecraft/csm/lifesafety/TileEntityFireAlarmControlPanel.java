@@ -1104,7 +1104,8 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
   }
 
   /**
-   * Selects the voice evacuation message by index, ignoring out-of-range values.
+   * Selects the voice evacuation message by index, ignoring out-of-range values, and tells the
+   * clients, whose screens show it.
    *
    * @param index index into the voice evacuation message table
    */
@@ -1114,6 +1115,9 @@ public class TileEntityFireAlarmControlPanel extends AbstractTickableTileEntity 
     }
     soundIndex = index;
     markDirty();
+    if (world != null && !world.isRemote) {
+      syncServerToClient(world);
+    }
   }
 
   public boolean getGlitchy() {
