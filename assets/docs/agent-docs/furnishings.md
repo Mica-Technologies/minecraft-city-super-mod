@@ -143,7 +143,8 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   cases, three facets at 0/22.5/45 degrees), all stocked from product sheets (four product
   columns a 32 px sheet, drawn bottom-aligned at their true height, and a sheet of their tops)
   and lit, the lit parts written twice (lit and unlit copies) for the multipart; gondola
-  shelving stocked six ways and bare (bookcase-style stacking); produce stands (the produce
+  shelving stocked fourteen ways and bare (bookcase-style stacking; the last eight departments
+  are pixel drawings, `_good`), and the same double-sided, one half drawn twice (`both_sides`); produce stands (the produce
   crates' beds on a tilted board), the scale, bulk bins; the checkout lane (animated belt with
   its `.mcmeta`), registers, printer, card terminal, self-checkout, the customer service desk
   (the office's reception desk parts in store colours plus a sign; a `BlockStoreCounter`, one

@@ -207,6 +207,10 @@ public final class MarketFabricatorRules {
           FabricatorIngredient.any(MC_GLASS_PANE, 3),
           FabricatorIngredient.part(CsmParts.LED_MODULE, 1));
     }
+    if (registryName.startsWith("gondola_double_")) {
+      return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 3),
+          FabricatorIngredient.part(CsmParts.FASTENER_KIT, 2));
+    }
     if (registryName.startsWith("gondola_shelf_")) {
       return CsmFabricatorCosts.cost(FabricatorIngredient.part(CsmParts.SHEET_METAL, 2),
           FabricatorIngredient.part(CsmParts.FASTENER_KIT, 1));

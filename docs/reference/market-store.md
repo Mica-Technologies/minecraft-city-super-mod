@@ -2,7 +2,7 @@
 
 Grocery stores and shops: stocked refrigerated displays, gondola shelving, produce, the checkout lane and its registers and card terminals, carts, aisle signs and the shop floor's fixtures.
 
-!!! info "157 blocks in this tab"
+!!! info "188 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -50,15 +50,38 @@ Grocery stores and shops: stocked refrigerated displays, gondola shelving, produ
 | Customer Service Desk (Red) | `csm:service_desk_red` | 1.5 | 3.0 | axe | 0 |
 | Deli Service Case (Black) | `csm:deli_case_black` | 1.5 | 3.0 | axe | 0 |
 | Department Sign (Black) | `csm:department_sign_black` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Books & Magazines) | `csm:gondola_double_books` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Bottled Drinks) | `csm:gondola_double_drinks` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Canned Goods) | `csm:gondola_double_canned` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Cereal) | `csm:gondola_double_cereal` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Electronics Accessories) | `csm:gondola_double_electronics` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Empty) | `csm:gondola_double_empty` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Health & Beauty) | `csm:gondola_double_health` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Home Goods) | `csm:gondola_double_homegoods` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Household) | `csm:gondola_double_household` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Kitchen) | `csm:gondola_double_kitchen` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Pet Supplies) | `csm:gondola_double_pets` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (School & Office) | `csm:gondola_double_office` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Snacks) | `csm:gondola_double_snacks` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Sports & Luggage) | `csm:gondola_double_sports` | 1.5 | 3.0 | axe | 0 |
+| Double-Sided Gondola (Toys) | `csm:gondola_double_toys` | 1.5 | 3.0 | axe | 0 |
 | Dress Form (Black) | `csm:dress_form_black` | 1.5 | 3.0 | axe | 0 |
 | Dress Form (Linen) | `csm:dress_form_linen` | 1.5 | 3.0 | axe | 0 |
 | DVD Rental Kiosk (Purple) | `csm:dvd_kiosk_purple` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Books & Magazines) | `csm:end_cap_books` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Bottled Drinks) | `csm:end_cap_drinks` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Canned Goods) | `csm:end_cap_canned` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Cereal) | `csm:end_cap_cereal` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Electronics Accessories) | `csm:end_cap_electronics` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Health & Beauty) | `csm:end_cap_health` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Home Goods) | `csm:end_cap_homegoods` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Household) | `csm:end_cap_household` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Kitchen) | `csm:end_cap_kitchen` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Pet Supplies) | `csm:end_cap_pets` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (School & Office) | `csm:end_cap_office` | 1.5 | 3.0 | axe | 0 |
 | End Cap Display (Snacks) | `csm:end_cap_snacks` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Sports & Luggage) | `csm:end_cap_sports` | 1.5 | 3.0 | axe | 0 |
+| End Cap Display (Toys) | `csm:end_cap_toys` | 1.5 | 3.0 | axe | 0 |
 | Firewood Rack (Black) | `csm:firewood_rack_black` | 1.5 | 3.0 | axe | 0 |
 | Fitting Room (Walnut) | `csm:fitting_room_walnut` | 1.5 | 3.0 | axe | 0 |
 | Fitting Room (White) | `csm:fitting_room_white` | 1.5 | 3.0 | axe | 0 |
@@ -71,13 +94,21 @@ Grocery stores and shops: stocked refrigerated displays, gondola shelving, produ
 | Fountain Drink Machine (Blue) | `csm:fountain_machine_blue` | 1.5 | 3.0 | axe | 0 |
 | Fountain Drink Machine (Red) | `csm:fountain_machine_red` | 1.5 | 3.0 | axe | 0 |
 | Golden Apples | `csm:goldenapples` | 2 | 10 | pickaxe | 1 |
+| Gondola Shelving (Books & Magazines) | `csm:gondola_shelf_books` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Bottled Drinks) | `csm:gondola_shelf_drinks` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Canned Goods) | `csm:gondola_shelf_canned` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Cereal) | `csm:gondola_shelf_cereal` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Electronics Accessories) | `csm:gondola_shelf_electronics` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Empty) | `csm:gondola_shelf_empty` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Health & Beauty) | `csm:gondola_shelf_health` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Home Goods) | `csm:gondola_shelf_homegoods` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Household) | `csm:gondola_shelf_household` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Kitchen) | `csm:gondola_shelf_kitchen` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Pet Supplies) | `csm:gondola_shelf_pets` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (School & Office) | `csm:gondola_shelf_office` | 1.5 | 3.0 | axe | 0 |
 | Gondola Shelving (Snacks) | `csm:gondola_shelf_snacks` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Sports & Luggage) | `csm:gondola_shelf_sports` | 1.5 | 3.0 | axe | 0 |
+| Gondola Shelving (Toys) | `csm:gondola_shelf_toys` | 1.5 | 3.0 | axe | 0 |
 | Green Apple Crate | `csm:greenapplecrate` | 2 | 10 | pickaxe | 1 |
 | Guitar Wall | `csm:pawn_guitar_wall` | 1.5 | 3.0 | axe | 0 |
 | Hanging Produce Scale (Steel) | `csm:produce_scale_steel` | 1.5 | 3.0 | axe | 0 |

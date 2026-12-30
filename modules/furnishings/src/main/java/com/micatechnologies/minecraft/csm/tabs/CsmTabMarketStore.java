@@ -14,6 +14,7 @@ import com.micatechnologies.minecraft.csm.furniture.market.BlockDepartmentSign;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockDisplayCooler;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockFittingRoom;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockGondola;
+import com.micatechnologies.minecraft.csm.furniture.market.BlockGondolaDouble;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketCornerRun;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketRun;
 import com.micatechnologies.minecraft.csm.furniture.market.BlockMarketTall;
@@ -132,7 +133,32 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockGondola("gondola_shelf_drinks", new int[]{0, 0, 6, 16, 16, 16}));
     initTabBlock(new BlockGondola("gondola_shelf_household", new int[]{0, 0, 6, 16, 16, 16}));
     initTabBlock(new BlockGondola("gondola_shelf_health", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_toys", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_books", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_office", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_electronics", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_homegoods", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_kitchen", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_sports", new int[]{0, 0, 6, 16, 16, 16}));
+    initTabBlock(new BlockGondola("gondola_shelf_pets", new int[]{0, 0, 6, 16, 16, 16}));
     initTabBlock(new BlockGondola("gondola_shelf_empty", new int[]{0, 0, 6, 16, 16, 16}));
+
+    // Double-Sided Gondola
+    initTabBlock(new BlockGondolaDouble("gondola_double_canned"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_cereal"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_snacks"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_drinks"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_household"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_health"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_toys"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_books"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_office"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_electronics"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_homegoods"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_kitchen"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_sports"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_pets"));
+    initTabBlock(new BlockGondolaDouble("gondola_double_empty"));
 
     // End Cap Display
     initTabBlock(new BlockGondola("end_cap_canned", new int[]{0, 0, 2, 16, 16, 16}));
@@ -141,6 +167,14 @@ public class CsmTabMarketStore extends CsmTab {
     initTabBlock(new BlockGondola("end_cap_drinks", new int[]{0, 0, 2, 16, 16, 16}));
     initTabBlock(new BlockGondola("end_cap_household", new int[]{0, 0, 2, 16, 16, 16}));
     initTabBlock(new BlockGondola("end_cap_health", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_toys", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_books", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_office", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_electronics", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_homegoods", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_kitchen", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_sports", new int[]{0, 0, 2, 16, 16, 16}));
+    initTabBlock(new BlockGondola("end_cap_pets", new int[]{0, 0, 2, 16, 16, 16}));
 
     // ---- Shops ----
     // Shop Gondola Shelf

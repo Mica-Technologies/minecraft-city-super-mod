@@ -24,7 +24,7 @@ import net.minecraft.world.World;
  * the bottom of a stack and the top cap only at its head ({@link #UP}, {@link #DOWN}) -- but
  * with any gondola, whatever it is stocked with, so tins beside cereal over snacks read as one
  * run of shelving (shop gondolas, {@link BlockShopGondola}, included). Two runs set back to back
- * make an island gondola, stocked on both sides. The end caps are gondolas too, drawn deeper with
+ * make an island gondola, stocked on both sides; {@link BlockGondolaDouble} is one a block thick. The end caps are gondolas too, drawn deeper with
  * a header over them, so an end cap joins and stacks with the end caps beside it (and closes a
  * run turned the other way).
  *
@@ -76,7 +76,21 @@ public class BlockGondola extends BlockBookcase {
       EnumFacing side) {
     IBlockState other = world.getBlockState(pos.offset(side));
     return (other.getBlock() instanceof BlockGondola
-        || other.getBlock() instanceof BlockShopGondola) && other.getValue(FACING) == facing;
+        || other.getBlock() instanceof BlockShopGondola)
+        && joins(facing, other.getValue(FACING), other.getBlock() instanceof BlockGondolaDouble);
+  }
+
+  /**
+   * Whether it is one run with a gondola beside, above or below it.
+   *
+   * @param mine        the way this one faces
+   * @param other       the way the other one faces
+   * @param otherDouble whether the other is a {@link BlockGondolaDouble}
+   *
+   * @return whether they join
+   */
+  public boolean joins(EnumFacing mine, EnumFacing other, boolean otherDouble) {
+    return !otherDouble && mine == other;
   }
 
   @Override
