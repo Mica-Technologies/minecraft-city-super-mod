@@ -2,7 +2,7 @@
 
 Bulk material sets, with matching stairs, slabs and fences.
 
-!!! info "494 blocks in this tab"
+!!! info "496 blocks in this tab"
 
     Every block below is registered in the mod and has a blockstate on disk. This page is
     generated from the source, so it cannot fall behind what the mod actually ships.
@@ -209,6 +209,8 @@ Bulk material sets, with matching stairs, slabs and fences.
 | Full Shoji Door (Painted Black) | `csm:door_shoji_full_black` |  |  |  |  |
 | Full Shoji Door (Painted White) | `csm:door_shoji_full_white` |  |  |  |  |
 | Full Shoji Door (Spruce) | `csm:door_shoji_full_spruce` |  |  |  |  |
+| Garage Door (Red Raised Panel) | `csm:garage_door_sectional_red` | 2 | 10 | pickaxe | 0 |
+| Garage Door (Red, Windowed) | `csm:garage_door_sectional_windowed_red` | 2 | 10 | pickaxe | 0 |
 | Garage Door (White Raised Panel) | `csm:garage_door_sectional_white` | 2 | 10 | pickaxe | 0 |
 | Garage Door (Windowed) | `csm:garage_door_sectional_windowed` | 2 | 10 | pickaxe | 0 |
 | Garage Door Button | `csm:garage_door_button` | 1 | 5 | pickaxe | 0 |

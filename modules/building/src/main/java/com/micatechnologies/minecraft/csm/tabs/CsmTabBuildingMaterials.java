@@ -258,6 +258,8 @@ public class CsmTabBuildingMaterials extends CsmTab {
     initTabBlock(new BlockGarageDoor("garage_door_sectional_white")); // Garage Door (White Raised Panel)
     initTabBlock(new BlockGarageDoor("garage_door_sectional_windowed")); // Garage Door (Windowed)
     initTabBlock(new BlockGarageDoor("garage_door_sectional_commercial")); // Sectional Door (Commercial Steel)
+    initTabBlock(new BlockGarageDoor("garage_door_sectional_red")); // Garage Door (Red Raised Panel)
+    initTabBlock(new BlockGarageDoor("garage_door_sectional_windowed_red")); // Garage Door (Red, Windowed)
     initTabBlock(new BlockGarageDoor("garage_door_rollup_galvanized")); // Roll-Up Door (Galvanized)
     initTabBlock(new BlockGarageDoor("garage_door_grille")); // Security Grille
     initTabBlock(new BlockFoldingGrille("folding_grille_aluminium")); // Folding Grille (Aluminium)
