@@ -22,16 +22,40 @@
           "texture": "#track"
         },
         "east": {
-          "texture": "#track"
+          "texture": "#track",
+          "uv": [
+            12.6,
+            15,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#track"
+          "texture": "#track",
+          "uv": [
+            0,
+            15,
+            3.4,
+            16
+          ]
         },
         "up": {
-          "texture": "#track"
+          "texture": "#track",
+          "uv": [
+            6,
+            0,
+            10,
+            3.4
+          ]
         },
         "down": {
-          "texture": "#track"
+          "texture": "#track",
+          "uv": [
+            6,
+            12.6,
+            10,
+            16
+          ]
         }
       }
     },

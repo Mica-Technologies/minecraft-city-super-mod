@@ -35,6 +35,9 @@ from itertools import combinations
 from PIL import Image
 
 GAP = 0.2
+# Rounds of moves before separate gives up. A round moves each box once, so parts many blocks share
+# take several: the garage doors' seven kinds need more than the 24 this used to be.
+MAX_ROUNDS = 96
 _REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 _TREES = [os.path.join(_REPO, "src", "main", "resources", "assets", "csm")] + sorted(
     glob.glob(os.path.join(_REPO, "modules", "*", "src", "main", "resources", "assets", "csm")))
@@ -449,7 +452,7 @@ def separate(root, written, dump, hand_made=False, overlay=None, keep=None):
     dirty = None  # after the first round, only pairs with a model just moved need a look
     cap = HAND_MAX if hand_made else GEN_MAX
     total = {}  # how far each face has moved so far, over every round
-    for _ in range(24):
+    for _ in range(MAX_ROUNDS):
         moves = {}
         touched = set()  # boxes this round already moves or measures against
         cache = {}
@@ -508,6 +511,9 @@ def separate(root, written, dump, hand_made=False, overlay=None, keep=None):
         dump(store.find(rel), store.models[rel])
     if PRUNE and not hand_made:
         prune(root, written, dump, overlay)
+    if not hand_made:
+        import model_uv
+        model_uv.wrap(store.find, written, dump)
     return moved
 
 

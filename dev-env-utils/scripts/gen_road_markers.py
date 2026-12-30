@@ -74,6 +74,7 @@ import tempfile
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import model_uv  # noqa: E402
 import shs_signs as shs  # noqa: E402
 import sign_texture_size as sts  # noqa: E402
 
@@ -959,6 +960,7 @@ def silhouette(x0, y0, x1, y1, z, cells, horizontal=False):
 
 
 def _device_model(elements, textures, credit):
+    elements = [piece for e in elements for piece in model_uv.wrap_element(e)]
     ys = [e["to"][1] for e in elements] + [e["from"][1] for e in elements]
     lo, hi = min(ys), max(ys)
     s = r4(0.625 * min(1.0, 16.0 / max(16.0, hi - lo)))

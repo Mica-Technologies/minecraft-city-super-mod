@@ -33,16 +33,40 @@
           "texture": "#backer"
         },
         "east": {
-          "texture": "#backer"
+          "texture": "#backer",
+          "uv": [
+            5.5,
+            4,
+            6.5,
+            10
+          ]
         },
         "west": {
-          "texture": "#backer"
+          "texture": "#backer",
+          "uv": [
+            9.5,
+            4,
+            10.5,
+            10
+          ]
         },
         "up": {
-          "texture": "#backer"
+          "texture": "#backer",
+          "uv": [
+            2,
+            9.5,
+            14,
+            10.5
+          ]
         },
         "down": {
-          "texture": "#backer"
+          "texture": "#backer",
+          "uv": [
+            2,
+            5.5,
+            14,
+            6.5
+          ]
         }
       }
     },
@@ -65,16 +89,40 @@
           "texture": "#cup"
         },
         "east": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            6.5,
+            4,
+            7,
+            5
+          ]
         },
         "west": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            9,
+            4,
+            9.5,
+            5
+          ]
         },
         "up": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            3,
+            9,
+            4,
+            9.5
+          ]
         },
         "down": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            3,
+            6.5,
+            4,
+            7
+          ]
         }
       }
     },
@@ -97,16 +145,40 @@
           "texture": "#cup"
         },
         "east": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            6.5,
+            4,
+            7,
+            5
+          ]
         },
         "west": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            9,
+            4,
+            9.5,
+            5
+          ]
         },
         "up": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            12,
+            9,
+            13,
+            9.5
+          ]
         },
         "down": {
-          "texture": "#cup"
+          "texture": "#cup",
+          "uv": [
+            12,
+            6.5,
+            13,
+            7
+          ]
         }
       }
     }

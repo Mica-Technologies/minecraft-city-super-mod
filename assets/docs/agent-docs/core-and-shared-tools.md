@@ -46,6 +46,13 @@ covers. Scripts live in `dev-env-utils/scripts/` (Python 3, Pillow) and are run 
   included). A box's volume hides nothing, only its faces do, so an open box (a basin, a crate
   with no top) never hides what is inside it. `--prune` / `--prune-only` do it once for hand-made
   models, deleting only the removed entries from the file's text
+- `model_uv.py` -- keeps every face inside its own texture (#465). A UV past 0..16 is not repeated:
+  the game reads whatever sprite lies next to it in the atlas, so a box longer than a block showed
+  another block's pixels. `model_depth.separate` runs its `wrap` last, so every JSON-model generator
+  has it: a face past the edge is shifted back, one up to a tenth too long is fitted, and a longer
+  one has its box cut where the texture starts again (the cut faces left out). Run alone it lists
+  the models that still have one, `--apply PATH...` puts right hand-made ones, and
+  `ModelUvRangeTest` fails the build on any
 - `forge_multipart.py` -- turns a generator's Forge blockstate whose properties only swap
   textures into multipart (one model location; a child model per texture set under
   `states/<block>/`); `verify_multipart_conversion.py <rev> --changed` checks the result draws
