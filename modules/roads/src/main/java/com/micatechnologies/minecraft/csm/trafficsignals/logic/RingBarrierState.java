@@ -399,6 +399,12 @@ public class RingBarrierState {
   /** Per-overlap (by plan index) last tick the overlap's included phases were green — for lag green. */
   private final Map<Integer, Long> overlapLastGreen = new HashMap<>();
   /**
+   * The overlaps, by plan index, that have shown their yellow or red since a parent was last
+   * green. They finish clearing: a call that arrives part-way must not take them from yellow
+   * straight back to green (issue #467).
+   */
+  private final java.util.Set<Integer> overlapClearing = new java.util.HashSet<>();
+  /**
    * Locking detector memory (per-phase LOCK): latched vehicle calls, by phase number. A latch is
    * set when a LOCK phase's zone sees a vehicle while the phase is not being served green, and is
    * discharged by the phase's next green — so the call survives the vehicle leaving the zone.
@@ -1002,6 +1008,7 @@ public class RingBarrierState {
         // Off in the running pattern: the builder leaves its heads alone. Forget its last green
         // so that it does not come back on mid lag when a later pattern turns it on again.
         overlapLastGreen.remove(i);
+        overlapClearing.remove(i);
         result.add(VehInterval.RED);
         continue;
       }
@@ -1019,6 +1026,7 @@ public class RingBarrierState {
       VehInterval eff;
       if (base == VehInterval.GREEN) {
         overlapLastGreen.put(i, now);
+        overlapClearing.remove(i);
         eff = VehInterval.GREEN;
       } else {
         Long last = overlapLastGreen.get(i);
@@ -1032,8 +1040,10 @@ public class RingBarrierState {
           eff = VehInterval.GREEN;
         }
         // Parent to parent: a ring clearing one included phase straight into another needs no
-        // clearance on the overlap itself, so hold it green rather than cycling it to red.
-        if (eff != VehInterval.GREEN && holdsBetweenIncluded(ov, plan, called)) {
+        // clearance on the overlap itself, so hold it green rather than cycling it to red. Not
+        // once it has begun to clear: it then finishes, and comes on with its next parent.
+        if (eff != VehInterval.GREEN && !overlapClearing.contains(i)
+            && holdsBetweenIncluded(ov, plan, now, called)) {
           eff = VehInterval.GREEN;
         }
       }
@@ -1041,6 +1051,9 @@ public class RingBarrierState {
       if (ov.getType() == TrafficSignalOverlapType.MINUS_GREEN_YELLOW
           && AdvancedPhaseBuilder.anyServedActive(ov.getModifierPhases(), m1, m2)) {
         eff = VehInterval.RED;
+      }
+      if (base != VehInterval.GREEN && eff != VehInterval.GREEN) {
+        overlapClearing.add(i);
       }
       result.add(eff);
     }
@@ -1068,26 +1081,55 @@ public class RingBarrierState {
    * <p>A parent that starts with a leading pedestrian interval ({@code DLY GRN}) is not held into
    * either: that delay exists to give the pedestrians crossing the overlap's own path a head
    * start, and the overlap has to be red for it.</p>
+   *
+   * <p>The next phase is judged from the calls as they will stand when the clearance ends ({@link
+   * #calledAfter}). Under coordination a lagging left's call is accepted only once its window
+   * opens, part-way through the through's clearance, and judged on this tick's calls the overlap
+   * of the two blinked yellow until it was (issue #467).</p>
    */
   private boolean holdsBetweenIncluded(TrafficSignalProgrammedOverlap ov,
-      TrafficSignalProgrammedPhasePlan plan, boolean[] called) {
-    return ringHoldsBetweenIncluded(ring1, 1, ov, plan, called)
-        || ringHoldsBetweenIncluded(ring2, 2, ov, plan, called);
+      TrafficSignalProgrammedPhasePlan plan, long now, boolean[] called) {
+    return ringHoldsBetweenIncluded(ring1, 1, ov, plan, now, called)
+        || ringHoldsBetweenIncluded(ring2, 2, ov, plan, now, called);
   }
 
   /** {@link #holdsBetweenIncluded} for one ring. */
   private boolean ringHoldsBetweenIncluded(RingRuntime ring, int ringNum,
-      TrafficSignalProgrammedOverlap ov, TrafficSignalProgrammedPhasePlan plan, boolean[] called) {
+      TrafficSignalProgrammedOverlap ov, TrafficSignalProgrammedPhasePlan plan, long now,
+      boolean[] called) {
     if (ring.activePhase == 0 || ring.interval == VehInterval.GREEN
         || !contains(ov.getIncludedPhases(), ring.activePhase)) {
       return false; // not clearing one of this overlap's parents
     }
-    int next = peekNextWithinBarrier(ring, ringNum, plan, called);
+    int next = peekNextWithinBarrier(ring, ringNum, plan,
+        calledAfter(plan, called, barrierClearTime(ring, plan, now)));
     if (next == 0 || !contains(ov.getIncludedPhases(), next)) {
       return false; // across the barrier, or on to something the overlap does not run with
     }
     TrafficSignalProgrammedPhase upcoming = plan.getPhase(next);
     return upcoming != null && upcoming.getDelayedGreen() <= 0L;
+  }
+
+  /**
+   * The calls as {@link #isCalled} will give them {@code ahead} ticks from now, if the demand
+   * stays as it is: the calls accepted already, and those whose permissive window will be open by
+   * then for a service the phase has not had yet. A call that will still be shut out then is left
+   * out, so a ring that will cross the barrier instead is never predicted to stay (issue #318).
+   */
+  private boolean[] calledAfter(TrafficSignalProgrammedPhasePlan plan, boolean[] called,
+      long ahead) {
+    if (!coordinated) {
+      return called;
+    }
+    boolean[] out = called.clone();
+    for (int n = 1; n < out.length && n < tickRawCalled.length; n++) {
+      if (!out[n] && tickRawCalled[n] && startableIn(plan, n, ahead)) {
+        long instance = Math.floorDiv(cycleTime + ahead - windowStart[n], Math.max(1L, cycleTicks))
+            + (inDonatedTime(plan, n, ahead) ? 1L : 0L);
+        out[n] = servedWindow[n] != instance;
+      }
+    }
+    return out;
   }
 
   /** Whether any ring is within the overlap's lead window heading into one of its included phases. */
@@ -3396,11 +3438,17 @@ public class RingBarrierState {
    * serving the window about to open, as a lead started early is.
    */
   private boolean inDonatedTime(TrafficSignalProgrammedPhasePlan plan, int phaseNumber) {
+    return inDonatedTime(plan, phaseNumber, 0L);
+  }
+
+  /** {@link #inDonatedTime(TrafficSignalProgrammedPhasePlan, int)}, {@code ahead} ticks from now. */
+  private boolean inDonatedTime(TrafficSignalProgrammedPhasePlan plan, int phaseNumber,
+      long ahead) {
     if (!coordinated || phaseNumber < 1 || phaseNumber >= PHASE_SLOTS || coordPhase[phaseNumber]) {
       return false;
     }
     long lead = windowStart[phaseNumber] - effectiveWindowStart(plan, phaseNumber);
-    return lead > 0L && windowPos(windowStart[phaseNumber] - lead) < lead;
+    return lead > 0L && windowPos(windowStart[phaseNumber] - lead - ahead) < lead;
   }
 
   /**
