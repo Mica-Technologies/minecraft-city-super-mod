@@ -11,6 +11,7 @@ to be an op. `/csmclient` runs in your own game and anyone can use it.
 | [`/csm flag`](#csm-flag) | Signage & Advertising | Setting what a hanging flag shows |
 | [`/csm radio`](#csm-radio) | Technology | The handheld radios' echo test, listing the repeaters, and the signal at a place |
 | [`/csm signal`](#csm-signal) | Roads & Traffic | Exporting and importing a signal controller's Advanced plan, and holding a coordination pattern |
+| [`/csmescalator`](#csmescalator) | Building Materials | Checking, building, changing and removing escalators and moving walkways without the planner |
 | [`/csmfirealarm`](#csmfirealarm) | Life Safety | Wiring a whole building to a fire alarm panel at once, in a zone, checking a panel, and testing it without touching it |
 | [`/csmhvac`](#csmhvac) | HVAC | Inspecting and testing the room temperature simulation |
 | [`/csmlighting`](#csmlighting) | Lighting | Repairing the light a lamp throws |
@@ -227,6 +228,50 @@ builders, the same report as `/csm chunkbuffers` but from your own game. Add `tr
 what they grew at once. You do not normally need to: CSM trims them automatically when they hold
 too much (see [Running out of memory after a while](../performance/memory.md#running-out-of-memory-after-a-while)).
 
+## `/csmescalator`
+
+```
+/csmescalator check  <landing x y z> <landing x y z> [option=value ...]
+/csmescalator build  <landing x y z> <landing x y z> [option=value ...]
+/csmescalator set    <x y z> option=value ...
+/csmescalator remove <x y z>
+/csmescalator info   <x y z>
+```
+
+Added by **CSM: Building Materials**. What the [Escalator Planner](../guides/escalators.md) does,
+from coordinates, for scripts and command blocks. The landings are the two floor blocks a player
+would click, in either order for an escalator or a ramp.
+
+| Option | Values (the first is what you get if you leave it out) |
+|---|---|
+| `type` | `escalator`, `walkway` (level), `ramp` (inclined walkway) |
+| `slope` | `normal` (1 in 2), `steep` (1 in 1, escalators only) |
+| `width` | `1`, `2` |
+| `lane2` | which side the second lane is on: `right`, `left` (looking from the lower landing to the upper one), or `north`, `south`, `east`, `west` |
+| `runs` | `up`, `down`; for a level walkway `up` is towards the second landing |
+| `speed` | `normal`, `slow`, `fast`, `express` (walkways and ramps only) |
+| `redstone` | `stop`, `reverse` |
+| `balustrade` | `glass`, `steel`, `panelled` |
+| `steps` | `aluminium`, `safety`, `black` |
+| `handrail` | `black`, `red`, `blue` |
+
+- **`check`** says whether the run fits, and how long it is, how far it rises and how many cells it
+  takes. If it does not fit, it names every block in the way. It changes nothing.
+- **`build`** makes the same check, then builds.
+- **`set`** changes any run, given any block of it. Speed, direction, redstone and looks change in
+  place. For type, slope, width or the side of the second lane it rebuilds the run between the same
+  landings, but only if the new one fits, so `set <x y z> width=2` is safe on a run in use.
+- **`remove`** takes the run down and puts the floor back, as breaking it does.
+- **`info`** prints the landings and every option as `build` takes them, then the number of cells
+  and which way it is moving.
+
+It works from the server console with nobody near: the run's chunks are loaded while the command
+runs. Ground that has never been generated is refused. A command that fails changes nothing, and
+counts as failed for a command block. It uses no Escalator Modules. A player running it still can't
+build where spawn protection or a claim stops them.
+
+For example, `/csmescalator build 10 64 5 21 68 5 width=2 lane2=south handrail=red`.
+
 ## `/csmfirealarm`
 
 ```
@@ -234,6 +279,7 @@ too much (see [Running out of memory after a while](../performance/memory.md#run
 /csmfirealarm unlink <panel x y z> <x1 y1 z1> <x2 y2 z2>
 /csmfirealarm status <panel x y z>
 /csmfirealarm prune  <panel x y z>
+/csmfirealarm sound  <panel x y z> [index]
 /csmfirealarm alarm <panel x y z> [zone]
 /csmfirealarm drill|ack|silence|resound|reset <panel x y z>
 /csmfirealarm trigger <device x y z>
@@ -258,6 +304,10 @@ The panel coordinates must point at a fire alarm control panel.
   and how many sit in unloaded chunks and so went unchecked, and the panel's NAC boosters with the
   appliances on them.
 - **`prune`** unlinks the missing devices that `status` reports.
+- **`sound`** prints the panel's voice evac message as its number and name. With an `index` it
+  selects that message and prints the old and the new one. The numbers follow the order of the list
+  on the panel's screen, starting at 0. It is refused while the panel is in alarm: reset it first.
+  `status` prints the message too.
 - **`alarm`**, **`drill`**, **`ack`**, **`silence`**, **`resound`** and **`reset`** press the
   panel's buttons: they do what the panel's screen and the Signal Configuration Tool do. `alarm`
   starts an alarm with no initiating device named, in every zone, or with a `zone` in just that
@@ -279,7 +329,6 @@ commands: see [Fire Alarm Systems](../guides/fire-alarms.md#a-whole-building-at-
 ## `/csmhvac`
 
 ```
-/csmfirealarm sound  <panel x y z> [index]
 /csmhvac info [x y z]
 /csmhvac why [x y z]
 /csmhvac spaces [page]
@@ -304,10 +353,6 @@ coordinates, each one acts on the room you are standing in.
 
 ## `/csmlighting`
 
-- **`sound`** prints the panel's voice evac message as its number and name. With an `index` it
-  selects that message and prints the old and the new one. The numbers follow the order of the list
-  on the panel's screen, starting at 0. It is refused while the panel is in alarm: reset it first.
-  `status` prints the message too.
 ```
 /csmlighting relight <x1 y1 z1> <x2 y2 z2>
 ```

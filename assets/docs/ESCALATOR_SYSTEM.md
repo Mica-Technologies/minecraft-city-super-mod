@@ -242,6 +242,25 @@ value past an enum, is refused); the plan and the full world check again with th
 probe; outside creative, the modules carried; and a Forge block place event for every cell, so a
 claim mod can refuse the run ("protected") before anything is placed.
 
+## The command
+
+`/csmescalator check|build|set|remove|info` (`CommandEscalator`, #458) is the planner without a
+player, for scripts. It has no logic of its own for where a run goes: `EscalatorPlanner.plan`, then
+`EscalatorPlanner.problems` (the whole list `check` returns the first of), then
+`EscalatorRuns.build(world, plan, 0)`. Its options are `EscalatorOptionText`, which reads and writes
+`option=value` words, so `info`'s output goes back into `build`; `lane2` is printed as a compass side
+because left and right depend on which way the run faces.
+
+- **Chunks.** `LoadedChunks` loads the plan's chunks and those within two blocks of it
+  (`refreshMotion` only starts a run whose redstone it can read whole), refuses ground never
+  generated, and queues what it loaded for unloading again when the command ends.
+- **`set` with another layout** checks the new plan against the world `without` the old run (each
+  old cell read as the block it replaced), and only then calls `EscalatorRuns.rebuild`. A cell both
+  runs have is rewritten, never broken, so what is attached to it stays; the rest of the old cells
+  get their floor back. Modules paid for the old run count towards the new.
+- **Replies are plain English**, since a dedicated server loads no module's lang file. A failure is
+  a `CommandException`, so a command block or a script sees it.
+
 ## Traps
 
 - **Plan from the stored landings, never from a cell.** Every cell knows its run only through
