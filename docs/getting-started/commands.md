@@ -279,6 +279,7 @@ commands: see [Fire Alarm Systems](../guides/fire-alarms.md#a-whole-building-at-
 ## `/csmhvac`
 
 ```
+/csmfirealarm sound  <panel x y z> [index]
 /csmhvac info [x y z]
 /csmhvac why [x y z]
 /csmhvac spaces [page]
@@ -303,6 +304,10 @@ coordinates, each one acts on the room you are standing in.
 
 ## `/csmlighting`
 
+- **`sound`** prints the panel's voice evac message as its number and name. With an `index` it
+  selects that message and prints the old and the new one. The numbers follow the order of the list
+  on the panel's screen, starting at 0. It is refused while the panel is in alarm: reset it first.
+  `status` prints the message too.
 ```
 /csmlighting relight <x1 y1 z1> <x2 y2 z2>
 ```

@@ -28,6 +28,8 @@ import net.minecraft.world.World;
  *   <li>{@code unlink <panel x y z> <x1 y1 z1> <x2 y2 z2>} -- unlinks every device in the box.</li>
  *   <li>{@code status <panel x y z>} -- how many devices the panel has, and which are missing.</li>
  *   <li>{@code prune <panel x y z>} -- unlinks the missing ones.</li>
+ *   <li>{@code sound <panel x y z> [index]} -- prints the panel's voice evac message, or selects
+ *   one (#463).</li>
  *   <li>{@code alarm|drill|ack|silence|resound|reset <panel x y z>} -- operate the panel as its
  *   screen and the Signal Configuration Tool do, so a system can be tested by script with no
  *   player's hands on it (#330).</li>
@@ -54,6 +56,7 @@ public class CommandFireAlarm extends CommandBase {
   public String getUsage(ICommandSender sender) {
     return "/csmfirealarm <link|unlink <panel x y z> <x1 y1 z1> <x2 y2 z2> [zone]"
         + "|alarm <panel x y z> [zone]"
+        + "|sound <panel x y z> [index]"
         + "|status|prune|drill|ack|silence|resound|reset <panel x y z>"
         + "|trigger <device x y z>>";
   }
@@ -128,6 +131,9 @@ public class CommandFireAlarm extends CommandBase {
                 + " from the panel at " + describe(panelPos) + ".");
         break;
       }
+      case "sound":
+        sound(sender, panel, args);
+        break;
       case "alarm":
         // No origin: the panel says only that there is an alarm, as for redstone or the API.
         // Every zone, unless a zone is named; a named zone joins an alarm already sounding.
@@ -180,6 +186,35 @@ public class CommandFireAlarm extends CommandBase {
       default:
         throw new WrongUsageException(getUsage(sender));
     }
+  }
+
+  /** Prints the panel's voice evac message, or selects the one whose index is given. */
+  private static void sound(ICommandSender sender, TileEntityFireAlarmControlPanel panel,
+      String[] args) throws CommandException {
+    String at = "Voice message of the panel at " + describe(panel.getPos());
+    int last = TileEntityFireAlarmControlPanel.getSoundNames().length - 1;
+    if (args.length < 5) {
+      say(sender, at + ": " + describeSound(panel) + ", of 0.." + last + ".");
+      return;
+    }
+    int index = parseInt(args[4], 0, last);
+    if (index == panel.getSoundIndex()) {
+      say(sender, at + " is already " + describeSound(panel) + ".");
+      return;
+    }
+    if (panel.getAlarmState()) {
+      // A message must not change in the middle of an evacuation
+      throw new CommandException("The panel at " + describe(panel.getPos())
+          + " is in alarm; reset the panel first.");
+    }
+    String before = describeSound(panel);
+    panel.setSoundIndex(index);
+    say(sender, at + ": " + before + " -> " + describeSound(panel) + ".");
+  }
+
+  /** The panel's voice evac message as its index and name. */
+  private static String describeSound(TileEntityFireAlarmControlPanel panel) {
+    return panel.getSoundIndex() + " (" + panel.getCurrentSoundName() + ")";
   }
 
   private static void requireAlarm(TileEntityFireAlarmControlPanel panel, BlockPos panelPos,
@@ -262,6 +297,7 @@ public class CommandFireAlarm extends CommandBase {
     say(sender, "  " + count(appliances.size(), "appliance") + " ("
         + count(voiceEvac, "voice evac speaker") + "), "
         + count(initiating.size(), "initiating device"));
+    say(sender, "  voice message: " + describeSound(panel));
     // NAC boosters: their appliances are counted where the booster is loaded to be read
     List<BlockPos> boosters = panel.getLinkedBoosters();
     List<BlockPos> missingBoosters = panel.getMissingBoosters();
@@ -349,6 +385,12 @@ public class CommandFireAlarm extends CommandBase {
         break;
       }
       default:
+        if ("sound".equals(args[0])) {
+          throw new CommandException("The voice message belongs to the panel, not to the NAC "
+              + "booster at " + describe(at) + "; its panel is at "
+              + (booster.getLinkedPanelPos() == null ? "(none)"
+              : describe(booster.getLinkedPanelPos())) + ".");
+        }
         throw new CommandException("A NAC booster takes link, unlink, status and prune; "
             + "operate its panel at " + (booster.getLinkedPanelPos() == null ? "(none)"
             : describe(booster.getLinkedPanelPos())) + " instead.");
@@ -411,8 +453,8 @@ public class CommandFireAlarm extends CommandBase {
   public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender,
       String[] args, @Nullable BlockPos targetPos) {
     if (args.length == 1) {
-      return getListOfStringsMatchingLastWord(args, "link", "unlink", "status", "prune", "alarm",
-          "drill", "ack", "silence", "resound", "reset", "trigger");
+      return getListOfStringsMatchingLastWord(args, "link", "unlink", "status", "prune", "sound",
+          "alarm", "drill", "ack", "silence", "resound", "reset", "trigger");
     }
     int limit = "link".equals(args[0]) || "unlink".equals(args[0]) ? 9 : 3;
     if (args.length >= 2 && args.length <= limit + 1) {
