@@ -22,6 +22,9 @@ face, the one with the corner on its left draws the column that closes the corne
 outer) and the other runs to it as at a join. No two faces in any state share a plane (see the
 note above _but).
 
+Each paint also comes as a full block (BlockWallFinishBlock, `<finish>_full`), for the wall behind
+what hangs in the finish's cell (#469).
+
 Corner guards (BlockCornerGuard, by name) are an angle on the outside corner of a wall: one flange
 on the wall face the guard hangs on, the other round the corner on the wall's end face -- which is
 outside the guard's own cell, so it reaches into the neighbouring one.
@@ -112,6 +115,14 @@ for _c, (_rgb, _wood, _n) in ACCENTS.items():
         "%s (%s)" % (h, c) for h, c in zip(
             ("Accent Wall Panel", "Panel de Pared Decorativo", "Akzent-Wandpaneel",
              "Accentväggpanel"), _n)))
+
+# A painted wall as a full block (BlockWallFinishBlock, `<finish>_full`): the wall behind anything
+# that hangs in the finish's own cell, a picture or a horn strobe, matches the finish round it.
+FULL_NAMES = ("Painted Drywall Block %s", "Bloque de Pladur Pintado %s",
+              "Gestrichener Trockenbaublock %s", "Målat Gipsblock %s")
+FULL_BLOCKS = {name + "_full": (name, tuple(f % n[n.index("("):]
+                                            for f, n in zip(FULL_NAMES, names)))
+               for name, (kind, _, names) in FINISHES.items() if kind == "paint"}
 
 GUARDS = {
     "corner_guard_steel": ((190, 194, 198), (
@@ -603,6 +614,8 @@ def models():
         out[name] = _model(_item(kind), t)
         for suffix, elements in finish_parts(kind).items():
             out[name + suffix] = _model(elements, t)
+    for name, (finish, _) in FULL_BLOCKS.items():
+        out[name] = {"parent": "block/cube_all", "textures": {"all": TEX_REF % finish}}
     for name in GUARDS:
         left = guard_model(name)
         out[name + "_left"] = left
@@ -699,6 +712,9 @@ def guard_state(name):
 
 def blockstates():
     out = {name: finish_state(name) for name in FINISHES}
+    out.update({name: {"variants": {"normal": {"model": MODEL_REF % name},
+                                    "inventory": {"model": MODEL_REF % name}}}
+                for name in FULL_BLOCKS})
     out.update({name: guard_state(name) for name in GUARDS})
     out.update(fitting_states())
     return out
@@ -1006,6 +1022,8 @@ LANGS = gen_cmu.LANGS
 def lang_entries():
     out = [("tile.%s.name" % name, dict(zip(LANGS, names)))
            for name, (_, _, names) in FINISHES.items()]
+    out += [("tile.%s.name" % name, dict(zip(LANGS, names)))
+            for name, (_, names) in FULL_BLOCKS.items()]
     out += [("tile.%s.name" % name, dict(zip(LANGS, names))) for name, (_, names) in GUARDS.items()]
     out += fitting_lang()
     return out
@@ -1014,6 +1032,8 @@ def lang_entries():
 def tab_lines():
     lines = ['    initTabBlock(new BlockWallFinish("%s")); // %s' % (n, v[2][0])
              for n, v in FINISHES.items()]
+    lines += ['    initTabBlock(new BlockWallFinishBlock("%s")); // %s' % (n, v[1][0])
+              for n, v in FULL_BLOCKS.items()]
     lines += ['    initTabBlock(new BlockCornerGuard("%s")); // %s' % (n, v[1][0])
               for n, v in GUARDS.items()]
     lines += fitting_tab_lines()
