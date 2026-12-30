@@ -114,7 +114,9 @@ public class TileEntityGarageDoorRenderer extends TileEntitySpecialRenderer<Tile
   private enum Sectional {
     WHITE("white_face", "white_face", "white_back", "white_back"),
     WINDOWED("white_face", "windowed_face_top", "white_back", "windowed_back_top"),
-    COMMERCIAL("commercial_face", "commercial_face", "commercial_back", "commercial_back");
+    COMMERCIAL("commercial_face", "commercial_face", "commercial_back", "commercial_back"),
+    RED("red_face", "red_face", "red_back", "red_back"),
+    WINDOWED_RED("red_face", "windowed_red_face_top", "red_back", "windowed_red_back_top");
 
     final String face;
     final String faceTop;

@@ -5,8 +5,8 @@
     python dev-env-utils/scripts/gen_garage_doors.py --check
     python dev-env-utils/scripts/gen_garage_doors.py --fragments   # lang lines to paste
 
-Five blocks, one class (BlockGarageDoor): three sectional overhead doors (white raised panel,
-windowed, commercial steel), a galvanized roll-up door and a security grille, and six roll
+Seven blocks, one class (BlockGarageDoor): five sectional overhead doors (white raised panel,
+windowed, commercial steel, and the first two in red), a galvanized roll-up door and a security grille, and six roll
 shutters (#427), which stand in front of a window against the wall rather than in the opening and
 are drawn with the wall to the north instead. Each is drawn here
 with the INSIDE of the building to the north and the street to the south, and turned by the
@@ -64,6 +64,12 @@ BLOCKS = {
     "garage_door_sectional_commercial": ("sectional", "commercial", (
         "Sectional Door (Commercial Steel)", "Puerta Seccional (Acero Comercial)",
         "Sektionaltor (Industriestahl)", "Takskjutport (Industristål)")),
+    "garage_door_sectional_red": ("sectional", "red", (
+        "Garage Door (Red Raised Panel)", "Puerta de Garaje (Panel Elevado Rojo)",
+        "Garagentor (Rot, Kassetten)", "Garageport (Röd, Speglar)")),
+    "garage_door_sectional_windowed_red": ("sectional", "windowed_red", (
+        "Garage Door (Red, Windowed)", "Puerta de Garaje (Roja, con Ventanas)",
+        "Garagentor (Rot, mit Fenstern)", "Garageport (Röd, med Fönster)")),
     "garage_door_rollup_galvanized": ("rollup", "galvanized", (
         "Roll-Up Door (Galvanized)", "Puerta Enrollable (Galvanizada)", "Rolltor (Verzinkt)",
         "Rulljalusi (Galvaniserad)")),
@@ -128,6 +134,7 @@ _canvas = gen_logistics._canvas
 
 WHITE = (238, 238, 234)
 STEEL = (172, 180, 186)
+RED = (140, 28, 28)   # a fire station's apparatus bay doors (#456)
 GLASS_OUT = (58, 70, 82)
 GLASS_IN = (104, 118, 130)
 
@@ -166,20 +173,20 @@ def _windows(px, glass, frame_rgb):
         px[x, 6] = _shift(frame_rgb, 12)
 
 
-def white_face(windowed_top=False):
-    img, px, _ = _canvas(20261801 + windowed_top, WHITE, 2)
-    _joints(px, WHITE)
+def white_face(windowed_top=False, colour=WHITE):
+    img, px, _ = _canvas(20261801 + windowed_top, colour, 2)
+    _joints(px, colour)
     if windowed_top:
-        _windows(px, GLASS_OUT, WHITE)
+        _windows(px, GLASS_OUT, colour)
     else:
-        _raised(px, WHITE, 0)
-    _raised(px, WHITE, 8)
+        _raised(px, colour, 0)
+    _raised(px, colour, 8)
     return img
 
 
-def white_back(windowed_top=False):
+def white_back(windowed_top=False, colour=WHITE):
     """The inside of a steel panel: plain, with a stile at each end and the section joints."""
-    rgb = _shift(WHITE, -10)
+    rgb = _shift(colour, -10)
     img, px, _ = _canvas(20261803 + windowed_top, rgb, 2)
     _joints(px, rgb)
     for y in range(16):
@@ -443,6 +450,9 @@ def _garage_textures():
     return {
         "white_face": white_face(), "white_back": white_back(),
         "windowed_face_top": white_face(True), "windowed_back_top": white_back(True),
+        "red_face": white_face(colour=RED), "red_back": white_back(colour=RED),
+        "windowed_red_face_top": white_face(True, RED),
+        "windowed_red_back_top": white_back(True, RED),
         "commercial_face": commercial_face(), "commercial_back": commercial_back(),
         "rollup_galvanized": rollup_curtain(), "grille_mesh": grille_mesh(),
         "garage_track": track(), "garage_hood": hood(), "garage_seal": seal(),
@@ -468,6 +478,8 @@ SECTIONAL_TEX = {
     "white": ("white_face", "white_face", "white_back", "white_back"),
     "windowed": ("white_face", "windowed_face_top", "white_back", "windowed_back_top"),
     "commercial": ("commercial_face", "commercial_face", "commercial_back", "commercial_back"),
+    "red": ("red_face", "red_face", "red_back", "red_back"),
+    "windowed_red": ("red_face", "windowed_red_face_top", "red_back", "windowed_red_back_top"),
 }
 CURTAIN_TEX = {"galvanized": "rollup_galvanized", "grille": "grille_mesh"}
 

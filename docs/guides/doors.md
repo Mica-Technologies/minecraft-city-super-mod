@@ -122,6 +122,7 @@ not change it.
 | **Garage Door (White Raised Panel)** | Sectional door |
 | **Garage Door (Windowed)** | Sectional door with windows in the top section |
 | **Sectional Door (Commercial Steel)** | Sectional door |
+| **Garage Door (Red Raised Panel)**, **Garage Door (Red, Windowed)** | The first two in red, for a fire station's bays |
 | **Roll-Up Door (Galvanized)** | Coiling door that rolls up into a hood |
 | **Security Grille** | Coiling, see-through grille |
 | **Garage Door Opener** | Works the door its rail leads to |

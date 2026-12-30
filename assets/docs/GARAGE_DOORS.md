@@ -9,6 +9,8 @@ while they are not moving.
 | Garage Door (White Raised Panel) | `BlockGarageDoor("garage_door_sectional_white")` | sectional |
 | Garage Door (Windowed) | `BlockGarageDoor("garage_door_sectional_windowed")` | sectional, windows in the top section |
 | Sectional Door (Commercial Steel) | `BlockGarageDoor("garage_door_sectional_commercial")` | sectional |
+| Garage Door (Red Raised Panel) | `BlockGarageDoor("garage_door_sectional_red")` | sectional, for a fire station's bays (#456) |
+| Garage Door (Red, Windowed) | `BlockGarageDoor("garage_door_sectional_windowed_red")` | sectional, windows in the top section (#456) |
 | Roll-Up Door (Galvanized) | `BlockGarageDoor("garage_door_rollup_galvanized")` | coiling |
 | Security Grille | `BlockGarageDoor("garage_door_grille")` | coiling, see-through |
 | Folding Grille (Aluminium, Bronze, White) | `BlockFoldingGrille("folding_grille_<finish>")` | side-folding, along a track round corners (#426) |
