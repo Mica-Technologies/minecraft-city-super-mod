@@ -259,6 +259,13 @@ on either side of it, so there is nothing for it to clear and a real controller 
 through. Both rings are checked, but the base is already green whenever *any* included phase is
 green, so an overlap spanning both rings never reaches the hold.
 
+The next phase is judged from the calls as they will stand when the clearance **ends**
+(`calledAfter`), not as they are this tick. Under coordination a lagging left's call is accepted only
+once its window opens, which can be a tick or two into the through's yellow, and until then the
+overlap of the two showed yellow and then went back to green (#467). An overlap that has begun its
+yellow does finish it, whatever call arrives after (`overlapClearing`), and comes on again with its
+next parent.
+
 **Scope/safety.** The same within-barrier limit as lead green, for the same reason and read off the
 same `peekNextWithinBarrier` (0 across a barrier): crossing a barrier starts the other ring's
 conflicting movements, about which the overlap's included phases say nothing. A parent that begins
