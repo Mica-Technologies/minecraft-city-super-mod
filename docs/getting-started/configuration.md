@@ -361,8 +361,9 @@ use it, is in [On a server](../performance/servers.md#hvac-lightweight-mode).
 | `lightweightMode` | `S:` | `AUTO` | `OFF`, `ON`, `AUTO` | `OFF` always runs the full simulation and `ON` always runs lightweight: no rooms, thermostats read their set point, units run at a steady part load. `AUTO` runs lightweight while at least `lightweightAutoDevices` HVAC devices are loaded, and the full simulation again once fewer than three quarters of that number have been loaded for five minutes. |
 | `lightweightAutoDevices` | `I:` | `2000` | 1–1000000 | With `AUTO`, how many loaded HVAC devices (thermostats, heaters, coolers and linked vents, in one dimension) switch the simulation to lightweight |
 | `maxRoomCells` | `I:` | `40000` | 1000–262144 | The largest enclosed air space, in cells, that HVAC treats as a room; anything bigger (a cave, the underside of a canopy) cannot be conditioned. 40,000 is a 50 × 50 × 16 hall. A room is measured again whenever a block in it changes, at about 10 ms per 40,000 cells, so a larger limit makes every change in a large room cost more. HVAC Zone Boundary blocks split a big open floor into rooms under the limit without a wall. |
+| `ptacNeedsPower` | `B:` | `false` | `true`, `false` | `false` counts a PTAC room unit as plugged in, so it runs with no redstone or Forge Energy. `true` makes it need them, as every other unit does. |
 
-All three apply on [`/csm reloadconfig`](commands.md#csm-reloadconfig) without a restart.
+All four apply on [`/csm reloadconfig`](commands.md#csm-reloadconfig) without a restart.
 
 ### parks
 
