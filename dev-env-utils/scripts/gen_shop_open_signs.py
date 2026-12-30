@@ -662,6 +662,10 @@ def main():
                 old = fh.read()
         if old == data:
             continue
+        # A checkout may have given a text file the platform's line endings.
+        if old and not path.endswith(".png") and old.replace(b"\r\n", b"\n") == data.replace(
+                b"\r\n", b"\n"):
+            continue
         drift.append(os.path.relpath(path, REPO))
         if not args.check:
             os.makedirs(os.path.dirname(path), exist_ok=True)

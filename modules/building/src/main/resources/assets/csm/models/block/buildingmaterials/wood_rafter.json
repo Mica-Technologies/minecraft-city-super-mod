@@ -14,7 +14,69 @@
       "to": [
         10,
         11,
-        19.5
+        0.0
+      ],
+      "faces": {
+        "east": {
+          "texture": "#body",
+          "uv": [
+            0,
+            5,
+            3.5,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            12.5,
+            5,
+            16,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            6,
+            12.5,
+            10,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            6,
+            0,
+            10,
+            3.5
+          ]
+        },
+        "north": {
+          "texture": "#body"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "x",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        6,
+        5,
+        0.0
+      ],
+      "to": [
+        10,
+        11,
+        16.0
       ],
       "faces": {
         "east": {
@@ -28,9 +90,65 @@
         },
         "down": {
           "texture": "#body"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "x",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        6,
+        5,
+        16.0
+      ],
+      "to": [
+        10,
+        11,
+        19.5
+      ],
+      "faces": {
+        "east": {
+          "texture": "#body",
+          "uv": [
+            12.5,
+            5,
+            16,
+            11
+          ]
         },
-        "north": {
-          "texture": "#body"
+        "west": {
+          "texture": "#body",
+          "uv": [
+            0,
+            5,
+            3.5,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            6,
+            0,
+            10,
+            3.5
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            6,
+            12.5,
+            10,
+            16
+          ]
         },
         "south": {
           "texture": "#body"
