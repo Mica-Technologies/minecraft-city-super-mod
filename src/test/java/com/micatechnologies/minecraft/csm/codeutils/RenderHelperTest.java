@@ -68,6 +68,25 @@ class RenderHelperTest {
   }
 
   @Test
+  void aFadedInteriorIsStrongestAtTheLensAndGoneAtTheOpenEnd() {
+    RenderHelper.InnerFade fade = RenderHelper.InnerFade.along(VISOR, 16f);
+    assertEquals(RenderHelper.InnerFade.BESIDE_LENS, fade.at(16f), 1e-6f);
+    assertEquals(RenderHelper.InnerFade.BESIDE_LENS / 2, fade.at(12.5f), 1e-6f);
+    assertEquals(0f, fade.at(9f));
+    List<List<Integer>> inner = faces(b -> RenderHelper.addTiltedBoxesInnerFacesToBufferLit(VISOR,
+        b, 0f, 1f, 0f, 1f, 0.5f, 1f, 0f, 16f, 10f, 8f, 8f, 0f, 240, 80, fade));
+    assertTrue(faces(b -> RenderHelper.addTiltedBoxesToBufferDualColorLit(VISOR, b, 1f, 0f, 0f, 0f,
+        1f, 0f, 1f, 0.5f, 1f, 0f, 16f, 10f, 8f, 8f, 0f, 240, 80, fade)).containsAll(inner));
+    for (List<Integer> face : inner) {
+      for (int v = 0; v < 4; v++) {
+        float z = Float.intBitsToFloat(face.get(v * 7 + 2));
+        int green = face.get(v * 7 + 3) >> 8 & 0xFF;
+        assertEquals(fade.at(z) * 255f, green, 1f);
+      }
+    }
+  }
+
+  @Test
   void aSlatIsInnerColouredAllOver() {
     RenderHelper.Box slat =
         new RenderHelper.Box(new float[]{4, 7, 10}, new float[]{12, 8, 16}, true);

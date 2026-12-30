@@ -457,6 +457,11 @@ public class TileEntityTrafficSignalHeadRenderer extends
     // current, so the per-frame cost is negligible — and this bug occurs without shaders too
     // (any time display list compile order leaves WHITE_TEXTURE bound), so the bind must be
     // unconditional, not gated on the legacy shader-compatibility option.
+    //
+    // Smooth shading, for the visor interiors' fade (InnerFade): tile entities are drawn with flat
+    // shading, which gives a whole face the colour of one corner. Every other face here has one
+    // colour, which both draw alike. Outside the list too: GlStateManager caches the shade model.
+    GlStateManager.shadeModel(GL11.GL_SMOOTH);
     if (!CsmRenderToggles.skipSignalBody) {
       Minecraft.getMinecraft().getTextureManager().bindTexture(WHITE_TEXTURE);
       if (displayList == CsmDisplayListCache.NO_LIST) {
@@ -497,6 +502,7 @@ public class TileEntityTrafficSignalHeadRenderer extends
       renderLitVisorInteriors(sectionInfos, sectionYPositions, sectionXPositions, sectionSizes,
           zPushBack, rawTintScale, viewAngle, INTERIORS_VIEW_ANGLE_ONLY);
     }
+    GlStateManager.shadeModel(GL11.GL_FLAT);
 
     if (!CsmRenderToggles.skipSignalBulbs) {
       // The bulb lens quads are static for a given lit/colour state, so they bake the same way the
@@ -860,12 +866,12 @@ public class TileEntityTrafficSignalHeadRenderer extends
             r, g, b, 1.0f,
             xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
             VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjust,
-            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
+            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK, innerFadeFor(visorType, visorData));
       } else {
         RenderHelper.addBoxesInnerFacesToBufferLit(visorData, buffer,
             r, g, b, 1.0f,
             xOffset, yOffset, zPushBack, VISOR_CENTER_X, VISOR_CENTER_Y,
-            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
+            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK, innerFadeFor(visorType, visorData));
       }
     }
 
@@ -942,11 +948,13 @@ public class TileEntityTrafficSignalHeadRenderer extends
       RenderHelper.addTiltedBoxesToBufferDualColorLit(visorData, buffer,
           red, green, blue, innerR, innerG, innerB, alpha,
           xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
-          VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjust, skyLight, blockLight);
+          VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjust, skyLight, blockLight,
+          innerFadeFor(visorType, visorData));
     } else {
       RenderHelper.addBoxesToBufferDualColorLit(visorData, buffer,
           red, green, blue, innerR, innerG, innerB, alpha,
-          xOffset, yOffset, zPushBack, VISOR_CENTER_X, VISOR_CENTER_Y, skyLight, blockLight);
+          xOffset, yOffset, zPushBack, VISOR_CENTER_X, VISOR_CENTER_Y, skyLight, blockLight,
+          innerFadeFor(visorType, visorData));
     }
   }
 
@@ -965,6 +973,19 @@ public class TileEntityTrafficSignalHeadRenderer extends
    */
   public static float getLateralTiltOffset(TrafficSignalBodyTilt bodyTilt) {
     return bodyTilt == null ? 0.0f : bodyTilt.getLateralOffset();
+  }
+
+  /**
+   * How a visor's lit interior fades towards its open end. Lit evenly, the inner wall nearest a
+   * driver on the cross street was as bright as the lens and read as a green of their own at night
+   * (issue #468); light falls off along a real visor, and the lit part beside the lens is hidden
+   * from the side by the visor itself. Louvered and programmable visors do not fade: theirs is
+   * dimmed by the viewer's angle ({@link ViewAngleState}).
+   */
+  private static RenderHelper.InnerFade innerFadeFor(TrafficSignalVisorType visorType,
+      List<RenderHelper.Box> visorData) {
+    return visorType.isViewAngleSensitive() ? null
+        : RenderHelper.InnerFade.along(visorData, VISOR_PIVOT_Z);
   }
 
   private static List<RenderHelper.Box> resolveVisorData(TrafficSignalVisorType visorType,
@@ -1394,12 +1415,12 @@ public class TileEntityTrafficSignalHeadRenderer extends
             r, g, b, 1.0f,
             xOffset, yOffset, zPushBack, VISOR_PIVOT_Z + zPushBack, visorTiltFor(visorType),
             VISOR_CENTER_X, VISOR_CENTER_Y, louverTiltAdjustFor(viewAngle, i, yOffset),
-            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
+            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK, innerFadeFor(visorType, visorData));
       } else {
         RenderHelper.addBoxesInnerFacesToBufferLit(visorData, buffer,
             r, g, b, 1.0f,
             xOffset, yOffset, zPushBack, VISOR_CENTER_X, VISOR_CENTER_Y,
-            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK);
+            LIGHTMAP_FULLBRIGHT_SKY, LIGHTMAP_FULLBRIGHT_BLOCK, innerFadeFor(visorType, visorData));
       }
     }
     tessellator.draw();
