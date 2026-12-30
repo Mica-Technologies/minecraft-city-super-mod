@@ -237,6 +237,10 @@ Heaters and coolers run on **redstone** or **Forge Energy**:
 
 A unit with neither runs at nothing, and its thermostat reports **No power to the units**.
 
+**PTAC room units** need neither: they count as plugged in, since a unit that shallow on a thin
+outside wall has nowhere to hide a redstone block. A server that wants them powered like the rest
+sets [`ptacNeedsPower`](../getting-started/configuration.md#hvac) to `true`.
+
 ## `/csmhvac`
 
 A command for looking inside the simulation and testing builds. It needs operator permission

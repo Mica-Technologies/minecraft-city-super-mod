@@ -66,6 +66,17 @@ class HvacComboUnitTest {
     assertFalse(combo.isCoolingUnit(), "not a cooling-only unit");
   }
 
+  /** A PTAC counts as plugged in (#466); every other unit still wants redstone or energy. */
+  @Test
+  void aPtacRunsWithNoPowerOfItsOwn() {
+    TileEntityHvacPtac ptac = new TileEntityHvacPtac();
+    assertTrue(ptac.hasPower());
+    ptac.applyOutput(1.0f);
+    assertTrue(ptac.isRunning());
+    assertFalse(new TileEntityHvacComboUnit().hasPower());
+    assertFalse(new TileEntityHvacHeater().hasPower());
+  }
+
   // endregion
 
   // region In a system

@@ -187,6 +187,7 @@ public class CsmConfig {
   private static int hvacLightweightAutoDevices = FIELD_DEFAULT_HVAC_LIGHTWEIGHT_AUTO_DEVICES;
   private static final int FIELD_DEFAULT_HVAC_MAX_ROOM_CELLS = 40_000;
   private static int hvacMaxRoomCells = FIELD_DEFAULT_HVAC_MAX_ROOM_CELLS;
+  private static boolean hvacPtacNeedsPower = false;
 
   private static final String CATEGORY_ZIPLINE = "zipline";
   private static final String CATEGORY_ZIPLINE_DESCRIPTION =
@@ -543,6 +544,9 @@ public class CsmConfig {
             + "hall. A room is flooded again when a block in it changes, at about 10 ms per 40,000 "
             + "cells, so a larger limit makes every change in a large room cost more. HVAC Zone "
             + "Boundary blocks split a big open floor into rooms under the limit without a wall.");
+    hvacPtacNeedsPower = config.getBoolean("ptacNeedsPower", CATEGORY_HVAC, false,
+        "Set to true to make PTAC room units need redstone or Forge Energy, as every other HVAC "
+            + "unit does. By default they count as plugged in and always run.");
     config.setCategoryComment(CATEGORY_ZIPLINE, CATEGORY_ZIPLINE_DESCRIPTION);
     ziplineMaxLength = config.getInt("maxLength", CATEGORY_ZIPLINE,
         FIELD_DEFAULT_ZIPLINE_MAX_LENGTH, 4, 512,
@@ -843,6 +847,16 @@ public class CsmConfig {
    */
   public static int getHvacMaxRoomCells() {
     return hvacMaxRoomCells;
+  }
+
+  /**
+   * Whether PTAC room units need redstone or Forge Energy to run, rather than counting as plugged
+   * in.
+   *
+   * @since 2026.12
+   */
+  public static boolean isHvacPtacNeedsPower() {
+    return hvacPtacNeedsPower;
   }
 
   /**

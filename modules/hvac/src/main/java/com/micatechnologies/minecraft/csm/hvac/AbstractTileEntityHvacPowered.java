@@ -36,7 +36,7 @@ public abstract class AbstractTileEntityHvacPowered extends AbstractTileEntity
   }
 
   /** Draws energy for a step the device runs in. Redstone power is free. */
-  final void drawEnergy(int amount) {
+  void drawEnergy(int amount) {
     if (world != null && !world.isBlockPowered(pos) && storedEnergy > 0) {
       storedEnergy = Math.max(0, storedEnergy - amount);
       markDirty();

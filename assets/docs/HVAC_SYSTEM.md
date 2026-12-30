@@ -615,7 +615,9 @@ each model is written once.
   underside, so a unit on a slab, glass or a beam is not open below.
 - **PTAC** (`BlockHvacPtac`): on the floor against the outside wall, back to the wall the placer
   faces: intake grille in front, discharge grille on top, the control door top right. The box is
-  the model's (15.5 x 8.25 x 6.25 px), so the room's air passes its cell. **Wall sleeve grille**
+  the model's (15.5 x 8.25 x 6.25 px), so the room's air passes its cell. It counts as plugged in:
+  `TileEntityHvacPtac.hasPower()` is always true and it draws no energy, unless the server sets
+  `ptacNeedsPower` (#466). **Wall sleeve grille**
   (`hvac_ptac_wall_grille`): the architectural louvre on the outside of the wall, at the
   height of a PTAC inside.
 
